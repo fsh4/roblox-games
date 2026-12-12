@@ -80,16 +80,20 @@ end
 function Brick.label(part, text, color)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "BlockoutLabel"
-	gui.AlwaysOnTop = true
-	gui.Size = R.UDim2.fromOffset(220, 46)
+	gui.AlwaysOnTop = false
+	gui.Size = R.UDim2.fromScale(10, 2)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, part.Size.Y / 2 + 4, 0)
-	gui.MaxDistance = 600
+	gui.MaxDistance = 90
 	gui.LightInfluence = 0
 	local textLabel = Instance.new("TextLabel")
 	textLabel.BackgroundTransparency = 1
 	textLabel.Size = R.UDim2.fromScale(1, 1)
 	textLabel.Text = text
 	textLabel.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 18
+	limit.MinTextSize = 8
+	limit.Parent = textLabel
 	textLabel.FontFace = R.Font.fromEnum(Enum.Font.FredokaOne)
 	textLabel.TextColor3 = color or R.Color3.new(1, 1, 1)
 	textLabel.TextStrokeTransparency = 0
