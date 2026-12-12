@@ -1,0 +1,9 @@
+[
+ {"name":"01_lobby_top","title":"Kervan Hani - ustten (kuzey yukari)","sets":["lobby"],"ortho":150,"pos":[0,900,0.01],"target":[0,0,0],"shadow":450},
+ {"name":"02_lobby_wide_top","title":"Lobi + cevresi - ustten","sets":["lobby"],"ortho":440,"pos":[0,1500,20.01],"target":[0,0,20],"shadow":700,"labels":true},
+ {"name":"03_lobby_34","title":"Kervan Hani - 3/4 (guneybati)","sets":["lobby"],"fov":50,"pos":[-260,200,330],"target":[0,0,0],"shadow":450},
+ {"name":"04_spawn_eye","title":"Dogus noktasindan kapiya bakis (oyuncu boyu)","sets":["lobby"],"fov":70,"pos":[0,7.5,-20],"target":[0,10,100],"shadow":300,"labels":false},
+ {"name":"05_gate_out","title":"Tac Kapi'dan cikis - kalkis meydani","sets":["lobby"],"fov":70,"pos":[0,8,96],"target":[0,6,300],"shadow":400,"labels":true},
+ {"name":"06_road_top","title":"Yol onizleme - 3 chunk (ustten)","sets":["road"],"ortho":700,"pos":[3000,2000,675.01],"target":[3000,0,675],"shadow":900,"w":1000,"h":1600},
+ {"name":"07_road_eye","title":"Yol onizleme - oyuncu boyu, Chunk A","sets":["road"],"fov":70,"pos":[3000,7.5,-10],"target":[3000,5,200],"shadow":500,"labels":true}
+]

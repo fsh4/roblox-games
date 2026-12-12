@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;overflow:hidden;background:#f3d9b0;font-family:sans-serif}
+.lbl{position:absolute;transform:translate(-50%,-100%);font:700 12px sans-serif;color:#fff;
+text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
+#title{position:absolute;left:10px;top:8px;font:800 18px sans-serif;color:#fff;text-shadow:0 0 4px #000}
+</style>
+<script type="importmap">{"imports":{"three":"/three.module.js"}}</script>
+</head><body><div id="title"></div><script type="module">
+import * as THREE from 'three';
+const view = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const scene = await (await fetch('/scene.json')).json();
+const parts = view.sets.flatMap(s => scene[s]);
+const W = view.w || 1600, H = view.h || 1000;
+const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
+renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const s3 = new THREE.Scene(); s3.background = new THREE.Color(view.sky || 0xf6c99a);
+s3.fog = view.fog ? new THREE.Fog(0xf6c99a, view.fog[0], view.fog[1]) : null;
+s3.add(new THREE.HemisphereLight(0xfff0e0, 0xb07850, 1.1));
+const sun = new THREE.DirectionalLight(0xffe2b8, 1.9);
+const tgt = new THREE.Vector3(...view.target);
+sun.position.set(tgt.x - 300, 260, tgt.z + 200); sun.target.position.copy(tgt);
+sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096);
+const sc = sun.shadow.camera; const ext = view.shadow || 500;
+sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.far = 2000;
+s3.add(sun, sun.target);
+const geo = new THREE.BoxGeometry(1,1,1);
+const labels = [];
+for (const p of parts) {
+  const mat = new THREE.MeshLambertMaterial({color: new THREE.Color(`rgb(${p.c.join(',')})`),
+    transparent: p.t > 0, opacity: 1 - p.t});
+  const m = new THREE.Mesh(geo, mat);
+  const r = p.r;
+  const mx = new THREE.Matrix4().set(r[0]*p.s[0], r[1]*p.s[1], r[2]*p.s[2], p.p[0],
+    r[3]*p.s[0], r[4]*p.s[1], r[5]*p.s[2], p.p[1], r[6]*p.s[0], r[7]*p.s[1], r[8]*p.s[2], p.p[2], 0,0,0,1);
+  m.matrixAutoUpdate = false; m.matrix.copy(mx);
+  m.castShadow = p.t === 0; m.receiveShadow = true;
+  s3.add(m);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color:0x000000, transparent:true, opacity:0.18}));
+  edges.matrixAutoUpdate = false; edges.matrix.copy(mx); s3.add(edges);
+  if (p.l) labels.push({text:p.l, pos:new THREE.Vector3(p.p[0], p.p[1] + p.s[1]/2 + 2, p.p[2])});
+}
+let cam;
+if (view.ortho) {
+  const h = view.ortho, w = h * W / H;
+  cam = new THREE.OrthographicCamera(-w, w, h, -h, 1, 4000);
+} else cam = new THREE.PerspectiveCamera(view.fov || 60, W/H, 0.5, 5000);
+cam.position.set(...view.pos);
+if (view.ortho) cam.up.set(0,0,-1);
+cam.lookAt(tgt);
+renderer.render(s3, cam);
+document.getElementById('title').textContent = view.title || '';
+if (view.labels !== false) for (const l of labels) {
+  const v = l.pos.clone().project(cam);
+  if (v.z > 1 || v.x < -1 || v.x > 1 || v.y < -1 || v.y > 1) continue;
+  const d = document.createElement('div'); d.className = 'lbl'; d.textContent = l.text;
+  d.style.left = ((v.x+1)/2*W)+'px'; d.style.top = ((1-v.y)/2*H)+'px'; document.body.appendChild(d);
+}
+window.done = true;
+</script></body></html>

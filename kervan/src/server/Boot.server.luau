@@ -1,0 +1,13 @@
+local Services = script.Parent:WaitForChild("Services")
+
+local order = { "WorldService", "PreviewPads" }
+
+for _, name in order do
+	local module = require(Services:WaitForChild(name))
+	local ok, err = pcall(module.start)
+	if not ok then
+		warn("[Kervan] " .. name .. " failed: " .. tostring(err))
+	end
+end
+
+workspace:SetAttribute("KervanBooted", true)

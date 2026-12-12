@@ -1,0 +1,114 @@
+{
+  "name": "Kervan",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "JourneyKit": {
+        "$path": "build/JourneyKit.rbxm"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$properties": {
+        "CharacterWalkSpeed": 16,
+        "CharacterJumpPower": 42,
+        "CharacterUseJumpPower": true,
+        "CameraMaxZoomDistance": 60
+      },
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": false
+      },
+      "Lobby": {
+        "$path": "build/Lobby.rbxm"
+      },
+      "RoadPreview": {
+        "$path": "build/RoadPreview.rbxm"
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "ClockTime": 17.2,
+        "Brightness": 2.2,
+        "GeographicLatitude": 28,
+        "Ambient": [
+          0.353,
+          0.275,
+          0.275
+        ],
+        "OutdoorAmbient": [
+          0.51,
+          0.392,
+          0.353
+        ],
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.3,
+        "GlobalShadows": true
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.32,
+          "Offset": 0.2,
+          "Glare": 0.4,
+          "Haze": 1.5,
+          "Color": [
+            1.0,
+            0.86,
+            0.72
+          ],
+          "Decay": [
+            0.94,
+            0.62,
+            0.48
+          ]
+        }
+      },
+      "ColorCorrection": {
+        "$className": "ColorCorrectionEffect",
+        "$properties": {
+          "Saturation": 0.12,
+          "Contrast": 0.06,
+          "TintColor": [
+            1.0,
+            0.97,
+            0.92
+          ]
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.4,
+          "Size": 24,
+          "Threshold": 1.6
+        }
+      }
+    },
+    "SoundService": {
+      "$className": "SoundService"
+    }
+  }
+}

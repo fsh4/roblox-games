@@ -1,0 +1,52 @@
+# KERVAN: Hayatta Kalma / CARAVAN: Desert Survival - Yapim Plani
+
+Kaynak: `kervan-hayatta-kalma-tam-oyun-mantigi` Surum 3 (final), 12 Aralik 2026.
+Universe 10778249829, place 118501891249879 (tek place: lobi + yolculuk, yolculuk = ayrilmis sunucu).
+
+## Temel kararlar
+
+| Konu | Karar | Neden |
+|---|---|---|
+| Place yapisi | Tek place. Lobi normal sunucu (20 kisi), yolculuk ayni place'in `ReserveServer` kopyasi (1-4 kisi). | Iki universe = ortak DataStore yok (100 Days hatasi). |
+| Harita stili | Studify: cok sayida basit Part, Plastic + stud yuzeyleri, pastel col paleti (kum, terrakota, turkuaz cini). MeshPart bina yok. | Sahibin kurali (2026-11-27), "study" istegi. |
+| Haritanin uretimi | Harita Luau kodla uretilir (Lune), `.rbxm` olarak place dosyasina girer. Studio'da gorulup elle duzenlenebilir. | Studio'da acinca harita orada olur; blockout duzenlenebilir. |
+| Yolculuk dunyasi | Elle yapilmis parcalar (chunk) ServerStorage'da; her kosuda tohuma gore dizilir. | D3, J2. |
+| Develer ve yaratiklar | Part tabanli studlu modeller (kodla), Motor6D eklemli, prosedurel animasyon. Onizleme renderi Blender (bpy) ile. | FBX/GLB aktarimindaki ters donme ve gorunmez model hatalari (Beyond the Shell, 100 Days) bir daha olmasin. |
+| Ses | ElevenLabs (SFX, muzik, Kerem ve Nene seslendirmesi TR/EN), Open Cloud ile yukleme. | K3. |
+| UI | Kendi tema: "Heybe ve Kilim" (dokuma heybe govdesi, pirinc kakma, mum muhur kapat dugmesi, parsomen harita). PC + mobil + kol. | UI skill anti-slop kurali. |
+| Yayin | Open Cloud Place Publishing; her adimdan sonra test (Open Cloud Luau Execution) + gorsel kontrol (three.js / Blender render). | Sahibin istegi. |
+| Kod | Emoji yok, yorum cop yok, modullere bolunmus. Her sey sunucuda hesaplanir. | Sahip kurallari, J3. |
+
+## Adimlar (her adimdan sonra durulur, sahip oyuna bakar)
+
+| Adim | Icerik | Bitti sayilir |
+|---|---|---|
+| 1 | Altyapi (Rojo, Lune, yayin, test, onizleme) + Kervan Hani lobi BLOCKOUT + Bolge 1 yol parcalari BLOCKOUT (3 ornek parca) | Yayinlandi, ustten etiketli ve oyuncu boyu gorseller, sahip onayi |
+| 2 | Lobi detayli studify insa: han duvarlari, revaklar, tac kapi, havuz, ahir, pazar, terzi, pano, defter, siralama tasi, antrenman yolu, damlar, palmiyeler, kum tepeleri, isik | Her aci + oyuncu boyu QA, z-fighting taramasi |
+| 3 | Oyuncu temeli: veri (oturum kilitli profil), hizlar (16/22), dayaniklilik, HUD iskeleti, mobil dugmeler, ayarlar, TR/EN dil | Sunucu testleri |
+| 4 | Deve: studlu deve modeli (binek + yuk), eklemler, yurume/tiris/dortnala/cokme/kalkma, yular, binme, islik | Render + oyun ici test |
+| 5 | Lobi akisi: Kervan Ustasi Kerem ogretici (C1), kervan halilari, sayac, hizli katil, ayrilmis sunucuya isinlanma, kervan muhru | 1 ve 2 kisilik kervan testi |
+| 6 | Yolculuk cekirdegi: Bolge 1 parcalari (12-15), tohumla dizilim, yol omurgasi, katar takibi, kervan bekler (120/200), km sayaci, akis (yukle/sil) | 20 km yurume testi |
+| 7 | Yuk: esyalar (E4), bolmeler, agirlik, gorunur yuk, otomatik toplama, heybe ekrani, kayit satirlari | |
+| 8 | Gun/gece (8+4 dk), kamp kur, ates, nobet, uyku hizlanmasi, ihtiyaclar (su, aclik, sicaklik) | |
+| 9 | Duraklar ve evler: kuyu, kerpic ev, avlulu ev, degirmen, oba, coban kulubesi; arama, sandik, kilit, tuzak, nadirlik, kotu sans korumasi | |
+| 10 | Hirsizlar: yankesici, saksagan, gece sizani; uyari, iz, hirsiz ini, odul fisi | Adalet testi (T3) |
+| 11 | Kervansaray (satis, kayit, yol oylamasi) + Bolge 2 Kum Tepeleri + kum firtinasi + atli yagmaci + gomulu kervan | |
+| 12 | Bolge 3 Tasli Bozkir + kurtlar + Tuzcular Kalesi + mini liman finali + 2 unlu eskiya (Tilki Hasan, Kum Golgesi) | |
+| 13 | Siniflar (Deveci, Muhafiz, Izci, Hekim), nisan, ahir ve irklar, rozetler, gunluk gorevler, kodlar | |
+| 14 | Ses ve muzik (ElevenLabs), VFX, hava durumlari (acik, kavurucu, sis, dondurucu gece) | |
+| 15 | Kozmetik magaza (Terzi), yayin hazirligi (ikon, kucuk resimler, aciklama, K6 test plani) | Ilk surum (J6) |
+
+Surum 2 ve 3 (bolge 4-5, buyuk liman, Kum Kurtlari, yol kesiciler, tuccar ve usta, haftalik eventler, rakip kervan, muhurlu kosular) ilk surumden sonra.
+
+## Klasorler
+
+```
+kervan/
+  default.project.json   Rojo projesi
+  src/                    oyun kodu (shared, server, client)
+  map/                    harita ureticileri (Lune ile calisir, .rbxm yazar)
+  tools/                  build, yayin, sunucu testi, onizleme
+  tests/                  Open Cloud Luau Execution test betikleri
+  docs/                   plan, adim raporlari
+```
