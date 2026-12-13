@@ -158,7 +158,7 @@ def render_icon(glb, png, size=256):
     cen = (mn + mx) / 2; ext = (mx - mn).length
     cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = ext * .92; cam.data.clip_end = ext * 10
-    az, el = math.radians(-28), math.radians(20)
+    az, el = (math.radians(0), math.radians(0)) if os.environ.get('ICON_FLAT') == '1' else (math.radians(-28), math.radians(20))
     cam.location = cen + Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))) * ext * 2
     cam.rotation_euler = (cen - cam.location).to_track_quat('-Z', 'Y').to_euler()
     sc.render.filepath = png; bpy.ops.render.render(write_still=True)
