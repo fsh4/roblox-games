@@ -60,6 +60,7 @@ end
 
 function RigVisual:Update(rootCF: CFrame, pose)
 	local origin = rootCF * CFrame.new(0, -self.Lift, 0)
+	self.Origin = origin
 	local W, H = self.World, self.Heads
 	for _, name in self.Order do
 		local par = self.Parent[name]
@@ -71,6 +72,16 @@ function RigVisual:Update(rootCF: CFrame, pose)
 		cfs[i] = W[self.BoneOf[i]] * off
 	end
 	Workspace:BulkMoveTo(self.Parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
+-- how a point carried by a bone has moved from its rest place, in the rest frame at that point
+-- (rest = every joint at identity). Riders use it to move with the body under them.
+function RigVisual:Delta(bone: string, point: Vector3): CFrame
+	local w = self.World[bone]
+	if not w then
+		return CFrame.identity
+	end
+	return CFrame.new(-point) * self.Origin:ToObjectSpace(w * CFrame.new(point - self.Heads[bone]))
 end
 
 function RigVisual:Destroy()

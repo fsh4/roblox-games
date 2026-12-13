@@ -125,6 +125,24 @@ anim:Play("Drink", true, 0)
 look:Update(at, anim:Step(1.5))
 local ringY = look.Ring.WorldPosition.Y - (at.Y - C.COLLIDER.Y / 2)
 check("drinking lowers the head to trough height", ringY < 4, string.format("%.2f studs", ringY))
+anim:Play("Idle", true, 0)
+look:Update(at, anim:Step(0.1))
+local rest = look:Delta("body", C.SEAT)
+check("rider sync: standing camel leaves the rider in place", rest.Position.Magnitude < 0.35, string.format("%.2f", rest.Position.Magnitude))
+anim:Play("Kneel", false, 0)
+look:Update(at, anim:Step(5))
+local kneel = look:Delta("body", C.SEAT)
+check("rider sync: kneeling lowers the rider with the body", kneel.Position.Y < -2, string.format("%.2f studs", kneel.Position.Y))
+anim:Play("Gallop", true, 0)
+local lo, hi, pmin, pmax = math.huge, -math.huge, math.huge, -math.huge
+for _ = 1, 40 do
+	look:Update(at, anim:Step(1 / 60))
+	local dlt = look:Delta("body", C.SEAT)
+	local pitch = math.deg(select(1, dlt:ToEulerAnglesXYZ()))
+	lo, hi = math.min(lo, dlt.Position.Y), math.max(hi, dlt.Position.Y)
+	pmin, pmax = math.min(pmin, pitch), math.max(pmax, pitch)
+end
+check("rider sync: gallop rocks the rider (bob + pitch)", hi - lo > 0.3 and pmax - pmin > 6, string.format("bob %.2f studs, pitch %.1f deg", hi - lo, pmax - pmin))
 look:Destroy()
 
 -- the live service (scripts do not run in cloud tasks: start it by hand)
@@ -244,13 +262,15 @@ task.wait(1.5)
 local v = root.AssemblyLinearVelocity
 check("rider over-speed is clamped/flagged", (sc.model:GetAttribute("SpeedFlags") or 0) > 0, string.format("flags %s, %.1f", tostring(sc.model:GetAttribute("SpeedFlags")), Vector3.new(v.X, 0, v.Z).Magnitude))
 sc.rider = nil
-local rp = sc.model.Root:FindFirstChild("RidePrompt")
-check("prompts are custom and short-range", rp and rp.Style == Enum.ProximityPromptStyle.Custom and rp.MaxActivationDistance <= 10 and rp:GetAttribute("Short") == "RIDE")
+local rp = sc.model.Root:FindFirstChild("RidePrompt", true)
+local lp = sc.model.Root:FindFirstChild("LeadPrompt", true)
+check("prompts are custom and short-range", rp and lp and rp.Style == Enum.ProximityPromptStyle.Custom and lp.Style == Enum.ProximityPromptStyle.Custom and rp.MaxActivationDistance <= 10 and lp.MaxActivationDistance <= 7 and rp:GetAttribute("Short") == "RIDE")
+check("Lead sits in front of the head, Ride at the saddle", lp and rp and lp.Parent:IsA("Attachment") and lp.Parent.Position.Z < -C.COLLIDER.Z / 2 and math.abs(rp.Parent.Position.Z) < 2)
 CS.despawn(sc.model)
 dummy:Destroy()
 
 local client = StarterPlayer.StarterPlayerScripts:FindFirstChild("Client")
-for _, name in { "HudController", "InputController", "PromptController", "CamelController" } do
+for _, name in { "HudController", "InputController", "PromptController", "RiderSync", "CamelController" } do
 	local ok, err = pcall(require, client.Controllers[name])
 	check("client module compiles: " .. name, ok, err)
 end

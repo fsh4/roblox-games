@@ -1,5 +1,5 @@
--- Custom proximity prompts: one small brass-rimmed circle per action ("RIDE", "LEAD"), key letter in a badge on
--- keyboard / gamepad, tap-and-hold on touch, fill rises while holding. Replaces Roblox's big grey prompt cards.
+-- Custom proximity prompts: a small brass-rimmed key disc with the action word beside it (keyboard / gamepad),
+-- one thumb-sized disc on touch; a brass fill rises while holding. Replaces Roblox's big grey prompt cards.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
@@ -10,9 +10,8 @@ local T = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ui"):Wa
 local player = Players.LocalPlayer
 local PromptController = {}
 
-local COLORS = { RIDE = T.madder, LEAD = T.indigo, DROP = T.indigo }
 local KEY_NAMES = { ButtonX = "X", ButtonY = "Y", ButtonA = "A", ButtonB = "B" }
-local open = {} -- prompt -> gui
+local open = {} -- prompt -> cleanup
 
 local function keyText(prompt, inputType)
 	if inputType == Enum.ProximityPromptInputType.Gamepad then
@@ -22,99 +21,88 @@ local function keyText(prompt, inputType)
 	return prompt.KeyboardKeyCode.Name
 end
 
+local function caption(prompt)
+	local s = prompt:GetAttribute("Short") or prompt.ActionText
+	return string.upper(string.sub(s, 1, 1)) .. string.lower(string.sub(s, 2))
+end
+
+-- keyboard / gamepad: a small dark key disc with a brass rim and the action beside it ("[E] Ride")
+-- touch: one 46 px disc with the action inside, big enough for a thumb and nothing else
 local function build(prompt, inputType, gui)
 	local touch = inputType == Enum.ProximityPromptInputType.Touch
-	local d = touch and 62 or 54
-	local short = prompt:GetAttribute("Short") or string.upper(prompt.ActionText)
+	local d = touch and 46 or 30
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Prompt_" .. prompt.Name
 	bb.Adornee = prompt.Parent
 	bb.AlwaysOnTop = true
-	bb.Size = UDim2.fromOffset(d + 16, d + 16)
-	bb.StudsOffset = Vector3.new((prompt:GetAttribute("Slot") or 0) * 1.9, 2.2, 0)
+	bb.Size = UDim2.fromOffset(touch and d + 8 or 110, d + 8)
+	bb.StudsOffset = Vector3.new(0, 1.2, 0)
+	bb.LightInfluence = 0
 	bb.Active = true
 	bb.ResetOnSpawn = false
 	bb.Parent = gui
 
-	local circle = Instance.new("CanvasGroup") -- clips the hold fill to the round shape
-	circle.Name = "Circle"
-	circle.AnchorPoint = Vector2.new(0.5, 0.5)
-	circle.Position = UDim2.fromScale(0.5, 0.5)
-	circle.Size = UDim2.fromOffset(d, d)
-	circle.BackgroundColor3 = COLORS[short] or T.madder
-	circle.GroupTransparency = 1
-	circle.Parent = bb
-	Instance.new("UICorner", circle).CornerRadius = UDim.new(0.5, 0)
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.fromScale(1, 1)
+	row.Parent = bb
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Padding = UDim.new(0, 6)
+	list.Parent = row
+
+	local disc = Instance.new("CanvasGroup") -- clips the hold fill to the round shape
+	disc.Name = "Disc"
+	disc.Size = UDim2.fromOffset(d, d)
+	disc.BackgroundColor3 = T.ink
+	disc.BackgroundTransparency = 0.15
+	disc.GroupTransparency = 1
+	disc.Parent = row
+	Instance.new("UICorner", disc).CornerRadius = UDim.new(0.5, 0)
+	local rim = Instance.new("UIStroke")
+	rim.Thickness = 2
+	rim.Color = T.brassLight
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	rim.Transparency = 1
+	rim.Parent = disc
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.AnchorPoint = Vector2.new(0, 1)
 	fill.Position = UDim2.fromScale(0, 1)
 	fill.Size = UDim2.fromScale(1, 0)
-	fill.BackgroundColor3 = T.gold
-	fill.BackgroundTransparency = 0.35
+	fill.BackgroundColor3 = T.brass
+	fill.BackgroundTransparency = 0.2
 	fill.BorderSizePixel = 0
-	fill.Parent = circle
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(1, 1)
-	label.FontFace = T.title
-	label.Text = short
-	label.TextSize = math.floor(d * 0.3)
-	label.TextColor3 = T.cream
-	label.Parent = circle
-	local ls = Instance.new("UIStroke")
-	ls.Thickness = 2
-	ls.Color = T.ink
-	ls.Parent = label
-	-- ring: ink outline + brass inner line (strokes sit outside the CanvasGroup so they are not clipped)
-	local ring = Instance.new("Frame")
-	ring.Name = "Ring"
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(0.5, 0.5)
-	ring.Size = UDim2.fromOffset(d, d)
-	ring.BackgroundTransparency = 1
-	ring.Parent = bb
-	Instance.new("UICorner", ring).CornerRadius = UDim.new(0.5, 0)
-	local outer = Instance.new("UIStroke")
-	outer.Thickness = 3
-	outer.Color = T.ink
-	outer.Transparency = 1
-	outer.Parent = ring
-	local inner = Instance.new("Frame")
-	inner.AnchorPoint = Vector2.new(0.5, 0.5)
-	inner.Position = UDim2.fromScale(0.5, 0.5)
-	inner.Size = UDim2.fromOffset(d - 8, d - 8)
-	inner.BackgroundTransparency = 1
-	inner.Parent = ring
-	Instance.new("UICorner", inner).CornerRadius = UDim.new(0.5, 0)
-	local brass = Instance.new("UIStroke")
-	brass.Thickness = 2
-	brass.Color = T.brassLight
-	brass.Transparency = 1
-	brass.Parent = inner
+	fill.Parent = disc
+	local key = Instance.new("TextLabel")
+	key.BackgroundTransparency = 1
+	key.Size = UDim2.fromScale(1, 1)
+	key.FontFace = touch and T.label or T.num
+	key.Text = touch and string.upper(caption(prompt)) or keyText(prompt, inputType)
+	key.TextSize = touch and 11 or 17
+	key.TextColor3 = T.cream
+	key.ZIndex = 2
+	key.Parent = disc
 
-	local badge
+	local word
 	if not touch then
-		badge = Instance.new("TextLabel")
-		badge.Name = "Key"
-		badge.AnchorPoint = Vector2.new(0.5, 0.5)
-		badge.Position = UDim2.new(1, -10, 1, -10)
-		badge.Size = UDim2.fromOffset(22, 22)
-		badge.BackgroundColor3 = T.cream
-		badge.FontFace = T.title
-		badge.Text = keyText(prompt, inputType)
-		badge.TextSize = 15
-		badge.TextColor3 = T.ink
-		badge.BackgroundTransparency = 1
-		badge.TextTransparency = 1
-		badge.ZIndex = 3
-		badge.Parent = bb
-		Instance.new("UICorner", badge).CornerRadius = UDim.new(0.5, 0)
-		local bs = Instance.new("UIStroke")
-		bs.Thickness = 2
-		bs.Color = T.ink
-		bs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		bs.Parent = badge
+		word = Instance.new("TextLabel")
+		word.BackgroundTransparency = 1
+		word.AutomaticSize = Enum.AutomaticSize.X
+		word.Size = UDim2.fromOffset(0, d)
+		word.FontFace = T.title
+		word.Text = caption(prompt)
+		word.TextSize = 19
+		word.TextColor3 = T.cream
+		word.TextTransparency = 1
+		word.Parent = row
+		local ws = Instance.new("UIStroke")
+		ws.Thickness = 1.5
+		ws.Color = T.ink
+		ws.Transparency = 1
+		ws.Parent = word
 	end
 
 	-- tap / click: hold the prompt (keyboard and gamepad are handled by the engine)
@@ -147,24 +135,22 @@ local function build(prompt, inputType, gui)
 		TweenService:Create(fill, TweenInfo.new(0.12), { Size = UDim2.fromScale(1, 0) }):Play()
 	end))
 	table.insert(conns, prompt.Triggered:Connect(function()
-		circle.Size = UDim2.fromOffset(d * 1.12, d * 1.12)
-		TweenService:Create(circle, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(d, d) }):Play()
 		fill.Size = UDim2.fromScale(1, 0)
 	end))
 	table.insert(conns, prompt:GetAttributeChangedSignal("Short"):Connect(function()
-		local s = prompt:GetAttribute("Short") or ""
-		label.Text = s
-		circle.BackgroundColor3 = COLORS[s] or T.madder
+		if word then
+			word.Text = caption(prompt)
+		else
+			key.Text = string.upper(caption(prompt))
+		end
 	end))
 
-	-- pop in
 	local fade = TweenInfo.new(0.15)
-	circle.Size = UDim2.fromOffset(d * 0.6, d * 0.6)
-	TweenService:Create(circle, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(d, d), GroupTransparency = 0 }):Play()
-	TweenService:Create(outer, fade, { Transparency = 0 }):Play()
-	TweenService:Create(brass, fade, { Transparency = 0 }):Play()
-	if badge then
-		TweenService:Create(badge, fade, { BackgroundTransparency = 0, TextTransparency = 0 }):Play()
+	TweenService:Create(disc, fade, { GroupTransparency = 0 }):Play()
+	TweenService:Create(rim, fade, { Transparency = 0 }):Play()
+	if word then
+		TweenService:Create(word, fade, { TextTransparency = 0 }):Play()
+		TweenService:Create(word:FindFirstChildOfClass("UIStroke"), fade, { Transparency = 0.2 }):Play()
 	end
 	return function()
 		for _, c in conns do

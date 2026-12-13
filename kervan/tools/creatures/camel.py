@@ -151,33 +151,87 @@ def idle(f):
             'tail': (0, 0, 14 * S(TAU * f / 40))}
 
 
-def pace(f, period, amp, lift, bob, sway, neck):
-    """camels PACE: both legs on one side move together, so the body rolls side to side"""
-    ph = TAU * f / period
-    a, b = S(ph), S(ph + math.pi)
-    up = lambda v: max(0.0, -C_(v))          # bend while that leg swings forward
-    P = legs(amp * a, amp * b, lift * up(ph), lift * up(ph + math.pi), amp * a, amp * b, lift * up(ph), lift * up(ph + math.pi))
-    P.update({'body': (0, sway * S(ph), 0), 'neck1': (neck + 3 * S(2 * ph), 0, 0), 'neck2': (-neck * 0.6 - 2 * S(2 * ph + 0.5), 0, 0),
-              'head': (-2 * S(2 * ph + 1.0), 0, -sway * 0.6 * S(ph)), 'tail': (8, 0, 10 * S(ph)),
-              'ear.L': (5 * abs(C_(ph)), 0, 0), 'ear.R': (5 * abs(C_(ph)), 0, 0),
-              'root_loc': (0.02 * sway * S(ph), 0, bob * abs(S(ph)))})
+# ---- locomotion: phase-driven legs (stance = straight leg swept back at constant rate, so a foot on the ground
+# ---- moves backwards at one speed and can be matched to the camel's real speed; swing = folded and carried forward)
+LEG = {'front': 1.20, 'hind': 1.24}          # hip-to-sole length in metres (straight leg)
+
+
+def leg_cycle(p, duty, amp, bend):
+    """p: 0..1 phase of this leg, 0 = touch-down. Returns (upper angle deg, lower bend 0..1, in_stance)"""
+    p %= 1.0
+    if p < duty:
+        u = p / duty
+        return -amp + 2 * amp * u, 0.0, True
+    u = (p - duty) / (1 - duty)
+    e = EASE(u)
+    ang = amp - 2 * amp * e - 0.18 * amp * S(math.pi * e)
+    return ang, S(math.pi * u) * bend, False
+
+
+def gait(f, period, phases, duty, amp, bend_f, bend_h, extra):
+    """phases: dict leg -> phase offset (leg.L, leg.R = front, hind.L, hind.R)"""
+    p = (f / period) % 1.0
+    P, drops = {}, []
+    for leg, off in phases.items():
+        side = leg[-1]
+        front = leg.startswith('leg')
+        a_amp = amp * (1.0 if front else 0.95)
+        ang, bend, st = leg_cycle(p - off, duty, a_amp, bend_f if front else bend_h)
+        if front:
+            P[leg] = (ang, 0, 0); P['fore.' + side] = (95 * bend, 0, 0)
+        else:
+            P[leg] = (ang, 0, 0); P['shin.' + side] = (-80 * bend, 0, 0)
+        if st:
+            drops.append(LEG['front' if front else 'hind'] * (1 - math.cos(math.radians(ang))))
+    z = -min(drops) if drops else 0.0          # the supporting leg props the body up: highest at mid-stance
+    P.update(extra(p, z))
     return P
 
 
-def walk(f): return pace(f, 36, 18, 0.9, 0.03, 3.0, 4)
-def trot(f): return pace(f, 24, 26, 1.0, 0.07, 4.0, 10)
+def stance_speed(period, duty, amp, front=True):
+    """studs/s a planted foot slides back at (= the camel speed this clip is authored for), at 30 fps"""
+    L = LEG['front' if front else 'hind']
+    return L * math.radians(2 * amp) / (duty * period / 30) * STUDS
 
 
-def gallop(f):   # rotary gallop: legs land L-hind, R-hind, R-fore, L-fore; body rocks, neck stretches out
-    ph = TAU * f / 18
-    up = lambda v: max(0.0, -C_(v))
-    o = (0.0, 0.35, 1.9, 2.3)        # hind.L, hind.R, leg.R, leg.L phase offsets
-    sw = lambda k: 36 * S(ph + o[k])
-    P = legs(sw(3), sw(2), up(ph + o[3]) * 1.3, up(ph + o[2]) * 1.3, sw(0), sw(1), up(ph + o[0]) * 1.2, up(ph + o[1]) * 1.2)
-    P.update({'body': (5 * S(ph + 1.0), 0, 0), 'neck1': (-14 - 6 * S(ph + 1.6), 0, 0), 'neck2': (-6 + 5 * S(ph + 2.0), 0, 0),
-              'head': (8, 0, 0), 'tail': (-30, 0, 10 * S(ph)), 'ear.L': (25, 0, 0), 'ear.R': (25, 0, 0),
-              'jaw': (6 * max(0, S(ph)), 0, 0), 'root_loc': (0, 0, 0.16 * max(0, S(ph + 0.4)))})
-    return P
+PACE = {'leg.L': 0.0, 'hind.L': 0.0, 'leg.R': 0.5, 'hind.R': 0.5}    # camels pace: one side, then the other
+
+
+def pace(period, duty, amp, bend, sway, neck, bob):
+    def extra(p, z):
+        r = S(TAU * p)
+        return {'body': (0, sway * r, 0), 'neck1': (neck + 3 * S(2 * TAU * p), 0, 0),
+                'neck2': (-neck * 0.6 - 2 * S(2 * TAU * p + 0.5), 0, 0),
+                'head': (-2 * S(2 * TAU * p + 1.0), 0, -sway * 0.7 * r), 'tail': (8, 0, 10 * r),
+                'ear.L': (5 * abs(C_(TAU * p)), 0, 0), 'ear.R': (5 * abs(C_(TAU * p)), 0, 0),
+                'root_loc': (0.03 * sway * r, 0, z + bob)}
+    return lambda f: gait(f, period, PACE, duty, amp, bend, bend * 0.9, extra)
+
+
+WALK_P, WALK_D, WALK_A = 26, 0.55, 30
+TROT_P, TROT_D, TROT_A = 22, 0.48, 32
+GAL_P, GAL_D, GAL_A = 18, 0.34, 34
+walk = pace(WALK_P, WALK_D, WALK_A, 0.75, 3.0, 4, 0.0)
+trot = pace(TROT_P, TROT_D, TROT_A, 0.95, 4.5, 9, 0.02)
+
+# rotary gallop: L-hind, R-hind, (suspension), L-fore, R-fore, (suspension)
+GALLOP_PH = {'hind.L': 0.0, 'hind.R': 0.1, 'leg.L': 0.5, 'leg.R': 0.6}
+
+
+def _gallop_extra(p, z):
+    bump = lambda c, w: max(0.0, C_(math.pi * min(1.0, abs(((p - c + 0.5) % 1.0) - 0.5) / w))) if abs(((p - c + 0.5) % 1.0) - 0.5) < w else 0.0
+    lift = 0.16 * bump(0.47, 0.12) + 0.08 * bump(0.97, 0.08)       # flight after the hind push, a short one after the front
+    pitch = 7 * S(TAU * (p - 0.30))                                 # nose down as the front lands, up on the hind push
+    return {'body': (pitch, 0, 0),
+            'neck1': (-16 - 9 * S(TAU * (p - 0.15)), 0, 0), 'neck2': (-4 + 6 * S(TAU * (p - 0.05)), 0, 0),
+            'head': (6 - pitch * 0.6, 0, 0), 'jaw': (5 * max(0, S(TAU * p)), 0, 0),
+            'tail': (-35 + 8 * S(TAU * p), 0, 6 * S(TAU * p)), 'ear.L': (28, 0, 0), 'ear.R': (28, 0, 0),
+            'root_loc': (0, -0.04 * S(TAU * p), z + lift)}
+
+
+gallop = lambda f: gait(f, GAL_P, GALLOP_PH, GAL_D, GAL_A, 1.25, 1.1, _gallop_extra)
+AUTHORED = {'Walk': stance_speed(WALK_P, WALK_D, WALK_A), 'Trot': stance_speed(TROT_P, TROT_D, TROT_A),
+            'Gallop': stance_speed(GAL_P, GAL_D, GAL_A)}
 
 
 DROP = 0.72
@@ -282,9 +336,9 @@ def collapse(f):  # exhausted / hurt: drops heavily, rolls a little onto its sid
 
 
 # Idle last: the runner leaves the rig in the last clip's final pose, and the turnaround views use that pose
-CLIPS = {'Walk': (36, walk), 'Trot': (24, trot), 'Gallop': (18, gallop),
+CLIPS = {'Walk': (WALK_P, walk), 'Trot': (TROT_P, trot), 'Gallop': (GAL_P, gallop),
          'Kneel': (50, kneel), 'Rise': (50, rise), 'Rest': (120, rest),
          'Chew': (120, chew), 'Eat': (120, eat), 'Drink': (90, drink), 'Look': (120, look),
          'Roar': (70, roar), 'Collapse': (44, collapse), 'Idle': (120, idle)}
 PREVIEW = dict(target=(0, -0.2, 1.25), ortho=4.2, pitch=12,
-               shots=[('Walk', 9), ('Gallop', 6), ('Kneel', 50), ('Drink', 45), ('Eat', 50), ('Roar', 35), ('Collapse', 44), ('Look', 30)])
+               shots=[('Walk', 0), ('Walk', 7), ('Trot', 5), ('Gallop', 0), ('Gallop', 4), ('Gallop', 8), ('Gallop', 12), ('Gallop', 16)])

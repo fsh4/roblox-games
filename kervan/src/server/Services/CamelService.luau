@@ -62,19 +62,25 @@ local function place(st, cf)
 	st.lastPos, st.stuckT = root.Position, 0
 end
 
--- small round custom prompts (drawn by the client's PromptController)
-local function prompt(parent, name, action, short, key, slot)
+-- small custom prompts (drawn by the client's PromptController). Each sits on its own attachment so it
+-- shows where it makes sense: Lead at the camel's head, Ride at the saddle. The client switches them on
+-- only in their zone (Lead in front, Ride beside or behind) and never while you ride; "Off" is the server's veto.
+local function prompt(root, name, action, short, key, at, range)
+	local a = Instance.new("Attachment")
+	a.Name = name .. "Point"
+	a.Position = at
+	a.Parent = root
 	local p = Instance.new("ProximityPrompt")
 	p.Name = name
 	p.ActionText = action
 	p.KeyboardKeyCode = key
 	p.HoldDuration = 0.25
-	p.MaxActivationDistance = 9
+	p.MaxActivationDistance = range
 	p.RequiresLineOfSight = false
 	p.Style = Enum.ProximityPromptStyle.Custom
 	p:SetAttribute("Short", short)
-	p:SetAttribute("Slot", slot) -- -1 left / 0 centre / 1 right of the camel's middle
-	p.Parent = parent
+	p:SetAttribute("Off", false)
+	p.Parent = a
 	return p
 end
 
@@ -155,7 +161,13 @@ local function onSeatChanged(st)
 		pcall(root.SetNetworkOwner, root, player)
 		PlayerService.markTeleport(player, 2)
 		if st.ridePrompt then
-			st.ridePrompt.Enabled = false
+			st.ridePrompt:SetAttribute("Off", true)
+		end
+		if st.leadPrompt then
+			if st.leader then
+				CamelService.release(st)
+			end
+			st.leadPrompt:SetAttribute("Off", true)
 		end
 	else
 		local was = st.rider
@@ -166,8 +178,11 @@ local function onSeatChanged(st)
 		end
 		root.Move.PlaneVelocity = Vector2.zero
 		st.speedWant = 0
+		if st.leadPrompt then
+			st.leadPrompt:SetAttribute("Off", false)
+		end
 		if st.ridePrompt then
-			st.ridePrompt.Enabled = true
+			st.ridePrompt:SetAttribute("Off", false)
 		end
 		if was then
 			PlayerService.markTeleport(was, 2)
@@ -212,7 +227,7 @@ function CamelService.spawn(kind, cf, owner)
 	model.Parent = folder
 	place(st, cf)
 	model.Root:SetNetworkOwner(nil)
-	st.leadPrompt = prompt(model.Root, "LeadPrompt", "Lead", "LEAD", Enum.KeyCode.F, kind == "Ride" and 1 or 0)
+	st.leadPrompt = prompt(model.Root, "LeadPrompt", "Lead", "LEAD", Enum.KeyCode.F, C.LEAD_POINT, 6.5)
 	st.leadPrompt.ObjectText = name
 	st.leadPrompt.Triggered:Connect(function(player)
 		if st.leader == player then
@@ -225,7 +240,7 @@ function CamelService.spawn(kind, cf, owner)
 		end
 	end)
 	if kind == "Ride" then
-		st.ridePrompt = prompt(model.Root, "RidePrompt", "Ride", "RIDE", Enum.KeyCode.E, -1)
+		st.ridePrompt = prompt(model.Root, "RidePrompt", "Ride", "RIDE", Enum.KeyCode.E, C.RIDE_POINT, 8)
 		st.ridePrompt.ObjectText = name
 		st.ridePrompt:SetAttribute("OwnerOnly", owner and owner.UserId or 0)
 		st.ridePrompt.Triggered:Connect(function(player)
@@ -290,16 +305,6 @@ function CamelService.stepCamel(st, dt)
 		setGait(st, Camel.gaitFor(speed))
 	end
 	Camel.stepFatigue(st.fat, dt, st.gait)
-	local weld = model:FindFirstChild("Saddle") and model.Saddle:FindFirstChild("SaddleWeld")
-	if weld then
-		local want = Camel.LOW[st.gait] and -Camel.SEAT_DROP or 0
-		local y = st.seatY or 0
-		y += math.clamp(want - y, -2.2 * dt, 2.2 * dt)
-		if math.abs(y - (st.seatY or 0)) > 1e-3 then
-			st.seatY = y
-			weld.C0 = weld:GetAttribute("Base") * CFrame.new(0, y, 0)
-		end
-	end
 	local f = math.floor(st.fat.fatigue + 0.5)
 	if model:GetAttribute("Fatigue") ~= f then
 		model:SetAttribute("Fatigue", f)

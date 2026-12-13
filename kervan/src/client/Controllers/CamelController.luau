@@ -1,5 +1,6 @@
--- Camels on the client: animates every camel (Motor6D transforms are local), drives the camel you ride
--- (the server hands you its physics), hides other players' Ride prompts, and whistles (Q / CALL button).
+-- Camels on the client: builds and animates every camel's look, moves riders with the body (RiderSync),
+-- drives the camel you ride (the server hands you its physics), shows each prompt only in its zone
+-- (Lead in front of the head, Ride beside or behind, nothing while riding) and whistles (Q / CALL button).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -14,6 +15,7 @@ local RigAnimator = require(Shared.Creatures.RigAnimator)
 local Players_ = Players
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
+local RiderSync = require(script.Parent.RiderSync)
 
 local C = Config.CAMEL
 local player = Players.LocalPlayer
@@ -50,6 +52,10 @@ end
 local function untrack(model)
 	local rec = anims[model]
 	anims[model] = nil
+	local seat = model:FindFirstChild("Saddle")
+	if seat then
+		RiderSync.clear(seat)
+	end
 	if rec then
 		if rec.rope then
 			rec.rope:Destroy()
@@ -166,6 +172,31 @@ local function stepDrive(model, dt)
 	root.Face.CFrame = CFrame.Angles(0, drive.yaw, 0)
 end
 
+local function setOn(p, on)
+	if p and p.Enabled ~= on then
+		p.Enabled = on
+	end
+end
+
+-- Lead lives in front of the head, Ride beside or behind; a dead band between them keeps the two apart
+local function updatePrompts(model, root)
+	local lead = root:FindFirstChild("LeadPrompt", true)
+	local ride = root:FindFirstChild("RidePrompt", true)
+	local ch = player.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local z = math.huge
+	local x = 0
+	if hrp then
+		local p = root.CFrame:PointToObjectSpace(hrp.Position)
+		x, z = p.X, p.Z
+	end
+	local free = riding == nil and hrp ~= nil
+	local inFront = z < -C.COLLIDER.Z * 0.5 - 0.4 and math.abs(x) < 4.5
+	local atSide = z > -C.COLLIDER.Z * 0.5 + 0.6
+	setOn(lead, free and inFront and lead:GetAttribute("Off") ~= true)
+	setOn(ride, free and atSide and ride:GetAttribute("Off") ~= true and ride:GetAttribute("OwnerOnly") == player.UserId)
+end
+
 local function animate(model, rec, dt, mine)
 	local root = model:FindFirstChild("Root")
 	if not root then
@@ -216,13 +247,18 @@ local function animate(model, rec, dt, mine)
 		a:Play(clip, Camel.LOOP[clip] ~= false, (clip == "Kneel" or clip == "Rise") and 0.3 or 0.35)
 	end
 	local stride = Camel.STRIDE[clip]
-	a.Rate = if stride then math.clamp(speed / stride, 0.7, 2.4) else 1
+	a.Rate = if stride then math.clamp(speed / stride, 0.55, 2) else 1
 	rec.look:Update(root.CFrame, a:Step(dt))
+	local seat = model:FindFirstChild("Saddle")
+	if seat then
+		RiderSync.set(seat, rec.look:Delta("body", C.SEAT))
+	end
 	updateRope(model, rec)
 end
 
 function CamelController.start()
 	remotes = Net.client()
+	RiderSync.start()
 	looks = Instance.new("Folder")
 	looks.Name = "CamelLooks"
 	looks.Parent = Workspace
@@ -278,11 +314,9 @@ function CamelController.start()
 		for model, rec in anims do
 			if rec and model.Parent then
 				animate(model, rec, dt, model == riding)
-				-- Ride is for the owner only: hide it for everyone else
 				local root = model:FindFirstChild("Root")
-				local p = root and root:FindFirstChild("RidePrompt")
-				if p and p.Enabled and p:GetAttribute("OwnerOnly") ~= player.UserId then
-					p.Enabled = false
+				if root then
+					updatePrompts(model, root)
 				end
 			end
 		end

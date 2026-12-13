@@ -16,12 +16,11 @@ Camel.LOOP = {
 	Kneel = false, Rise = false, Look = false, Roar = false, Collapse = false,
 }
 -- stud/s at which each loop's legs match the ground; playback rate = speed / this (clamped)
-Camel.STRIDE = { Walk = 7, Trot = 10, Gallop = 15 }
+Camel.STRIDE = { Walk = 10.5, Trot = 15.2, Gallop = 27.9 }
 -- what a standing camel does now and then while it waits (client-side flavour, weights)
 Camel.IDLE_VARIANTS = { { "Chew", 3 }, { "Look", 2 }, { "Eat", 2 }, { "Drink", 1 } }
 -- gaits in which the body sits low (the saddle follows it down)
 Camel.LOW = { Kneel = true, Rest = true, Collapse = true }
-Camel.SEAT_DROP = 2.9
 
 -- server model: one invisible collider + steering constraints (+ the saddle seat). The look is built on each client.
 function Camel.build(kind: string, name: string?)

@@ -53,6 +53,8 @@ Config.CAMEL = {
 	COLLIDER = Vector3.new(3.2, 6.4, 7.2),
 	SEAT = Vector3.new(0, 8.8, 0.2), -- model space: origin between the feet, front = -Z
 	LEAD_RING = Vector3.new(0, 7.57, -6.18),
+	LEAD_POINT = Vector3.new(0, 1.5, -6.5), -- Root space: Lead prompt in front of the head
+	RIDE_POINT = Vector3.new(0, 1.5, 1), -- Root space: Ride prompt at the saddle
 }
 
 -- every setting: default + what the server accepts
