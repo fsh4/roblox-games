@@ -108,6 +108,14 @@ function Hud.journeyPanel(gui, touch)
 	end
 	r.go, r.goText = button("CaravanGo", 0, "HALT", T.madder)
 	r.nowait, r.nowaitText = button("CaravanNoWait", bw + 10, "DON'T WAIT", T.indigo)
+	-- D8: at the caravanserai, everyone can go back to the Han
+	local home = W.box(gui, "ReturnHome", UDim2.new(0.5, 0, 1, -170), UDim2.new(0, 360, 0, 64), T.green, { anchor = V2(0.5, 1), corner = 14, z = 6, button = true })
+	W.gradient(home, T.green, T.green:Lerp(T.ink, 0.25), 90)
+	W.stroke(home, T.ink, W.OUTLINE)
+	W.trim(home, 3, 11, 7, T.brassLight)
+	W.text(home, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RETURN TO THE HAN", { font = T.title, size = 28, alignX = E.Enum.TextXAlignment.Center, z = 8 })
+	home.Visible = false
+	r.home = home
 	local banner = W.box(gui, "WaitBanner", UDim2.new(0.5, 0, 0, 18), UDim2.new(0, 520, 0, 56), T.indigo, { anchor = V2(0.5, 0), corner = 14, z = 6 })
 	W.gradient(banner, T.indigo, T.indigo:Lerp(T.ink, 0.3), 90)
 	W.stroke(banner, T.ink, W.OUTLINE)
@@ -131,7 +139,7 @@ function Hud.caravanStatus(state, timer, restAt, waitingFor)
 	elseif state == "Slowing" then
 		return "Slowing for " .. waitingFor
 	elseif state == "Arrived" then
-		return "The caravanserai is ahead"
+		return "Arrived at the caravanserai"
 	end
 	return "On the road"
 end

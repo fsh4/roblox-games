@@ -1,7 +1,6 @@
--- D3 Region 1, Oasis Shore (0-20 km): 13 hand-made road chunks. Each chunk is built in its own frame: the road runs
--- from z = 0 to z = -Length (travellers head to -Z, so signs face +Z), +X is the right-hand side. A journey lays the
--- chunks end to end in a seeded order (Oasis Gate first, Caravanserai Road last), so nothing here may sit near the
--- chunk ends: the road turns a few degrees at every joint.
+-- D3 Region 1, Oasis Shore: the site kit. Every site is a model whose origin is its ground centre (an invisible
+-- "Origin" part, the model's PrimaryPart) with its front (-Z) turned to the road by the journey plan. The terrain under
+-- a site is flattened to y = 0, so floors sit at 0. Roadside and far props sit on the dune surface.
 local R = require("../lib/rbx")
 local Kit = require("../lib/Kit")
 local P = require("../lib/Pal")
@@ -9,403 +8,463 @@ local Rng = require("../lib/Rng")
 local J = require("./Props")
 
 local C, S = J.C, J.S
-local Instance = R.Instance
-
-local ROAD_W = 16
-local END_MARGIN = 45
+local Instance, Vector3, CFrame = R.Instance, R.Vector3, R.CFrame
+local rad = math.rad
 
 local Region = {}
-
-local Chunk = {}
-Chunk.__index = Chunk
-
-local function newChunk(id, title, length, seed, roadFrom)
-	local self = setmetatable({ k = Kit.prop(id), id = id, title = title, L = length, rng = Rng.new(seed), busy = {}, stops = 0 }, Chunk)
-	self:road(roadFrom)
-	return self
-end
-
--- along = distance from the chunk entry (positive), x = lateral (+ right)
-function Chunk:put(prop, x, along, yaw, s, y)
-	self.k:merge(prop, x, y or 0, -along, yaw or 0, s)
-end
-
-function Chunk:reserve(x0, a0, x1, a1)
-	table.insert(self.busy, { math.min(x0, x1), math.min(a0, a1), math.max(x0, x1), math.max(a0, a1) })
-end
-
-function Chunk:free(x, along, r)
-	if math.abs(x) < ROAD_W / 2 + 2 + r or along < END_MARGIN or along > self.L - END_MARGIN then
-		return false
-	end
-	for _, b in self.busy do
-		if x + r > b[1] and x - r < b[3] and along + r > b[2] and along - r < b[4] then
-			return false
-		end
-	end
-	return true
-end
-
-function Chunk:road(from)
-	local k, L = self.k, self.L
-	local a = from or 0
-	local i = 0
-	while a < L - 0.01 do
-		local len = math.min(40, L - a)
-		k:block(i % 2 == 0 and P.sand.md or P.sand.d, ROAD_W, 0.25, len, 0, 0.125, -(a + len / 2), 0, { smooth = true, name = "Road" })
-		a += len
-		i += 1
-	end
-	local rng = Rng.new(#self.id * 13 + L)
-	for _, sx in { -1, 1 } do
-		local z = (from or 0) + 6
-		while z < L - 6 do
-			k:block(rng:next() < 0.5 and P.stone.m or P.stone.ml, 1.2, 0.55 + rng:range(0, 0.25), 3.4, sx * (ROAD_W / 2 + 0.7), 0.3, -z, rng:range(-6, 6))
-			z += rng:range(7, 12)
-		end
-	end
-end
-
--- a stop (D4/D5 side trail): path from the road edge out to the place, a signpost at the turn, and the anchor the
--- journey server rests at. side = -1 left / 1 right.
-function Chunk:stop(name, side, along, dist, kind)
-	local k = self.k
-	local x0, x1 = side * (ROAD_W / 2), side * dist
-	k:block(P.sand.d, math.abs(x1 - x0), 0.2, 7, (x0 + x1) / 2, 0.1, -along, 0, { smooth = true, name = "Trail" })
-	self:put(J.signpost(name, math.min(10, #name * 0.75 + 2)), side * (ROAD_W / 2 + 3), along + 6, 180)
-	k:anchor("StopPoint", side * (ROAD_W / 2 + 4), 0.5, -along, 0, { Stop = name, Kind = kind or "Sapak", Side = side, Dist = dist })
-	self:reserve(x0, along - 6, x1, along + 8)
-	self.stops += 1
-end
-
-function Chunk:scatter(n, kinds, band0, band1)
-	local rng = self.rng
-	band0, band1 = band0 or 12, band1 or 60
-	local tries = 0
-	while n > 0 and tries < n * 30 do
-		tries += 1
-		local side = rng:next() < 0.5 and -1 or 1
-		local x = side * rng:range(ROAD_W / 2 + band0 - 8, ROAD_W / 2 + band1)
-		local along = rng:range(END_MARGIN, self.L - END_MARGIN)
-		if self:free(x, along, 3) then
-			local kind = kinds[rng:int(1, #kinds)]
-			local seed = rng:int(1, 9999)
-			if kind == "bush" then
-				self:put(J.bush(seed, rng:range(0.8, 1.3)), x, along)
-			elseif kind == "rock" then
-				self:put(J.rock(seed, rng:range(0.7, 1.4)), x, along)
-			elseif kind == "palm" then
-				self:put(J.palm(rng:range(11, 17), seed), x, along)
-			elseif kind == "reeds" then
-				self:put(J.reeds(seed), x, along)
-			end
-			self:reserve(x - 3, along - 3, x + 3, along + 3)
-			n -= 1
-		end
-	end
-end
-
--- far dunes on both sides: the horizon of the region
-function Chunk:dunes(count)
-	local rng = self.rng
-	for _, side in { -1, 1 } do
-		local a = END_MARGIN + rng:range(0, 40)
-		for _ = 1, count or 4 do
-			if a > self.L - END_MARGIN - 20 then
-				break
-			end
-			local rx, rz = rng:range(40, 75), rng:range(22, 40)
-			self:put(J.dune(rx, rz, rng:int(4, 7), rng:int(1, 999)), side * rng:range(230, 330), a + rz, rng:range(-15, 15))
-			a += rz * 2 + rng:range(20, 70)
-		end
-	end
-end
-
-function Chunk:grove(x0, a0, x1, a1, step, seed)
-	local rng = Rng.new(seed)
-	local x = x0
-	while x <= x1 do
-		local a = a0
-		while a <= a1 do
-			local px, pa = x + rng:range(-step * 0.3, step * 0.3), a + rng:range(-step * 0.3, step * 0.3)
-			if self:free(px, pa, 1) or math.abs(px) > 40 then
-				self:put(J.palm(rng:range(12, 17), rng:int(1, 999)), px, pa)
-			end
-			a += step
-		end
-		x += step
-	end
-	self:reserve(x0 - 3, a0 - 3, x1 + 3, a1 + 3)
-end
-
-function Chunk:build()
-	local model = Kit.build(self.k, nil, nil, nil, self.id)
-	model:SetAttribute("ChunkId", self.id)
-	model:SetAttribute("Title", self.title)
-	model:SetAttribute("Length", self.L)
-	if self.fixed then
-		model:SetAttribute("Fixed", self.fixed)
-	end
-	return model
-end
-
 local B = {}
 
-function B.OasisGate()
-	local c = newChunk("R1_OasisGate", "Oasis Gate", 330, 101, 70)
-	c.fixed = "first"
-	local k = c.k
-	k:block(P.stone.ml, 46, 0.35, 70, 0, 0.175, -35, 0, { name = "Plaza" })
-	k:block(P.stone.m, 48, 0.3, 72, 0, 0.15, -35, 0, { smooth = true })
-	c:reserve(-26, 0, 26, 75)
-	c:put(J.gate("OASIS SHORE"), 0, 78, 180)
-	c:reserve(-18, 72, 18, 84)
-	k:anchor("SpawnPoint", 14, 0.4, -24, 180, { Spawn = true })
-	k:block(P.madder.m, 10, 0.5, 10, -15, 0.6, -14, 0, { name = "ReturnPad", attrs = { TeleportTo = "Lobby" } })
-	c:put(J.signpost("BACK TO THE HAN", 9), -15, 21, 180)
-	for _, sx in { -1, 1 } do
-		for i = 0, 2 do
-			c:put(C.lampPost(9), sx * 21, 8 + i * 25, 0)
+local function campfire(k, x, z)
+	for i = 0, 6 do
+		local a = rad(i * 360 / 7)
+		k:chamfer(i % 2 == 0 and P.stone.m or P.stone.d, 1.1, 0.7, 0.9, x + math.cos(a) * 1.6, 0, z + math.sin(a) * 1.6, 0.25, -i * 51)
+	end
+	for i = 0, 2 do
+		k:cylX(P.wood.d, 2.6, 0.45, x, 0.35 + i * 0.1, z, i * 60)
+	end
+	k:neon(P.flame, 0.9, 1.3, 0.9, x, 1.1, z, 20, { nc = true })
+	k:neon(P.flameHot, 0.5, 0.8, 0.5, x, 1.0, z, 60, { nc = true })
+end
+
+local function trough(k, x, z, yaw)
+	k:block(P.stone.m, 6, 1.4, 2, x, 0.7, z, yaw)
+	k:block(P.water, 5.2, 0.2, 1.3, x, 1.32, z, yaw, { smooth = true, name = "Water" })
+end
+
+-- stops ----------------------------------------------------------------------------------------------
+
+function B.Well()
+	local k = Kit.prop("Well")
+	k:block(P.stone.ml, 26, 0.3, 26, 0, 0.15, 0, 0, { smooth = true })
+	k:merge(J.well(), 0, 0.3, 2)
+	trough(k, -7, -3, 90)
+	k:merge(J.wall(14, 2.2, 6), 0, 0, 11)
+	k:merge(J.wall(10, 2.0, 7), 11, 0, 4, 90)
+	k:merge(J.palm(15, 61), 9, 0, 9)
+	k:merge(J.palm(12, 62), -9, 0, 10)
+	k:merge(J.palm(13, 63), -11, 0, 6)
+	k:merge(C.pot(P.adobe.m, P.teal.m, 0.9), 5, 0.3, -6)
+	k:merge(C.pot(P.adobe.l, P.madder.m, 0.7), 6.2, 0.3, -4.6)
+	k:merge(C.sack(P.saffron.m), -4, 0.3, 8)
+	k:anchor("Loot", 6, 0.5, -5, 0, { Tier = 1 })
+	k:anchor("RestPoint", 0, 0.5, -12, 0, {})
+	return k
+end
+
+function B.DateGarden()
+	local k = Kit.prop("DateGarden")
+	local W, D = 54, 44
+	k:merge(J.wall(W / 2 - 5, 2.4, 1), -W / 4 - 2.5, 0, -D / 2)
+	k:merge(J.wall(W / 2 - 5, 2.4, 2), W / 4 + 2.5, 0, -D / 2)
+	k:merge(J.wall(W, 2.4, 3), 0, 0, D / 2)
+	k:merge(J.wall(D, 2.4, 4), -W / 2, 0, 0, 90)
+	k:merge(J.wall(D, 2.4, 5), W / 2, 0, 0, 90)
+	local rng = Rng.new(77)
+	for ix = 0, 3 do
+		for iz = 0, 2 do
+			if not (ix == 1 and iz == 1) then
+				k:merge(J.palm(rng:range(13, 18), rng:int(1, 999)), -18 + ix * 12 + rng:range(-2, 2), 0, -8 + iz * 12 + rng:range(-2, 2))
+			end
 		end
 	end
-	c:put(J.well(), 13, 52, 90)
-	c:grove(-90, 20, -36, 120, 18, 3)
-	c:grove(36, 90, 100, 200, 19, 4)
-	c:put(J.pond(14, 10, 6), -60, 170)
-	c:reserve(-80, 155, -40, 185)
-	c:put(J.house(12, 10, 9, 7, { awning = P.madder.m, pots = true }), 46, 40, 90)
-	c:put(J.house(10, 9, 8, 8), 50, 62, 90)
-	c:scatter(14, { "bush", "rock", "palm" })
-	c:dunes(3)
-	return c
+	k:merge(J.pond(5, 4, 3), -6, 0, 4)
+	k:merge(J.hut(9), 18, 0, 14, 180)
+	k:merge(C.crate(3), 6, 0, -14)
+	k:merge(C.sack(P.madder.m), 8, 0, -13)
+	k:merge(J.canal(20, 2.4), -W / 2 + 6, 0, 8)
+	k:anchor("Loot", 7, 0.5, -12, 0, { Tier = 1 })
+	k:anchor("RestPoint", 0, 0.5, -D / 2 - 6, 0, {})
+	return k
 end
 
-function B.DateGrove()
-	local c = newChunk("R1_DateGrove", "Date Grove", 440, 202)
-	c:stop("DATE GARDEN", -1, 230, 90, "Sapak")
-	c:put(J.wall(70, 2.4, 3), -55, 190, 90)
-	c:put(J.wall(70, 2.4, 4), -125, 190, 90)
-	c:grove(-118, 160, -62, 300, 16, 21)
-	c:put(J.hut(9), -90, 236, -90)
-	c:grove(30, 70, 90, 170, 18, 22)
-	c:grove(30, 290, 110, 390, 19, 23)
-	c:scatter(18, { "bush", "palm", "rock" })
-	c:dunes(4)
-	return c
-end
-
-function B.Canals()
-	local c = newChunk("R1_Canals", "Irrigation Canals", 460, 303)
-	local k = c.k
-	for _, x in { 34, -42 } do
-		k:merge(J.canal(c.L - 2 * END_MARGIN - 20), x, 0, -c.L / 2)
-		c:reserve(x - 4, END_MARGIN, x + 4, c.L - END_MARGIN)
-	end
-	c:put(J.bridge(10, 6), 34, 230, 0)
-	c.k:block(P.sand.d, 18, 0.2, 6, 34 + 14, 0.1, -230, 0, { smooth = true, name = "Trail" })
-	for i = 0, 3 do
-		c:put(J.field(22, 30, nil, i), 62, 90 + i * 72)
-		c:put(J.field(24, 28, P.saffron.m, i + 9), -72, 110 + i * 70)
-		c:reserve(50, 74 + i * 72, 74, 106 + i * 72)
-		c:reserve(-85, 94 + i * 70, -59, 126 + i * 70)
-	end
-	c:put(J.scarecrow(2), 62, 165)
-	c:put(J.scarecrow(5), -72, 250)
-	c:scatter(12, { "reeds", "bush" }, 10, 30)
-	c:dunes(4)
-	return c
-end
-
-function B.WaterMill()
-	local c = newChunk("R1_WaterMill", "Water Mill", 420, 404)
-	c:stop("WATER MILL", 1, 210, 70, "Sapak")
-	c:put(J.mill(), 82, 210, 90)
-	c:reserve(64, 180, 104, 240)
-	c.k:merge(J.canal(150, 4.5), 82, 0, -120)
-	c.k:merge(J.canal(110, 4.5), 82, 0, -310)
-	c:reserve(78, 45, 86, 375)
-	c:put(J.pond(18, 12, 4), -70, 140)
-	c:reserve(-95, 125, -45, 155)
-	c:grove(-110, 250, -50, 340, 14, 41)
-	c:put(J.sheep(1), -45, 190)
-	c:put(J.sheep(2), -50, 196)
-	c:scatter(14, { "bush", "rock", "reeds" })
-	c:dunes(4)
-	return c
-end
-
-function B.MudVillage()
-	local c = newChunk("R1_MudVillage", "Mud-Brick Village", 480, 505)
-	c:stop("VILLAGE MARKET", 1, 240, 60, "Buyuk")
+function B.Market()
+	local k = Kit.prop("Market")
+	k:block(P.stone.ml, 46, 0.3, 40, 0, 0.15, 0, 0, { name = "MarketSquare" })
 	local stalls = {
 		{ "Dates", P.madder.m, P.saffron.l, "spice", "DATES" },
 		{ "Water", P.cobalt.m, P.cream, "pots", "WATER" },
 		{ "Cloth", P.teal.m, P.saffron.m, "cloth", "CLOTH" },
 	}
 	for i, s in stalls do
-		c:put(S.stall(s[1], s[2], s[3], s[4], s[5]), 60 + (i - 2) * 16, 268, 180)
+		k:merge(S.stall(s[1], s[2], s[3], s[4], s[5]), (i - 2) * 14, 0.3, 10)
 	end
-	c:reserve(30, 255, 90, 282)
-	c.k:block(P.stone.ml, 56, 0.3, 40, 60, 0.15, -246, 0, { smooth = true, name = "MarketSquare" })
-	c:reserve(30, 226, 90, 266)
-	c:put(J.well(), 60, 238, 0)
-	local houses = { { 1, 120, 34 }, { 1, 160, 30 }, { 1, 330, 36 }, { 1, 372, 32 }, { -1, 110, 30 }, { -1, 150, 36 }, { -1, 205, 30 }, { -1, 260, 34 }, { -1, 320, 30 }, { -1, 365, 38 } }
-	for i, h in houses do
-		local w, d, hh = 10 + (i % 3) * 2, 9 + (i % 2) * 2, 8 + (i % 4)
-		c:put(J.house(w, d, hh, 50 + i, { awning = if i % 3 == 0 then P.teal.m else nil, pots = i % 2 == 0 }), h[1] * (h[3] + d / 2), h[2], h[1] > 0 and 90 or -90)
-		c:reserve(h[1] * h[3], h[2] - w / 2 - 2, h[1] * (h[3] + d + 2), h[2] + w / 2 + 2)
-	end
-	c:put(J.tower(16), -70, 240, 0)
-	c:reserve(-78, 232, -62, 248)
-	c:scatter(10, { "palm", "bush" })
-	c:dunes(4)
-	return c
+	k:merge(J.well(), 0, 0.3, -6, 45)
+	k:merge(J.house(12, 10, 9, 51, { awning = P.madder.m, pots = true }), -28, 0, 2, 90)
+	k:merge(J.house(10, 10, 8, 52, { awning = P.teal.m }), 28, 0, 4, -90)
+	k:merge(J.house(14, 11, 10, 53, { pots = true }), -16, 0, 26, 180)
+	k:merge(J.house(10, 9, 9, 54), 14, 0, 27, 180)
+	k:merge(J.tower(15), 30, 0, 24)
+	k:merge(C.lampPost(9), -18, 0.3, -16)
+	k:merge(C.lampPost(9), 18, 0.3, -16)
+	k:merge(J.palm(15, 55), -30, 0, -14)
+	k:merge(J.palm(13, 56), 31, 0, -12)
+	k:anchor("Loot", -6, 0.5, 4, 0, { Tier = 1 })
+	k:anchor("RestPoint", 0, 0.5, -22, 0, {})
+	return k
 end
 
-function B.OldWell()
-	local c = newChunk("R1_OldWell", "Old Well", 400, 606)
-	c:stop("OLD WELL", 1, 200, 100, "Sapak")
-	c:put(J.well(), 104, 200, 90)
-	c:put(J.wall(16, 2.2, 6), 104, 186, 0)
-	c:put(J.palm(15, 61), 116, 212)
-	c:put(J.palm(13, 62), 96, 214)
-	c:reserve(92, 180, 122, 220)
-	for i = 1, 6 do
-		c:put(J.rock(600 + i, 1.4 + (i % 3) * 0.4), (i % 2 == 0 and -1 or 1) * (40 + i * 9), 80 + i * 45)
-	end
-	c:scatter(16, { "rock", "bush", "rock" })
-	c:dunes(5)
-	return c
+function B.WaterMill()
+	local k = Kit.prop("WaterMill")
+	k:merge(J.mill(), 4, 0, 4, 0)
+	k:merge(J.pond(10, 7, 9), 15, 0, 28)
+	k:merge(J.field(18, 24, P.saffron.m, 3), -18, 0, 10)
+	k:merge(J.field(18, 22, nil, 4), -18, 0, -16)
+	k:merge(J.scarecrow(3), -18, 0, -2)
+	k:merge(J.palm(16, 91), 24, 0, -14)
+	k:merge(J.palm(13, 92), 26, 0, -8)
+	k:merge(J.palm(14, 93), -4, 0, 24)
+	k:merge(C.sack(P.cream), -4, 0, -10)
+	k:merge(C.sack(P.saffron.l), -5.4, 0, -8.6)
+	k:anchor("Loot", -4, 0.5, -12, 0, { Tier = 1 })
+	k:anchor("RestPoint", 0, 0.5, -24, 0, {})
+	return k
 end
 
-function B.Shepherd()
-	local c = newChunk("R1_Shepherd", "Shepherd's Hill", 460, 707)
-	c:stop("SHEPHERD'S HUT", -1, 220, 80, "Sapak")
-	c:put(J.hut(71), -86, 226, -90)
-	c:put(J.pen(26, 20), -86, 190, 90)
-	c:reserve(-104, 170, -70, 240)
+function B.ShepherdHut()
+	local k = Kit.prop("ShepherdHut")
+	k:merge(J.hut(71), 8, 0, 6, 0)
+	k:merge(J.pen(22, 16), -10, 0, 6)
 	for i = 1, 5 do
-		c:put(J.sheep(70 + i), -86 + (i - 3) * 4, 190 + (i % 2) * 4)
+		k:merge(J.sheep(70 + i), -10 + (i - 3) * 3.6, 0, 6 + (i % 2) * 3)
 	end
-	for i = 1, 4 do
-		c:put(J.sheep(80 + i), 40 + i * 6, 300 + (i % 2) * 6)
-	end
-	c:put(J.rock(77, 2.2), 70, 120)
-	c:put(J.rock(78, 1.8), 82, 130)
-	c:scatter(16, { "bush", "rock", "palm" })
-	c:dunes(5)
-	return c
+	campfire(k, 6, -8)
+	k:merge(J.rock(77, 2.4), 18, 0, 16)
+	k:merge(J.rock(78, 1.8), 21, 0, 10)
+	k:merge(J.rock(79, 1.4), -22, 0, -10)
+	k:merge(J.palm(12, 74), 18, 0, -4)
+	k:anchor("Loot", 12, 0.5, -6, 0, { Tier = 1 })
+	k:anchor("RestPoint", 0, 0.5, -20, 0, {})
+	return k
 end
 
-function B.ReedPond()
-	local c = newChunk("R1_ReedPond", "Reed Pond", 380, 808)
-	c:put(J.pond(30, 18, 81), 60, 190)
-	c:reserve(25, 165, 95, 215)
-	c:put(J.pond(14, 10, 82), -50, 120)
-	c:reserve(-68, 106, -32, 134)
-	c:scatter(20, { "reeds", "bush", "palm" }, 8, 40)
-	c:dunes(4)
-	return c
-end
-
-function B.Fields()
-	local c = newChunk("R1_Fields", "Barley Fields", 480, 909)
-	for i = 0, 4 do
-		local a = 80 + i * 70
-		c:put(J.field(30, 40, i % 2 == 0 and P.saffron.m or nil, 90 + i), 45, a)
-		c:put(J.field(30, 40, i % 2 == 1 and P.saffron.m or nil, 95 + i), -45, a + 20)
-		c:reserve(28, a - 22, 62, a + 22)
-		c:reserve(-62, a - 2, -28, a + 42)
-	end
-	c:put(J.scarecrow(9), 45, 150)
-	c:put(J.scarecrow(10), -45, 300)
-	c:put(J.fence(60), 25, 240, 90)
-	c:scatter(8, { "bush", "palm" }, 50, 90)
-	c:dunes(5)
-	return c
-end
-
-function B.Dovecote()
-	local c = newChunk("R1_Dovecote", "Dovecote Rise", 440, 1010)
-	c:put(J.tower(22), 52, 210)
-	c:put(J.tower(16), -64, 300)
-	c:reserve(42, 200, 62, 220)
-	c:reserve(-74, 290, -54, 310)
-	c:put(J.house(10, 9, 8, 101), -48, 150, -90)
-	c:put(J.wall(40, 2.2, 102), 70, 260, 90)
-	c:reserve(-58, 140, -38, 160)
-	c:reserve(66, 238, 74, 282)
-	c:scatter(16, { "bush", "rock", "palm" })
-	c:dunes(4)
-	return c
-end
-
-function B.PalmPass()
-	local c = newChunk("R1_PalmPass", "Palm Pass", 420, 1111)
-	c:grove(-66, 60, -26, 360, 17, 111)
-	c:grove(26, 66, 66, 360, 17, 112)
-	c:scatter(10, { "bush", "reeds" }, 6, 14)
-	c:dunes(4)
-	return c
-end
-
-function B.DryWash()
-	local c = newChunk("R1_DryWash", "Dry Wash", 460, 1212)
-	local k = c.k
-	k:block(P.sand.d, 30, 0.2, 260, -70, 0.1, -230, 0, { smooth = true, name = "Wash" })
-	c:reserve(-86, 100, -54, 360)
-	for i = 1, 9 do
-		c:put(J.rock(1200 + i, 1.2 + (i % 4) * 0.5), (i % 2 == 0 and -1 or 1) * (30 + (i * 17) % 60), 70 + i * 36)
-	end
-	c:scatter(14, { "rock", "rock", "bush" })
-	c:dunes(5)
-	return c
-end
-
-function B.SerayRoad()
-	local c = newChunk("R1_SerayRoad", "Caravanserai Road", 330, 1313)
-	c.fixed = "last"
-	local k = c.k
-	local a = c.L - 60
-	c:put(J.gate("CARAVANSERAI", 24), 0, a, 180)
-	for _, sx in { -1, 1 } do
-		k:block(P.adobe.m, 90, 12, 4, sx * 61, 6, -a)
-		k:block(P.adobe.l, 92, 0.8, 5, sx * 61, 12.4, -a)
-		for i = 0, 3 do
-			k:block(P.adobe.m, 6, 15, 6, sx * (20 + i * 26), 7.5, -a)
+-- big place (D4 200-400): an abandoned oasis village round a pool, with a dovecote landmark
+function B.OasisVillage()
+	local k = Kit.prop("OasisVillage")
+	k:merge(J.pond(18, 13, 21), 0, 0, 6)
+	local rng = Rng.new(2024)
+	local houses = { { -34, -18, 90 }, { -38, 6, 90 }, { -30, 30, 135 }, { -6, 40, 180 }, { 18, 38, 180 }, { 38, 20, -90 }, { 36, -8, -90 }, { 28, -32, -45 } }
+	for i, h in houses do
+		local w, d, hh = 10 + (i % 3) * 2, 9 + (i % 2) * 2, 7 + (i % 3) * 2
+		if i % 3 == 0 then
+			k:merge(J.wall(w, hh * 0.55, i), h[1], 0, h[2], h[3])
+			k:merge(J.wall(d, hh * 0.35, i + 9), h[1] + 3, 0, h[2] + 3, h[3] + 90)
+		else
+			k:merge(J.house(w, d, hh, 60 + i, { awning = if i == 2 then P.madder.m elseif i == 5 then P.teal.m else nil, pots = i % 2 == 0 }), h[1], 0, h[2], h[3])
 		end
 	end
-	c:reserve(-110, a - 8, 110, a + 8)
-	k:block(P.madder.m, 10, 0.5, 10, 18, 0.6, -(a - 22), 0, { name = "ReturnPad", attrs = { TeleportTo = "Lobby" } })
-	c:put(J.signpost("BACK TO THE HAN", 9), 18, a - 30, 180)
-	k:anchor("RegionEnd", 0, 0.5, -(a - 14), 0, { RegionEnd = true })
-	c:put(J.signpost("REGION 2 SOON", 9), -18, a - 30, 180)
-	for _, sx in { -1, 1 } do
-		for i = 0, 3 do
-			c:put(C.lampPost(9), sx * 12, 80 + i * 45, 0)
-		end
+	k:merge(J.tower(22), -16, 0, 52)
+	k:merge(J.gate("ABANDONED VILLAGE", 16), 0, 0, -50, 180)
+	for _ = 1, 14 do
+		local a = rng:range(0, math.pi * 2)
+		local d = rng:range(48, 66)
+		k:merge(J.palm(rng:range(12, 18), rng:int(1, 999)), math.cos(a) * d, 0, math.sin(a) * d + 6)
 	end
-	c:scatter(12, { "palm", "bush" })
-	c:dunes(3)
-	return c
+	for _ = 1, 5 do
+		k:merge(J.palm(rng:range(12, 16), rng:int(1, 999)), rng:range(-20, 20), 0, 22 + rng:range(-3, 3))
+	end
+	campfire(k, 10, -20)
+	k:merge(C.crate(5), -8, 0, -24)
+	k:merge(C.crate(6), -10, 0, -22, 30)
+	k:merge(C.barrel(), 14, 0, -26)
+	k:anchor("Loot", -8, 0.5, -26, 0, { Tier = 2 })
+	k:anchor("Loot", 30, 0.5, 2, 0, { Tier = 2 })
+	k:anchor("Loot", -26, 0.5, 30, 0, { Tier = 2 })
+	return k
 end
 
-Region.ORDER = { "OasisGate", "DateGrove", "Canals", "WaterMill", "MudVillage", "OldWell", "Shepherd", "ReedPond", "Fields", "Dovecote", "PalmPass", "DryWash", "SerayRoad" }
+-- the fixed backbone ---------------------------------------------------------------------------------
+
+-- caravanserai facade across the road with the gate in the middle; the building goes +Z (behind the facade).
+-- At the start the caravan leaves through it (D1); at the end it arrives at another one.
+local function serai(name, text, depth)
+	local k = Kit.prop(name)
+	k:merge(J.gate(text, 22), 0, 0, 0)
+	for _, sx in { -1, 1 } do
+		k:block(P.adobe.m, 44, 13, 5, sx * 37, 6.5, 0)
+		k:block(P.adobe.l, 46, 0.8, 6, sx * 37, 13.4, 0)
+		for i = 0, 6 do
+			k:block(P.adobe.m, 2.4, 1.6, 2.4, sx * (17 + i * 6.4), 14.6, -1.2)
+		end
+		for i = 0, 2 do
+			k:block(P.ink, 1.6, 2.6, 0.3, sx * (24 + i * 12), 8.5, -2.6, 0, { smooth = true })
+		end
+		k:octo(P.adobe.md, 19, 9, sx * 60, 0, 0)
+		k:octo(P.adobe.l, 1, 10, sx * 60, 19, 0)
+		k:octo(P.teal.m, 0.6, 9.2, sx * 60, 12, 0)
+		k:block(P.adobe.m, 5, 13, depth, sx * 60, 6.5, depth / 2)
+		k:merge(C.lampPost(9), sx * 16, 0, -8)
+		k:merge(J.palm(16, sx > 0 and 3 or 4), sx * 28, 0, -10)
+		k:merge(J.palm(13, sx > 0 and 5 or 6), sx * 34, 0, -7)
+	end
+	k:block(P.adobe.m, 124, 13, 5, 0, 6.5, depth)
+	k:block(P.stone.ml, 30, 0.3, 30, 0, 0.15, -12, 0, { smooth = true })
+	k:merge(C.crate(1), 10, 0.3, -18)
+	k:merge(C.crate(2), 11.5, 0.3, -15.5, 25)
+	k:merge(C.sack(P.saffron.m), -10, 0.3, -17)
+	k:merge(C.sack(P.cream), -11.6, 0.3, -15.4)
+	k:merge(C.pot(P.adobe.m, P.teal.m, 0.9), -14, 0.3, -20)
+	return k
+end
+
+function B.HanGate()
+	return serai("HanGate", "THE HAN", 60)
+end
+
+function B.Caravanserai()
+	local k = serai("Caravanserai", "CARAVANSERAI", 60)
+	k:merge(J.signpost("REGION 2 SOON", 9), -14, 0, -24, 0)
+	k:anchor("RegionEnd", 0, 0.5, -14, 0, { RegionEnd = true })
+	return k
+end
+
+-- roadside (D4 10-40) ----------------------------------------------------------------------------------
+
+local function bush(v)
+	return J.bush(100 + v, 0.9 + v * 0.2)
+end
+local function rock(v)
+	return J.rock(200 + v, 0.8 + v * 0.35)
+end
+
+local function palmPair(v)
+	local k = Kit.prop("PalmPair")
+	local rng = Rng.new(300 + v)
+	k:merge(J.palm(rng:range(12, 17), rng:int(1, 999)), 0, 0, 0)
+	k:merge(J.palm(rng:range(9, 13), rng:int(1, 999)), rng:range(2.5, 4), 0, rng:range(-2, 2))
+	if v ~= 2 then
+		k:merge(J.bush(rng:int(1, 999), 0.8), -2.5, 0, 1.5)
+	end
+	return k
+end
+
+local function bones(v)
+	local k = Kit.prop("Bones")
+	local bone = P.cream
+	k:block(bone, 0.6, 0.6, 7, 0, 0.3, 0, v * 25, { smooth = true })
+	for i = 0, 5 do
+		local z = -2.6 + i * 1.0
+		for _, s in { -1, 1 } do
+			k:block(bone, 0.35, 2.2 - math.abs(i - 2.5) * 0.3, 0.35, s * 1.0, 1.0, z, v * 25, { roll = s * 30, smooth = true })
+		end
+	end
+	k:block(bone, 1.2, 0.9, 2.2, 0.6, 0.45, -4.6, v * 25 + 15, { smooth = true })
+	k:block(P.ink, 0.3, 0.3, 0.3, 1.1, 0.7, -4.2, v * 25 + 15, { smooth = true })
+	return k
+end
+
+local function cairn(v)
+	local k = Kit.prop("Cairn")
+	local rng = Rng.new(400 + v)
+	local y = 0
+	for i = 1, 4 + v do
+		local w = 2.6 - i * 0.32
+		local h = rng:range(0.7, 1.0)
+		k:chamfer(i % 2 == 0 and P.stone.m or P.stone.ml, w, h, w * 0.9, rng:range(-0.2, 0.2), y, rng:range(-0.2, 0.2), 0.2, rng:range(0, 90))
+		y += h - 0.05
+	end
+	if v == 2 then
+		k:block(P.madder.m, 0.2, 1.8, 1.2, 0.2, y + 0.6, 0, 0, { smooth = true })
+		k:block(P.wood.d, 0.25, 2.6, 0.25, 0, y + 0.9, 0)
+	end
+	return k
+end
+
+local function shrub(v)
+	local k = Kit.prop("Shrub")
+	local rng = Rng.new(500 + v)
+	for i = 1, 7 + v * 2 do
+		local h = rng:range(1.2, 2.6)
+		k:block(i % 2 == 0 and P.wood.m or P.camel.d, 0.22, h, 0.22, rng:range(-0.4, 0.4), h / 2, rng:range(-0.4, 0.4), rng:range(0, 180), { roll = rng:range(-35, 35), pitch = rng:range(-35, 35), smooth = true })
+	end
+	k:ball(P.palm.d, 1.4 + v * 0.3, 0, 0.5, 0)
+	return k
+end
+
+local function wreck(v)
+	local k = Kit.prop("Wreck")
+	k:block(P.wood.m, 4, 0.4, 7, 0, 0.9, 0, 0, { roll = 9 })
+	for _, s in { -1, 1 } do
+		k:block(P.wood.d, 0.3, 1.0, 7, s * 2, 1.4, 0, 0, { roll = 9 })
+	end
+	k:raw("Cylinder", Vector3.new(0.5, 3.4, 3.4), CFrame.new(-2.4, 1.2, 1.8) * CFrame.Angles(0, 0, rad(12)), P.wood.d)
+	k:raw("Cylinder", Vector3.new(0.5, 3.4, 3.4), CFrame.new(3.4, 0.2, -1.5) * CFrame.Angles(0, rad(30), rad(80)), P.wood.d)
+	k:merge(C.crate(10 + v), 0.6, 1.1, 1.6, 15)
+	k:merge(C.sack(if v == 1 then P.saffron.m else P.cream), -3.6, 0, -2.4)
+	if v == 2 then
+		k:merge(C.barrel(), 3, 0, 2.8)
+	end
+	k:anchor("Loot", 0, 1.5, -4.5, 0, { Tier = 1 })
+	return k
+end
+
+-- far landmarks (J1: few but big) --------------------------------------------------------------------
+
+local STRATA = { P.stone.d, P.adobe.m, P.stone.md, P.adobe.ml, P.stone.m, P.sand.d }
+
+local function mesa(v)
+	local k = Kit.prop("Mesa")
+	local rng = Rng.new(600 + v * 17)
+	local w, d = rng:range(56, 86), rng:range(40, 60)
+	local layers = rng:int(4, 6)
+	local y = -4
+	for i = 1, layers do
+		local h = rng:range(6, 11)
+		local t = 1 - (i - 1) * 0.07
+		for j = 1, 3 do
+			local ox, oz = rng:range(-6, 6), rng:range(-5, 5)
+			local sw, sd = w * t * rng:range(0.55, 0.8), d * t * rng:range(0.6, 0.9)
+			k:chamfer(STRATA[(i + v) % #STRATA + 1], sw, h, sd, ox + (j - 2) * w * 0.18, y, oz, if i == layers then 1.2 else 0.6, rng:range(-8, 8), if i == layers then P.stone.l else nil)
+		end
+		y += h
+	end
+	for _ = 1, 6 do
+		local a = rng:range(0, math.pi * 2)
+		k:chamfer(P.stone.md, rng:range(4, 8), rng:range(3, 6), rng:range(4, 7), math.cos(a) * w * 0.45, -1, math.sin(a) * d * 0.5, 0.6, rng:range(0, 90))
+	end
+	for _, s in { 0, 90, 180, 270 } do
+		local f = CFrame.Angles(0, rad(s), 0)
+		local reach = if s % 180 == 0 then d / 2 else w / 2
+		local len = if s % 180 == 0 then w * 0.8 else d * 0.8
+		k:raw("Wedge", Vector3.new(len, 9, 14), f * CFrame.new(0, 0.5, -reach - 4) * CFrame.Angles(0, rad(180), 0), P.sand.md)
+	end
+	return k
+end
+
+local function spire(v)
+	local k = Kit.prop("Spire")
+	local rng = Rng.new(700 + v * 13)
+	local y = -3
+	local w = rng:range(12, 16)
+	for i = 1, rng:int(5, 7) do
+		local h = rng:range(5, 9)
+		k:chamfer(STRATA[(i + v) % #STRATA + 1], w, h, w * rng:range(0.75, 1), rng:range(-1.5, 1.5), y, rng:range(-1.5, 1.5), 0.6, rng:range(0, 90))
+		y += h
+		w *= rng:range(0.8, 0.95)
+	end
+	k:chamfer(P.stone.l, w * 1.3, 2.4, w * 1.2, 0, y, 0, 0.6, 20)
+	for _ = 1, 4 do
+		local a = rng:range(0, math.pi * 2)
+		k:chamfer(P.stone.md, rng:range(3, 6), rng:range(2, 4), rng:range(3, 5), math.cos(a) * 10, -1, math.sin(a) * 10, 0.5, rng:range(0, 90))
+	end
+	return k
+end
+
+local function palmOasis(v)
+	local k = Kit.prop("PalmOasis")
+	local rng = Rng.new(800 + v)
+	k:merge(J.pond(9 + v * 3, 6 + v * 2, 30 + v), 0, 0, 0)
+	for _ = 1, 6 + v * 2 do
+		local a = rng:range(0, math.pi * 2)
+		local d = rng:range(14, 26)
+		k:merge(J.palm(rng:range(12, 19), rng:int(1, 999)), math.cos(a) * d, 0, math.sin(a) * d)
+	end
+	for _ = 1, 4 do
+		local a = rng:range(0, math.pi * 2)
+		k:merge(J.bush(rng:int(1, 999), 1.2), math.cos(a) * 18, 0, math.sin(a) * 18)
+	end
+	return k
+end
+
+local function ruin(v)
+	local k = Kit.prop("Ruin")
+	local rng = Rng.new(900 + v)
+	k:merge(J.wall(22, 5, 1), 0, 0, 8)
+	k:merge(J.wall(14, 3.2, 2), -11, 0, 0, 90)
+	k:merge(J.wall(9, 2.2, 3), 9, 0, -4, 90)
+	for _, s in { -1, 1 } do
+		k:block(P.adobe.m, 3, 10, 3, s * 5, 5, -10)
+	end
+	if v == 1 then
+		k:block(P.adobe.ml, 13, 2.4, 3.2, 0, 11.2, -10)
+	else
+		k:block(P.adobe.ml, 6, 2.4, 3.2, -3.5, 11.2, -10, 0, { roll = -8 })
+	end
+	for _ = 1, 6 do
+		k:chamfer(P.adobe.md, rng:range(1.5, 3), rng:range(0.8, 1.6), rng:range(1.5, 3), rng:range(-12, 12), 0, rng:range(-14, 12), 0.3, rng:range(0, 90))
+	end
+	k:merge(J.palm(14, 900 + v), 12, 0, 10)
+	k:anchor("Loot", 0, 0.5, 2, 0, { Tier = 1 })
+	return k
+end
+
+local function rockGroup(v)
+	local k = Kit.prop("RockGroup")
+	local rng = Rng.new(1000 + v)
+	for i = 1, 3 + v do
+		local a = rng:range(0, math.pi * 2)
+		local d = if i == 1 then 0 else rng:range(6, 14)
+		k:merge(J.rock(rng:int(1, 999), rng:range(1.8, 3.4) * (if i == 1 then 1.4 else 1)), math.cos(a) * d, -0.5, math.sin(a) * d)
+	end
+	return k
+end
+
+local VARIANT = { Bush = bush, Rock = rock, PalmPair = palmPair, Bones = bones, Cairn = cairn, Shrub = shrub, Wreck = wreck, Mesa = mesa, Spire = spire, PalmOasis = palmOasis, Ruin = ruin, RockGroup = rockGroup }
+local VARIANTS = { Bush = 3, Rock = 3, PalmPair = 3, Bones = 2, Cairn = 2, Shrub = 3, Wreck = 2, Mesa = 4, Spire = 3, PalmOasis = 2, Ruin = 2, RockGroup = 3 }
+local NO_COLLIDE = { Bush = true, Shrub = true, PalmPair = true, Bones = true }
+local SIGNS = { Well = "OLD WELL", DateGarden = "DATE GARDEN", Market = "VILLAGE MARKET", WaterMill = "WATER MILL", ShepherdHut = "SHEPHERD'S HUT", OasisVillage = "ABANDONED VILLAGE" }
+
+local function finish(model, kind, variant)
+	local origin = Instance.new("Part")
+	origin.Name = "Origin"
+	origin.Anchored = true
+	origin.CanCollide = false
+	origin.CanQuery = false
+	origin.CanTouch = false
+	origin.Transparency = 1
+	origin.Size = Vector3.new(1, 1, 1)
+	origin.CFrame = CFrame.new()
+	origin.Parent = model
+	model.PrimaryPart = origin
+	model:SetAttribute("Kind", kind)
+	model:SetAttribute("Variant", variant or 1)
+	if NO_COLLIDE[kind] then
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+	end
+	return model
+end
+
+function Region.props()
+	local list = {}
+	for _, kind in { "Well", "DateGarden", "Market", "WaterMill", "ShepherdHut", "OasisVillage", "HanGate", "Caravanserai" } do
+		table.insert(list, { name = kind, kind = kind, k = B[kind]() })
+	end
+	for kind, n in VARIANTS do
+		for v = 1, n do
+			table.insert(list, { name = kind .. "_" .. v, kind = kind, v = v, k = VARIANT[kind](v) })
+		end
+	end
+	for kind, text in SIGNS do
+		local k = Kit.prop("Signpost")
+		k:merge(J.signpost(text, math.min(11, #text * 0.7 + 2)), 0, 0, 0, 180)
+		table.insert(list, { name = "Signpost_" .. kind, kind = "Signpost", k = k })
+	end
+	table.insert(list, { name = "Milestone", kind = "Milestone", k = J.milestone() })
+	table.sort(list, function(a, b)
+		return a.name < b.name
+	end)
+	return list
+end
 
 function Region.build(parent)
 	local folder = Instance.new("Folder")
 	folder.Name = "Region1"
 	folder:SetAttribute("Title", "Oasis Shore")
 	local stats = {}
-	for _, name in Region.ORDER do
-		local c = B[name]()
-		local m = c:build()
-		m:SetAttribute("Stops", c.stops)
-		m.Parent = folder
-		table.insert(stats, { id = c.id, parts = #c.k.parts, length = c.L, stops = c.stops })
+	for _, e in Region.props() do
+		local m = Kit.build(e.k, folder, nil, nil, e.name)
+		finish(m, e.kind, e.v)
+		table.insert(stats, { id = e.name, parts = #e.k.parts })
 	end
 	folder.Parent = parent
 	return folder, stats
 end
 
+Region.VARIANTS = VARIANTS
+Region.SIGNS = SIGNS
 return Region

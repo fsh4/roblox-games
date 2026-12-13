@@ -700,9 +700,10 @@ function CamelService.start()
 	end
 	setupGroups()
 
-	if not JourneyService.state.chunks then
+	if not JourneyService.state.sp then
 		JourneyService.begin()
 	end
+	JourneyService.camelOf = CamelService.ownedBy
 	local pack = CamelService.spawn("Pack", startCF() * CFrame.new(-14, 0, 6), nil)
 	JourneyService.join(pack)
 	CamelService.lineUp()

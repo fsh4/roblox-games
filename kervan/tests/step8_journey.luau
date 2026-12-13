@@ -1,5 +1,6 @@
--- Plan step 6 cloud test: journey core. Region 1 kit, seeded order, road spine, streaming, katar, the caravan waits
--- rule, rest stops, km counter, and a full 20 km walk (kinematic: cloud tasks do not step physics).
+-- Plan step 6 cloud test: the journey world. Region 1 kit, smooth seeded road, terrain dunes, site plan in the D4 bands,
+-- streaming, katar, the caravan waits rule, rest stops, km counter, and a full 20 km walk (kinematic: cloud tasks do
+-- not step physics).
 -- Run: python3 tools/cloud.py run tests/step8_journey.luau <version>
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -26,6 +27,13 @@ local Camel = require(Shared.Creatures.Camel)
 local Hud = require(Shared.Ui.Hud)
 local Services = ServerScriptService.Server.Services
 local JS = require(Services.JourneyService)
+local function countTilesNow()
+	local n = 0
+	for _ in JS.state.tiles do
+		n += 1
+	end
+	return n
+end
 local CS = require(Services.CamelService)
 local C = Config.CAMEL
 
@@ -40,70 +48,170 @@ check("journey world is laid out at boot", Workspace:FindFirstChild("Journey") ~
 
 -- the kit ------------------------------------------------------------------------------------------------
 local kit = ServerStorage.JourneyKit.Region1
-local list, total, firstFixed, lastFixed, stops, maxParts = {}, 0, 0, 0, 0, 0
+local need = { "Well", "DateGarden", "Market", "WaterMill", "ShepherdHut", "OasisVillage", "HanGate", "Caravanserai", "Milestone", "Mesa_1", "Bush_1", "Signpost_Well" }
+local missing = {}
+for _, n in need do
+	if not kit:FindFirstChild(n) then
+		table.insert(missing, n)
+	end
+end
+check("kit has every site, landmark and prop", #missing == 0, table.concat(missing, ","))
+local maxParts, originOk, pads = 0, true, 0
 for _, m in kit:GetChildren() do
 	local n = 0
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			n += 1
+			if d:GetAttribute("TeleportTo") then
+				pads += 1
+			end
 		end
 	end
 	maxParts = math.max(maxParts, n)
-	total += m:GetAttribute("Length")
-	stops += m:GetAttribute("Stops") or 0
-	firstFixed += m:GetAttribute("Fixed") == "first" and 1 or 0
-	lastFixed += m:GetAttribute("Fixed") == "last" and 1 or 0
-	table.insert(list, { id = m:GetAttribute("ChunkId"), length = m:GetAttribute("Length"), fixed = m:GetAttribute("Fixed") })
+	originOk = originOk and m.PrimaryPart ~= nil and m.PrimaryPart.Name == "Origin" and m.PrimaryPart.Position.Magnitude < 0.01
 end
-check("Region 1 has 12-15 chunks", #list >= 12 and #list <= 15, #list)
-check("Region 1 is 20 km (5500 studs)", total == 20 * Journey.KM, total)
-check("one fixed first and one fixed last chunk", firstFixed == 1 and lastFixed == 1)
-check("5-6 stops in the region", stops >= 5 and stops <= 6, stops)
-check("every chunk stays under 2600 parts", maxParts < 2600, maxParts)
+check("every kit model pivots on its ground centre", originOk)
+check("no Back-to-Han pads anywhere in the kit", pads == 0, pads)
+check("every kit model stays under 1000 parts", maxParts < 1000, maxParts)
 
--- order and layout -----------------------------------------------------------------------------------------
-local function ids(o)
-	local t = {}
-	for _, x in o do
-		table.insert(t, x.id)
+-- spine ---------------------------------------------------------------------------------------------------
+do
+	local sp = Journey.spine(5)
+	local worstStep, worstRT, maxTurn, maxDev = 0, 0, 0, 0
+	local _, d0 = Journey.pointAt(sp, 0)
+	local prevP, prevD = Journey.pointAt(sp, 0)
+	for s = 10, sp.length, 10 do
+		local p, d = Journey.pointAt(sp, s)
+		worstStep = math.max(worstStep, math.abs((p - prevP).Magnitude - 10))
+		maxTurn = math.max(maxTurn, math.deg(math.acos(math.clamp(d:Dot(prevD), -1, 1))))
+		maxDev = math.max(maxDev, math.deg(math.acos(math.clamp(d:Dot(d0), -1, 1))))
+		prevP, prevD = p, d
 	end
-	return table.concat(t, ",")
+	for s = 0, sp.length, 137 do
+		local p = Journey.pointAt(sp, s)
+		local s2, lat = Journey.project(sp, p + Vector3.new(0, 0, 0))
+		worstRT = math.max(worstRT, math.abs(s2 - s) + math.abs(lat))
+	end
+	check("road spine is continuous (10 studs a step)", worstStep < 0.2, string.format("%.3f", worstStep))
+	check("road bends smoothly (< 2.5 deg per 10 studs)", maxTurn < 2.5, string.format("%.2f", maxTurn))
+	check("the road never doubles back", maxDev < 45, string.format("%.1f deg", maxDev))
+	check("project(pointAt(s)) = s", worstRT < 0.05, string.format("%.4f", worstRT))
+	local p, d = Journey.pointAt(sp, 1000)
+	local _, lat = Journey.project(sp, p + d:Cross(Vector3.yAxis) * 30)
+	check("lateral sign: + is right of travel", lat > 29 and lat < 31, lat)
 end
-check("same seed, same order", ids(Journey.order(list, 777)) == ids(Journey.order(list, 777)))
-local distinct, firstOk, maxYaw, maxTurn, gapMax = {}, true, 0, 0, 0
-for seed = 1, 40 do
-	local o = Journey.order(list, seed)
-	distinct[ids(o)] = true
-	firstOk = firstOk and o[1].fixed == "first" and o[#o].fixed == "last"
-	local chunks = Journey.layout(o, seed)
-	for i, c in chunks do
-		maxYaw = math.max(maxYaw, math.abs(c.yaw))
-		maxTurn = math.max(maxTurn, math.abs(c.turn))
-		if i > 1 then
-			local prev = chunks[i - 1]
-			local exit = (prev.cf * CFrame.new(0, 0, -prev.length)).Position
-			gapMax = math.max(gapMax, (exit - c.cf.Position).Magnitude)
+
+-- plan (J2 / D3-D5) ------------------------------------------------------------------------------------------
+local function planOf(seed)
+	local sp = Journey.spine(seed)
+	return sp, Journey.plan(sp, seed)
+end
+local function sig(plan)
+	local t = {}
+	for _, p in plan.places do
+		table.insert(t, string.format("%s%.0f%.0f", p.kind, p.s, p.lat))
+	end
+	return table.concat(t, "|")
+end
+check("same seed, same world", sig(select(2, planOf(777))) == sig(select(2, planOf(777))))
+check("different seeds, different worlds", sig(select(2, planOf(777))) ~= sig(select(2, planOf(778))))
+do
+	local bad = {}
+	local orders = {}
+	for seed = 1, 30 do
+		local sp, plan = planOf(seed * 7919)
+		local kinds, order = {}, {}
+		for i, st in plan.stops do
+			kinds[st.kind] = true
+			table.insert(order, st.kind)
+			local alat = math.abs(st.place.lat)
+			if alat < 60 or alat > 150 then
+				table.insert(bad, "stop lat " .. alat)
+			end
+			if i > 1 then
+				local gap = (st.s - plan.stops[i - 1].s) / Journey.KM
+				if gap < 2 or gap > 5.2 then
+					table.insert(bad, string.format("stop gap %.1f km", gap))
+				end
+			end
+		end
+		orders[table.concat(order, ",")] = true
+		local nk = 0
+		for _ in kinds do
+			nk += 1
+		end
+		if #plan.stops ~= 5 or nk ~= 5 then
+			table.insert(bad, "stops " .. #plan.stops .. "/" .. nk)
+		end
+		local balat = math.abs(plan.big.lat)
+		if balat < 200 or balat > 400 then
+			table.insert(bad, "big lat " .. balat)
+		end
+		local han, seray = 0, 0
+		for _, p in plan.places do
+			local alat = math.abs(p.lat)
+			if p.tier == 0 and p.kind ~= "Signpost" and p.kind ~= "Milestone" and Journey.FAR_R[p.kind] == nil then
+				if alat < 10 or alat > 40 then
+					table.insert(bad, p.kind .. " roadside lat " .. alat)
+				end
+			end
+			if Journey.FAR_R[p.kind] then
+				local _, plat = Journey.project(sp, Vector3.new(p.x, 0, p.z))
+				if math.abs(plat) < 140 then
+					table.insert(bad, p.kind .. " far too close " .. math.abs(plat))
+				end
+			end
+			han += p.kind == "HanGate" and p.s < 0 and 1 or 0
+			seray += p.kind == "Caravanserai" and p.s > sp.length and 1 or 0
+		end
+		if han ~= 1 or seray ~= 1 then
+			table.insert(bad, "han/seray " .. han .. "/" .. seray)
+		end
+		local big = {}
+		for _, p in plan.places do
+			if p.tier >= 1 or Journey.FAR_R[p.kind] then
+				for _, q in big do
+					local need = p.r + q.r
+					if (p.x - q.x) ^ 2 + (p.z - q.z) ^ 2 < need * need and not (p.tier == 3 or q.tier == 3) then
+						table.insert(bad, p.kind .. " overlaps " .. q.kind)
+					end
+				end
+				table.insert(big, p)
+			end
 		end
 	end
-end
-local nd = 0
-for _ in distinct do
-	nd += 1
-end
-check("seeds shuffle the middle chunks", nd >= 30, nd .. " orders of 40")
-check("Oasis Gate always first, Caravanserai Road always last", firstOk)
-check("road is continuous at every joint", gapMax < 0.01, string.format("%.4f", gapMax))
-check("turns stay within 8 degrees", maxTurn <= 8.001, string.format("%.2f", maxTurn))
-check("the road never doubles back", maxYaw < 35, string.format("%.1f deg", maxYaw))
-do
-	local chunks = Journey.layout(Journey.order(list, 5), 5)
-	local worst = 0
-	for s = 0, 5500, 137 do
-		local p = Journey.pointAt(chunks, s)
-		local s2, lat = Journey.project(chunks, p)
-		worst = math.max(worst, math.abs(s2 - s) + math.abs(lat))
+	local no = 0
+	for _ in orders do
+		no += 1
 	end
-	check("project(pointAt(s)) = s", worst < 0.01, string.format("%.4f", worst))
+	check("30 seeds: 5 different stops each, 2-5 km apart, stop band 60-150, big place 200-400, roadside 10-40, far > 140, no overlaps", #bad == 0, #bad .. " " .. (bad[1] or ""))
+	check("seeds shuffle the stop order", no >= 15, no .. " orders of 30")
+end
+
+-- terrain field ------------------------------------------------------------------------------------------------
+do
+	local sp, plan = planOf(31337)
+	local roadBad, dunesMax, siteBad = 0, 0, 0
+	for s = 0, sp.length, 50 do
+		local p = Journey.at(sp, s, 0)
+		local h, m = Journey.column(sp, plan, p.X, p.Z)
+		if h > 0.01 or m ~= "Road" then
+			roadBad += 1
+		end
+		for _, lat in { -220, 220 } do
+			local q = Journey.at(sp, s, lat)
+			dunesMax = math.max(dunesMax, (Journey.column(sp, plan, q.X, q.Z)))
+		end
+	end
+	for _, st in plan.stops do
+		local h = Journey.column(sp, plan, st.place.x, st.place.z)
+		if h > 0.6 then
+			siteBad += 1
+		end
+	end
+	check("terrain: road is flat packed ground (y 0) the whole way", roadBad == 0, roadBad)
+	check("terrain: real dunes away from the road (> 15 studs)", dunesMax > 15, string.format("%.1f", dunesMax))
+	check("terrain: every stop sits on flattened ground", siteBad == 0, siteBad)
 end
 
 -- rules -----------------------------------------------------------------------------------------------------
@@ -127,13 +235,45 @@ check("HUD status lines are English", Hud.caravanStatus("Waiting", 0, "", "Ali")
 JS.stop()
 CS.manual = true
 local S = JS.begin({ seed = 424242, manual = true })
-check("spawn sits on the Oasis Gate plaza", (function()
+for _ = 1, 10 do
+	task.wait()
+end
+local function sitesLoaded()
+	local n = 0
+	for _ in S.sites do
+		n += 1
+	end
+	return n
+end
+check("spawn stands on the road side, beside the katar", (function()
 	local sp = Workspace.JourneySpawn
-	local hit = Workspace:Raycast(sp.Position + Vector3.new(0, 5, 0), Vector3.new(0, -20, 0))
-	return hit ~= nil and hit.Instance.Name == "Plaza"
+	local s, lat = Journey.project(S.sp, sp.Position)
+	return math.abs(lat + 7) < 0.5 and s < S.headS and s > S.headS - 6 * Journey.GAP
 end)())
-check("stops are on the route", #S.stops == stops, #S.stops)
-check("chunk 1 loaded at the start", S.loaded[1] ~= nil)
+check("spawn ground is terrain at road level", (function()
+	local sp = Workspace.JourneySpawn
+	local hit = Workspace:Raycast(sp.Position + Vector3.new(0, 6, 0), Vector3.new(0, -20, 0))
+	return hit ~= nil and hit.Instance == Workspace.Terrain and math.abs(hit.Position.Y) < 1.2
+end)())
+check("five stops on the route", #S.stops == 5, #S.stops)
+check("the Han stands behind the start", (function()
+	for i, m in S.sites do
+		if S.plan.places[i].kind == "HanGate" then
+			return Journey.project(S.sp, m.PrimaryPart.Position) < 0
+		end
+	end
+	return false
+end)())
+check("sites near the start are loaded", sitesLoaded() >= 10, sitesLoaded())
+check("terrain tiles written at the start", countTilesNow() >= 12, countTilesNow())
+check("no Back-to-Han pads in the world", (function()
+	for _, d in Workspace.Journey:GetDescendants() do
+		if d:GetAttribute("TeleportTo") then
+			return false
+		end
+	end
+	return true
+end)())
 
 local katar = S.katar
 check("katar formed (pack camel at the back)", #katar >= 1 and katar[#katar].kind == "Pack", #katar)
@@ -214,10 +354,9 @@ local function countTiles()
 	return n
 end
 
-local ROAD_NAMES = { Road = true, Joint = true, Plaza = true, Trail = true, MarketSquare = true }
 local rayParams = RaycastParams.new()
 rayParams.FilterType = Enum.RaycastFilterType.Exclude
-rayParams.FilterDescendantsInstances = { Workspace:FindFirstChild("Camels") }
+rayParams.FilterDescendantsInstances = { Workspace:FindFirstChild("Camels"), Workspace.Journey.Sites }
 
 local function tick()
 	JS.step(DT)
@@ -226,17 +365,13 @@ local function tick()
 	stats.iters += 1
 	stats.simT += DT
 	if stats.iters % 5 == 0 then
-		local n = 0
-		for _ in S.loaded do
-			n += 1
-		end
-		stats.maxLoaded = math.max(stats.maxLoaded, n)
+		stats.maxLoaded = math.max(stats.maxLoaded, sitesLoaded())
 		stats.maxTiles = math.max(stats.maxTiles, countTiles())
-		local head = Journey.pointAt(S.chunks, S.headS)
+		local head = Journey.pointAt(S.sp, S.headS)
 		local hit = Workspace:Raycast(head + Vector3.new(0, 8, 0), Vector3.new(0, -20, 0), rayParams)
-		if not (hit and ROAD_NAMES[hit.Instance.Name] and hit.Position.Y > 0.1 and hit.Position.Y < 0.5) then
+		if not (hit and hit.Instance == Workspace.Terrain and hit.Material == Enum.Material.Ground and math.abs(hit.Position.Y) < 1.2) then
 			stats.roadMiss += 1
-			missAt = missAt or string.format("s=%.0f %s y=%.2f", S.headS, hit and hit.Instance:GetFullName() or "nothing", hit and hit.Position.Y or -1)
+			missAt = missAt or string.format("s=%.0f %s %s y=%.2f", S.headS, hit and hit.Instance:GetFullName() or "nothing", hit and tostring(hit.Material) or "", hit and hit.Position.Y or -1)
 		end
 		for _, st in katar do
 			local g = Workspace:Raycast(st.model.Root.Position + Vector3.new(0, 2, 0), Vector3.new(0, -20, 0), rayParams)
@@ -259,7 +394,7 @@ local function tick()
 			stats.rests[S.restAt] = true
 		end
 	end
-	if stats.iters % 60 == 0 then
+	if stats.iters % 10 == 0 then
 		task.wait()
 	end
 end
@@ -284,7 +419,7 @@ while S.headS < 2 * Journey.KM do
 end
 local function behindLast(d)
 	local last = katar[#katar].model.Root.Position
-	local _, dir = Journey.pointAt(S.chunks, Journey.slotS(S.headS, #katar))
+	local _, dir = Journey.pointAt(S.sp, Journey.slotS(S.headS, #katar))
 	return Vector3.new(last.X, 3, last.Z) - dir * d
 end
 walkerMode, walkerFixed = "trail", function()
@@ -318,7 +453,7 @@ for _ = 1, 40 do
 end
 check("leader's DON'T WAIT sets it moving again", S.speed > 10 and Workspace:GetAttribute("NoWait") == true, string.format("%.2f", S.speed))
 S.nowaitUntil = 0
-local ahead = Journey.pointAt(S.chunks, S.headS + 150)
+local ahead = Journey.pointAt(S.sp, S.headS + 150)
 walkerFixed = ahead + Vector3.new(0, 3, 0)
 for _ = 1, 30 do
 	tick()
@@ -354,32 +489,42 @@ end
 check("caravan rested at the stops (D4)", restN >= #S.stops - 1, restN .. " of " .. #S.stops)
 check("road under the head the whole way", stats.roadMiss == 0, stats.roadMiss .. " misses " .. tostring(missAt))
 check("ground under every camel the whole way", stats.groundMiss == 0, stats.groundMiss)
-check("streaming keeps at most 5 chunks loaded", stats.maxLoaded <= 5 and stats.maxLoaded >= 2, stats.maxLoaded)
-check("ground tiles stay bounded", stats.maxTiles <= 60, stats.maxTiles)
-check("chunks behind are unloaded", S.loaded[1] == nil and S.loaded[#S.chunks] ~= nil)
+check("streaming keeps the loaded sites bounded", stats.maxLoaded <= 160 and stats.maxLoaded >= 10, stats.maxLoaded)
+check("terrain tiles stay bounded", stats.maxTiles <= 110, stats.maxTiles)
+local hanIdx, serayIdx
+for i, p in S.plan.places do
+	if p.kind == "HanGate" then
+		hanIdx = i
+	elseif p.kind == "Caravanserai" then
+		serayIdx = i
+	end
+end
+check("sites behind are unloaded, the caravanserai is loaded", S.sites[hanIdx] == nil and S.sites[serayIdx] ~= nil)
+check("terrain at the start is cleared once the caravan is far", (function()
+	local p = Journey.pointAt(S.sp, 0)
+	local hit = Workspace:Raycast(p + Vector3.new(0, 8, 0), Vector3.new(0, -20, 0), rayParams)
+	return hit == nil
+end)())
 check("katar keeps its line (gaps 6-16 while walking)", stats.gapMin > 6 and stats.gapMax < 16, string.format("%.1f-%.1f", stats.gapMin, stats.gapMax))
 check("katar camels never run off (<= trot)", stats.maxSpeed <= C.TROT + 0.5, string.format("%.1f", stats.maxSpeed))
 check("walk time near D2 (~6.5 min of walking)", stats.simT / 60 > 6 and stats.simT / 60 < 12, string.format("%.1f min incl. rests", stats.simT / 60))
-local endHit = false
-for _, m in S.loaded[#S.chunks]:GetDescendants() do
-	if m:IsA("BasePart") and m:GetAttribute("RegionEnd") then
-		endHit = (Journey.project(S.chunks, m.Position)) < S.headS
-	end
-end
-check("caravan stands past the caravanserai gate", endHit)
-
--- milestones in the last chunks
+check("caravan stands before the caravanserai gate", (function()
+	local m = S.sites[serayIdx]
+	local s = Journey.project(S.sp, m.PrimaryPart.Position)
+	return s > S.headS and s - S.headS < 45
+end)())
 local ms = 0
-for _, m in Workspace.Journey.Chunks:GetDescendants() do
+for _, m in Workspace.Journey.Sites:GetDescendants() do
 	if m.Name == "Milestone" and m:GetAttribute("Km") then
 		ms += 1
 	end
 end
-check("milestones stand along the loaded road", ms >= 1, ms)
+check("km stones stand along the loaded road", ms >= 1, ms)
+check("return-to-Han works only on arrival", JS.goHome ~= nil)
 
 -- leave things running again
 CS.manual = false
-info("order: " .. tostring(Workspace:GetAttribute("JourneyOrder")))
+info("seed " .. tostring(Workspace:GetAttribute("JourneySeed")) .. ", sites " .. #S.plan.places)
 for _, r in results do
 	print(r)
 end

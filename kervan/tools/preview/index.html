@@ -23,7 +23,7 @@ function signTex(text, sx, sy, gs) {
   g.strokeText(text, cw / 2, ch / 2); g.fillText(text, cw / 2, ch / 2);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-const parts = view.sets.flatMap(s => scene[s]);
+const parts = view.sets.flatMap(s => scene[s] || []);
 const W = view.w || 1600, H = view.h || 1000;
 const renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
 renderer.setSize(W, H); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -104,6 +104,20 @@ for (const p of parts) {
     base.multiply(new THREE.Matrix4().makeScale(p.s[0], p.s[1], 1));
     pm.matrixAutoUpdate = false; pm.matrix.copy(base); s3.add(pm);
   } else if (p.g) labels.push({text:p.g, pos:new THREE.Vector3(p.p[0], p.p[1], p.p[2]), sign:true});
+}
+for (const hf of (scene.terrain || [])) {
+  const g = new THREE.BufferGeometry(), pos = [], col = [], idx = [];
+  const mats = {Sand:[232,178,116], Road:[196,140,94], Trail:[206,152,104], Grass:[128,146,66], Rock:[150,104,80]};
+  for (let j = 0; j < hf.nz; j++) for (let i = 0; i < hf.nx; i++) {
+    const k = j * hf.nx + i; pos.push(hf.x0 + i * hf.step, hf.h[k], hf.z0 + j * hf.step);
+    const c = mats[hf.m[k]] || mats.Sand; const sh = 0.94 + 0.06 * Math.sin(i * 1.7 + j * 2.3); col.push(c[0]/255*sh, c[1]/255*sh, c[2]/255*sh);
+  }
+  for (let j = 0; j < hf.nz - 1; j++) for (let i = 0; i < hf.nx - 1; i++) {
+    const a = j * hf.nx + i, b = a + 1, c = a + hf.nx, d = c + 1; idx.push(a, c, b, b, c, d);
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  const tm = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true})); tm.receiveShadow = true; tm.castShadow = true; s3.add(tm);
 }
 let cam;
 if (view.ortho) {

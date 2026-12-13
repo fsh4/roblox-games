@@ -208,32 +208,8 @@ local function startLobby(remotes)
 	end)
 end
 
--- journey servers: pads marked TeleportTo = "Lobby" (in the chunks streamed in) send you back to a public lobby server
+-- journey servers: remember which caravan zone sent the players (the way back to the Han is JourneyService.goHome)
 local function startJourney()
-	local last = {}
-	local function hook(d)
-		if not (d:IsA("BasePart") and d:GetAttribute("TeleportTo") == "Lobby") then
-			return
-		end
-		d.Touched:Connect(function(hit)
-			local player = Players:GetPlayerFromCharacter(hit.Parent)
-			if not player or (last[player] and os.clock() - last[player] < 5) then
-				return
-			end
-			last[player] = os.clock()
-			local ok, err = pcall(TeleportService.TeleportAsync, TeleportService, game.PlaceId, { player })
-			if not ok then
-				warn("[Kervan] back to lobby failed: " .. tostring(err))
-			end
-		end)
-	end
-	local journey = Workspace:FindFirstChild("Journey")
-	if journey then
-		journey.DescendantAdded:Connect(hook)
-		for _, d in journey:GetDescendants() do
-			hook(d)
-		end
-	end
 	Players.PlayerAdded:Connect(function(player)
 		local data = player:GetJoinData().TeleportData
 		if type(data) == "table" and type(data.caravan) == "number" then

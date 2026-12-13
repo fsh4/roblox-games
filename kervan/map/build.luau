@@ -15,21 +15,15 @@ end
 local lobby = Lobby.build(nil)
 local kit = roblox.Instance.new("Folder")
 kit.Name = "JourneyKit"
-local region, stats = Region1.build(kit)
+local _, stats = Region1.build(kit)
 
 fs.writeFile(OUT .. "/Lobby.rbxm", roblox.serializeModel({ lobby }))
 fs.writeFile(OUT .. "/JourneyKit.rbxm", roblox.serializeModel({ kit }))
-local chunks = {}
-for _, m in region:GetChildren() do
-	chunks[m.Name] = Scene.of(m)
-end
 fs.writeFile(OUT .. "/scene.json", serde.encode("json", { lobby = Scene.of(lobby) }))
-fs.writeFile(OUT .. "/region1.json", serde.encode("json", chunks))
 
-local total, len = 0, 0
+local total = 0
 for _, s in stats do
 	total += s.parts
-	len += s.length
-	print(string.format("%-18s %4d studs  %4d parts  stops %d", s.id, s.length, s.parts, s.stops))
+	print(string.format("%-24s %5d parts", s.id, s.parts))
 end
-print(string.format("Lobby parts: %d  Region1: %d chunks, %d studs, %d parts", Scene.count(lobby), #stats, len, total))
+print(string.format("Lobby parts: %d  Region1 kit: %d props, %d parts", Scene.count(lobby), #stats, total))

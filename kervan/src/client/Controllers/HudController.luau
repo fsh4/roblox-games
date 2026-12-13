@@ -98,6 +98,9 @@ function HudController.build()
 		refs.journey.nowait.Activated:Connect(function()
 			HudController.caravanCommand("nowait")
 		end)
+		refs.journey.home.Activated:Connect(function()
+			HudController.caravanCommand("home")
+		end)
 	end
 	applyScale()
 	refreshAll()
@@ -137,6 +140,7 @@ local function refreshJourney()
 	j.nowait.Visible = leader and who ~= "" and not Workspace:GetAttribute("NoWait")
 	local me = player:GetAttribute("CaravanWaiting") == true
 	j.banner.Visible = me
+	j.home.Visible = state == "Arrived"
 end
 HudController.refreshJourney = refreshJourney
 

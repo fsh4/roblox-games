@@ -1,10 +1,12 @@
--- Step 6, the journey core (D2-D4, E1): lays this run's Region 1 chunks in seeded order, streams them in and out
--- around the caravan, walks the caravan head along the road at camel pace, keeps the katar slots, applies
--- "the caravan waits" (120 / 200 studs), rests at stops and counts the km. Camels (CamelService) read their slot here.
+-- Step 6, the journey (D1-D5, E1, J2): builds this run's world from a seed (a smooth road spine, terrain dunes, sites
+-- placed by Journey.plan), streams terrain tiles and site models in and out around the caravan, walks the caravan head
+-- along the road at camel pace, keeps the katar slots, applies "the caravan waits" (120 / 200 studs), rests at the
+-- stops, counts the km and puts every player beside their own camel. Camels (CamelService) read their slot here.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+local TeleportService = game:GetService("TeleportService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -14,13 +16,22 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local CW = Config.CAMEL.WALK
 local LOAD_BEHIND, LOAD_AHEAD = 450, 900
 local UNLOAD_SLACK = 250
-local TILE = 400
-local TILE_LATERAL = 420
+local TERRAIN_LAT = 560
+local TILES_PER_TICK = 3
+local VOX, TILE, Y0, Y1 = Journey.VOX, Journey.TILE, Journey.Y0, Journey.Y1
+
+local MATERIAL = {
+	Sand = Enum.Material.Sand,
+	Road = Enum.Material.Ground,
+	Trail = Enum.Material.Ground,
+	Grass = Enum.Material.Grass,
+}
 
 local JourneyService = {}
 
 local S = {
-	chunks = nil,
+	sp = nil,
+	plan = nil,
 	length = 0,
 	headS = 0,
 	speed = 0,
@@ -29,8 +40,8 @@ local S = {
 	restAt = nil,
 	stops = {},
 	katar = {}, -- ordered camel states
-	loaded = {}, -- chunk index -> model
-	tiles = {}, -- "ix,iz" -> part
+	sites = {}, -- plan place index -> model
+	tiles = {}, -- "ix,iz" -> true (written)
 	nowaitUntil = 0,
 	halted = false,
 	trackers = {}, -- extra positions (tests): name -> fn() -> Vector3?
@@ -40,8 +51,8 @@ local S = {
 }
 JourneyService.state = S
 
-local folder, chunkFolder, groundFolder
-local templates = {}
+local folder, siteFolder
+local kit
 
 local function setAttr(inst, k, v)
 	if inst:GetAttribute(k) ~= v then
@@ -62,7 +73,6 @@ local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
 end
 
--- every position the wait rule and the streaming care about: players and test walkers
 local function trackedPositions()
 	local out = {}
 	for _, p in Players:GetPlayers() do
@@ -80,49 +90,125 @@ local function trackedPositions()
 	return out
 end
 
--- chunks ---------------------------------------------------------------------------------------------
+-- terrain --------------------------------------------------------------------------------------------
 
-local function readTemplates(kit)
-	local list = {}
-	for _, m in kit:GetChildren() do
-		if m:IsA("Model") and m:GetAttribute("Length") then
-			templates[m:GetAttribute("ChunkId")] = m
-			table.insert(list, { id = m:GetAttribute("ChunkId"), length = m:GetAttribute("Length"), fixed = m:GetAttribute("Fixed") })
+-- one TILE x TILE column block of voxels from Journey.column (same height field the map previews draw)
+function JourneyService.writeTile(ix, iz)
+	local n, ny = TILE // VOX, (Y1 - Y0) // VOX
+	local x0, z0 = ix * TILE, iz * TILE
+	local mats, occ = table.create(n), table.create(n)
+	for i = 1, n do
+		local mi, oi = table.create(ny), table.create(ny)
+		for j = 1, ny do
+			mi[j] = table.create(n)
+			oi[j] = table.create(n)
+		end
+		mats[i], occ[i] = mi, oi
+		local x = x0 + (i - 0.5) * VOX
+		for k = 1, n do
+			local z = z0 + (k - 0.5) * VOX
+			local h, m = Journey.column(S.sp, S.plan, x, z)
+			local top = MATERIAL[m] or Enum.Material.Sand
+			-- the engine draws the surface half a voxel above the last full cell: shift by VOX / 2 so it lands on h
+			local hs = h - VOX / 2
+			for j = 1, ny do
+				local y = Y0 + (j - 1) * VOX
+				local o = math.clamp((hs - y) / VOX, 0, 1)
+				oi[j][k] = o
+				if o <= 0 then
+					mi[j][k] = Enum.Material.Air
+				elseif hs - y < VOX * 1.5 then
+					mi[j][k] = top
+				else
+					mi[j][k] = Enum.Material.Sand
+				end
+			end
 		end
 	end
-	return list
+	local region = Region3.new(Vector3.new(x0, Y0, z0), Vector3.new(x0 + TILE, Y1, z0 + TILE))
+	Workspace.Terrain:WriteVoxels(region, VOX, mats, occ)
 end
 
-local function jointPad(c, parent)
-	local p = Instance.new("Part")
-	p.Name = "Joint"
-	p.Shape = Enum.PartType.Cylinder
-	p.Anchored = true
-	p.Size = Vector3.new(0.32, Journey.ROAD_W + 4, Journey.ROAD_W + 4)
-	p.CFrame = CFrame.new(c.cf.Position + Vector3.new(0, 0.16, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	p.Color = Color3.fromRGB(214, 172, 124)
-	p.Material = Enum.Material.Plastic
-	p.TopSurface = Enum.SurfaceType.Smooth
-	p.Parent = parent
+local function clearTile(ix, iz)
+	local region = Region3.new(Vector3.new(ix * TILE, Y0, iz * TILE), Vector3.new((ix + 1) * TILE, Y1, (iz + 1) * TILE))
+	Workspace.Terrain:FillRegion(region, VOX, Enum.Material.Air)
 end
 
-local function milestone(parent, km, pos, look)
-	local right = look:Cross(Vector3.yAxis)
-	local base = CFrame.lookAt(pos + right * (Journey.ROAD_W / 2 + 3.5), pos + right * (Journey.ROAD_W / 2 + 3.5) - look)
-	local function block(name, size, y, color)
-		local p = Instance.new("Part")
-		p.Name = name
-		p.Anchored = true
-		p.Size = size
-		p.CFrame = base * CFrame.new(0, y, 0)
-		p.Color = color
-		p.Material = Enum.Material.Plastic
-		p.Parent = parent
-		return p
+local function markTiles(set, center, x, z, r)
+	for tx = math.floor((x - r) / TILE), math.floor((x + r) / TILE) do
+		for tz = math.floor((z - r) / TILE), math.floor((z + r) / TILE) do
+			local key = tx .. "," .. tz
+			if not set[key] then
+				local cx, cz = (tx + 0.5) * TILE, (tz + 0.5) * TILE
+				set[key] = { tx, tz, (cx - center.X) ^ 2 + (cz - center.Z) ^ 2 }
+			end
+		end
 	end
-	block("MilestoneBase", Vector3.new(2.4, 0.6, 1.8), 0.3, Color3.fromRGB(222, 178, 130))
-	local face = block("Milestone", Vector3.new(1.8, 3.4, 1.0), 2.3, Color3.fromRGB(240, 212, 170))
-	block("MilestoneCap", Vector3.new(2.0, 0.5, 1.2), 4.25, Color3.fromRGB(222, 178, 130))
+end
+
+local function wantedTiles(sMin, sMax, points, center)
+	local set = {}
+	local s = sMin
+	while s <= sMax do
+		local lat = -TERRAIN_LAT
+		while lat <= TERRAIN_LAT do
+			local p = Journey.at(S.sp, s, lat)
+			markTiles(set, center, p.X, p.Z, 0)
+			lat += TILE / 2
+		end
+		s += TILE / 2
+	end
+	for _, pos in points do
+		markTiles(set, center, pos.X, pos.Z, 320)
+	end
+	return set
+end
+
+local function updateTerrain(sMin, sMax, points, budget)
+	local center = Journey.pointAt(S.sp, S.headS)
+	local want = wantedTiles(sMin - LOAD_BEHIND, sMax + LOAD_AHEAD, points, center)
+	local keep = wantedTiles(sMin - LOAD_BEHIND - UNLOAD_SLACK, sMax + LOAD_AHEAD + UNLOAD_SLACK, points, center)
+	for key in S.tiles do
+		if not keep[key] then
+			local tx, tz = string.match(key, "(-?%d+),(-?%d+)")
+			clearTile(tonumber(tx), tonumber(tz))
+			S.tiles[key] = nil
+		end
+	end
+	local todo = {}
+	for key, t in want do
+		if not S.tiles[key] then
+			table.insert(todo, { key = key, t = t })
+		end
+	end
+	table.sort(todo, function(a, b)
+		return a.t[3] < b.t[3]
+	end)
+	local done = 0
+	for i, e in todo do
+		if budget and i > budget then
+			break
+		end
+		JourneyService.writeTile(e.t[1], e.t[2])
+		S.tiles[e.key] = true
+		done += 1
+	end
+	return #todo - done
+end
+
+-- sites ----------------------------------------------------------------------------------------------
+
+local function kmSign(model, km)
+	local face
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and math.abs(d.Size.Y - 3.2) < 0.01 then
+			face = d
+		end
+	end
+	if not face then
+		return
+	end
+	face.Name = "Milestone"
 	face:SetAttribute("Km", km)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
@@ -135,109 +221,50 @@ local function milestone(parent, km, pos, look)
 	t.Size = UDim2.fromScale(1, 1)
 	t.FontFace = Font.new("rbxasset://fonts/families/Fondamento.json", Enum.FontWeight.Bold)
 	t.Text = tostring(km) .. "\nkm"
-	t.TextSize = 34
+	t.TextSize = 30
 	t.TextColor3 = Color3.fromRGB(92, 58, 38)
 	t.Parent = gui
 	gui.Parent = face
 end
 
-local function loadChunk(i)
-	if S.loaded[i] then
-		return S.loaded[i]
+local function loadSite(i)
+	if S.sites[i] then
+		return S.sites[i]
 	end
-	local c = S.chunks[i]
-	local model = templates[c.id]:Clone()
-	model.Name = string.format("%02d_%s", i, c.id)
+	local p = S.plan.places[i]
+	local template = kit:FindFirstChild(Journey.modelName(p))
+	if not template then
+		return nil
+	end
+	local model = template:Clone()
+	model.Name = string.format("%03d_%s", i, p.kind)
 	model:SetAttribute("Index", i)
-	model:SetAttribute("S0", c.s0)
-	local parts, cfs = {}, {}
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = true
-			table.insert(parts, d)
-			table.insert(cfs, c.cf * d.CFrame)
-		end
+	model:SetAttribute("S", p.s)
+	model:SetAttribute("Lat", p.lat)
+	model:SetAttribute("Tier", p.tier)
+	if p.title then
+		model:SetAttribute("Title", p.title)
 	end
-	for n, p in parts do
-		p.CFrame = cfs[n]
+	model:PivotTo(Journey.placeCF(S.sp, S.plan, p))
+	if p.kind == "Milestone" then
+		kmSign(model, p.km)
 	end
-	if i > 1 then
-		jointPad(c, model)
-	end
-	local first = math.ceil(c.s0 / Journey.KM)
-	for km = math.max(first, 1), math.floor((c.s1 - 1) / Journey.KM) do
-		local pos, look = Journey.pointAt(S.chunks, km * Journey.KM)
-		milestone(model, km, pos, look)
-	end
-	model.Parent = chunkFolder
-	S.loaded[i] = model
+	model.Parent = siteFolder
+	S.sites[i] = model
 	return model
 end
 
-local function unloadChunk(i)
-	local m = S.loaded[i]
+local function unloadSite(i)
+	local m = S.sites[i]
 	if m then
-		S.loaded[i] = nil
+		S.sites[i] = nil
 		m:Destroy()
 	end
 end
 
--- ground: big sand tiles on a grid, kept under the loaded road and around every player
-local function tileKey(ix, iz)
-	return ix .. "," .. iz
-end
-
-local function wantTilesAround(set, pos, r)
-	local x0, x1 = math.floor((pos.X - r) / TILE), math.floor((pos.X + r) / TILE)
-	local z0, z1 = math.floor((pos.Z - r) / TILE), math.floor((pos.Z + r) / TILE)
-	for ix = x0, x1 do
-		for iz = z0, z1 do
-			set[tileKey(ix, iz)] = Vector2.new(ix, iz)
-		end
-	end
-end
-
-local function updateGround(points)
-	local want = {}
-	for i in S.loaded do
-		local c = S.chunks[i]
-		local a = 0
-		while a <= c.length do
-			local p = c.cf * CFrame.new(0, 0, -a)
-			for _, lat in { -TILE_LATERAL, 0, TILE_LATERAL } do
-				wantTilesAround(want, (p * CFrame.new(lat, 0, 0)).Position, 0)
-			end
-			a += TILE / 2
-		end
-	end
-	for _, pos in points do
-		wantTilesAround(want, pos, 260)
-	end
-	for key, part in S.tiles do
-		if not want[key] then
-			part:Destroy()
-			S.tiles[key] = nil
-		end
-	end
-	for key, ij in want do
-		if not S.tiles[key] then
-			local p = Instance.new("Part")
-			p.Name = "Sand"
-			p.Anchored = true
-			p.Size = Vector3.new(TILE, 4, TILE)
-			p.CFrame = CFrame.new((ij.X + 0.5) * TILE, -2, (ij.Y + 0.5) * TILE)
-			p.Color = Color3.fromRGB(226, 190, 134)
-			p.Material = Enum.Material.Plastic
-			p.TopSurface = Enum.SurfaceType.Studs
-			p.Parent = groundFolder
-			S.tiles[key] = p
-		end
-	end
-end
-
-function JourneyService.stream()
+function JourneyService.stream(full)
 	local sMin, sMax = S.headS, S.headS
-	local points = { (Journey.pointAt(S.chunks, S.headS)) }
+	local points = {}
 	for _, st in S.katar do
 		local root = st.model:FindFirstChild("Root")
 		if root then
@@ -248,26 +275,29 @@ function JourneyService.stream()
 		table.insert(points, t.pos)
 	end
 	for _, pos in points do
-		local s, _, d = Journey.project(S.chunks, pos)
+		local s, _, d = Journey.project(S.sp, pos)
 		if d < 600 then
 			sMin, sMax = math.min(sMin, s), math.max(sMax, s)
 		end
 	end
-	for i, c in S.chunks do
-		local inRange = c.s1 > sMin - LOAD_BEHIND and c.s0 < sMax + LOAD_AHEAD
-		local keep = c.s1 > sMin - LOAD_BEHIND - UNLOAD_SLACK and c.s0 < sMax + LOAD_AHEAD + UNLOAD_SLACK
-		if inRange then
-			loadChunk(i)
-		elseif not keep then
-			unloadChunk(i)
+	for i, p in S.plan.places do
+		local reach = p.r
+		if p.s + reach > sMin - LOAD_BEHIND and p.s - reach < sMax + LOAD_AHEAD then
+			loadSite(i)
+		elseif p.s + reach < sMin - LOAD_BEHIND - UNLOAD_SLACK or p.s - reach > sMax + LOAD_AHEAD + UNLOAD_SLACK then
+			unloadSite(i)
 		end
 	end
-	updateGround(points)
+	S.tilesLeft = updateTerrain(sMin, sMax, points, if full then nil else TILES_PER_TICK)
+	local n = 0
+	for _ in S.tiles do
+		n += 1
+	end
+	setAttr(Workspace, "TerrainTiles", n)
 end
 
 -- katar ----------------------------------------------------------------------------------------------
 
--- ride camels in join order, pack camels behind them
 local function reorder()
 	table.sort(S.katar, function(a, b)
 		local pa, pb = a.kind == "Pack" and 1 or 0, b.kind == "Pack" and 1 or 0
@@ -303,19 +333,13 @@ function JourneyService.leave(st)
 	end
 end
 
--- where a camel's katar slot is: position on the road and heading
 function JourneyService.slot(st)
 	local s = Journey.slotS(S.headS, st.katarIndex or 1)
-	local pos, dir = Journey.pointAt(S.chunks, s)
-	if s < 0 then
-		pos = pos + dir * s
-	end
-	return pos, dir
+	return Journey.pointAt(S.sp, s)
 end
 
 function JourneyService.slotCF(index)
-	local s = Journey.slotS(S.headS, index)
-	local pos, dir = Journey.pointAt(S.chunks, s)
+	local pos, dir = Journey.pointAt(S.sp, Journey.slotS(S.headS, index))
 	return CFrame.lookAt(pos, pos + dir)
 end
 
@@ -327,11 +351,54 @@ function JourneyService.setTracker(name, fn)
 	S.trackers[name] = fn
 end
 
+-- ground height of the generated world at (x, z)
+function JourneyService.groundY(x, z)
+	return (Journey.column(S.sp, S.plan, x, z))
+end
+
+-- players stand beside their own camel (left of it, facing the road ahead); no camel yet: beside the katar
+function JourneyService.placeCharacter(player)
+	local ch = player.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return false
+	end
+	local camel = JourneyService.camelOf and JourneyService.camelOf(player)
+	local base
+	if camel and camel:FindFirstChild("Root") then
+		local r = camel.Root.CFrame
+		local look = flat(r.LookVector).Unit
+		local pos = flat(r.Position) - look:Cross(Vector3.yAxis) * 4.5 + look * 1.5
+		base = CFrame.lookAt(pos, pos + look)
+	else
+		local mid = Journey.slotS(S.headS, math.max(1, #S.katar // 2 + 1))
+		local pos, dir = Journey.at(S.sp, mid, -7)
+		base = CFrame.lookAt(pos, pos + dir)
+	end
+	local y = JourneyService.groundY(base.X, base.Z)
+	ch:PivotTo(base + Vector3.new(0, y + 3.2, 0))
+	player:SetAttribute("PlacedAt", S.clock)
+	return true
+end
+
+local function onCharacter(player)
+	task.spawn(function()
+		local t = 0
+		while t < 6 and not (JourneyService.camelOf and JourneyService.camelOf(player)) do
+			t += task.wait(0.25)
+		end
+		local ch = player.Character
+		if ch then
+			ch:WaitForChild("HumanoidRootPart", 5)
+			JourneyService.placeCharacter(player)
+		end
+	end)
+end
+
 -- D4 -------------------------------------------------------------------------------------------------
 
--- distance from one player to the caravan; nil = does not hold it up (ahead of the head)
 local function lagOf(pos)
-	local s = Journey.project(S.chunks, pos)
+	local s = Journey.project(S.sp, pos)
 	if s > S.headS - 5 then
 		return nil
 	end
@@ -343,13 +410,13 @@ local function lagOf(pos)
 		end
 	end
 	if best == math.huge then
-		best = flat((Journey.pointAt(S.chunks, S.headS)) - pos).Magnitude
+		best = flat((Journey.pointAt(S.sp, S.headS)) - pos).Magnitude
 	end
 	return best
 end
 
 function JourneyService.waitState()
-	local factor, worst, who = 1, 0, nil
+	local worst, who = 0, nil
 	local lagging = {}
 	for _, t in trackedPositions() do
 		local d = lagOf(t.pos)
@@ -364,7 +431,7 @@ function JourneyService.waitState()
 			lagging[t.player] = false
 		end
 	end
-	factor = Journey.waitFactor(worst)
+	local factor = Journey.waitFactor(worst)
 	if S.clock < S.nowaitUntil then
 		factor = 1
 	end
@@ -406,6 +473,23 @@ function JourneyService.command(player, action)
 	return true
 end
 
+-- D8: at the caravanserai each player can go back to the Han (a public lobby server)
+local lastHome = {}
+function JourneyService.goHome(player)
+	if S.mode ~= "Arrived" then
+		return false
+	end
+	if lastHome[player] and os.clock() - lastHome[player] < 5 then
+		return false
+	end
+	lastHome[player] = os.clock()
+	local ok, err = pcall(TeleportService.TeleportAsync, TeleportService, game.PlaceId, { player })
+	if not ok then
+		warn("[Kervan] back to the Han failed: " .. tostring(err))
+	end
+	return ok
+end
+
 -- step -----------------------------------------------------------------------------------------------
 
 function JourneyService.step(dt)
@@ -417,12 +501,7 @@ function JourneyService.step(dt)
 	end
 
 	local target = 0
-	if S.mode == "Depart" then
-		S.timer -= dt
-		if S.timer <= 0 then
-			S.mode = "Moving"
-		end
-	elseif S.mode == "Resting" then
+	if S.mode == "Depart" or S.mode == "Resting" then
 		S.timer -= dt
 		if S.timer <= 0 then
 			S.mode = "Moving"
@@ -479,49 +558,30 @@ end
 
 -- start ----------------------------------------------------------------------------------------------
 
-function JourneyService.layout(seed)
-	local kit = ServerStorage:WaitForChild("JourneyKit"):WaitForChild("Region1")
-	local list = readTemplates(kit)
-	local ordered = Journey.order(list, seed)
-	local chunks, total = Journey.layout(ordered, seed)
-	return chunks, total, ordered
-end
-
-local function collectStops()
-	local stops = {}
-	for _, c in S.chunks do
-		local t = templates[c.id]
-		for _, d in t:GetDescendants() do
-			if d:IsA("BasePart") and d:GetAttribute("Stop") then
-				table.insert(stops, { name = d:GetAttribute("Stop"), s = c.s0 + (-d.Position.Z), kind = d:GetAttribute("Kind") })
-			end
-		end
-	end
-	table.sort(stops, function(a, b)
-		return a.s < b.s
-	end)
-	return stops
-end
-
 local function makeSpawn()
-	local first = loadChunk(1)
-	local cf
-	for _, d in first:GetDescendants() do
-		if d:IsA("BasePart") and d:GetAttribute("Spawn") then
-			cf = d.CFrame
-		end
-	end
+	local mid = Journey.slotS(S.headS, 3)
+	local pos, dir = Journey.at(S.sp, mid, -7)
+	local p = pos + Vector3.new(0, 0.2, 0)
 	local s = Workspace:FindFirstChild("JourneySpawn") or Instance.new("SpawnLocation")
 	s.Name = "JourneySpawn"
 	s.Anchored = true
 	s.Size = Vector3.new(8, 0.2, 8)
-	s.CFrame = cf or CFrame.new(Journey.ORIGIN.Position + Vector3.new(14, 0.5, -24))
+	s.CFrame = CFrame.lookAt(p, p + dir)
 	s.Transparency = 1
 	s.CanCollide = false
 	s.CanQuery = false
 	s.Duration = 0
 	s.Neutral = true
 	s.Parent = Workspace
+end
+
+local function setupTerrain()
+	local t = Workspace.Terrain
+	t:Clear()
+	t:SetMaterialColor(Enum.Material.Sand, Color3.fromRGB(226, 172, 110))
+	t:SetMaterialColor(Enum.Material.Ground, Color3.fromRGB(184, 128, 84))
+	t:SetMaterialColor(Enum.Material.Grass, Color3.fromRGB(122, 142, 62))
+	t.WaterColor = Color3.fromRGB(70, 170, 180)
 end
 
 -- opts.seed, opts.manual (tests step by hand)
@@ -532,33 +592,31 @@ function JourneyService.begin(opts)
 	if folder then
 		folder:Destroy()
 	end
+	kit = ServerStorage:WaitForChild("JourneyKit"):WaitForChild("Region1")
 	folder = Instance.new("Folder")
 	folder.Name = "Journey"
-	chunkFolder = Instance.new("Folder")
-	chunkFolder.Name = "Chunks"
-	chunkFolder.Parent = folder
-	groundFolder = Instance.new("Folder")
-	groundFolder.Name = "Ground"
-	groundFolder.Parent = folder
+	siteFolder = Instance.new("Folder")
+	siteFolder.Name = "Sites"
+	siteFolder.Parent = folder
 	folder.Parent = Workspace
-	S.loaded, S.tiles = {}, {}
-	local chunks, total, ordered = JourneyService.layout(seed)
-	S.chunks, S.length = chunks, total
-	S.order = ordered
-	S.stops = collectStops()
-	S.headS = 30 + Journey.GAP * 6
+	setupTerrain()
+	S.sites, S.tiles = {}, {}
+	S.sp = Journey.spine(seed)
+	S.plan = Journey.plan(S.sp, seed)
+	S.length = S.sp.length
+	S.stops = {}
+	for _, st in S.plan.stops do
+		table.insert(S.stops, { name = st.name, kind = st.kind, s = st.s })
+	end
+	S.headS = 40 + Journey.GAP * 6
 	S.speed, S.mode, S.timer, S.restAt, S.halted = 0, "Depart", Journey.DEPART_TIME, nil, false
 	S.clock, S.nowaitUntil = 0, 0
-	local ids = {}
-	for _, c in chunks do
-		table.insert(ids, c.id)
-	end
-	Workspace:SetAttribute("JourneyOrder", table.concat(ids, ","))
-	Workspace:SetAttribute("JourneyLength", total)
+	Workspace:SetAttribute("JourneyLength", S.length)
 	Workspace:SetAttribute("JourneyRegion", Journey.REGION_NAME)
 	Workspace:SetAttribute("JourneyStops", #S.stops)
+	Workspace:SetAttribute("JourneySites", #S.plan.places)
 	makeSpawn()
-	JourneyService.stream()
+	JourneyService.stream(true)
 	if not opts.manual and not S.conn then
 		S.conn = RunService.Heartbeat:Connect(function(dt)
 			local ok, err = pcall(JourneyService.step, dt)
@@ -589,9 +647,26 @@ function JourneyService.start()
 		end
 		if action == "go" or action == "halt" or action == "nowait" then
 			JourneyService.command(player, action)
+		elseif action == "home" then
+			JourneyService.goHome(player)
 		elseif JourneyService.onRider then
 			JourneyService.onRider(player, action)
 		end
+	end)
+	local function added(player)
+		player.CharacterAdded:Connect(function()
+			onCharacter(player)
+		end)
+		if player.Character then
+			onCharacter(player)
+		end
+	end
+	Players.PlayerAdded:Connect(added)
+	for _, p in Players:GetPlayers() do
+		added(p)
+	end
+	Players.PlayerRemoving:Connect(function(p)
+		lastHome[p] = nil
 	end)
 end
 
