@@ -2,7 +2,6 @@ local R = require("../lib/rbx")
 local Kit = require("../lib/Kit")
 local P = require("../lib/Pal")
 local C = require("./Common")
-local G = require("./ShopGoods")
 
 local Color3 = R.Color3
 
@@ -97,76 +96,51 @@ function S.stall(name, clothA, clothB, goods, signText)
 	return k
 end
 
--- the lobby shop: counter in front, a raised step behind it where the merchant pops up, and the eight
--- supplies on two back shelves (anchors "ShopItem" tell the client where each one sits for the camera)
+-- the lobby shop. Its look is one brick mesh (tools/models/shop_stall.py, placed by the server from the
+-- "ShopModel" anchor) plus eight goods meshes (tools/models/shop_goods.py) on the "ShopItem" anchors. Here
+-- only invisible collision, the sign text and anchors are built. f = one brick of the stall mesh in studs.
 S.SHOP_ITEMS = { "water", "feed", "rope", "torch", "bandage", "shovel", "padlock", "bell" }
+S.SHOP_SHELF = {
+	water = { 1, -3.125 },
+	feed = { 1, -1.042 },
+	rope = { 1, 1.042 },
+	bell = { 1, 3.125 },
+	bandage = { 2, -3.125 },
+	shovel = { 2, -1.042, -0.45 },
+	padlock = { 2, 1.042 },
+	torch = { 2, 3.125 },
+}
 function S.shop()
 	local k = Kit.prop("Shop")
-	local W, D = 10, 8
-	k:merge(C.stepPlinth(W, D, 1.0))
-	local y0 = 1.0
-	k:block(P.wood.m, W - 1, 3.0, 1.4, 0, y0 + 1.5, -D / 2 + 1.2)
-	for i = 0, 2 do
-		local x = -W / 2 + 0.5 + (W - 1) * (i + 0.5) / 3
-		k:block(P.wood.l, (W - 1) / 3 - 0.6, 2.2, 0.2, x, y0 + 1.4, -D / 2 + 0.42)
-		k:block(P.saffron.m, 0.9, 0.9, 0.2, x, y0 + 1.4, -D / 2 + 0.3, 0, { roll = 45 })
+	local f = 2.5 / 6
+	local hid = { tr = 1 }
+	local function fb(x0, x1, y0, y1, z0, z1)
+		k:box(P.wood.m, x0 * f, y0 * f, z0 * f, x1 * f, y1 * f, z1 * f, hid)
 	end
-	k:block(P.wood.l, W - 0.4, 0.35, 1.9, 0, y0 + 3.15, -D / 2 + 1.2)
-	k:block(P.madder.m, W - 2.4, 0.06, 1.5, 0, y0 + 3.35, -D / 2 + 1.2)
-	k:block(P.saffron.l, W - 2.6, 0.07, 1.3, 0, y0 + 3.36, -D / 2 + 1.2)
-	k:merge(C.pot(P.adobe.m, P.teal.m, 0.6), -3.6, y0 + 3.33, -D / 2 + 1.3)
-	k:block(P.brass.m, 0.9, 0.1, 0.9, 3.4, y0 + 3.38, -D / 2 + 1.2)
-	k:cylV(P.brass.l, 0.5, 0.7, 3.4, y0 + 3.4, -D / 2 + 1.2)
-	-- the merchant's step (he rises from the trap door in it)
-	k:block(P.wood.d, 4.6, 0.8, 2.6, 0, y0 + 0.4, -0.9)
-	k:block(P.ink, 2.2, 0.05, 1.6, 0, y0 + 0.82, -0.9)
+	fb(-15, 15, 0, 3, -12, 12)
+	fb(-7, 7, 0, 1, -16, -12)
+	fb(-6, 6, 1, 2, -15, -12)
+	fb(-12, 12, 3, 11, -11, -5)
+	fb(-5, 5, 3, 4, -5, 1)
+	fb(-12, 12, 3, 33, 10, 12)
 	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			local x, z = sx * (W / 2 - 0.5), sz * (D / 2 - 0.5)
-			k:octo(P.wood.d, 8.2, 0.7, x, y0, z)
-			k:octo(P.brass.m, 0.3, 0.95, x, y0 + 3.5, z)
-			k:octo(P.brass.m, 0.3, 0.95, x, y0 + 7.6, z)
-		end
+		fb(sx < 0 and -14 or 12, sx < 0 and -12 or 14, 3, 31, -12, 12)
 	end
-	for _, sz in { -1, 1 } do
-		k:block(P.wood.m, W + 0.4, 0.5, 0.5, 0, y0 + (sz < 0 and 7.8 or 8.6), sz * (D / 2 - 0.5))
-	end
-	local n = 7
-	local sw = (W + 1) / n
-	local slope = math.deg(math.atan(1.6 / (D + 1.6)))
-	for i = 0, n - 1 do
-		local x = -(W + 1) / 2 + sw * (i + 0.5)
-		local col = i % 2 == 0 and P.saffron.m or P.cream
-		k:block(col, sw + 0.02, 0.3, D + 1.8, x, y0 + 8.75, -0.6, 0, { pitch = -slope, smooth = true })
-		k:block(col, sw - 0.1, 0.9, 0.2, x, y0 + 7.5, -D / 2 - 1.45, 0, { smooth = true })
-		k:wedge(col, sw - 0.1, 0.5, 0.2, x, y0 + 6.8, -D / 2 - 1.45, 0, { roll = 180, smooth = true })
-		k:ball(P.saffron.l, 0.3, x, y0 + 6.5, -D / 2 - 1.45)
-	end
-	-- back wall with two shelves of goods
-	k:block(P.wood.d, W - 1, 6.6, 0.3, 0, y0 + 3.5, D / 2 - 0.35)
-	k:block(P.madder.d, W - 2, 5.6, 0.05, 0, y0 + 3.9, D / 2 - 0.52)
-	local shelfY = { y0 + 3.0, y0 + 5.2 }
-	for _, sy in shelfY do
-		k:block(P.wood.m, W - 1, 0.3, 1.4, 0, sy - 0.15, D / 2 - 1.05)
-		k:block(P.brass.m, W - 1, 0.08, 0.08, 0, sy - 0.05, D / 2 - 1.75)
-	end
+	fb(-23, -16, 0, 7, -9, 10)
+	fb(16, 22, 0, 12, -10, 9)
+	k:block(Color3.fromRGB(70, 44, 30), 15 * f, 4.6 * f, 0.05, 0, 37.5 * f, -15.1 * f, 0, {
+		name = "Sign",
+		sign = { text = "SUPPLIES", color = P.cream, max = 48 },
+		face = "Front",
+	})
+	k:anchor("ShopModel", 0, 0, 0, 0, { Model = "Stall" })
 	for i, id in S.SHOP_ITEMS do
-		local row = (i - 1) // 4
-		local col = (i - 1) % 4
-		local x = -3.3 + col * 2.2
-		local y = shelfY[row + 1]
-		k:merge(G[id](), x, y, D / 2 - 1.05, 180, 1.25)
-		k:anchor("ShopItem", x, y, D / 2 - 1.05, 0, { Item = id, Slot = i })
+		local slot = S.SHOP_SHELF[id]
+		local y = (slot[1] == 1 and 11 or 17) * f
+		k:anchor("ShopItem", slot[2], y, 7.5 * f + (slot[3] or 0), 0, { Item = id, Slot = i })
 	end
-	for _, sx in { -1, 1 } do
-		k:merge(C.lantern(0.7, 0.8), sx * 3.9, y0 + 6.0, -1.8)
-	end
-	k:merge(C.crate(), W / 2 + 1.6, 0, -1.5, 15)
-	k:merge(C.sack(P.cream), W / 2 + 1.5, 0, 1.2)
-	k:merge(C.barrel(), -W / 2 - 1.4, 0, 1.0)
-	signBoard(k, "SUPPLIES", 0, y0 + 10.4, -D / 2 - 0.6, 6.5)
-	k:anchor("Station", 0, y0, -D / 2 - 2, 0, { Station = "Shop" })
-	k:anchor("ShopkeeperSpot", 0, y0 + 0.8, -0.9, 0)
+	k:anchor("Station", 0, 0, -17.5 * f, 0, { Station = "Shop" })
+	k:anchor("ShopkeeperSpot", 0, 4 * f, -2 * f, 0)
 	return k
 end
 

@@ -93,6 +93,23 @@ function ShopPanel.build(parent, touch)
 	}
 end
 
+-- the small line at the bottom of the screen when the merchant calls out to you outside the scene:
+-- one dark pill, his name in gold, the words in cream (fades in and out, never covers the middle)
+function ShopPanel.subtitle(parent, touch)
+	local pill = W.box(parent, "Subtitle", UDim2.new(0.5, 0, 1, touch and -150 or -120), UDim2.new(0, 10, 0, touch and 46 or 40), T.ink, { anchor = V2(0.5, 1), corner = 20, tr = 0.25, z = 3 })
+	pill.AutomaticSize = E.Enum.AutomaticSize.X
+	W.stroke(pill, T.brass, 1.5, 0.35)
+	local pad = W.new("UIPadding", { PaddingLeft = E.UDim.new(0, 18), PaddingRight = E.UDim.new(0, 18) }, pill)
+	local text = W.text(pill, "Text", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), "", { font = T.body, size = touch and 22 or 20, z = 4, rich = true, stroke = false })
+	text.AutomaticSize = E.Enum.AutomaticSize.X
+	pill.Visible = false
+	return { pill = pill, text = text, pad = pad }
+end
+
+function ShopPanel.subtitleText(name, line)
+	return string.format('<font color="#F6D27A">%s:</font>  %s', name, line)
+end
+
 -- card text for one item; returns the BUY label too (greyed when the purse or the pack says no)
 function ShopPanel.fill(refs, item, have, max, silver, index, count)
 	refs.title.Text = item.name

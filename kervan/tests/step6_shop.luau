@@ -70,6 +70,48 @@ local okS, eS = pcall(SS.start)
 check("ShopService starts", okS, eS)
 local merchant = spot and spot.Parent:FindFirstChild("Merchant")
 check("merchant model exists", merchant ~= nil)
+
+-- brick meshes (stall + goods) loaded from the uploaded Model assets
+local stall
+local t0 = os.clock()
+while os.clock() - t0 < 25 do
+	stall = spot and spot.Parent:FindFirstChild("StallMesh")
+	if stall and #stall:GetChildren() >= 10 then
+		break
+	end
+	task.wait(0.5)
+end
+check("stall mesh loaded (body + lantern glow)", stall ~= nil and stall:FindFirstChild("root") ~= nil and stall:FindFirstChild("root_glow2") ~= nil)
+if stall then
+	local origin = spot.Parent:FindFirstChild("ShopModel")
+	local body = stall:FindFirstChild("root") :: MeshPart
+	local glow = stall:FindFirstChild("root_glow2") :: MeshPart
+	print("STALL yaw", stall:GetAttribute("Yaw"), "body", body.Position, body.Size, "glow", glow.Position, "origin", origin.Position)
+	local bottom = body.Position.Y - body.Size.Y / 2
+	check("stall mesh stands on the ground", math.abs(bottom - origin.Position.Y) < 0.3, string.format("%.2f vs %.2f", bottom, origin.Position.Y))
+	local toStation = (station.Position - origin.Position) * Vector3.new(1, 0, 1)
+	check("stall lanterns face the buyer", (glow.Position - body.Position):Dot(toStation.Unit) > 0.3)
+	check("stall mesh is not huge or tiny", math.abs(body.Size.X - 19.58) < 0.5 or math.abs(body.Size.Z - 19.58) < 0.5, tostring(body.Size))
+	local goods, onShelf = 0, true
+	for _, m in stall:GetChildren() do
+		if m:IsA("Model") and m:GetAttribute("Item") then
+			goods += 1
+			local mp = m:FindFirstChild("root") :: MeshPart
+			local a
+			for _, d in spot.Parent:GetChildren() do
+				if d.Name == "ShopItem" and d:GetAttribute("Item") == m:GetAttribute("Item") then
+					a = d
+				end
+			end
+			if not mp or not a or math.abs((mp.Position.Y - mp.Size.Y / 2) - a.Position.Y) > 0.25 or ((mp.Position - a.Position) * Vector3.new(1, 0, 1)).Magnitude > 1 then
+				onShelf = false
+				print("OFF SHELF", m.Name, mp and mp.Position, a and a.Position)
+			end
+		end
+	end
+	check("eight goods meshes", goods == 8, goods)
+	check("goods sit on their shelf anchors", onShelf)
+end
 if merchant then
 	local hum = merchant:FindFirstChildOfClass("Humanoid")
 	local root = merchant:FindFirstChild("HumanoidRootPart")
@@ -139,6 +181,8 @@ if okB then
 	local can = ShopPanel.fill(p, Shop.ITEMS[7], 0, 5, 10, 7, 8)
 	check("card greys BUY when the purse is short", can == false and p.price.Text == "30")
 end
+local okSub, sub = pcall(ShopPanel.subtitle, g, false)
+check("merchant subtitle builds at the bottom", okSub and sub ~= nil, not okSub and sub or nil)
 g:Destroy()
 local Hud = require(Shared.Ui.Hud)
 local hg = Instance.new("ScreenGui")

@@ -9,6 +9,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Shop = require(Shared.Shop)
 local DataService = require(script.Parent.DataService)
+local ShopMeshes = require(script.Parent.ShopMeshes)
 
 local ShopService = {}
 
@@ -134,6 +135,9 @@ function ShopService.start()
 				end
 			end
 		end
+	end
+	if lobby then
+		task.spawn(ShopMeshes.build, lobby)
 	end
 	if spot then
 		local m = ShopService.buildMerchant(spot)

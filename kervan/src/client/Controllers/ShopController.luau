@@ -10,7 +10,6 @@ local UIS = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
-local TextChatService = game:GetService("TextChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -55,11 +54,18 @@ local function hrp()
 	return c and c:FindFirstChild("HumanoidRootPart")
 end
 
+local controlsCache
 local function controls()
+	if controlsCache ~= nil then
+		return controlsCache or nil
+	end
+	local ps = player:FindFirstChild("PlayerScripts")
+	local pmod = ps and ps:FindFirstChild("PlayerModule")
 	local ok, pm = pcall(function()
-		return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
+		return pmod and require(pmod)
 	end)
-	return ok and pm and pm:GetControls()
+	controlsCache = (ok and pm and pm:GetControls()) or false
+	return controlsCache or nil
 end
 
 local function play(name, fade)
@@ -107,37 +113,37 @@ local function say(text, target)
 	end)
 end
 
--- outside the scene he talks through Roblox bubble chat (sits over his head, scales with distance),
--- styled like the rest of the game
-local function styleBubbles()
-	local cfg = TextChatService:FindFirstChildOfClass("BubbleChatConfiguration")
-	if not cfg then
-		return
-	end
-	pcall(function()
-		cfg.Enabled = true
-		cfg.BackgroundColor3 = Color3.fromRGB(255, 243, 214)
-		cfg.BackgroundTransparency = 0.02
-		cfg.TextColor3 = Color3.fromRGB(42, 22, 11)
-		cfg.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold)
-		cfg.TextSize = 17
-		cfg.TailVisible = true
-		cfg.MaxDistance = 60
-		cfg.BubbleDuration = 6
-		cfg.VerticalStudsOffset = 0.6
-	end)
-end
-
+-- outside the scene he calls out through a small subtitle at the bottom of the screen
+local sub
+local subTicket = 0
 local function shout(text)
-	local head = merchant:FindFirstChild("Head")
-	if not head then
+	if not sub then
 		return
 	end
 	face:Talk(true)
 	task.delay(math.min(2.5, #text * 0.03), function()
 		face:Talk(false)
 	end)
-	pcall(TextChatService.DisplayBubble, TextChatService, head, text)
+	subTicket += 1
+	local my = subTicket
+	sub.text.Text = ShopPanel.subtitleText("Yusuf", text)
+	sub.pill.Visible = true
+	sub.pill.BackgroundTransparency = 1
+	sub.text.TextTransparency = 1
+	TweenService:Create(sub.pill, TweenInfo.new(0.2), { BackgroundTransparency = 0.25 }):Play()
+	TweenService:Create(sub.text, TweenInfo.new(0.2), { TextTransparency = 0 }):Play()
+	task.delay(3.6, function()
+		if subTicket ~= my then
+			return
+		end
+		TweenService:Create(sub.pill, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+		local tw = TweenService:Create(sub.text, TweenInfo.new(0.35), { TextTransparency = 1 })
+		tw:Play()
+		tw.Completed:Wait()
+		if subTicket == my then
+			sub.pill.Visible = false
+		end
+	end)
 end
 
 local function puff()
@@ -247,6 +253,27 @@ local function buildGui()
 	fit()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	refs = ShopPanel.build(layer, touch)
+
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "KervanSubtitle"
+	sg.ResetOnSpawn = false
+	sg.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	sg.DisplayOrder = 4
+	sg.Parent = gui.Parent
+	local sl = Instance.new("Frame")
+	sl.BackgroundTransparency = 1
+	sl.Parent = sg
+	local su = Instance.new("UIScale")
+	su.Parent = sl
+	local function fit2()
+		local sz = sg.AbsoluteSize
+		local sc = Scale.of(sz.X, sz.Y, touch)
+		su.Scale = sc
+		sl.Size = UDim2.fromScale(1 / sc, 1 / sc)
+	end
+	fit2()
+	sg:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit2)
+	sub = ShopPanel.subtitle(sl, touch)
 end
 
 local function focusSparkle(i)
@@ -328,30 +355,37 @@ end
 
 local function enterScene()
 	state = "scene"
-	root.CFrame = shownCF
-	local c = controls()
-	if c then
-		c:Disable()
-	end
-	local r = hrp()
-	if r then
-		r.AssemblyLinearVelocity = Vector3.zero
-		local at = station.Position + Vector3.new(0, r.Position.Y - station.Position.Y, 0)
-		r.CFrame = CFrame.lookAt(at, Vector3.new(shownCF.Position.X, at.Y, shownCF.Position.Z))
-	end
-	hideCharacter(true)
+	subTicket += 1
+	sub.pill.Visible = false
 	setHud(true)
+	setMode("talk")
+	root.CFrame = shownCF
 	local cam = Workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
 	camTo(headCF(), 0.6)
-	setMode("talk")
+	bindKeys()
+	local ok, err = pcall(function()
+		local c = controls()
+		if c then
+			c:Disable()
+		end
+		local r = hrp()
+		if r then
+			r.AssemblyLinearVelocity = Vector3.zero
+			local at = station.Position + Vector3.new(0, r.Position.Y - station.Position.Y, 0)
+			r.CFrame = CFrame.lookAt(at, Vector3.new(shownCF.Position.X, at.Y, shownCF.Position.Z))
+		end
+		hideCharacter(true)
+	end)
+	if not ok then
+		warn("[Shop] enterScene", err)
+	end
 	face:Set("happy")
 	play("wave")
 	say(Shop.line("greet"))
 	task.delay(1.4, function()
 		face:Set("smile")
 	end)
-	bindKeys()
 end
 
 function exitScene()
@@ -442,7 +476,7 @@ local function step(dt)
 			if dist > Shop.LEAVE_RANGE then
 				cooldownAway = false
 			end
-		elseif dist < Shop.TALK_RANGE * 0.6 then
+		elseif dist < Shop.TALK_RANGE * 0.75 or (dm < 7.5 and (r.Position - shownCF.Position):Dot(station.Position - shownCF.Position) > 0) then
 			enterScene()
 		end
 		-- turn his head a little toward you while he waits
@@ -491,6 +525,7 @@ function ShopController.start()
 	remotes = Net.client()
 	task.spawn(function()
 		if not find() then
+			warn("[Shop] stall pieces not found (merchant/spot/station/items)")
 			return
 		end
 		root = merchant:WaitForChild("HumanoidRootPart")
@@ -501,7 +536,6 @@ function ShopController.start()
 		face = MerchantFace.new(merchant:FindFirstChild("Head"))
 		loadTracks()
 		play("idle")
-		styleBubbles()
 		addSparkles()
 		buildGui()
 		refs.shop.Activated:Connect(function()
