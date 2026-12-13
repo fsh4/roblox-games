@@ -11,6 +11,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Camel = require(Shared.Creatures.Camel)
 local RigAnimator = require(Shared.Creatures.RigAnimator)
+local Players_ = Players
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
 
@@ -18,7 +19,8 @@ local C = Config.CAMEL
 local player = Players.LocalPlayer
 local CamelController = {}
 
-local anims = {} -- model -> { anim, clip }
+local anims = {} -- server model -> { anim, look, clip, variant, idleT, nextVar, rope }
+local looks -- local folder for the camels' looks (never replicated)
 local remotes
 local controls
 local trot = false
@@ -32,13 +34,75 @@ local function track(model)
 	if anims[model] or not model:GetAttribute("Camel") then
 		return
 	end
+	anims[model] = false -- building
 	task.spawn(function()
-		if not model:WaitForChild("Joints", 10) or not model:WaitForChild("Root", 10) then
+		if not model:WaitForChild("Root", 10) then
+			anims[model] = nil
 			return
 		end
-		task.wait() -- let every Motor6D replicate
-		anims[model] = { anim = RigAnimator.new(model, Camel.CLIPS), clip = nil }
+		local look = Camel.visual(model:GetAttribute("Kind") or "Ride")
+		look.Model.Name = model.Name
+		look.Model.Parent = looks
+		anims[model] = { anim = RigAnimator.new(Camel.CLIPS), look = look, clip = nil, idleT = 0, nextVar = 4 + math.random() * 6 }
 	end)
+end
+
+local function untrack(model)
+	local rec = anims[model]
+	anims[model] = nil
+	if rec then
+		if rec.rope then
+			rec.rope:Destroy()
+		end
+		rec.look:Destroy()
+	end
+end
+
+local function pickVariant()
+	local total = 0
+	for _, v in Camel.IDLE_VARIANTS do
+		total += v[2]
+	end
+	local r = math.random() * total
+	for _, v in Camel.IDLE_VARIANTS do
+		r -= v[2]
+		if r <= 0 then
+			return v[1]
+		end
+	end
+	return Camel.IDLE_VARIANTS[1][1]
+end
+
+-- rope from the halter ring to the leader's right hand (drawn locally)
+local function updateRope(model, rec)
+	local id = model:GetAttribute("LeaderId") or 0
+	local leader = id ~= 0 and Players_:GetPlayerByUserId(id)
+	local ch = leader and leader.Character
+	local hand = ch and (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm"))
+	local a1 = hand and (hand:FindFirstChild("RightGripAttachment") or hand:FindFirstChildOfClass("Attachment"))
+	if not a1 then
+		if rec.rope then
+			rec.rope:Destroy()
+			rec.rope = nil
+		end
+		return
+	end
+	if not rec.rope then
+		local beam = Instance.new("Beam")
+		beam.Name = "LeadRope"
+		beam.Width0, beam.Width1 = 0.16, 0.16
+		beam.Segments = 12
+		beam.FaceCamera = true
+		beam.Color = ColorSequence.new(Color3.fromRGB(196, 160, 104))
+		beam.LightInfluence = 1
+		beam.Attachment0 = rec.look.Ring
+		beam.Parent = rec.look.Model
+		rec.rope = beam
+	end
+	rec.rope.Attachment1 = a1
+	local d = (a1.WorldPosition - rec.look.Ring.WorldPosition).Magnitude
+	local sag = math.max(0, 11 - d) * 0.35 -- slack rope sags, a taut one is straight
+	rec.rope.CurveSize0, rec.rope.CurveSize1 = -sag, sag
 end
 
 local function moveVector()
@@ -108,8 +172,14 @@ local function animate(model, rec, dt, mine)
 		return
 	end
 	local cam = Workspace.CurrentCamera
-	if not mine and (root.Position - cam.CFrame.Position).Magnitude > ANIM_RANGE then
+	local far = (root.Position - cam.CFrame.Position).Magnitude > ANIM_RANGE
+	if far and not mine then
+		if rec.look.Model.Parent then
+			rec.look.Model.Parent = nil -- out of sight: no work at all
+		end
 		return
+	elseif not rec.look.Model.Parent then
+		rec.look.Model.Parent = looks
 	end
 	local v = root.AssemblyLinearVelocity
 	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
@@ -119,26 +189,50 @@ local function animate(model, rec, dt, mine)
 		speed = drive.speed
 	end
 	local a = rec.anim
-	if rec.clip ~= gait then
-		rec.clip = gait
-		a:Play(gait, Camel.LOOP[gait] ~= false, (gait == "Kneel" or gait == "Rise") and 0.3 or 0.25)
+	-- now and then a standing camel chews the cud, looks around, grazes or drinks
+	local clip = gait
+	if gait == "Idle" and not mine then
+		if rec.variant then
+			rec.varT -= dt
+			if rec.varT <= 0 then
+				rec.variant = nil
+				rec.nextVar = 6 + math.random() * 8
+			end
+		else
+			rec.idleT += dt
+			if rec.idleT > rec.nextVar then
+				rec.idleT = 0
+				rec.variant = pickVariant()
+				local len = a.Clips[rec.variant].Length / RigAnimator.FPS
+				rec.varT = Camel.LOOP[rec.variant] and len * (1 + math.random(0, 1)) or len
+			end
+		end
+		clip = rec.variant or "Idle"
+	else
+		rec.variant, rec.idleT = nil, 0
 	end
-	local stride = Camel.STRIDE[gait]
+	if rec.clip ~= clip then
+		rec.clip = clip
+		a:Play(clip, Camel.LOOP[clip] ~= false, (clip == "Kneel" or clip == "Rise") and 0.3 or 0.35)
+	end
+	local stride = Camel.STRIDE[clip]
 	a.Rate = if stride then math.clamp(speed / stride, 0.7, 2.4) else 1
-	a:Step(dt)
+	rec.look:Update(root.CFrame, a:Step(dt))
+	updateRope(model, rec)
 end
 
 function CamelController.start()
 	remotes = Net.client()
+	looks = Instance.new("Folder")
+	looks.Name = "CamelLooks"
+	looks.Parent = Workspace
 	local folder = Workspace:WaitForChild("Camels", 30)
 	if folder then
 		folder.ChildAdded:Connect(track)
 		for _, m in folder:GetChildren() do
 			track(m)
 		end
-		folder.ChildRemoved:Connect(function(m)
-			anims[m] = nil
-		end)
+		folder.ChildRemoved:Connect(untrack)
 	end
 
 	ContextActionService:BindAction("KervanWhistle", function(_, state)
@@ -171,7 +265,7 @@ function CamelController.start()
 		end
 	end)
 
-	RunService.RenderStepped:Connect(function(dt)
+	RunService.PreRender:Connect(function(dt)
 		local mount = mountedCamel()
 		if mount ~= riding then
 			riding = mount
@@ -182,7 +276,7 @@ function CamelController.start()
 			stepDrive(riding, dt)
 		end
 		for model, rec in anims do
-			if model.Parent then
+			if rec and model.Parent then
 				animate(model, rec, dt, model == riding)
 				-- Ride is for the owner only: hide it for everyone else
 				local root = model:FindFirstChild("Root")

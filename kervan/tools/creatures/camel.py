@@ -205,17 +205,86 @@ def rise(f):     # hind end rises first (the lurch riders know), then the front
     return couch(1 - EASE(CL((f - 18) / 26)), 1 - EASE(CL(f / 22)))
 
 
-def rest(f):     # kneeling idle
+def ruminate(f, period=24):
+    """chewing the cud: lower jaw grinds side to side, a little open each stroke"""
+    ph = TAU * f / period
+    return {'jaw': (5 + 4 * abs(S(ph)), 0, 9 * S(ph))}
+
+
+def rest(f):     # kneeling idle, chewing the cud
     P = couch(1, 1); ph = TAU * f / 120
-    chew = max(0, S(TAU * f / 30))
     P['body'] = (0.8 * S(ph), 0, 0)
     P['neck2'] = (2 * S(ph + 0.8), 0, 5 * S(TAU * f / 240)); P['head'] = (-3 * S(ph + 1.2), 0, 0)
-    P['jaw'] = (8 * chew, 0, 3 * chew); P['tail'] = (10, 0, 8 * S(TAU * f / 60))
+    P['tail'] = (10, 0, 8 * S(TAU * f / 60))
+    P.update(ruminate(f))
+    return P
+
+
+def chew(f):     # standing, chewing the cud, head a little raised, ears lazy
+    ph = TAU * f / 120
+    P = {'body': (0.8 * S(ph), 0, 0), 'neck1': (-4, 0, 0), 'neck2': (-2 + 2 * S(ph), 0, 3 * S(ph / 2)),
+         'head': (-6, 0, 0), 'ear.L': (0, -10, 0), 'ear.R': (0, 10, 0), 'tail': (0, 0, 10 * S(TAU * f / 60))}
+    P.update(ruminate(f))
+    return P
+
+
+def head_down(f, reach, sip, deep=1.0):
+    """neck dips forward and down (deep 1 = trough height, ~1.3 = the sand)"""
+    return {'neck1': (52 * reach * deep, 0, 0), 'neck2': (46 * reach * deep, 0, 0), 'head': (-30 * reach, 0, 0),
+            'leg.L': (-6 * reach, 0, 0), 'leg.R': (-6 * reach, 0, 0), 'fore.L': (6 * reach, 0, 0), 'fore.R': (6 * reach, 0, 0),
+            'jaw': (sip, 0, 0), 'tail': (0, 0, 8 * S(TAU * f / 40)), 'ear.L': (12 * reach, 0, 0), 'ear.R': (12 * reach, 0, 0)}
+
+
+def env(f, L, k=12):
+    return EASE(CL(f / k)) * EASE(CL((L - f) / k))
+
+
+def drink(f):    # head down to the trough, short sips
+    r = env(f, 90)
+    return head_down(f, r, 10 * max(0, S(TAU * f / 14)) * r)
+
+
+def eat(f):      # grazing: head down, pulls a mouthful, chews it with the head a bit up
+    L = 120; r = env(f, L)
+    pull = max(0, S(TAU * f / 40) - 0.6) * 2.5
+    P = head_down(f, r * (1 - 0.35 * max(0, S(TAU * f / 40 + 1.6))), 0, 1.3)
+    P['jaw'] = (8 * pull + 4 * abs(S(TAU * f / 10)) * r, 0, 5 * S(TAU * f / 10) * r)
+    P['neck2'] = (P['neck2'][0], 0, 6 * S(TAU * f / 80))
+    return P
+
+
+def look(f):     # looks left, then right, ears follow
+    L = 120; u = f / L
+    yaw = 32 * S(TAU * u) * EASE(CL(f / 15)) * EASE(CL((L - f) / 15))
+    return {'neck2': (-4, 0, yaw * 0.6), 'head': (-6, 0, yaw * 0.5), 'ear.L': (-8, 0, 0), 'ear.R': (-8, 0, 0),
+            'neck1': (-3, 0, 0), 'tail': (0, 0, 6 * S(TAU * f / 60))}
+
+
+def roar(f):     # the long camel groan: head up, mouth wide, body leans back
+    L = 70; r = env(f, L, 14)
+    wob = 3 * S(TAU * f / 8) * r
+    return {'neck1': (-18 * r, 0, 0), 'neck2': (-10 * r, 0, wob), 'head': (-28 * r, 0, 0), 'jaw': (34 * r, 0, 0),
+            'body': (-3 * r, 0, 0), 'ear.L': (-20 * r, 0, 0), 'ear.R': (-20 * r, 0, 0), 'tail': (-25 * r, 0, 0)}
+
+
+def collapse(f):  # exhausted / hurt: drops heavily, rolls a little onto its side, neck stretched on the sand
+    u = EASE(CL(f / 26))
+    P = couch(u, EASE(CL((f - 6) / 22)))
+    lay = EASE(CL((f - 18) / 22))
+    P['body'] = (P['body'][0], -9 * lay, 0)
+    P['neck1'] = (P['neck1'][0] + 32 * lay, 0, 0)
+    P['neck2'] = (34 * lay, 0, 12 * lay)
+    P['head'] = (-30 * lay, 0, 0)
+    P['ear.L'] = (30 * lay, 0, 0); P['ear.R'] = (30 * lay, 0, 0)
+    P['tail'] = (20 * lay, 0, 0)
+    P['root_loc'] = (P['root_loc'][0], P['root_loc'][1], P['root_loc'][2] - 0.05 * lay)
     return P
 
 
 # Idle last: the runner leaves the rig in the last clip's final pose, and the turnaround views use that pose
 CLIPS = {'Walk': (36, walk), 'Trot': (24, trot), 'Gallop': (18, gallop),
-         'Kneel': (50, kneel), 'Rise': (50, rise), 'Rest': (120, rest), 'Idle': (120, idle)}
+         'Kneel': (50, kneel), 'Rise': (50, rise), 'Rest': (120, rest),
+         'Chew': (120, chew), 'Eat': (120, eat), 'Drink': (90, drink), 'Look': (120, look),
+         'Roar': (70, roar), 'Collapse': (44, collapse), 'Idle': (120, idle)}
 PREVIEW = dict(target=(0, -0.2, 1.25), ortho=4.2, pitch=12,
-               shots=[('Walk', 9), ('Gallop', 6), ('Kneel', 16), ('Kneel', 50), ('Rise', 22)])
+               shots=[('Walk', 9), ('Gallop', 6), ('Kneel', 50), ('Drink', 45), ('Eat', 50), ('Roar', 35), ('Collapse', 44), ('Look', 30)])

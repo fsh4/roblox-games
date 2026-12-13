@@ -1,6 +1,5 @@
 -- Camel: model factory + the pure rules shared by server and client (unit tested in tests/step4_camel.luau)
 local Config = require(script.Parent.Parent.Config)
-local Rig = require(script.Parent.Rig)
 
 local C = Config.CAMEL
 local Camel = {}
@@ -12,19 +11,38 @@ Camel.DATA = {
 Camel.CLIPS = require(script.Parent.CamelClips)
 
 -- loops vs one-shots (a one-shot holds its last frame)
-Camel.LOOP = { Idle = true, Walk = true, Trot = true, Gallop = true, Rest = true, Kneel = false, Rise = false }
+Camel.LOOP = {
+	Idle = true, Walk = true, Trot = true, Gallop = true, Rest = true, Chew = true, Eat = true, Drink = true,
+	Kneel = false, Rise = false, Look = false, Roar = false, Collapse = false,
+}
 -- stud/s at which each loop's legs match the ground; playback rate = speed / this (clamped)
 Camel.STRIDE = { Walk = 7, Trot = 10, Gallop = 15 }
+-- what a standing camel does now and then while it waits (client-side flavour, weights)
+Camel.IDLE_VARIANTS = { { "Chew", 3 }, { "Look", 2 }, { "Eat", 2 }, { "Drink", 1 } }
+-- gaits in which the body sits low (the saddle follows it down)
+Camel.LOW = { Kneel = true, Rest = true, Collapse = true }
+Camel.SEAT_DROP = 2.9
 
+-- server model: one invisible collider + steering constraints (+ the saddle seat). The look is built on each client.
 function Camel.build(kind: string, name: string?)
-	local data = Camel.DATA[kind] or Camel.DATA.Ride
-	local model, bones = Rig.build(data, { collider = C.COLLIDER, name = name or ("Camel" .. kind) })
+	local model = Instance.new("Model")
+	model.Name = name or ("Camel" .. kind)
 	model:SetAttribute("Camel", true)
 	model:SetAttribute("Kind", kind)
 	model:SetAttribute("Gait", "Rest")
 	model:SetAttribute("Fatigue", 0)
 	model:SetAttribute("Tired", false)
-	local root = model.Root
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = C.COLLIDER
+	root.Transparency = 1
+	root.CanCollide = true
+	root.CanQuery = true
+	root.CanTouch = false
+	root.CustomPhysicalProperties = PhysicalProperties.new(0.6, 0, 0, 100, 1) -- frictionless: constraints steer it
+	root.CFrame = CFrame.new(0, C.COLLIDER.Y / 2, 0)
+	root.Parent = model
+	model.PrimaryPart = root
 	local a0 = Instance.new("Attachment")
 	a0.Name = "Drive"
 	a0.Parent = root
@@ -47,7 +65,6 @@ function Camel.build(kind: string, name: string?)
 	ao.MaxTorque = 1e8
 	ao.CFrame = CFrame.identity
 	ao.Parent = root
-	Rig.attach(bones, data, "head", "LeadRing", C.LEAD_RING)
 	if kind == "Ride" then
 		local seat = Instance.new("Seat")
 		seat.Name = "Saddle"
@@ -59,13 +76,24 @@ function Camel.build(kind: string, name: string?)
 		seat.CFrame = CFrame.new(C.SEAT + Vector3.new(0, 0.1, 0))
 		seat:SetAttribute("CamelSeat", true)
 		local w = Instance.new("Weld")
-		w.Part0 = bones.body
+		w.Name = "SaddleWeld"
+		w.Part0 = root
 		w.Part1 = seat
-		w.C0 = bones.body.CFrame:Inverse() * seat.CFrame
+		w.C0 = root.CFrame:Inverse() * seat.CFrame
+		w:SetAttribute("Base", w.C0)
 		w.Parent = seat
 		seat.Parent = model
 	end
 	return model
+end
+
+-- client look for a camel of this kind (needs RigVisual; required lazily so the server never loads it)
+function Camel.visual(kind: string)
+	local RigVisual = require(script.Parent.RigVisual)
+	local v = RigVisual.new(Camel.DATA[kind] or Camel.DATA.Ride, C.COLLIDER.Y / 2, "Camel" .. kind .. "Look")
+	local _, ring = v:Socket("head", C.LEAD_RING, "LeadRing")
+	v.Ring = ring
+	return v
 end
 
 -- gait name for a horizontal speed (what clients animate, and what fatigue counts)

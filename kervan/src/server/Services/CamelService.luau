@@ -62,50 +62,28 @@ local function place(st, cf)
 	st.lastPos, st.stuckT = root.Position, 0
 end
 
-local function prompt(parent, name, action, key, order)
+-- small round custom prompts (drawn by the client's PromptController)
+local function prompt(parent, name, action, short, key, slot)
 	local p = Instance.new("ProximityPrompt")
 	p.Name = name
 	p.ActionText = action
 	p.KeyboardKeyCode = key
 	p.HoldDuration = 0.25
-	p.MaxActivationDistance = 11
+	p.MaxActivationDistance = 9
 	p.RequiresLineOfSight = false
-	p.UIOffset = Vector2.new(0, order * 70)
-	p.Style = Enum.ProximityPromptStyle.Default
+	p.Style = Enum.ProximityPromptStyle.Custom
+	p:SetAttribute("Short", short)
+	p:SetAttribute("Slot", slot) -- -1 left / 0 centre / 1 right of the camel's middle
 	p.Parent = parent
 	return p
 end
 
-local function makeRope(st, player)
-	local ch = player.Character
-	local hand = ch and (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm"))
-	if not hand then
-		return
-	end
-	local a1 = hand:FindFirstChild("RightGripAttachment") or Instance.new("Attachment", hand)
-	local beam = Instance.new("Beam")
-	beam.Name = "LeadRope"
-	beam.Attachment0 = st.model:FindFirstChild("LeadRing", true)
-	beam.Attachment1 = a1
-	beam.Width0, beam.Width1 = 0.16, 0.16
-	beam.Segments = 12
-	beam.CurveSize0, beam.CurveSize1 = -1.5, 1.5
-	beam.FaceCamera = true
-	beam.Color = ColorSequence.new(Color3.fromRGB(196, 160, 104))
-	beam.LightInfluence = 1
-	beam.Parent = st.model
-	st.rope = beam
-end
-
 function CamelService.release(st)
-	if st.rope then
-		st.rope:Destroy()
-		st.rope = nil
-	end
 	st.leader = nil
-	st.model:SetAttribute("LeaderId", 0)
+	st.model:SetAttribute("LeaderId", 0) -- clients draw the rope from this
 	if st.leadPrompt then
 		st.leadPrompt.ActionText = "Lead"
+		st.leadPrompt:SetAttribute("Short", "LEAD")
 	end
 end
 
@@ -119,7 +97,7 @@ function CamelService.lead(st, player)
 	st.whistle = nil
 	st.model:SetAttribute("LeaderId", player.UserId)
 	st.leadPrompt.ActionText = "Let go"
-	makeRope(st, player)
+	st.leadPrompt:SetAttribute("Short", "DROP")
 end
 
 -- kneel (if standing), then run fn, then rise
@@ -234,8 +212,7 @@ function CamelService.spawn(kind, cf, owner)
 	model.Parent = folder
 	place(st, cf)
 	model.Root:SetNetworkOwner(nil)
-	local head = model:FindFirstChild("B_head")
-	st.leadPrompt = prompt(head, "LeadPrompt", "Lead", Enum.KeyCode.F, kind == "Ride" and 1 or 0)
+	st.leadPrompt = prompt(model.Root, "LeadPrompt", "Lead", "LEAD", Enum.KeyCode.F, kind == "Ride" and 1 or 0)
 	st.leadPrompt.ObjectText = name
 	st.leadPrompt.Triggered:Connect(function(player)
 		if st.leader == player then
@@ -248,7 +225,7 @@ function CamelService.spawn(kind, cf, owner)
 		end
 	end)
 	if kind == "Ride" then
-		st.ridePrompt = prompt(model.Root, "RidePrompt", "Ride", Enum.KeyCode.E, 0)
+		st.ridePrompt = prompt(model.Root, "RidePrompt", "Ride", "RIDE", Enum.KeyCode.E, -1)
 		st.ridePrompt.ObjectText = name
 		st.ridePrompt:SetAttribute("OwnerOnly", owner and owner.UserId or 0)
 		st.ridePrompt.Triggered:Connect(function(player)
@@ -313,6 +290,16 @@ function CamelService.stepCamel(st, dt)
 		setGait(st, Camel.gaitFor(speed))
 	end
 	Camel.stepFatigue(st.fat, dt, st.gait)
+	local weld = model:FindFirstChild("Saddle") and model.Saddle:FindFirstChild("SaddleWeld")
+	if weld then
+		local want = Camel.LOW[st.gait] and -Camel.SEAT_DROP or 0
+		local y = st.seatY or 0
+		y += math.clamp(want - y, -2.2 * dt, 2.2 * dt)
+		if math.abs(y - (st.seatY or 0)) > 1e-3 then
+			st.seatY = y
+			weld.C0 = weld:GetAttribute("Base") * CFrame.new(0, y, 0)
+		end
+	end
 	local f = math.floor(st.fat.fatigue + 0.5)
 	if model:GetAttribute("Fatigue") ~= f then
 		model:SetAttribute("Fatigue", f)

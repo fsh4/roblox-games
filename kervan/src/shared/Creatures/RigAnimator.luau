@@ -1,11 +1,12 @@
--- Plays generated <Name>Clips on a Rig-built model by writing Motor6D.Transform (client side, every frame).
--- Clip key = { frame, { qx,qy,qz,qw per bone (relative to its parent) ..., rootX, rootY, rootZ } } at 30 fps.
+-- Samples generated <Name>Clips into a pose: self.Pose[bone] = CFrame (relative to the parent bone, root carries the
+-- translation). RigVisual turns the pose into part positions. Pure maths: no instances are touched here.
 local RigAnimator = {}
 RigAnimator.__index = RigAnimator
 
 local FPS = 30
+RigAnimator.FPS = FPS
 
-local cache = setmetatable({}, { __mode = "k" }) -- decoded clips per Clips module table
+local cache = setmetatable({}, { __mode = "k" })
 
 local function decode(clips)
 	if cache[clips] then
@@ -31,18 +32,20 @@ local function decode(clips)
 	return out
 end
 
-function RigAnimator.new(model: Model, clips)
+function RigAnimator.new(clips)
 	local self = setmetatable({}, RigAnimator)
-	self.Motors = {}
-	for _, m in model:WaitForChild("Joints"):GetChildren() do
-		if m:IsA("Motor6D") then
-			self.Motors[m.Name] = m
-		end
-	end
+	self.Order = clips.Bones
 	self.Clips = decode(clips)
+	self.Pose = {}
+	for _, bone in self.Order do
+		self.Pose[bone] = CFrame.identity
+	end
 	self.Time, self.Rate = 0, 1
-	self.Name = nil
 	return self
+end
+
+function RigAnimator:Has(name)
+	return self.Clips[name] ~= nil
 end
 
 local function sample(keys, frame)
@@ -56,17 +59,14 @@ local function sample(keys, frame)
 	return last, last, 0
 end
 
--- start a clip; fade = cross-fade seconds from the current pose. Returns the clip length in seconds.
+-- start a clip, cross-fading from the current pose. Returns its length in seconds.
 function RigAnimator:Play(name: string, loop: boolean, fade: number?)
 	local clip = self.Clips[name]
 	if not clip then
 		return 0
 	end
-	local snap = {}
-	for bone, m in self.Motors do
-		snap[bone] = m.Transform
-	end
-	self.From, self.Fade, self.FadeT = snap, fade or 0.25, 0
+	self.From = table.clone(self.Pose)
+	self.Fade, self.FadeT = fade or 0.25, 0
 	self.Name, self.Clip, self.Loop, self.Time = name, clip, loop, 0
 	return clip.Length / FPS
 end
@@ -78,7 +78,7 @@ end
 function RigAnimator:Step(dt: number)
 	local clip = self.Clip
 	if not clip then
-		return
+		return self.Pose
 	end
 	self.Time += dt * self.Rate
 	local frame = self.Time * FPS
@@ -93,13 +93,11 @@ function RigAnimator:Step(dt: number)
 	local a, b, u = sample(clip.Keys, frame)
 	self.FadeT += dt
 	local f = if self.Fade > 0 then math.min(self.FadeT / self.Fade, 1) else 1
-	for bone, m in self.Motors do
-		local pa, pb = a[2][bone], b[2][bone]
-		if pa then
-			local cf = pa:Lerp(pb, u)
-			m.Transform = if f < 1 then self.From[bone]:Lerp(cf, f) else cf
-		end
+	for _, bone in self.Order do
+		local cf = a[2][bone]:Lerp(b[2][bone], u)
+		self.Pose[bone] = if f < 1 then self.From[bone]:Lerp(cf, f) else cf
 	end
+	return self.Pose
 end
 
 return RigAnimator

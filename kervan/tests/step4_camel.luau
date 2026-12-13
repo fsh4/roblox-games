@@ -57,44 +57,75 @@ check("lead: walks near, trots far, gallops very far", Camel.followSpeed("lead",
 check("whistle gallops", Camel.followSpeed("whistle", 50, false) == C.GALLOP)
 check("turn wraps the short way", math.abs(Camel.turn(math.rad(170), math.rad(-170), 1) - math.rad(190)) < 1e-6)
 
--- model
+-- server model: just the collider (+ saddle), so physics stays simple and nothing animated replicates
 for _, kind in { "Ride", "Pack" } do
 	local m = Camel.build(kind)
-	local parts, motors, massive = 0, 0, 0
+	local parts = 0
 	for _, d in m:GetDescendants() do
 		if d:IsA("BasePart") then
 			parts += 1
-			if not d.Massless and d.Name ~= "Root" then
-				massive += 1
-			end
-		elseif d:IsA("Motor6D") then
-			motors += 1
 		end
 	end
-	check(kind .. " camel builds", parts > 90 and motors == 17, string.format("%d parts, %d joints", parts, motors))
-	check(kind .. ": only the collider has mass", massive == 0, massive)
-	check(kind .. ": halter ring", m:FindFirstChild("LeadRing", true) ~= nil)
+	check(kind .. ": server model is light", parts == (kind == "Ride" and 2 or 1), parts)
 	check(kind .. ": saddle seat " .. (kind == "Ride" and "present" or "absent"), (m:FindFirstChild("Saddle") ~= nil) == (kind == "Ride"))
+	-- client look
+	local ok, look = pcall(Camel.visual, kind)
+	check(kind .. ": client look builds", ok and #look.Parts > 90, ok and #look.Parts or look)
+	if ok then
+		local anchored = true
+		for _, p in look.Parts do
+			if not p.Anchored or p.CanCollide then
+				anchored = false
+			end
+		end
+		check(kind .. ": look is anchored, no collisions", anchored)
+		check(kind .. ": halter ring socket", look.Ring ~= nil)
+		look:Destroy()
+	end
 	m:Destroy()
 end
 
--- animator decodes every clip
+-- animator + forward kinematics
 local RigAnimator = require(Shared.Creatures.RigAnimator)
-local m0 = Camel.build("Ride")
-local anim = RigAnimator.new(m0, Camel.CLIPS)
+local anim = RigAnimator.new(Camel.CLIPS)
+local names = { "Idle", "Walk", "Trot", "Gallop", "Kneel", "Rise", "Rest", "Chew", "Eat", "Drink", "Look", "Roar", "Collapse" }
 local clipsOk = true
-for _, name in { "Idle", "Walk", "Trot", "Gallop", "Kneel", "Rise", "Rest" } do
+for _, name in names do
 	if anim:Play(name, true, 0) <= 0 then
 		clipsOk = false
 	end
 	anim:Step(0.3)
 end
-check("all 7 clips play", clipsOk)
+check("all 13 clips play", clipsOk)
+for name in Camel.LOOP do
+	if not anim:Has(name) then
+		clipsOk = false
+	end
+end
+for _, v in Camel.IDLE_VARIANTS do
+	if not anim:Has(v[1]) then
+		clipsOk = false
+	end
+end
+check("every gait / idle variant has a clip", clipsOk)
 anim:Play("Kneel", false, 0)
-anim:Step(5)
-local body = m0.Joints.root.Transform.Position.Y
-check("kneel lowers the body", body < -2.5, string.format("%.2f studs", body))
-m0:Destroy()
+local pose = anim:Step(5)
+check("kneel lowers the body", pose.root.Position.Y < -2.5, string.format("%.2f studs", pose.root.Position.Y))
+local look = Camel.visual("Ride")
+look.Model.Parent = Workspace
+local at = CFrame.new(500, 50, 500)
+anim:Play("Idle", true, 0)
+look:Update(at, anim:Step(0.1))
+local top = -math.huge
+for _, p in look.Parts do
+	top = math.max(top, p.Position.Y)
+end
+check("look follows the collider (head ~9.5 studs over the feet)", math.abs(top - (at.Y - C.COLLIDER.Y / 2) - 9.8) < 1.2, string.format("%.2f", top - (at.Y - C.COLLIDER.Y / 2)))
+anim:Play("Drink", true, 0)
+look:Update(at, anim:Step(1.5))
+local ringY = look.Ring.WorldPosition.Y - (at.Y - C.COLLIDER.Y / 2)
+check("drinking lowers the head to trough height", ringY < 4, string.format("%.2f studs", ringY))
+look:Destroy()
 
 -- the live service (scripts do not run in cloud tasks: start it by hand)
 local Services = ServerScriptService.Server.Services
@@ -168,7 +199,7 @@ local fake = { Character = dummy, UserId = -1 }
 sc.gait = "Idle"
 sc.model:SetAttribute("Gait", "Idle")
 CS.lead(sc, fake)
-check("rope appears", sc.model:FindFirstChild("LeadRope") ~= nil)
+check("halter taken (clients draw the rope)", sc.model:GetAttribute("LeaderId") == -1)
 local maxSpeed = 0
 simulate(sc.model, 6, function(sp)
 	maxSpeed = math.max(maxSpeed, sp)
@@ -178,7 +209,7 @@ check("led camel follows and stops behind", gap < C.LEAD_GAP + 3 and gap > C.LEA
 check("led camel trots when far", maxSpeed > C.WALK + 1 and maxSpeed < C.TROT + 2, string.format("%.1f stud/s", maxSpeed))
 check("faces the leader", root.CFrame.LookVector:Dot((hrp.Position - root.Position) * Vector3.new(1, 0, 1).Unit) > 0.8)
 CS.release(sc)
-check("rope removed on release", sc.model:FindFirstChild("LeadRope") == nil)
+check("halter released", sc.model:GetAttribute("LeaderId") == 0)
 
 -- whistle: leader runs 120 studs away, camel gallops
 hrp.CFrame = spot * CFrame.new(0, 3, -150)
@@ -213,11 +244,13 @@ task.wait(1.5)
 local v = root.AssemblyLinearVelocity
 check("rider over-speed is clamped/flagged", (sc.model:GetAttribute("SpeedFlags") or 0) > 0, string.format("flags %s, %.1f", tostring(sc.model:GetAttribute("SpeedFlags")), Vector3.new(v.X, 0, v.Z).Magnitude))
 sc.rider = nil
+local rp = sc.model.Root:FindFirstChild("RidePrompt")
+check("prompts are custom and short-range", rp and rp.Style == Enum.ProximityPromptStyle.Custom and rp.MaxActivationDistance <= 10 and rp:GetAttribute("Short") == "RIDE")
 CS.despawn(sc.model)
 dummy:Destroy()
 
 local client = StarterPlayer.StarterPlayerScripts:FindFirstChild("Client")
-for _, name in { "HudController", "InputController", "CamelController" } do
+for _, name in { "HudController", "InputController", "PromptController", "CamelController" } do
 	local ok, err = pcall(require, client.Controllers[name])
 	check("client module compiles: " .. name, ok, err)
 end
