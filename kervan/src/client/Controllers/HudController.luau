@@ -92,12 +92,6 @@ function HudController.build()
 	refs = Hud.build(root, { touch = isTouch(), journey = Workspace:GetAttribute("Mode") == "Journey", touchScale = touchScale })
 	if journey() then
 		refs.journey = Hud.journeyPanel(root, isTouch())
-		refs.journey.go.Activated:Connect(function()
-			HudController.caravanCommand(if Workspace:GetAttribute("CaravanState") == "Halted" or Workspace:GetAttribute("CaravanState") == "Depart" or Workspace:GetAttribute("CaravanState") == "Resting" then "go" else "halt")
-		end)
-		refs.journey.nowait.Activated:Connect(function()
-			HudController.caravanCommand("nowait")
-		end)
 		refs.journey.home.Activated:Connect(function()
 			HudController.caravanCommand("home")
 		end)
@@ -117,7 +111,7 @@ function HudController.caravanCommand(action)
 	remotes.Katar:FireServer(action)
 end
 
--- km counter, status line and the leader's buttons (journey only)
+-- km counter and status line (journey only)
 local function refreshJourney()
 	local j = refs and refs.journey
 	if not j then
@@ -128,18 +122,8 @@ local function refreshJourney()
 	j.region.Text = string.upper(Workspace:GetAttribute("JourneyRegion") or "Oasis Shore")
 	j.km.Text = string.format('%.1f <font size="20" color="#E8CFA0">/ %d km</font>', km, total)
 	j.fill.Size = UDim2.new(math.clamp(km / math.max(total, 1), 0, 1), 0, 1, 0)
-	local state = Workspace:GetAttribute("CaravanState") or "Depart"
-	local who = Workspace:GetAttribute("WaitingFor") or ""
-	j.status.Text = Hud.caravanStatus(state, Workspace:GetAttribute("CaravanTimer") or 0, Workspace:GetAttribute("CaravanRestAt") or "", who)
-	local leader = Workspace:GetAttribute("CaravanLeaderId") == player.UserId
-	local stopped = state == "Halted" or state == "Depart" or state == "Resting"
-	local key = if isTouch() then "" else "  [C]"
-	j.go.Visible = leader and state ~= "Arrived"
-	j.goText.Text = (if stopped then "GO" else "HALT") .. key
-	j.go.BackgroundColor3 = if stopped then T.green else T.madder
-	j.nowait.Visible = leader and who ~= "" and not Workspace:GetAttribute("NoWait")
-	local me = player:GetAttribute("CaravanWaiting") == true
-	j.banner.Visible = me
+	local state = Workspace:GetAttribute("CaravanState") or "OnRoad"
+	j.status.Text = Hud.caravanStatus(state, Workspace:GetAttribute("NextPlace") or "", Workspace:GetAttribute("NextPlaceKm") or 0)
 	j.home.Visible = state == "Arrived"
 end
 HudController.refreshJourney = refreshJourney
@@ -215,13 +199,6 @@ function HudController.start()
 		task.spawn(hookCharacter, player.Character)
 	end
 	local journeyT = 0
-	game:GetService("ContextActionService"):BindAction("KervanCaravan", function(_, state)
-		if state == Enum.UserInputState.Begin and journey() and Workspace:GetAttribute("CaravanLeaderId") == player.UserId then
-			local st = Workspace:GetAttribute("CaravanState")
-			HudController.caravanCommand(if st == "Halted" or st == "Depart" or st == "Resting" then "go" else "halt")
-		end
-		return Enum.ContextActionResult.Pass
-	end, false, Enum.KeyCode.C)
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
 		journeyT -= dt
 		if journeyT <= 0 then

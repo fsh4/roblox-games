@@ -84,12 +84,6 @@ local function prompt(root, name, action, short, key, at, range)
 	return p
 end
 
-local function setKatar(st, on)
-	st.inKatar = on
-	st.outT = 0
-	st.model:SetAttribute("InKatar", on)
-end
-CamelService.setKatar = setKatar
 
 function CamelService.release(st)
 	st.leader = nil
@@ -108,9 +102,6 @@ function CamelService.lead(st, player)
 	end
 	st.leader = player
 	st.whistle = nil
-	if st.katarIndex then
-		setKatar(st, false)
-	end
 	st.model:SetAttribute("LeaderId", player.UserId)
 	st.leadPrompt.ActionText = "Let go"
 	st.leadPrompt:SetAttribute("Short", "DROP")
@@ -305,9 +296,6 @@ function CamelService.whistle(player)
 		CamelService.release(st)
 	end
 	st.whistle = { player = player, t = 0 }
-	if st.katarIndex then
-		setKatar(st, false)
-	end
 	player:SetAttribute("Whistled", now)
 	local d = flat(root.Position - st.model.Root.Position).Magnitude
 	if d > C.WHISTLE_TELEPORT then
@@ -356,18 +344,6 @@ function CamelService.stepCamel(st, dt)
 			st.over = 0
 		end
 		return
-	end
-
-	if st.katarIndex and not st.leader and not st.whistle then
-		if st.inKatar then
-			CamelService.stepKatar(st, dt)
-			return
-		end
-		-- left alone off the katar: after a while it walks back to its place
-		st.outT = (st.outT or 0) + dt
-		if st.outT > C.KATAR_RETURN then
-			setKatar(st, true)
-		end
 	end
 
 	-- unridden: follow the whistle or the halter (lobby camels: a curious player, or a stroll), else stand / rest
@@ -459,89 +435,6 @@ function CamelService.stepCamel(st, dt)
 	end
 end
 
--- E1 katar: walk in this camel's slot on the road (server-driven when nobody rides it)
-function CamelService.stepKatar(st, dt)
-	local model = st.model
-	local root = model.Root
-	local slot, dir = JourneyService.slot(st)
-	local want, yaw = Camel.katarDrive(root.Position, slot, dir, JourneyService.headSpeed(), st.fat.tired)
-	if st.gait == "Rest" then
-		if want > 0 and not st.busy then
-			couchThen(st, function() end)
-		end
-		want, yaw = 0, nil
-	elseif st.busy then
-		want = 0
-	end
-	if yaw then
-		st.yaw = Camel.turn(st.yaw, yaw, math.rad(C.TURN_RATE) * dt)
-	end
-	if want > 0 then
-		if st.lastPos and flat(root.Position - st.lastPos).Magnitude > 2 then
-			st.lastPos, st.stuckT = root.Position, 0
-		else
-			st.stuckT += dt
-			if st.stuckT > C.STUCK_TIME then
-				local to = flat(slot - root.Position)
-				local hop = if to.Magnitude > C.STUCK_HOP then root.Position + to.Unit * C.STUCK_HOP else slot
-				place(st, CFrame.lookAt(hop, hop + dir))
-			end
-		end
-	else
-		st.lastPos, st.stuckT = root.Position, 0
-	end
-	local step = C.ACCEL * dt
-	st.speedWant += math.clamp(want - st.speedWant, -step * 1.5, step)
-	local fwd = Vector3.new(-math.sin(st.yaw), 0, -math.cos(st.yaw))
-	root.Move.PlaneVelocity = Vector2.new(fwd.X, fwd.Z) * st.speedWant
-	root.Face.CFrame = CFrame.Angles(0, st.yaw, 0)
-	if want == 0 and st.gait == "Idle" and not st.busy and root.AssemblyLinearVelocity.Magnitude < 1 then
-		st.idleT += dt
-		if st.idleT > C.IDLE_TO_REST then
-			st.idleT = 0
-			st.busy = true
-			setGait(st, "Kneel", C.KNEEL_TIME)
-			task.delay(C.KNEEL_TIME, function()
-				if camels[model] and st.gait == "Kneel" then
-					setGait(st, "Rest")
-				end
-				st.busy = false
-			end)
-		end
-	else
-		st.idleT = 0
-	end
-end
-
--- a rider steps out of the katar by steering, and back in by riding up to the slot and letting go
-function CamelService.onRider(player, action)
-	local model = owned[player]
-	local st = model and camels[model]
-	if not st or st.rider ~= player or not st.katarIndex then
-		return false
-	end
-	if action == "untie" and st.inKatar then
-		setKatar(st, false)
-		return true
-	elseif action == "rejoin" and not st.inKatar then
-		local slot = JourneyService.slot(st)
-		if flat(slot - st.model.Root.Position).Magnitude <= C.KATAR_REJOIN then
-			setKatar(st, true)
-			return true
-		end
-	end
-	return false
-end
-
--- the katar lines up at its slots while it waits to set out
-function CamelService.lineUp()
-	for _, st in camels do
-		if st.katarIndex and not st.rider then
-			place(st, JourneyService.slotCF(st.katarIndex))
-		end
-	end
-end
-
 -- where a journey starts: camels wait in a row beside the start (the lobby has no camels at all)
 -- a lobby camel walks over to the nearest player close to its home, else strolls to a random spot near home
 local function nearestPlayer(pos, range)
@@ -580,43 +473,55 @@ function CamelService.ambientTarget(st, dt)
 	return nil
 end
 
-local function startCF()
-	local s = Workspace:FindFirstChild("JourneySpawn")
-	if s then
-		return s.CFrame
-	end
-	local road = Workspace:FindFirstChild("RoadPreview")
-	if road then
-		for _, d in road:GetDescendants() do
-			if d:IsA("BasePart") and d:GetAttribute("ArrivePoint") then
-				return d.CFrame
-			end
+local packSt = nil
+
+local function rideSlot()
+	local used = {}
+	for _, st in camels do
+		if st.kind == "Ride" and st.slot then
+			used[st.slot] = true
 		end
 	end
-	return CFrame.new()
+	local i = 1
+	while used[i] do
+		i += 1
+	end
+	return i
 end
 
-local function freeRideSpot()
-	local n = 0
-	for _, st in camels do
-		if st.kind == "Ride" then
-			n += 1
+local function leadPack()
+	if not packSt or packSt.leader or packSt.rider then
+		return
+	end
+	for _, p in Players:GetPlayers() do
+		if owned[p] then
+			CamelService.lead(packSt, p)
+			return
 		end
 	end
-	return startCF() * CFrame.new(14 + (n % 3) * 9, 0, 4 + (n // 3) * 12)
 end
 
 local function giveCamel(player)
 	if owned[player] then
 		return
 	end
-	local st = CamelService.spawn("Ride", freeRideSpot(), player)
+	local slot = rideSlot()
+	local st = CamelService.spawn("Ride", JourneyService.startCF(slot), player)
+	st.slot = slot
 	owned[player] = st.model
 	player:SetAttribute("CamelName", st.model.Name)
-	JourneyService.join(st)
-	if JourneyService.state.mode == "Depart" then
-		CamelService.lineUp()
+	leadPack()
+end
+
+function CamelService.positions()
+	local out = {}
+	for _, st in camels do
+		local root = st.model and st.model:FindFirstChild("Root")
+		if root then
+			table.insert(out, root.Position)
+		end
 	end
+	return out
 end
 
 local function setCharacterGroup(character)
@@ -704,10 +609,8 @@ function CamelService.start()
 		JourneyService.begin()
 	end
 	JourneyService.camelOf = CamelService.ownedBy
-	local pack = CamelService.spawn("Pack", startCF() * CFrame.new(-14, 0, 6), nil)
-	JourneyService.join(pack)
-	CamelService.lineUp()
-	JourneyService.onRider = CamelService.onRider
+	JourneyService.camelPositions = CamelService.positions
+	packSt = CamelService.spawn("Pack", JourneyService.startCF(0), nil)
 
 	local remotes = Net.server()
 	remotes.Whistle.OnServerEvent:Connect(function(player)
@@ -735,14 +638,11 @@ function CamelService.start()
 			end
 		end
 		if owned[player] then
-			local st = camels[owned[player]]
-			if st then
-				JourneyService.leave(st)
-			end
 			CamelService.despawn(owned[player])
 			owned[player] = nil
 		end
 		lastWhistle[player] = nil
+		task.defer(leadPack)
 	end)
 
 	stepAll()

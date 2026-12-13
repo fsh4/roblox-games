@@ -398,8 +398,92 @@ local function rockGroup(v)
 	return k
 end
 
-local VARIANT = { Bush = bush, Rock = rock, PalmPair = palmPair, Bones = bones, Cairn = cairn, Shrub = shrub, Wreck = wreck, Mesa = mesa, Spire = spire, PalmOasis = palmOasis, Ruin = ruin, RockGroup = rockGroup }
-local VARIANTS = { Bush = 3, Rock = 3, PalmPair = 3, Bones = 2, Cairn = 2, Shrub = 3, Wreck = 2, Mesa = 4, Spire = 3, PalmOasis = 2, Ruin = 2, RockGroup = 3 }
+-- random roadside buildings (Dusty Trip style loot places) -------------------------------------------------
+
+local function houseSite(v)
+	local k = Kit.prop("House")
+	local rng = Rng.new(1100 + v)
+	local w, d, h = 10 + v * 2, 9 + (v % 2) * 2, 8 + v
+	k:merge(J.house(w, d, h, 1100 + v, { awning = if v == 1 then P.madder.m elseif v == 3 then P.teal.m else nil, pots = true }), 0, 0, 2)
+	if v >= 2 then
+		k:merge(J.wall(w + 8, 2.2, v), 0, 0, d / 2 + 6)
+		k:merge(J.wall(d + 6, 2.2, v + 3), -(w / 2 + 4), 0, 4, 90)
+	end
+	if v == 3 then
+		k:merge(J.house(8, 8, 7, 1200, {}), w / 2 + 6, 0, 5, -90)
+	end
+	k:merge(J.palm(rng:range(12, 16), rng:int(1, 999)), w / 2 + 3, 0, -d / 2 - 2)
+	k:merge(C.crate(v), -w / 2 + 1.5, 0, -d / 2 - 3)
+	k:merge(C.sack(if v == 2 then P.cream else P.saffron.m), -w / 2 + 3.5, 0, -d / 2 - 2.6)
+	k:anchor("Loot", 0, 0.5, 2, 0, { Tier = 1 })
+	return k
+end
+
+-- nomad tent: dark striped wool roof on poles, a rug, a fire and pots
+local function tent(v)
+	local k = Kit.prop("Tent")
+	local W, D, H = 12 + v * 2, 9, 5.5
+	local cloth = if v == 1 then { P.ink, P.madder.d } else { P.wood.d, P.saffron.d }
+	local n = 6
+	for i = 0, n - 1 do
+		local x = -W / 2 + W / n * (i + 0.5)
+		for _, sz in { -1, 1 } do
+			k:raw("Wedge", Vector3.new(W / n + 0.02, 2.4, D / 2), CFrame.new(x, H - 1.2, sz * D / 4) * CFrame.Angles(0, if sz > 0 then rad(180) else 0, 0), cloth[i % 2 + 1])
+		end
+	end
+	k:block(cloth[1], W, 3.3, 0.3, 0, 1.65 + 0.6, D / 2, 0, { smooth = true })
+	for _, sx in { -1, 0, 1 } do
+		k:cylV(P.wood.m, H + 0.4, 0.4, sx * (W / 2 - 0.4), 0, 0)
+		for _, sz in { -1, 1 } do
+			k:cylV(P.wood.d, H - 2.4, 0.35, sx * (W / 2 - 0.4), 0, sz * (D / 2 - 0.3))
+		end
+	end
+	k:merge(C.carpet(P.madder.m, P.saffron.m, P.cobalt.m, W - 3, D - 3), 0, 0.05, 0)
+	k:merge(C.cushion(P.madder.m, P.saffron.l), -2, 0.3, 2)
+	k:merge(C.pot(P.adobe.m, P.teal.m, 0.8), W / 2 - 1.5, 0, 2.5)
+	campfire(k, 0, -D / 2 - 5)
+	k:merge(C.sack(P.cream), W / 2 + 1.5, 0, -2)
+	k:anchor("Loot", 0, 0.5, 1, 0, { Tier = 1 })
+	return k
+end
+
+-- small mud shed / storeroom with a lean-to
+local function shed(v)
+	local k = Kit.prop("Shed")
+	k:merge(J.house(8, 7, 6 + v, 1300 + v, { wall = if v == 1 then P.adobe.ml else P.stone.ml }), 0, 0, 1)
+	k:block(P.wood.l, 8, 0.3, 4, 0, 5.4, -4.5, 0, { pitch = 12, smooth = true })
+	for _, s in { -1, 1 } do
+		k:cylV(P.wood.d, 5.4, 0.4, s * 3.6, 0, -6.2)
+	end
+	k:merge(C.barrel(), -2.5, 0, -5)
+	k:merge(C.crate(20 + v), 2.2, 0, -5, 15)
+	k:anchor("Loot", 0, 0.5, -4, 0, { Tier = 1 })
+	return k
+end
+
+-- a part dune: three overlapping sand ridges, gentle windward side (-X) and a steep slip face (+X), long along Z
+local function dune(v)
+	local k = Kit.prop("Dune")
+	local rng = Rng.new(1400 + v * 31)
+	local cols = { P.sand.m, P.sand.ml, P.sand.md }
+	for i = 1, 3 do
+		local L = rng:range(50, 110) * (1 - (i - 1) * 0.22)
+		local H = rng:range(8, 18) * (1 - (i - 1) * 0.25)
+		local ox, oz = (i - 1) * rng:range(-6, 6), (i - 1) * rng:range(-L * 0.35, L * 0.35)
+		local wind, slip = H * 3.2, H * 1.5
+		local col = cols[(i + v) % 3 + 1]
+		k:raw("Wedge", Vector3.new(L, H, wind), CFrame.new(ox - wind / 2, H / 2, oz) * CFrame.Angles(0, rad(90), 0), col)
+		k:raw("Wedge", Vector3.new(L, H, slip), CFrame.new(ox + slip / 2, H / 2, oz) * CFrame.Angles(0, rad(-90), 0), col)
+		for _, e in { -1, 1 } do
+			local cap = math.min(L * 0.25, 18)
+			k:raw("Wedge", Vector3.new(wind + slip - 1, H * 0.9, cap), CFrame.new(ox + (slip - wind) / 2, H * 0.45, oz + e * (L / 2 + cap / 2 - 0.5)) * CFrame.Angles(0, if e > 0 then rad(180) else 0, 0), col)
+		end
+	end
+	return k
+end
+
+local VARIANT = { House = houseSite, Tent = tent, Shed = shed, Dune = dune, Bush = bush, Rock = rock, PalmPair = palmPair, Bones = bones, Cairn = cairn, Shrub = shrub, Wreck = wreck, Mesa = mesa, Spire = spire, PalmOasis = palmOasis, Ruin = ruin, RockGroup = rockGroup }
+local VARIANTS = { House = 3, Tent = 2, Shed = 2, Dune = 4, Bush = 3, Rock = 3, PalmPair = 3, Bones = 2, Cairn = 2, Shrub = 3, Wreck = 2, Mesa = 4, Spire = 3, PalmOasis = 2, Ruin = 2, RockGroup = 3 }
 local NO_COLLIDE = { Bush = true, Shrub = true, PalmPair = true, Bones = true }
 local SIGNS = { Well = "OLD WELL", DateGarden = "DATE GARDEN", Market = "VILLAGE MARKET", WaterMill = "WATER MILL", ShepherdHut = "SHEPHERD'S HUT", OasisVillage = "ABANDONED VILLAGE" }
 
