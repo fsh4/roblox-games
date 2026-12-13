@@ -50,60 +50,69 @@
     "Lighting": {
       "$className": "Lighting",
       "$properties": {
-        "ClockTime": 17.2,
-        "Brightness": 2.2,
-        "GeographicLatitude": 28,
+        "ClockTime": 16.4,
+        "Brightness": 2.6,
+        "GeographicLatitude": 30,
         "Ambient": [
-          0.353,
-          0.275,
-          0.275
+          0.439,
+          0.384,
+          0.361
         ],
         "OutdoorAmbient": [
-          0.51,
-          0.392,
-          0.353
+          0.612,
+          0.533,
+          0.486
         ],
-        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentDiffuseScale": 0.5,
         "EnvironmentSpecularScale": 0.3,
-        "GlobalShadows": true
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.2
       },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
-          "Density": 0.32,
-          "Offset": 0.2,
-          "Glare": 0.4,
-          "Haze": 1.5,
+          "Density": 0.28,
+          "Offset": 0.1,
+          "Glare": 0.3,
+          "Haze": 0.8,
           "Color": [
             1.0,
-            0.86,
-            0.72
+            0.894,
+            0.776
           ],
           "Decay": [
-            0.94,
-            0.62,
-            0.48
+            0.871,
+            0.675,
+            0.549
           ]
         }
       },
       "ColorCorrection": {
         "$className": "ColorCorrectionEffect",
         "$properties": {
-          "Saturation": 0.12,
-          "Contrast": 0.06,
+          "Saturation": 0.1,
+          "Contrast": 0.08,
+          "Brightness": 0.0,
           "TintColor": [
             1.0,
-            0.97,
-            0.92
+            0.969,
+            0.933
           ]
         }
       },
       "Bloom": {
         "$className": "BloomEffect",
         "$properties": {
-          "Intensity": 0.4,
-          "Size": 24,
-          "Threshold": 1.6
+          "Intensity": 0.3,
+          "Size": 20,
+          "Threshold": 1.4
+        }
+      },
+      "SunRays": {
+        "$className": "SunRaysEffect",
+        "$properties": {
+          "Intensity": 0.06,
+          "Spread": 0.4
         }
       }
     },

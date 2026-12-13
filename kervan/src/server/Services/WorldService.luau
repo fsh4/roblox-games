@@ -15,7 +15,7 @@ function WorldService.start()
 	local road = Workspace:WaitForChild("RoadPreview")
 	lockBlockout(lobby)
 	lockBlockout(road)
-	Workspace:SetAttribute("Step", "1-blockout")
+	Workspace:SetAttribute("Step", "2-lobby-stud")
 end
 
 return WorldService
