@@ -2,3 +2,4 @@ build/
 *.rbxl
 *.rbxlx
 .rbxkey
+__pycache__/
