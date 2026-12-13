@@ -171,7 +171,7 @@ end
 -- the lobby is a hub: walk to a caravan zone to start, buy in the shop, see the leaderboard. Nothing else.
 local function sides(root)
 	local f = folder(root, "Sides")
-	put(f, S.stall("Shop", P.saffron.m, P.cream, "cloth", "SHOP"), 36, CY, 14, 90, 1, "Shop")
+	put(f, S.shop(), 36, CY, 14, 90, 1, "Shop")
 	local k = Kit.prop("RestingCaravan")
 	k:merge(C.carpet(P.madder.m, P.saffron.m, P.cobalt.m, 14, 10), 0, 0, 0)
 	k:merge(C.crate(), -5, 0, -6.5, 10)

@@ -173,20 +173,6 @@ local function startLobby(remotes)
 			publish(zones[i], i)
 		end
 	end
-	for _, d in lobby:GetDescendants() do
-		if d:IsA("BasePart") and d.Name == "Station" and d:GetAttribute("Station") == "Shop" then
-			local p = Instance.new("ProximityPrompt")
-			p.Name = "ShopPrompt"
-			p.ActionText = "Shop"
-			p.KeyboardKeyCode = Enum.KeyCode.E
-			p.HoldDuration = 0
-			p.MaxActivationDistance = 10
-			p.RequiresLineOfSight = false
-			p.Style = Enum.ProximityPromptStyle.Custom
-			p:SetAttribute("Short", "SHOP")
-			p.Parent = d
-		end
-	end
 	remotes.Caravan.OnServerEvent:Connect(function(player, action)
 		if action == "ready" then
 			local i = player:GetAttribute("CaravanZone") or 0

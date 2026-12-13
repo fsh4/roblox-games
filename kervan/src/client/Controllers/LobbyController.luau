@@ -1,9 +1,8 @@
 -- Lobby on the client: a count / timer plaque over every caravan carpet, the READY / LEAVE plate while you stand
--- on one, the loading screen for the teleport, and the Shop (prompt and tile).
+-- on one, the loading screen for the teleport, and the Shop tile hint (the shop itself is ShopController).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
-local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -158,13 +157,8 @@ function LobbyController.start()
 		end
 	end
 	local function shopSoon()
-		HudController.showHint("The shop opens in a coming update", 2.5)
+		HudController.showHint("Visit Yusuf at the SUPPLIES stall", 3)
 	end
-	ProximityPromptService.PromptTriggered:Connect(function(prompt)
-		if prompt.Name == "ShopPrompt" then
-			shopSoon()
-		end
-	end)
 	local function bindShop()
 		local b = HudController.refs and HudController.refs.shop
 		if b and not b:GetAttribute("Bound") then

@@ -15,6 +15,7 @@ local Theme = require("../../src/shared/Ui/Theme")
 local Hud = require("../../src/shared/Ui/Hud")
 local Panel = require("../../src/shared/Ui/SettingsPanel")
 local Caravan = require("../../src/shared/Ui/CaravanPanel")
+local ShopPanel = require("../../src/shared/Ui/ShopPanel")
 
 local function c3(c)
 	return { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
@@ -87,6 +88,9 @@ local scenes = {
 	{ name = "pc_journey", vw = 1920, vh = 1080, inset = 0, touch = false, journey = true },
 	{ name = "phone_lobby", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false },
 	{ name = "phone_journey", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = true },
+	{ name = "pc_shop_talk", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = "talk" },
+	{ name = "pc_shop_browse", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = "browse" },
+	{ name = "phone_shop_browse", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, shop = "browse" },
 	{ name = "pc_settings", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, settings = "Sound" },
 	{ name = "phone_settings", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, settings = "Gameplay" },
 }
@@ -103,7 +107,22 @@ for _, sc in scenes do
 	root.BackgroundTransparency = 1
 	root.Size = UDim2.fromScale(1 / scale, 1 / scale)
 	root.Parent = gui
-	Hud.build(root, { touch = sc.touch, journey = sc.journey })
+	local hud = Hud.build(root, { touch = sc.touch, journey = sc.journey })
+	if sc.shop then
+		for _, ch in root:GetChildren() do
+			if ch:IsA("GuiObject") and not string.find(ch.Name, "Silver") and not string.find(ch.Name, "Merit") then
+				ch.Visible = false
+			end
+		end
+		local r = ShopPanel.build(root, sc.touch)
+		r.line.Text = "Welcome, traveler! The road is long. Are you ready for it?"
+		if sc.shop == "browse" then
+			r.talk.Visible = false
+			r.browse.Visible = true
+			r.line.Text = "Take a look. Every piece is ready for the desert."
+			ShopPanel.fill(r, { name = "Padlock", text = "Locks a saddlebag against thieves.", price = 30 }, 1, 5, 100, 7, 8)
+		end
+	end
 	if sc.caravan then
 		local p = Caravan.build(root, sc.touch)
 		p.status.Text = Caravan.statusText(2, 4, 1, 14, false)

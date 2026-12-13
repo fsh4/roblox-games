@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Shop = require(ReplicatedStorage.Shared.Shop)
 
 local DataService = {}
 
@@ -29,6 +30,7 @@ function DataService.defaultProfile()
 		Merit = 0,
 		Settings = Config.defaultSettings(),
 		Stats = { Joins = 0, PlayTime = 0 },
+		Supplies = {},
 		Created = os.time(),
 	}
 end
@@ -52,6 +54,13 @@ function DataService.reconcile(data)
 		end
 	end
 	data.Settings = clean
+	local sup = {}
+	for k, v in data.Supplies do
+		if Shop.BY_ID[k] and type(v) == "number" and v >= 1 then
+			sup[k] = math.min(math.floor(v), Shop.MAX_EACH)
+		end
+	end
+	data.Supplies = sup
 	for k, v in base.Stats do
 		if type(data.Stats[k]) ~= "number" then
 			data.Stats[k] = v
@@ -106,6 +115,9 @@ end
 local function publish(player, data)
 	player:SetAttribute("Silver", data.Silver)
 	player:SetAttribute("Merit", data.Merit)
+	for id, n in data.Supplies do
+		player:SetAttribute("Has_" .. id, n)
+	end
 end
 
 function DataService.get(player)
@@ -178,6 +190,7 @@ local function save(player, release)
 	return ok and wrote
 end
 DataService.save = save
+DataService.load = load
 
 function DataService.start()
 	if not store then

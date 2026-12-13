@@ -88,7 +88,7 @@ for _, d in Workspace.Lobby:GetDescendants() do
 		shop = d
 	end
 end
-check("shop has a custom prompt", shop ~= nil and shop.Style == Enum.ProximityPromptStyle.Custom)
+check("shop has no prompt (the merchant scene replaced it, see step 6)", shop == nil)
 
 -- UI builders
 local Panel = require(Shared.Ui.CaravanPanel)
