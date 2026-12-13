@@ -25,9 +25,18 @@ T.water = rgb(48, 168, 184)
 T.food = rgb(228, 164, 56)
 T.stamina = rgb(244, 220, 150)
 
-T.title = E.Font.new("rbxasset://fonts/families/Fondamento.json", E.Enum.FontWeight.Regular)
-T.body = E.Font.new("rbxasset://fonts/families/BuilderSans.json", E.Enum.FontWeight.Bold)
-T.bodyHeavy = E.Font.new("rbxasset://fonts/families/BuilderSans.json", E.Enum.FontWeight.ExtraBold)
+-- Dead Rails-style type: heavy serif with a thick ink outline
+T.title = E.Font.new("rbxasset://fonts/families/Merriweather.json", E.Enum.FontWeight.Heavy)
+T.body = E.Font.new("rbxasset://fonts/families/Merriweather.json", E.Enum.FontWeight.Bold)
+T.bodyHeavy = E.Font.new("rbxasset://fonts/families/Merriweather.json", E.Enum.FontWeight.ExtraBold)
+
+T.STUD_IMAGE = "rbxassetid://112753705692385"
+T.orange = rgb(232, 120, 36)
+T.green = rgb(96, 178, 64)
+T.red = rgb(214, 58, 48)
+T.purple = rgb(120, 64, 172)
+T.panel = rgb(52, 28, 18)
+T.panelLight = rgb(92, 52, 30)
 
 T.BASE_W = 1280
 T.BASE_H = 720

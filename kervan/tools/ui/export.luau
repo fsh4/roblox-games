@@ -43,7 +43,13 @@ local function node(inst, pw, ph)
 			out.grad = { a = c3(k[1].Value), b = c3(k[#k].Value), rot = ch.Rotation }
 		end
 	end
-	if inst:IsA("TextLabel") or inst:IsA("TextButton") then
+	out.clip = inst.ClipsDescendants
+	if inst:IsA("ImageLabel") then
+		out.img = inst.Image
+		out.it = inst.ImageTransparency
+		out.tile = inst.TileSize.X.Offset
+	end
+	if inst:IsA("TextLabel") or (inst:IsA("TextButton") and inst.Text ~= "") then
 		out.text = inst.Text
 		out.ts = inst.TextSize
 		out.tc = c3(inst.TextColor3)
@@ -82,10 +88,20 @@ for _, sc in scenes do
 	root.Size = UDim2.fromScale(1 / scale, 1 / scale)
 	root.Parent = gui
 	Hud.build(root, { touch = sc.touch, journey = sc.journey })
+	local entry = { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) }
 	if sc.settings then
-		Panel.build(root, Config, Config.defaultSettings(), sc.settings)
+		-- same fit as SettingsController (own ScreenGui, DeviceSafeInsets)
+		local pw, ph = sc.vw - 2 * (sc.safeX or 0), sc.vh
+		local ps = math.min(Scale.of(pw, ph, sc.touch), (ph - 16) / Panel.H)
+		local proot = Instance.new("Frame")
+		proot.Name = "Root"
+		proot.BackgroundTransparency = 1
+		proot.Size = UDim2.fromScale(1 / ps, 1 / ps)
+		Panel.build(proot, Config, Config.defaultSettings(), sc.settings)
+		entry.panel = node(proot, pw, ph)
+		entry.panelScale = ps
 	end
-	table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
+	table.insert(out, entry)
 end
 fs.writeFile(process.args[1] or "build/ui.json", serde.encode("json", out))
 print("ui scenes", #out)

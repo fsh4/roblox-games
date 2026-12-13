@@ -73,12 +73,43 @@ def run_luau(script, version=None, timeout_s=240):
     return task, lines
 
 
+def upload_image(path, name, creator_user_id):
+    """Upload a PNG as a Decal asset; returns the operation result (assetId once done)."""
+    import uuid, time, os
+    boundary = uuid.uuid4().hex
+    req_json = json.dumps({
+        "assetType": "Decal",
+        "displayName": name,
+        "description": "Kervan UI texture",
+        "creationContext": {"creator": {"userId": str(creator_user_id)}},
+    })
+    with open(path, "rb") as f:
+        png = f.read()
+    parts = []
+    parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"request\"\r\n\r\n{req_json}\r\n".encode())
+    parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"{os.path.basename(path)}\"\r\nContent-Type: image/png\r\n\r\n".encode() + png + b"\r\n")
+    parts.append(f"--{boundary}--\r\n".encode())
+    status, body = request("POST", BASE + "/assets/v1/assets", b"".join(parts), "multipart/form-data; boundary=" + boundary)
+    if status >= 300:
+        return status, body
+    op = body.get("path") or body.get("operationId")
+    for _ in range(30):
+        if body.get("done"):
+            return status, body
+        time.sleep(2)
+        status, body = request("GET", BASE + "/assets/v1/" + op if not op.startswith("operations/") else BASE + "/assets/v1/" + op)
+    return status, body
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit("usage: cloud.py publish <place.rbxl> | run <script.luau> [version]")
     command = sys.argv[1]
     if command == "publish":
         print(publish(sys.argv[2]))
+    elif command == "upload":
+        status, body = upload_image(sys.argv[2], sys.argv[3], sys.argv[4])
+        print(status, json.dumps(body))
     elif command == "run":
         with open(sys.argv[2]) as handle:
             script = handle.read()

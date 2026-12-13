@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
 @font-face{font-family:Fondamento;src:url(/Fondamento.ttf)}
+@font-face{font-family:Merriweather;src:url(/Merriweather.ttf);font-weight:300 900}
 @font-face{font-family:BuilderSans;src:url(/NunitoSans.ttf);font-weight:100 1000}
 html,body{margin:0;overflow:hidden;background:#000}
 #screen{position:absolute;left:0;top:0;overflow:hidden;background:url(/bg.png) center/cover}
@@ -23,6 +24,8 @@ function draw(n, parent) {
       d.style.background = `linear-gradient(${n.grad.rot + 90}deg, ${rgba(m(n.grad.a), n.bt)}, ${rgba(m(n.grad.b), n.bt)})`;
     } else d.style.background = rgba(n.bg, n.bt);
   }
+  if (n.clip) d.style.overflow = 'hidden';
+  if (n.img) { const im = document.createElement('div'); im.style.cssText = `position:absolute;inset:0;border-radius:inherit;background:url(/stud.png) 0 0/${n.tile}px ${n.tile}px repeat;opacity:${1 - n.it}`; d.appendChild(im); }
   if (n.corner) d.style.borderRadius = Math.min(n.corner, n.w / 2, n.h / 2) + 'px';
   if (n.text !== undefined) {
     d.textContent = n.text; d.style.fontFamily = n.font; d.style.fontSize = n.ts + 'px'; d.style.fontWeight = n.weight;
@@ -49,5 +52,11 @@ scr.appendChild(gui);
 const rootWrap = document.createElement('div'); rootWrap.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(${sc.scale})`;
 gui.appendChild(rootWrap);
 draw(sc.root, rootWrap);
+if (sc.panel) {
+  const pg = document.createElement('div'); pg.style.cssText = `position:absolute;left:${sc.safeX}px;top:0;width:${sc.vw - 2 * sc.safeX}px;height:${sc.vh}px;z-index:50`;
+  scr.appendChild(pg);
+  const pw = document.createElement('div'); pw.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(${sc.panelScale})`;
+  pg.appendChild(pw); draw(sc.panel, pw);
+}
 document.fonts.ready.then(() => { window.done = true; });
 </script></body></html>

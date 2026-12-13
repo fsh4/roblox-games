@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path');
   const scenes = JSON.parse(fs.readFileSync(process.argv[2]));
   const out = process.argv[3]; fs.mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  const files = { '/': 'render.html', '/Fondamento.ttf': 'Fondamento.ttf', '/NunitoSans.ttf': 'NunitoSans.ttf', '/bg.png': 'bg.png' };
+  const files = { '/': 'render.html', '/Fondamento.ttf': 'Fondamento.ttf', '/NunitoSans.ttf': 'NunitoSans.ttf', '/bg.png': 'bg.png', '/Merriweather.ttf': 'Merriweather.ttf', '/stud.png': '../../assets/stud_tile.png' };
   for (const sc of scenes) {
     const page = await browser.newPage({ viewport: { width: sc.vw, height: sc.vh } });
     page.on('pageerror', e => console.log('pageerror', e.message));
