@@ -8,3 +8,5 @@ for _, name in { "SoundController", "HudController", "InputController", "Setting
 		warn("[Kervan] " .. name .. " failed: " .. tostring(err))
 	end
 end
+
+game:GetService("Players").LocalPlayer:SetAttribute("KervanClientReady", true)

@@ -8,6 +8,12 @@
         "$path": "src/shared"
       }
     },
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "KervanLoading": {
+        "$path": "src/first/KervanLoading"
+      }
+    },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "Server": {

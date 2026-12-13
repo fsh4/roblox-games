@@ -53,14 +53,14 @@ T.IMG = {
 	knob = "rbxassetid://118685130388927",
 	corner = "rbxassetid://103955928480720",
 	band = "rbxassetid://91505282792078",
-	item_water = "rbxassetid://101089994576504",
-	item_feed = "rbxassetid://91133876301984",
-	item_rope = "rbxassetid://137203795407086",
-	item_torch = "rbxassetid://83433119461195",
-	item_bandage = "rbxassetid://79554378928433",
-	item_shovel = "rbxassetid://108800811421335",
-	item_padlock = "rbxassetid://104913110236217",
-	item_bell = "rbxassetid://92872384854141",
+	item_water = "rbxassetid://137924817919024",
+	item_feed = "rbxassetid://85763995655095",
+	item_rope = "rbxassetid://133892070189746",
+	item_torch = "rbxassetid://125197126578621",
+	item_bandage = "rbxassetid://134248096915440",
+	item_shovel = "rbxassetid://101642062101821",
+	item_padlock = "rbxassetid://111935947811636",
+	item_bell = "rbxassetid://127082947253251",
 }
 
 T.BASE_W = 1280

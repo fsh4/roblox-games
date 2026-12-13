@@ -92,6 +92,8 @@ local scenes = {
 	{ name = "phone_shop", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, shop = true },
 	{ name = "pc_settings", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, settings = "Sound" },
 	{ name = "phone_settings", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, settings = "Gameplay" },
+	{ name = "pc_loading", vw = 1920, vh = 1080, inset = 0, touch = false, loading = true },
+	{ name = "phone_loading", vw = 844, vh = 390, inset = 0, touch = true, loading = true },
 }
 
 local Scale = require("../../src/shared/Ui/Scale")
@@ -106,6 +108,20 @@ for _, sc in scenes do
 	root.BackgroundTransparency = 1
 	root.Size = UDim2.fromScale(1 / scale, 1 / scale)
 	root.Parent = gui
+	if sc.loading then
+		-- same fit as src/first/KervanLoading (own ScreenGui, IgnoreGuiInset)
+		local Screen = require("../../src/first/KervanLoading/Screen")
+		scale = math.clamp(math.min(gw / 1280, gh / 720) * (if sc.touch then 1.2 else 1), 0.45, 1.3)
+		root.Size = UDim2.fromScale(1 / scale, 1 / scale)
+		local curtain = Screen.backdrop(root)
+		curtain.Visible = false
+		-- the renderer cannot fade UIGradient transparency; the soft shade bands are left out of the preview
+		root.ShadeTop.Visible, root.ShadeBottom.Visible = false, false
+		local r = Screen.build(root, Screen.TIPS[2])
+		Screen.setProgress(r, 0.62, "Waking the camels...")
+		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
+		continue
+	end
 	local hud = Hud.build(root, { touch = sc.touch, journey = sc.journey })
 	if sc.shop then
 		for _, ch in root:GetChildren() do

@@ -218,6 +218,19 @@ local function headCF()
 	return CFrame.lookAt(eye, h - right * 1.7 - Vector3.new(0, 0.5, 0))
 end
 
+-- the chosen item: close, from the buyer's side, the item left of centre so the panel doesn't hide it
+local function itemCF(i)
+	local a = items[i]
+	if not a then
+		return headCF()
+	end
+	local look = spot.CFrame.LookVector
+	local right = spot.CFrame.RightVector
+	local p = a.Position + Vector3.new(0, 1.2, 0)
+	local eye = p + look * 4 + Vector3.new(0, 0.6, 0)
+	return CFrame.lookAt(eye, p - right * 1.25)
+end
+
 local function camTo(cf, t)
 	local cam = Workspace.CurrentCamera
 	TweenService:Create(cam, TweenInfo.new(t or 0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = cf }):Play()
@@ -294,10 +307,12 @@ end
 
 local function showItem(i, quiet)
 	index = (i - 1) % #Shop.ITEMS + 1
+	react += 1
 	refresh()
 	focusSparkle(index)
 	if not quiet then
 		SoundController.play("click", 0.45)
+		camTo(itemCF(index), 0.45)
 	end
 end
 
@@ -404,6 +419,7 @@ local function onResult(id, ok, reason)
 	end
 	react += 1
 	local my = react
+	camTo(headCF(), 0.3)
 	if ok then
 		SoundController.play("buy", 0.6)
 		SoundController.play("coins", 0.5)
@@ -419,6 +435,7 @@ local function onResult(id, ok, reason)
 	task.delay(1.7, function()
 		if react == my and state == "scene" then
 			face:Set("smile")
+			camTo(itemCF(index), 0.4)
 		end
 	end)
 end
@@ -482,6 +499,7 @@ local function spinGoods(dt)
 		local bob = 0.18 + 0.1 * math.sin(spinT * 2 + n)
 		m:PivotTo(g.base * CFrame.new(0, bob + g.lift, 0) * CFrame.Angles(0, g.angle, 0))
 		if g.hl then
+			g.hl.Enabled = state == "scene"
 			g.hl.OutlineColor = if on then Color3.fromRGB(246, 210, 122) else Color3.fromRGB(255, 243, 214)
 			g.hl.OutlineTransparency = if on then 0 else 0.15
 		end

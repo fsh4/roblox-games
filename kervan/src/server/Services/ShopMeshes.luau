@@ -62,8 +62,8 @@ function ShopMeshes.place(parts: { MeshPart }, entry: ShopModels.Entry, base: CF
 	return model
 end
 
--- the goods: brick meshes on the counter's "ShopItem" anchors, outlined so they read from across the yard;
--- the client makes them float and turn
+-- the goods: brick meshes on the counter's "ShopItem" anchors; the client makes them float and turn, and
+-- shows their outline only while its shop window is open
 ShopMeshes.SCALE = 1.15
 
 function ShopMeshes.build(lobby: Instance): Folder?
@@ -93,6 +93,7 @@ function ShopMeshes.build(lobby: Instance): Folder?
 				hl.OutlineColor = Color3.fromRGB(255, 243, 214)
 				hl.OutlineTransparency = 0.15
 				hl.DepthMode = Enum.HighlightDepthMode.Occluded
+				hl.Enabled = false
 				hl.Parent = m
 				local glow = m:FindFirstChild("root_glow2")
 				if glow then

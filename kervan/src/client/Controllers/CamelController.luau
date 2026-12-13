@@ -318,14 +318,30 @@ function CamelController.start()
 	looks.Name = "CamelLooks"
 	looks.Parent = Workspace
 	task.spawn(function()
-		local folder = Workspace:WaitForChild("Camels", 60) -- journey servers only
+		local folder = Workspace:WaitForChild("Camels", 8) -- journey servers only
+		if not folder then
+			Players.LocalPlayer:SetAttribute("KervanCamelsReady", true)
+			folder = Workspace:WaitForChild("Camels", 60)
+		end
 		if folder then
 			folder.ChildAdded:Connect(track)
 			for _, m in folder:GetChildren() do
 				track(m)
 			end
 			folder.ChildRemoved:Connect(untrack)
+			-- the loading screen waits for this: every camel here now has its look built
+			local t = os.clock()
+			repeat
+				local busy = false
+				for _, m in folder:GetChildren() do
+					if m:GetAttribute("Camel") and anims[m] == false then
+						busy = true
+					end
+				end
+				task.wait(0.1)
+			until not busy or os.clock() - t > 20
 		end
+		Players.LocalPlayer:SetAttribute("KervanCamelsReady", true)
 	end)
 
 	ContextActionService:BindAction("KervanWhistle", function(_, state)
