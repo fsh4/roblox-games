@@ -97,19 +97,23 @@ function S.stall(name, clothA, clothB, goods, signText)
 end
 
 -- the lobby shop: a plain stall in the lobby's own style. The eight goods are brick meshes the server puts on
--- the "ShopItem" anchors (two little tiers each side of the counter); the client makes them float and turn.
--- The merchant rises out of the trap door in the step behind the counter.
+-- the "ShopItem" anchors on two shelves behind the merchant, laid out like the shop window's grid as the buyer
+-- sees it (top row on the upper boards). The counter stays clear but for a brass tray ("ShopDisplay") where
+-- the merchant sets down whatever the buyer picks. He rises out of the trap door in the long step behind.
 S.SHOP_ITEMS = { "water", "feed", "rope", "torch", "bandage", "shovel", "padlock", "bell" }
-S.SHOP_SLOTS = {
-	water = { -5.0, 0 },
-	feed = { -3.0, 0 },
-	rope = { -5.0, 1 },
-	torch = { -3.0, 1 },
-	bandage = { 3.0, 0 },
-	shovel = { 5.0, 0 },
-	padlock = { 3.0, 1 },
-	bell = { 5.0, 1 },
+S.SHOP_SLOTS = { -- { x, tier }; the buyer faces +z, so +x is on their left
+	water = { 5.0, 1 },
+	feed = { 3.3, 1 },
+	rope = { -3.3, 1 },
+	torch = { -5.0, 1 },
+	bandage = { 5.0, 0 },
+	shovel = { 3.3, 0 },
+	padlock = { -3.3, 0 },
+	bell = { -5.0, 0 },
 }
+S.SHOP_SHELF_Z = 2.3
+S.SHOP_TIER_Y = { [0] = 3.2, [1] = 5.4 } -- board tops above the plinth
+
 function S.shop()
 	local k = Kit.prop("Shop")
 	local W, D = 13, 7
@@ -127,21 +131,22 @@ function S.shop()
 	local top = y0 + ch + 0.15
 	k:block(P.wood.l, W - 0.6, 0.3, cd + 0.4, 0, top, cz - 0.1)
 	k:block(P.wood.m, W - 0.6, 0.12, 0.12, 0, top - 0.2, cz - cd / 2 - 0.25)
-	-- each side: a riser for the back row and a brass plate under every item
 	local surf = top + 0.15
-	for _, sx in { -1, 1 } do
-		k:block(P.wood.m, 4.4, 0.8, 1.1, sx * 4, surf + 0.4, cz + 0.55)
-		k:block(P.wood.l, 4.6, 0.12, 1.2, sx * 4, surf + 0.82, cz + 0.55)
+	-- the display tray in the middle of the counter: a small rug under a round brass plate
+	local tz = cz + 0.35
+	k:block(P.madder.m, 2.6, 0.06, 1.7, 0, surf + 0.03, tz)
+	k:block(P.saffron.m, 2.2, 0.07, 1.3, 0, surf + 0.04, tz)
+	k:cylV(P.brass.m, 0.1, 1.9, 0, surf + 0.06, tz)
+	k:cylV(P.brass.l, 0.05, 1.5, 0, surf + 0.16, tz)
+	-- a little at each end: a pile of coins and an open ledger
+	for i, c in { { -4.6, 0 }, { -4.25, 0.12 }, { -4.45, 0.24 } } do
+		k:cylV(if i == 2 then P.brass.l else P.brass.m, 0.12, 0.6, c[1], surf + c[2], tz - 0.2)
 	end
-	for _, id in S.SHOP_ITEMS do
-		local sl = S.SHOP_SLOTS[id]
-		local y = sl[2] == 1 and surf + 0.88 or surf
-		local z = sl[2] == 1 and cz + 0.55 or cz - 0.6
-		k:cylV(P.brass.m, 0.12, 1.5, sl[1], y, z)
-		k:cylV(P.brass.l, 0.06, 1.1, sl[1], y + 0.1, z)
-	end
-	-- the merchant's step with its trap door
-	k:block(P.wood.m, 4.2, 0.6, 2.4, 0, y0 + 0.3, 0.9)
+	k:block(P.madder.d, 1.5, 0.12, 1.0, 4.5, surf + 0.06, tz - 0.1, -12)
+	k:block(P.cream, 1.36, 0.06, 0.88, 4.5, surf + 0.15, tz - 0.1, -12)
+	k:block(P.ink, 0.04, 0.07, 0.86, 4.5, surf + 0.16, tz - 0.1, -12)
+	-- the merchant's long step with its trap door (he walks along it to the shelves)
+	k:block(P.wood.m, W - 1.6, 0.6, 2.6, 0, y0 + 0.3, 0.9)
 	k:block(P.ink, 2.2, 0.05, 1.5, 0, y0 + 0.62, 0.9)
 	-- posts, beams, a striped awning in the lobby's teal and cream, scalloped front edge
 	for _, sx in { -1, 1 } do
@@ -162,26 +167,40 @@ function S.shop()
 		local x = -(W + 1) / 2 + sw * (i + 0.5)
 		local col = i % 2 == 0 and P.teal.m or P.cream
 		k:block(col, sw + 0.02, 0.3, D + 1.8, x, y0 + 8.05, -0.6, 0, { pitch = -slope, smooth = true })
-		k:block(col, sw - 0.1, 0.8, 0.2, x, y0 + 6.9, -D / 2 - 1.42, 0, { smooth = true })
-		k:wedge(col, sw - 0.1, 0.45, 0.2, x, y0 + 6.27, -D / 2 - 1.42, 0, { roll = 180, smooth = true })
+		-- a short valance, high enough that the top shelf shows under it from the buyer's eye
+		k:block(col, sw - 0.1, 0.5, 0.2, x, y0 + 7.45, -D / 2 - 1.42, 0, { smooth = true })
+		k:wedge(col, sw - 0.1, 0.4, 0.2, x, y0 + 7.0, -D / 2 - 1.42, 0, { roll = 180, smooth = true })
 	end
-	-- back wall with a hanging rug
-	k:block(P.stone.l, W - 1, 6.6, 0.4, 0, y0 + 3.3, D / 2 - 0.4)
-	k:block(P.teal.m, 5.2, 4.2, 0.08, 0, y0 + 3.9, D / 2 - 0.64)
-	k:block(P.madder.m, 4.6, 3.6, 0.1, 0, y0 + 3.9, D / 2 - 0.68)
-	k:block(P.saffron.m, 1.2, 1.2, 0.1, 0, y0 + 3.9, D / 2 - 0.74, 0, { roll = 45 })
-	k:block(P.cream, 0.5, 0.5, 0.1, 0, y0 + 3.9, D / 2 - 0.8, 0, { roll = 45 })
+	-- back wall with a narrow hanging rug between the two shelves
+	k:block(P.stone.l, W - 1, 7.2, 0.4, 0, y0 + 3.6, D / 2 - 0.4)
+	k:block(P.teal.m, 3.8, 4.6, 0.08, 0, y0 + 4.2, D / 2 - 0.64)
+	k:block(P.madder.m, 3.3, 4.0, 0.1, 0, y0 + 4.2, D / 2 - 0.68)
+	k:block(P.saffron.m, 1.0, 1.0, 0.1, 0, y0 + 4.2, D / 2 - 0.74, 0, { roll = 45 })
+	k:block(P.cream, 0.4, 0.4, 0.1, 0, y0 + 4.2, D / 2 - 0.8, 0, { roll = 45 })
+	-- the shelves: two boards each side on brass-capped brackets, a lip along the front
+	local sz = S.SHOP_SHELF_Z
 	for _, sx in { -1, 1 } do
-		k:merge(C.lantern(0.6, 0.6), sx * 3.2, y0 + 4.9, -D / 2 - 0.5)
+		local cx = sx * 4.15
+		for tier = 0, 1 do
+			local by = y0 + S.SHOP_TIER_Y[tier]
+			k:block(P.wood.l, 3.7, 0.25, 1.3, cx, by - 0.125, sz + 0.1)
+			k:block(P.wood.d, 3.7, 0.18, 0.12, cx, by + 0.02, sz - 0.5)
+			for _, bx in { -1.4, 1.4 } do
+				k:block(P.wood.d, 0.25, 0.7, 0.9, cx + bx, by - 0.6, sz + 0.3)
+				k:block(P.brass.m, 0.3, 0.12, 0.3, cx + bx, by - 0.98, sz + 0.55)
+			end
+		end
+	end
+	for _, sx in { -1, 1 } do
+		k:merge(C.lantern(0.6, 0.6), sx * (W / 2 + 0.45), y0 + 5.3, -D / 2 - 0.5)
 		k:merge(C.pot(P.adobe.m, P.teal.m, 1.1), sx * (W / 2 + 1.1), 0, -D / 2 + 0.8)
 	end
 	signBoard(k, "SUPPLIES", 0, y0 + 9.6, -D / 2 - 0.9, 6)
 	for i, id in S.SHOP_ITEMS do
 		local sl = S.SHOP_SLOTS[id]
-		local y = (sl[2] == 1 and surf + 0.88 or surf) + 0.16
-		local z = sl[2] == 1 and cz + 0.55 or cz - 0.6
-		k:anchor("ShopItem", sl[1], y, z, 0, { Item = id, Slot = i })
+		k:anchor("ShopItem", sl[1], y0 + S.SHOP_TIER_Y[sl[2]] + 0.02, sz, 0, { Item = id, Slot = i, Tier = sl[2] })
 	end
+	k:anchor("ShopDisplay", 0, surf + 0.21, tz, 0)
 	k:anchor("Station", 0, 0, -D / 2 - 3, 0, { Station = "Shop" })
 	k:anchor("ShopkeeperSpot", 0, y0 + 0.6, 0.9, 0)
 	return k

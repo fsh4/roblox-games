@@ -24,7 +24,7 @@ local Stage = require(loader.Stage)
 
 -- UI
 local gui = Instance.new("ScreenGui")
-Screen.backdrop(gui)
+Screen.sky(gui)
 local layer = Instance.new("Frame")
 layer.Parent = gui
 local refs = Screen.build(layer, Screen.TIPS[2])
@@ -32,6 +32,9 @@ check("title reads KERVAN", refs.title.Text == "KERVAN")
 Screen.setProgress(refs, 0.5, "Waking the camels...")
 check("progress half", math.abs(refs.fill.Size.X.Scale - 0.5) < 1e-3 and refs.percent.Text == "50%", refs.percent.Text)
 check("status text", refs.status.Text == "Waking the camels...")
+check("small window, not full screen", refs.viewport:IsA("ViewportFrame") and refs.viewport.Size.X.Scale == 0 and refs.viewport.Size.X.Offset <= 600, refs.viewport.Size)
+local fv = Screen.feetV()
+check("feet line inside the window", fv > 0.55 and fv < 0.9, fv)
 local english = true
 for _, t in Screen.TIPS do
 	if string.find(t, "[\128-\255]") then
@@ -39,79 +42,79 @@ for _, t in Screen.TIPS do
 	end
 end
 check("tips plain English", english)
+local x0 = refs.rows[1].humps[1].f.Position.X.Offset
+Screen.step(refs, 1)
+check("dunes drift", refs.rows[1].humps[1].f.Position.X.Offset ~= x0)
 
--- stage
-local ok, stage = pcall(Stage.new, ReplicatedStorage.Shared)
+-- stage in the window
+local ok, stage = pcall(Stage.new, refs.viewport, Screen.VIEW, ReplicatedStorage.Shared)
 check("stage builds", ok, not ok and stage or nil)
-local camel = stage.folder:FindFirstChild("LoadingCamel")
+check("window has a camera", refs.viewport.CurrentCamera ~= nil)
+local camel = stage.world:FindFirstChild("LoadingCamel")
 check("camel look present", camel ~= nil and #camel:GetDescendants() > 20, camel and #camel:GetDescendants())
-local legParts, leg0 = {}, {}
+check("stand-in traveller shown before the avatar", stage.world:FindFirstChild("StandIn") ~= nil)
+local before = {}
 for _, d in camel:GetDescendants() do
 	if d:IsA("BasePart") then
-		table.insert(legParts, d)
-		leg0[d] = stage.camel.cf:ToObjectSpace(d.CFrame)
+		before[d] = d.CFrame
 	end
 end
-local stone = stage.layers[1].parts[3]
+stage:Step(0)
+local stone = stage.props[2].p
 local stone0 = stone.Position
-local cf
-for _ = 1, 20 do
-	cf = stage:Step(1 / 30)
+for _ = 1, 10 do
+	stage:Step(1 / 30)
 end
-check("ground slides back", stone.Position.X < stone0.X - 3, stone.Position.X - stone0.X)
 local moved = 0
-for _, d in legParts do
-	if (stage.camel.cf:ToObjectSpace(d.CFrame).Position - leg0[d].Position).Magnitude > 0.05 then
+for d, cf in before do
+	if (d.CFrame.Position - cf.Position).Magnitude > 0.05 then
 		moved += 1
 	end
 end
 check("camel parts animate (walk cycle)", moved > 10, moved)
-check("camera looks at the camel", cf and (cf.Position - stage.camel.cf.Position).Magnitude < 45)
-for _ = 1, 300 do
-	stage:Step(1 / 10)
-end
-local minX, maxX = math.huge, -math.huge
-for _, p in stage.layers[1].parts do
-	local x = stage.origin:PointToObjectSpace(p.Position).X
-	minX, maxX = math.min(minX, x), math.max(maxX, x)
-end
-check("ground still covers the view after 30 s", minX < -40 and maxX > 40, string.format("%.0f..%.0f", minX, maxX))
+check("stones slide back", stone.Position.X < stone0.X - 1 or stone.Position.X > stone0.X + 20, stone.Position.X - stone0.X)
+local ring = stage.camel.look.Ring.WorldPosition
+local last = stage.rope[#stage.rope]
+local lastEnd = (last.CFrame * CFrame.new(0, 0, -last.Size.Z / 2)).Position
+check("rope reaches the nose ring", (lastEnd - ring).Magnitude < 0.3, (lastEnd - ring).Magnitude)
 
--- avatar stand-in
+-- your avatar replaces the stand-in
 local okR, rig = pcall(function()
 	return Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
 end)
 check("stand-in rig", okR and rig ~= nil, not okR and rig or nil)
 if okR and rig then
 	rig.Parent = workspace
-	check("avatar added", stage:AddAvatar(rig))
+	check("avatar set", stage:SetAvatar(rig))
 	rig:Destroy()
-	local av = stage.folder:FindFirstChild("LoadingAvatar")
-	local beam = av and av:FindFirstChild("Lead", true)
-	check("lead rope from hand to nose ring", beam and beam.Attachment0 and beam.Attachment1 == stage.camel.look.Ring)
-	check("avatar has no scripts", av and #(function()
-		local s = {}
-		for _, d in av:GetDescendants() do
-			if d:IsA("BaseScript") then
-				table.insert(s, d)
-			end
+	local av = stage.world:FindFirstChild("LoadingAvatar")
+	check("avatar in the window", av ~= nil and av:IsDescendantOf(refs.viewport))
+	check("stand-in removed", stage.world:FindFirstChild("StandIn") == nil)
+	local nScripts = 0
+	for _, d in av:GetDescendants() do
+		if d:IsA("BaseScript") then
+			nScripts += 1
 		end
-		return s
-	end)() == 0)
-	local root = av and av:FindFirstChild("HumanoidRootPart")
-	local rel = root and stage.origin:PointToObjectSpace(root.Position)
-	check("avatar ahead of camel", rel and rel.X > 4, rel)
+	end
+	check("avatar has no scripts", nScripts == 0)
+	stage:Step(1 / 30)
+	local first = stage.rope[1]
+	local startP = (first.CFrame * CFrame.new(0, 0, first.Size.Z / 2)).Position
+	local hand = av:FindFirstChild("RightHand")
+	check("rope starts at the hand", hand and (startP - hand.Position).Magnitude < 1.2, hand and (startP - hand.Position).Magnitude)
+	local root = av:FindFirstChild("HumanoidRootPart")
+	check("avatar ahead of camel", root and root.Position.X > ring.X, root and root.Position)
 end
 stage:Step(1 / 30)
 
--- preview dump in origin space
+-- preview dump (window space)
 local function c3(c)
 	return { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
 end
 local parts = {}
-for _, p in stage.folder:GetDescendants() do
+for _, p in stage.world:GetDescendants() do
 	if p:IsA("BasePart") and p.Transparency < 1 then
-		local l = stage.origin:ToObjectSpace(p.CFrame)
+		local l = p.CFrame
 		local _, _, _, r00, r01, r02, r10, r11, r12, r20, r21, r22 = l:GetComponents()
 		local sh = 0
 		if p:IsA("WedgePart") or (p:IsA("Part") and p.Shape == Enum.PartType.Wedge) then
@@ -121,25 +124,11 @@ for _, p in stage.folder:GetDescendants() do
 		elseif p:IsA("Part") and p.Shape == Enum.PartType.Ball then
 			sh = 3
 		end
-		local col = p.Color
-		if p.Name == "Head" and p:IsA("BasePart") and p.Parent.Name == "LoadingAvatar" then
-			col = Color3.fromRGB(234, 184, 146)
-		end
-		table.insert(parts, {
-			p = { l.X, l.Y, l.Z },
-			r = { r00, r01, r02, r10, r11, r12, r20, r21, r22 },
-			s = { p.Size.X, p.Size.Y, p.Size.Z },
-			c = c3(col),
-			sh = sh,
-			st = if p.TopSurface == Enum.SurfaceType.Studs then 1 else 0,
-			m = 0,
-			t = p.Transparency,
-		})
+		table.insert(parts, { p = { l.X, l.Y, l.Z }, r = { r00, r01, r02, r10, r11, r12, r20, r21, r22 }, s = { p.Size.X, p.Size.Y, p.Size.Z }, c = c3(p.Color), sh = sh, st = 0, m = 0, t = p.Transparency })
 	end
 end
-local cam = stage.origin:ToObjectSpace(stage:CameraCFrame())
 stage:Destroy()
-check("stage cleans up", stage.folder.Parent == nil)
+check("stage cleans up", stage.world.Parent == nil)
 
 table.insert(results, 1, string.format("%d checks, %d failed", #results, failed))
-return table.concat(results, "\n"), HttpService:JSONEncode({ kit = parts, cam = { cam.X, cam.Y, cam.Z, cam.LookVector.X, cam.LookVector.Y, cam.LookVector.Z } })
+return table.concat(results, "\n"), HttpService:JSONEncode({ kit = parts })

@@ -62,9 +62,9 @@ function ShopMeshes.place(parts: { MeshPart }, entry: ShopModels.Entry, base: CF
 	return model
 end
 
--- the goods: brick meshes on the counter's "ShopItem" anchors; the client makes them float and turn, and
--- shows their outline only while its shop window is open
-ShopMeshes.SCALE = 1.15
+-- the goods: brick meshes on the shelves' "ShopItem" anchors behind the merchant; the client moves the chosen one
+-- to the counter tray (scaled up there) and shows their outline only while its shop window is open
+ShopMeshes.SCALE = 0.85 -- shelf size; the client scales the one on the counter up
 
 function ShopMeshes.build(lobby: Instance): Folder?
 	local items = {}

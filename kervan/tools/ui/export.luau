@@ -111,15 +111,17 @@ for _, sc in scenes do
 	if sc.loading then
 		-- same fit as src/first/KervanLoading (own ScreenGui, IgnoreGuiInset)
 		local Screen = require("../../src/first/KervanLoading/Screen")
-		scale = math.clamp(math.min(gw / 1280, gh / 720) * (if sc.touch then 1.2 else 1), 0.45, 1.3)
+		scale = math.clamp(math.min(gw / 1280, gh / 720), 0.4, 1.4)
+		local sky = Screen.sky(root)
+		sky.Size = UDim2.fromScale(1, 1)
 		root.Size = UDim2.fromScale(1 / scale, 1 / scale)
-		local curtain = Screen.backdrop(root)
-		curtain.Visible = false
-		-- the renderer cannot fade UIGradient transparency; the soft shade bands are left out of the preview
-		root.ShadeTop.Visible, root.ShadeBottom.Visible = false, false
-		local r = Screen.build(root, Screen.TIPS[2])
+		local r = Screen.build(root, Screen.TIPS[2], gw / scale)
 		Screen.setProgress(r, 0.62, "Waking the camels...")
-		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
+		local entry = { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) }
+		-- where the 3D window lands on screen (tools composite the Stage render there)
+		local v = r.viewport
+		entry.window = { x = (gw / scale / 2 + v.Position.X.Offset - Screen.VIEW.w / 2) * scale, y = (gh / scale / 2 + v.Position.Y.Offset - Screen.VIEW.h / 2) * scale, w = Screen.VIEW.w * scale, h = Screen.VIEW.h * scale }
+		table.insert(out, entry)
 		continue
 	end
 	local hud = Hud.build(root, { touch = sc.touch, journey = sc.journey })

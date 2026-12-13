@@ -71,7 +71,14 @@ function RigVisual:Update(rootCF: CFrame, pose)
 	for i, off in self.Offsets do
 		cfs[i] = W[self.BoneOf[i]] * off
 	end
-	Workspace:BulkMoveTo(self.Parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	if self.Direct then
+		-- parts in a ViewportFrame's WorldModel: moved one by one
+		for i, p in self.Parts do
+			p.CFrame = cfs[i]
+		end
+	else
+		Workspace:BulkMoveTo(self.Parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 end
 
 -- how a point carried by a bone has moved from its rest place, in the rest frame at that point

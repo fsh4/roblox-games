@@ -1,9 +1,10 @@
 -- The lobby shop scene. Walking up to the SUPPLIES stall makes Yusuf the merchant pop up from behind his
 -- counter (wave, smile, a short line in the subtitle pill at the bottom of the screen); stepping in front of
--- the counter opens his window: camera on him (left), the Supplies panel on the right with the eight goods as
--- picture tiles, his words under him. The goods on the counter float and turn with an outline so they read
--- from across the yard; the chosen one lifts and glows. A purchase gets a cheer, a shrug if you can't pay.
--- Everything here is local: each player raises their own merchant; the server only sells (ShopService).
+-- the counter opens his window: the camera looks straight at the stall from the front, framed to the left of
+-- the Supplies panel. The eight goods sit on the shelves behind him; pick one and he walks over, takes it
+-- down and sets it on the brass tray in the middle of the counter, where it turns slowly, a bit bigger, with a
+-- gold outline; whatever was there before floats back to its shelf. A purchase gets a cheer, a shrug if you
+-- can't pay. Everything here is local: each player raises their own merchant; the server only sells.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -20,6 +21,7 @@ local ShopPanel = require(Shared.Ui.ShopPanel)
 local Scale = require(Shared.Ui.Scale)
 local HudController = require(script.Parent.HudController)
 local MerchantFace = require(script.Parent.MerchantFace)
+local MerchantRig = require(script.Parent.MerchantRig)
 local SoundController = require(script.Parent.SoundController)
 
 local player = Players.LocalPlayer
@@ -33,9 +35,10 @@ ShopController.ANIMS = {
 	cheer = "rbxassetid://507770677",
 	point = "rbxassetid://507770453",
 	laugh = "rbxassetid://507770818",
+	walk = "rbxassetid://507777826",
 }
 
-local merchant, root, hum, spot, station, items
+local merchant, root, hum, spot, station, items, display
 local shownCF, hiddenCF
 local face
 local tracks = {}
@@ -47,7 +50,16 @@ local typing = 0
 local react = 0
 local cooldownAway = false
 local gui
-local sparkles = {}
+local rig
+local sparkle
+local job = 0
+local prevFov
+-- where he stands and faces, in his own home frame (shownCF): x along the counter, +z toward the shelves
+local mv = { pos = Vector3.zero, yaw = 0, toPos = Vector3.zero, toYaw = 0, walking = false }
+local WALK_SPEED = 9
+local TURN_SPEED = 9
+local TRAY_SCALE = 1.3
+local HAND_SCALE = 1.15
 
 local function hrp()
 	local c = player.Character
@@ -82,8 +94,8 @@ local function loadTracks()
 		a.AnimationId = id
 		local ok, t = pcall(animator.LoadAnimation, animator, a)
 		if ok then
-			t.Priority = if name == "idle" then Enum.AnimationPriority.Idle else Enum.AnimationPriority.Action
-			t.Looped = name == "idle"
+			t.Priority = if name == "idle" then Enum.AnimationPriority.Idle elseif name == "walk" then Enum.AnimationPriority.Movement else Enum.AnimationPriority.Action
+			t.Looped = name == "idle" or name == "walk"
 			tracks[name] = t
 		end
 	end
@@ -177,6 +189,7 @@ end
 
 local function rise()
 	state = "rising"
+	mv.pos, mv.toPos, mv.yaw, mv.toYaw = Vector3.zero, Vector3.zero, 0, 0
 	puff()
 	SoundController.play("pop", 0.5)
 	root.CFrame = hiddenCF
@@ -208,32 +221,26 @@ local function lower()
 	end
 end
 
--- camera: in front of him, aimed a little to his left (screen right) so he stands left of the panel
-local function headCF()
-	local head = merchant:FindFirstChild("Head")
-	local h = if head then head.Position else shownCF.Position + Vector3.new(0, 2, 0)
-	local look = spot.CFrame.LookVector
-	local right = spot.CFrame.RightVector
-	local eye = h + look * 5.4 + Vector3.new(0, 0.35, 0)
-	return CFrame.lookAt(eye, h - right * 1.7 - Vector3.new(0, 0.5, 0))
-end
-
--- the chosen item: close, from the buyer's side, the item left of centre so the panel doesn't hide it
-local function itemCF(i)
-	local a = items[i]
-	if not a then
-		return headCF()
-	end
-	local look = spot.CFrame.LookVector
-	local right = spot.CFrame.RightVector
-	local p = a.Position + Vector3.new(0, 1.2, 0)
-	local eye = p + look * 4 + Vector3.new(0, 0.6, 0)
-	return CFrame.lookAt(eye, p - right * 1.25)
-end
-
-local function camTo(cf, t)
+-- camera: straight in front of the stall, looking along the stall's axis; moved sideways (not turned) so the
+-- whole stall - shelves, merchant and tray - sits in the free part of the screen left of the panel
+local SCENE_FOV = 40
+local function sceneCF()
 	local cam = Workspace.CurrentCamera
-	TweenService:Create(cam, TweenInfo.new(t or 0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { CFrame = cf }):Play()
+	local vs = cam.ViewportSize
+	local tanV = math.tan(math.rad(SCENE_FOV) / 2)
+	local tanH = tanV * vs.X / math.max(vs.Y, 1)
+	local free = 0.62
+	if refs and refs.panel and refs.panel.AbsoluteSize.X > 0 then
+		free = math.clamp((refs.panel.AbsolutePosition.X + gui.AbsolutePosition.X) / vs.X, 0.3, 1)
+	end
+	local fwd = shownCF.LookVector -- toward the buyer
+	local camRight = -shownCF.RightVector
+	local centre = (shownCF * CFrame.new(0, 0, -0.6)).Position
+	centre = Vector3.new(centre.X, (display and display.Position.Y or centre.Y) + 2.4, centre.Z)
+	local dist = math.max(7.8 / (tanH * free), 3.4 / tanV)
+	local shift = (1 - free) * dist * tanH
+	local aim = centre + camRight * shift
+	return CFrame.lookAt(aim + fwd * dist + Vector3.new(0, dist * 0.03, 0), aim)
 end
 
 local function setHud(sceneOn)
@@ -292,28 +299,21 @@ local function buildGui()
 	sub.pill.Position = CALL_SUB
 end
 
-local function focusSparkle(i)
-	for j, p in sparkles do
-		p.Rate = if j == i then 14 else 2.5
-		p.Size = NumberSequence.new(if j == i then 0.35 else 0.22, 0)
-	end
-end
-
 local function refresh()
 	ShopPanel.fill(refs, Shop.ITEMS, index, function(id)
 		return player:GetAttribute("Has_" .. id) or 0
 	end, Shop.MAX_EACH, player:GetAttribute("Silver") or 0)
 end
 
+local fetch
 local function showItem(i, quiet)
 	index = (i - 1) % #Shop.ITEMS + 1
 	react += 1
 	refresh()
-	focusSparkle(index)
 	if not quiet then
 		SoundController.play("click", 0.45)
-		camTo(itemCF(index), 0.45)
 	end
+	task.spawn(fetch, Shop.ITEMS[index].id)
 end
 
 local function hideCharacter(on)
@@ -354,16 +354,230 @@ local function bindKeys()
 	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.W, Enum.KeyCode.S, Enum.KeyCode.Return, Enum.KeyCode.E, Enum.KeyCode.Backspace, Enum.KeyCode.Q, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB)
 end
 
+-- the goods: on their shelf, in his hand, on the tray, or floating back home
+local goods = {} -- id -> { m, home, where, scale, h, fly }
+local function findGoods()
+	local lobby = Workspace:FindFirstChild("Lobby")
+	local folder = lobby and lobby:FindFirstChild("ShopGoods", true)
+	if not folder then
+		return
+	end
+	for _, m in folder:GetChildren() do
+		local id = m:GetAttribute("Item")
+		if m:IsA("Model") and id and not (goods[id] and goods[id].m == m) then
+			goods[id] = { m = m, home = m:GetPivot(), where = "home", scale = 1, h = m:GetExtentsSize().Y, hl = m:FindFirstChildOfClass("Highlight"), spin = 0 }
+		end
+	end
+end
+
+local function sendHome(g)
+	if g.where == "home" or g.where == "fly" then
+		return
+	end
+	g.where = "fly"
+	g.fly = { from = g.m:GetPivot(), fromScale = g.scale, t = 0 }
+end
+
+local function yawTo(dir: Vector3)
+	return math.atan2(-dir.X, -dir.Z)
+end
+
+local function angleDiff(a, b)
+	return (b - a + math.pi) % (2 * math.pi) - math.pi
+end
+
+local function waitFor(my, cond, timeout)
+	local t = 0
+	while job == my and not cond() and t < (timeout or 4) do
+		t += task.wait()
+	end
+	return job == my
+end
+
+local function walkTo(target: Vector3, my)
+	local d = target - mv.pos
+	if d.Magnitude > 0.3 then
+		mv.toYaw = yawTo(d)
+		waitFor(my, function()
+			return math.abs(angleDiff(mv.yaw, mv.toYaw)) < 0.5
+		end, 0.6)
+	end
+	mv.toPos = target
+	return waitFor(my, function()
+		return (mv.pos - target).Magnitude < 0.05
+	end)
+end
+
+local function faceTo(yaw, my)
+	mv.toYaw = yaw
+	return waitFor(my, function()
+		return math.abs(angleDiff(mv.yaw, yaw)) < 0.08
+	end, 1)
+end
+
+-- Yusuf takes the item down from its shelf and sets it on the tray; anything else out goes back home
+function fetch(id)
+	job += 1
+	local my = job
+	findGoods()
+	local g = goods[id]
+	if not g or not rig then
+		return
+	end
+	for oid, o in goods do
+		if oid ~= id then
+			sendHome(o)
+		end
+	end
+	if g.where == "tray" then
+		return
+	end
+	if g.where ~= "hand" then
+		if g.where == "fly" then
+			g.where = "home"
+			g.fly = nil
+			g.scale = 1
+		end
+		rig:Pose("rest", 0.2)
+		local at = shownCF:PointToObjectSpace(g.home.Position)
+		local high = at.Y > 2.2
+		if not walkTo(Vector3.new(math.clamp(at.X * 0.72, -4, 4), 0, 0.4), my) then
+			return
+		end
+		if not faceTo(math.pi, my) then
+			return
+		end
+		rig:Pose(if high then "reachHigh" else "reachLow", 0.25)
+		task.wait(0.32)
+		if job ~= my then
+			rig:Pose("rest", 0.3)
+			return
+		end
+		g.where = "hand"
+		SoundController.play("click", 0.3)
+		rig:Pose("hold", 0.3)
+		task.wait(0.15)
+	end
+	if not walkTo(Vector3.new(0, 0, -0.5), my) then
+		return
+	end
+	if not faceTo(0, my) then
+		return
+	end
+	rig:Pose("place", 0.25)
+	task.wait(0.3)
+	if job ~= my then
+		return
+	end
+	g.where = "tray"
+	g.spin = 0
+	SoundController.play("pop", 0.25)
+	rig:Pose("present", 0.3)
+	face:Set("happy")
+	task.wait(0.7)
+	if job == my then
+		rig:Pose("rest", 0.4)
+		face:Set("smile")
+		walkTo(Vector3.zero, my)
+		faceTo(0, my)
+	end
+end
+
+-- back to his trap door, empty-handed
+local function goHome()
+	job += 1
+	local my = job
+	for _, g in goods do
+		sendHome(g)
+	end
+	rig:Pose("rest", 0.3)
+	walkTo(Vector3.zero, my)
+	faceTo(0, my)
+end
+
+local function stepGoods(dt, t)
+	local hand = merchant and merchant:FindFirstChild("RightHand")
+	local scene = state == "scene"
+	for _, g in goods do
+		local m = g.m
+		if not m.Parent then
+			continue
+		end
+		local want, cf = 1, g.home
+		if g.where == "hand" and hand then
+			want = HAND_SCALE
+			local p = hand.Position - Vector3.new(0, g.h * g.scale * 0.45, 0)
+			cf = CFrame.new(p) * root.CFrame.Rotation
+		elseif g.where == "tray" and display then
+			want = TRAY_SCALE
+			g.spin += dt * 0.9
+			cf = display.CFrame * CFrame.new(0, 0.06 + 0.05 * math.sin(t * 2.2), 0) * CFrame.Angles(0, math.sin(g.spin) * 0.9, 0)
+		elseif g.where == "fly" and g.fly then
+			local f = g.fly
+			f.t = math.min(1, f.t + dt / 0.5)
+			local e = f.t * f.t * (3 - 2 * f.t)
+			local p = f.from.Position:Lerp(g.home.Position, e) + Vector3.new(0, math.sin(e * math.pi) * 1.4, 0)
+			cf = CFrame.new(p) * f.from.Rotation:Lerp(g.home.Rotation, e)
+			want = f.fromScale + (1 - f.fromScale) * e
+			if f.t >= 1 then
+				g.where, g.fly = "home", nil
+				cf, want = g.home, 1
+			end
+		end
+		if math.abs(want - g.scale) > 0.002 then
+			g.scale += (want - g.scale) * (if g.where == "fly" then 1 else math.min(1, dt * 8))
+			pcall(m.ScaleTo, m, g.scale * 1)
+		end
+		m:PivotTo(cf)
+		if g.hl then
+			local on = g.where == "tray" or g.where == "hand"
+			g.hl.Enabled = scene
+			g.hl.OutlineColor = if on then Color3.fromRGB(246, 210, 122) else Color3.fromRGB(255, 243, 214)
+			g.hl.OutlineTransparency = if on then 0 else 0.35
+		end
+	end
+	if sparkle then
+		sparkle.Enabled = scene
+	end
+end
+
+-- move and turn him along the step; the walk clip plays while his feet move
+local function stepMerchant(dt)
+	if not (state == "scene" or state == "up") then
+		return
+	end
+	local d = mv.toPos - mv.pos
+	local moving = d.Magnitude > 0.02
+	if moving then
+		mv.pos += d.Unit * math.min(d.Magnitude, WALK_SPEED * dt)
+	end
+	local dy = angleDiff(mv.yaw, mv.toYaw)
+	mv.yaw += math.clamp(dy, -TURN_SPEED * dt, TURN_SPEED * dt)
+	if moving ~= mv.walking then
+		mv.walking = moving
+		local w = tracks.walk
+		if w then
+			if moving then
+				w:Play(0.15)
+				w:AdjustSpeed(WALK_SPEED / 14)
+			else
+				w:Stop(0.2)
+			end
+		end
+	end
+	root.CFrame = shownCF * CFrame.new(mv.pos) * CFrame.Angles(0, mv.yaw, 0)
+end
+
 local function enterScene()
 	state = "scene"
 	subTicket += 1
 	sub.pill.Visible = false
 	setHud(true)
-	showItem(index, true)
-	root.CFrame = shownCF
+	refresh()
 	local cam = Workspace.CurrentCamera
+	prevFov = cam.FieldOfView
 	cam.CameraType = Enum.CameraType.Scriptable
-	camTo(headCF(), 0.6)
+	TweenService:Create(cam, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { FieldOfView = SCENE_FOV }):Play()
 	bindKeys()
 	local ok, err = pcall(function()
 		local c = controls()
@@ -384,25 +598,32 @@ local function enterScene()
 	face:Set("happy")
 	play("wave")
 	say(Shop.line("greet"))
-	task.delay(1.4, function()
+	local my = react
+	task.delay(1.1, function()
 		face:Set("smile")
+		if state == "scene" and react == my then
+			fetch(Shop.ITEMS[index].id)
+		end
 	end)
 end
 
 function exitScene()
 	ContextActionService:UnbindAction("ShopNav")
-	focusSparkle(0)
 	SoundController.play("click", 0.45)
 	setHud(false)
 	hideCharacter(false)
 	local cam = Workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Custom
+	if prevFov then
+		cam.FieldOfView = prevFov
+	end
 	local c = controls()
 	if c then
 		c:Enable()
 	end
 	state = "up"
 	cooldownAway = true
+	task.spawn(goHome)
 	face:Set("happy")
 	play("wave")
 	shout(Shop.line("bye"))
@@ -419,7 +640,6 @@ local function onResult(id, ok, reason)
 	end
 	react += 1
 	local my = react
-	camTo(headCF(), 0.3)
 	if ok then
 		SoundController.play("buy", 0.6)
 		SoundController.play("coins", 0.5)
@@ -435,80 +655,50 @@ local function onResult(id, ok, reason)
 	task.delay(1.7, function()
 		if react == my and state == "scene" then
 			face:Set("smile")
-			camTo(itemCF(index), 0.4)
 		end
 	end)
 end
 
-local function addSparkles()
-	for i, a in items do
-		local att = Instance.new("Attachment")
-		att.Name = "ShopSparkle"
-		att.Position = Vector3.new(0, 0.9, 0)
-		att.Parent = a
-		local p = Instance.new("ParticleEmitter")
-		p.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-		p.Color = ColorSequence.new(Color3.fromRGB(255, 226, 140))
-		p.LightEmission = 1
-		p.Size = NumberSequence.new(0.22, 0)
-		p.Lifetime = NumberRange.new(0.6, 1.1)
-		p.Speed = NumberRange.new(0.3, 0.8)
-		p.SpreadAngle = Vector2.new(180, 180)
-		p.Rate = 2.5
-		p.Parent = att
-		sparkles[i] = p
-	end
-end
-
--- the goods on the counter float and turn (local only); the one picked in the window lifts, turns faster
--- and gets a gold outline
-local goods = {}
-local goodsLook = 0
-local spinT = 0
-local function findGoods()
-	local lobby = Workspace:FindFirstChild("Lobby")
-	local folder = lobby and lobby:FindFirstChild("ShopGoods", true)
-	if not folder then
+local function addSparkle()
+	if not display then
 		return
 	end
-	for _, m in folder:GetChildren() do
-		if m:IsA("Model") and not goods[m] then
-			goods[m] = { base = m:GetPivot(), id = m:GetAttribute("Item"), lift = 0, hl = m:FindFirstChildOfClass("Highlight") }
-		end
-	end
+	local att = Instance.new("Attachment")
+	att.Name = "ShopSparkle"
+	att.Position = Vector3.new(0, 1, 0)
+	att.Parent = display
+	local p = Instance.new("ParticleEmitter")
+	p.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	p.Color = ColorSequence.new(Color3.fromRGB(255, 226, 140))
+	p.LightEmission = 1
+	p.Size = NumberSequence.new(0.3, 0)
+	p.Lifetime = NumberRange.new(0.6, 1.1)
+	p.Speed = NumberRange.new(0.4, 1)
+	p.SpreadAngle = Vector2.new(180, 180)
+	p.Rate = 9
+	p.Enabled = false
+	p.Parent = att
+	sparkle = p
 end
 
-local function spinGoods(dt)
-	spinT += dt
+local clock = 0
+local goodsLook = 0
+local function step(dt)
+	clock += dt
 	goodsLook -= dt
 	if goodsLook <= 0 then
 		goodsLook = 2
 		findGoods()
 	end
-	local chosen = state == "scene" and Shop.ITEMS[index] and Shop.ITEMS[index].id
-	local n = 0
-	for m, g in goods do
-		if not m.Parent then
-			goods[m] = nil
-			continue
-		end
-		n += 1
-		local on = g.id == chosen
-		g.lift += ((if on then 0.55 else 0) - g.lift) * math.min(1, dt * 6)
-		g.angle = (g.angle or n * 0.9) + dt * (if on then 2.6 else 0.9)
-		local bob = 0.18 + 0.1 * math.sin(spinT * 2 + n)
-		m:PivotTo(g.base * CFrame.new(0, bob + g.lift, 0) * CFrame.Angles(0, g.angle, 0))
-		if g.hl then
-			g.hl.Enabled = state == "scene"
-			g.hl.OutlineColor = if on then Color3.fromRGB(246, 210, 122) else Color3.fromRGB(255, 243, 214)
-			g.hl.OutlineTransparency = if on then 0 else 0.15
+	stepMerchant(dt)
+	stepGoods(dt, clock)
+	face:Step(dt)
+	if state == "scene" then
+		local cam = Workspace.CurrentCamera
+		if cam.CameraType == Enum.CameraType.Scriptable then
+			cam.CFrame = cam.CFrame:Lerp(sceneCF(), math.min(1, dt * 3))
 		end
 	end
-end
-
-local function step(dt)
-	spinGoods(dt)
-	face:Step(dt)
 	local r = hrp()
 	if not r then
 		return
@@ -520,6 +710,10 @@ local function step(dt)
 		task.spawn(rise)
 	elseif state == "up" then
 		if dm > Shop.POP_RANGE + 3 then
+			job += 1
+			for _, g in goods do
+				sendHome(g)
+			end
 			task.spawn(lower)
 		elseif cooldownAway then
 			if dist > Shop.LEAVE_RANGE then
@@ -528,12 +722,11 @@ local function step(dt)
 		elseif dist < Shop.TALK_RANGE * 0.75 or (dm < 7.5 and (r.Position - shownCF.Position):Dot(station.Position - shownCF.Position) > 0) then
 			enterScene()
 		end
-		-- turn his head a little toward you while he waits
-		if state == "up" then
+		-- at home and idle, he turns a little toward you while he waits
+		if state == "up" and mv.pos.Magnitude < 0.05 and mv.toPos.Magnitude < 0.05 then
 			local flat = Vector3.new(r.Position.X, shownCF.Position.Y, r.Position.Z)
 			local want = CFrame.lookAt(shownCF.Position, flat)
-			local yaw = math.clamp(select(2, shownCF:ToObjectSpace(want):ToEulerAnglesYXZ()), -0.6, 0.6)
-			root.CFrame = root.CFrame:Lerp(shownCF * CFrame.Angles(0, yaw, 0), math.min(1, dt * 4))
+			mv.toYaw = math.clamp(select(2, shownCF:ToObjectSpace(want):ToEulerAnglesYXZ()), -0.6, 0.6)
 		end
 	end
 end
@@ -556,10 +749,12 @@ local function find()
 					station = d
 				elseif d.Name == "ShopItem" then
 					items[d:GetAttribute("Slot")] = d
+				elseif d.Name == "ShopDisplay" then
+					display = d
 				end
 			end
 		end
-		if merchant and spot and station and #items == #Shop.ITEMS then
+		if merchant and spot and station and display and #items == #Shop.ITEMS then
 			return true
 		end
 		task.wait(1)
@@ -574,7 +769,7 @@ function ShopController.start()
 	remotes = Net.client()
 	task.spawn(function()
 		if not find() then
-			warn("[Shop] stall pieces not found (merchant/spot/station/items)")
+			warn("[Shop] stall pieces not found (merchant/spot/station/items/display)")
 			return
 		end
 		root = merchant:WaitForChild("HumanoidRootPart")
@@ -585,7 +780,8 @@ function ShopController.start()
 		face = MerchantFace.new(merchant:FindFirstChild("Head"))
 		loadTracks()
 		play("idle")
-		addSparkles()
+		rig = MerchantRig.new(merchant)
+		addSparkle()
 		buildGui()
 		for i, t in refs.tiles do
 			t.button.Activated:Connect(function()
@@ -593,7 +789,6 @@ function ShopController.start()
 					return
 				end
 				showItem(i)
-				play("point")
 			end)
 		end
 		refs.close.Activated:Connect(function()
@@ -612,6 +807,16 @@ function ShopController.start()
 		end)
 		RunService.PreRender:Connect(step)
 	end)
+end
+
+ShopController._debug = function()
+	return { goods = goods, mv = mv, state = function()
+		return state
+	end, fetch = function(id)
+		return fetch(id)
+	end, sceneCF = function()
+		return sceneCF()
+	end }
 end
 
 return ShopController

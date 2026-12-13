@@ -24,6 +24,7 @@ local lobby = Workspace:FindFirstChild("Lobby")
 
 -- map: the stall, its spot, eight shelf anchors, no proximity prompt any more
 local spot, station, slots, prompts = nil, nil, {}, 0
+local shelfParts, displayA = nil, nil
 for _, d in lobby:GetDescendants() do
 	if d.Name == "ShopkeeperSpot" then
 		spot = d
@@ -31,6 +32,10 @@ for _, d in lobby:GetDescendants() do
 		station = d
 	elseif d.Name == "ShopItem" then
 		slots[d:GetAttribute("Slot")] = d:GetAttribute("Item")
+		shelfParts = shelfParts or {}
+		table.insert(shelfParts, d)
+	elseif d.Name == "ShopDisplay" then
+		displayA = d
 	elseif d:IsA("ProximityPrompt") and d.Name == "ShopPrompt" then
 		prompts += 1
 	end
@@ -41,6 +46,15 @@ for i, it in Shop.ITEMS do
 	slotOk = slotOk and slots[i] == it.id
 end
 check("eight shelf anchors match the item list", slotOk, #slots)
+check("counter tray between the merchant and the buyer", displayA and spot and station and (displayA.Position - spot.Position):Dot(spot.CFrame.LookVector) > 1.5 and (station.Position - displayA.Position):Dot(spot.CFrame.LookVector) > 1)
+local behind = shelfParts ~= nil and #shelfParts == 8
+for _, a in shelfParts or {} do
+	local rel = spot.CFrame:PointToObjectSpace(a.Position)
+	if rel.Z < 0.8 or math.abs(rel.X) > 5.5 then
+		behind = false
+	end
+end
+check("all goods shelved behind the merchant", behind)
 check("spot faces the counter / courtyard", spot and station and (station.Position - spot.Position).Unit:Dot(spot.CFrame.LookVector) > 0.7)
 
 local LS = require(Services.LobbyService)
@@ -100,7 +114,23 @@ if goodsF then
 			print("OFF PLATE", m.Name, mp and mp.Position, a and a.Position)
 		end
 	end
-	check("goods sit on their counter anchors", onPlate)
+	check("goods sit on their shelf anchors", onPlate)
+	-- neighbours on a shelf must not overlap
+	local boxes = {}
+	for _, m in goodsF:GetChildren() do
+		local cf, size = m:GetBoundingBox()
+		table.insert(boxes, { n = m.Name, lo = cf.Position - size / 2, hi = cf.Position + size / 2 })
+	end
+	local clash = nil
+	for i = 1, #boxes do
+		for j = i + 1, #boxes do
+			local a, b = boxes[i], boxes[j]
+			if a.lo.X < b.hi.X - 0.05 and b.lo.X < a.hi.X - 0.05 and a.lo.Y < b.hi.Y - 0.05 and b.lo.Y < a.hi.Y - 0.05 and a.lo.Z < b.hi.Z - 0.05 and b.lo.Z < a.hi.Z - 0.05 then
+				clash = a.n .. "/" .. b.n
+			end
+		end
+	end
+	check("shelved goods do not overlap", clash == nil, clash)
 	check("every good has an outline", lit == 8, lit)
 	local counter = 0
 	for _, d in spot.Parent:GetChildren() do
@@ -126,6 +156,18 @@ if merchant then
 	local head = merchant:FindFirstChild("Head")
 	check("dynamic head with FaceControls", head and head:FindFirstChildWhichIsA("FaceControls", true) ~= nil)
 	check("no Animate script (client drives him)", merchant:FindFirstChild("Animate") == nil)
+	local okRig, MR = pcall(require, StarterPlayer.StarterPlayerScripts.Client.Controllers.MerchantRig)
+	if okRig then
+		local r = MR.new(merchant)
+		local n = 0
+		for _ in r.joints do
+			n += 1
+		end
+		check("merchant joints found for the reach/place poses", n >= 5, n)
+		r:Destroy()
+	else
+		check("MerchantRig loads", false, MR)
+	end
 end
 
 -- purchases against a memory profile (a Folder stands in for the player; distance check skipped with no station)
@@ -202,7 +244,7 @@ local hr = Hud.build(hg, { touch = false, journey = false })
 check("lobby HUD has no Shop button (the stall is the shop)", hr.shop == nil and hg:FindFirstChild("ShopButton", true) == nil)
 hg:Destroy()
 local client = StarterPlayer.StarterPlayerScripts:FindFirstChild("Client")
-for _, name in { "ShopController", "MerchantFace", "LobbyController", "SoundController", "SettingsController", "CamelController" } do
+for _, name in { "ShopController", "MerchantFace", "MerchantRig", "LobbyController", "SoundController", "SettingsController", "CamelController" } do
 	local ok, err = pcall(require, client.Controllers[name])
 	check("client module compiles: " .. name, ok, err)
 end
