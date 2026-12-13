@@ -35,7 +35,7 @@ for _, part in root:GetDescendants() do
 				local h1, h2 = half[i % 3 + 1], half[(i + 1) % 3 + 1]
 				local key = string.format("%d,%d,%d|%d", q(n.X), q(n.Y), q(n.Z), q(n:Dot(c)))
 				groups[key] = groups[key] or {}
-				table.insert(groups[key], { part = part, c = c, t1 = t1, t2 = t2, h1 = h1, h2 = h2 })
+				table.insert(groups[key], { part = part, c = c, t1 = t1, t2 = t2, h1 = h1, h2 = h2, tex = i == 2 and (sgn > 0 and part.TopSurface ~= roblox.Enum.SurfaceType.Smooth or sgn < 0 and part.BottomSurface ~= roblox.Enum.SurfaceType.Smooth) })
 				faces += 1
 			end
 		end
@@ -66,16 +66,19 @@ for _, list in groups do
 		for i = 1, #list do
 			for j = i + 1, #list do
 				local a, b = list[i], list[j]
-				if a.part ~= b.part and a.part.Color ~= b.part.Color and overlap(a, b) then
+				if a.part ~= b.part and (a.part.Color ~= b.part.Color or (a.tex and b.tex)) and overlap(a, b) then
 					count += 1
 					local key = a.part.Parent.Name .. " / " .. b.part.Parent.Name
 					hits[key] = (hits[key] or 0) + 1
+					if process.env.ZDEBUG then
+						print(key, a.part.Name, b.part.Name, string.format("%.2f %.2f %.2f", a.c.X, a.c.Y, a.c.Z), a.part.Size, b.part.Size)
+					end
 				end
 			end
 		end
 	end
 end
-print("faces", faces, "coplanar different-colour overlaps", count)
+print("faces", faces, "coplanar z-fight overlaps (colour or stud texture)", count)
 local sorted = {}
 for k, v in hits do
 	table.insert(sorted, { k, v })

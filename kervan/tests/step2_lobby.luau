@@ -14,7 +14,7 @@ end
 local lobby = Workspace:FindFirstChild("Lobby")
 check("Lobby exists", lobby ~= nil)
 
-local parts, unanchored, badMat, guis, stations, carpets, dup, turkish = 0, 0, 0, 0, 0, 0, 0, 0
+local parts, unanchored, badMat, guis, stations, carpets, dup, turkish, smallSigns = 0, 0, 0, 0, 0, 0, 0, 0, 0
 local seen = {}
 for _, d in lobby:GetDescendants() do
 	if d:IsA("BasePart") then
@@ -41,6 +41,10 @@ for _, d in lobby:GetDescendants() do
 	elseif d:IsA("SurfaceGui") then
 		guis += 1
 	elseif d:IsA("TextLabel") then
+		local px = d.TextSize / d.Parent.PixelsPerStud
+		if d.TextScaled or px < 0.4 then
+			smallSigns += 1
+		end
 		for _, ch in { "Ç", "Ğ", "İ", "Ö", "Ş", "Ü", "ç", "ğ", "ı", "ö", "ş", "ü" } do
 			if string.find(d.Text, ch, 1, true) then
 				turkish += 1
@@ -57,6 +61,7 @@ check("Sign SurfaceGuis >= 15", guis >= 15, guis)
 check("Station anchors >= 6", stations >= 6, stations)
 check("6 caravan zones", carpets == 6, carpets)
 check("English-only sign text", turkish == 0, turkish)
+check("Sign text explicit size >= 0.4 stud", smallSigns == 0, smallSigns)
 
 local spawn = lobby:FindFirstChild("LobbySpawn")
 check("SpawnLocation", spawn and spawn:IsA("SpawnLocation"), spawn and spawn.Position)

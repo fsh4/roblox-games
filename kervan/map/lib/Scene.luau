@@ -31,6 +31,7 @@ function Scene.of(root)
 				l = inst:GetAttribute("Label"),
 				g = sign and sign.Text.Text or nil,
 				gf = sign and sign.Face.Name or nil,
+				gs = sign and (sign:GetAttribute("TextSize") / sign.PixelsPerStud) or nil,
 			})
 		end
 	end

@@ -20,6 +20,9 @@ local function faceList(part, index)
 				part = part,
 				index = index,
 				axis = i,
+				sgn = sgn,
+				n = n,
+				tex = i == 2 and (sgn > 0 and part.TopSurface ~= R.Enum.SurfaceType.Smooth or sgn < 0 and part.BottomSurface ~= R.Enum.SurfaceType.Smooth),
 				c = c,
 				t1 = axes[i % 3 + 1],
 				t2 = axes[(i + 1) % 3 + 1],
@@ -49,7 +52,7 @@ local function overlap(a, b)
 end
 
 function ZFix.resolve(parts)
-	for _ = 1, 4 do
+	for _ = 1, 8 do
 		local groups = {}
 		for i, part in parts do
 			if part.ClassName == "Part" and part.Shape == R.Enum.PartType.Block and part.Transparency < 1 then
@@ -65,19 +68,28 @@ function ZFix.resolve(parts)
 				for i = 1, #list do
 					for j = i + 1, #list do
 						local a, b = list[i], list[j]
-						if a.part ~= b.part and a.part.Color ~= b.part.Color and overlap(a, b) then
+						if a.part ~= b.part and (a.part.Color ~= b.part.Color or (a.tex and b.tex)) and overlap(a, b) then
 							local later = a.index > b.index and a or b
 							grow[later.part] = grow[later.part] or {}
-							grow[later.part][later.axis] = true
+							grow[later.part][later.axis * 2 + (later.sgn > 0 and 1 or 0)] = later.n
 						end
 					end
 				end
 			end
 		end
 		local n = 0
-		for part, axes in grow do
+		for part, faces in grow do
+			-- push only the conflicting face outward by 0.05 (keeps the opposite face where it was)
 			local s = part.Size
-			part.Size = Vector3.new(s.X + (axes[1] and 0.06 or 0), s.Y + (axes[2] and 0.06 or 0), s.Z + (axes[3] and 0.06 or 0))
+			local add = { 0, 0, 0 }
+			local shift = Vector3.new(0, 0, 0)
+			for key, normal in faces do
+				local ax = key // 2
+				add[ax] += 0.05
+				shift += normal * 0.025
+			end
+			part.Size = Vector3.new(s.X + add[1], s.Y + add[2], s.Z + add[3])
+			part.CFrame = part.CFrame + shift
 			n += 1
 		end
 		if n == 0 then

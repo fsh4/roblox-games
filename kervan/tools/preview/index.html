@@ -12,15 +12,14 @@ import * as THREE from 'three';
 const view = JSON.parse(decodeURIComponent(location.hash.slice(1)));
 const scene = await (await fetch('/scene.json')).json();
 try { const ff = new FontFace('SignFont', 'url(/font.ttf)'); await ff.load(); document.fonts.add(ff); } catch (e) {}
-function signTex(text, sx, sy) {
+function signTex(text, sx, sy, gs) {
   const PPS = 60, cw = Math.max(16, Math.round(sx * PPS)), ch = Math.max(16, Math.round(sy * PPS));
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-  const g = cv.getContext('2d'); const bw = cw * 0.92, bh = ch * 0.84;
-  let fs = bh; g.font = `${fs}px SignFont`;
-  const w = g.measureText(text).width; if (w > bw) fs = fs * bw / w;
+  const g = cv.getContext('2d');
+  const fs = (gs || sy * 0.6) * PPS;
   g.font = `${fs}px SignFont`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#261208'; g.fillStyle = '#ffd060';
-  g.strokeText(text, cw / 2, ch / 2 + fs * 0.06); g.fillText(text, cw / 2, ch / 2 + fs * 0.06);
+  g.lineJoin = 'round'; g.lineWidth = Math.max(4, fs / 6); g.strokeStyle = '#221006'; g.fillStyle = '#ffecc4';
+  g.strokeText(text, cw / 2, ch / 2); g.fillText(text, cw / 2, ch / 2);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 const parts = view.sets.flatMap(s => scene[s]);
@@ -96,7 +95,7 @@ for (const p of parts) {
   }
   if (p.l) labels.push({text:p.l, pos:new THREE.Vector3(p.p[0], p.p[1] + p.s[1]/2 + 2, p.p[2])});
   if (p.g && (p.gf === 'Front' || p.gf === 'Back')) {
-    const pm = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: signTex(p.g, p.s[0], p.s[1]), transparent: true}));
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: signTex(p.g, p.s[0], p.s[1], p.gs), transparent: true}));
     const base = new THREE.Matrix4().set(r[0], r[1], r[2], p.p[0], r[3], r[4], r[5], p.p[1], r[6], r[7], r[8], p.p[2], 0,0,0,1);
     const front = p.gf === 'Front';
     base.multiply(new THREE.Matrix4().makeTranslation(0, 0, (front ? -1 : 1) * (p.s[2] / 2 + 0.02)));

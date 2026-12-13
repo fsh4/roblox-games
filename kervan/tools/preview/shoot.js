@@ -10,7 +10,7 @@ const views = JSON.parse(fs.readFileSync(viewsPath, 'utf8'));
     page.on('pageerror', e => console.log('ERR', v.name, e.message));
     await page.route('http://preview.local/**', route => {
       const u = new URL(route.request().url());
-      const map = { '/scene.json': scenePath, '/three.module.js': threePath, '/': path.join(__dirname, 'index.html'), '/font.ttf': path.join(__dirname, 'LuckiestGuy.ttf') };
+      const map = { '/scene.json': scenePath, '/three.module.js': threePath, '/': path.join(__dirname, 'index.html'), '/font.ttf': path.join(__dirname, 'Fondamento.ttf') };
       const f = map[u.pathname];
       if (!f) return route.fulfill({ status: 404, body: '' });
       const type = f.endsWith('.js') ? 'text/javascript' : f.endsWith('.json') ? 'application/json' : 'text/html';

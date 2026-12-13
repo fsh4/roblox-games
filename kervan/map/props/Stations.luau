@@ -324,8 +324,7 @@ function S.pool(r)
 			end
 		end
 	end
-	k:raw("Block", R.Vector3.new(inner * 2.05, 0.3, inner * 2.05), Kit.cf(0, 1.15, 0, 0), P.water, { tr = 0.35, nc = true, smooth = true, name = "Water" })
-	k:raw("Block", R.Vector3.new(inner * 2.05, 0.3, inner * 2.05), Kit.cf(0, 1.15, 0, 45), P.water, { tr = 0.35, nc = true, smooth = true, name = "Water" })
+	k:raw("Block", R.Vector3.new(inner * 2.05, 0.3, inner * 2.05), Kit.cf(0, 1.15, 0, 0), P.water, { tr = 0.3, nc = true, smooth = true, name = "Water" })
 	k:octo(P.stone.m, 1.6, 6, 0, 0.3, 0)
 	k:octo(P.teal.m, 0.4, 6.2, 0, 1.6, 0)
 	k:octo(P.stone.l, 3.2, 1.6, 0, 1.9, 0)
@@ -411,12 +410,13 @@ function S.caravanZone(idx, clothA, clothB, clothC)
 	k:block(P.brass.m, 13.8, 0.25, 1.0, 0, 11.1, -5.6)
 	k:chamfer(P.wood.m, 9.4, 3.6, 0.6, 0, 6.6, -5.6, 0.2)
 	k:block(P.wood.d, 8.8, 3.0, 0.15, 0, 8.4, -5.98, 0, { name = "ZoneSign", sign = { text = "CARAVAN " .. tostring(idx), color = P.cream, max = 70 }, face = "Front" })
-	for _, sx in { -1, 1 } do
-		k:merge(C.camel("kneel", clothA, clothC), sx * 3.2, 0, 11, 180 + sx * 8)
-	end
-	k:merge(C.crate(), -6.6, 0, 9, 12)
-	k:merge(C.sack(clothB), 6.4, 0, 8)
-	k:merge(C.barrel(), 7.2, 0, 10.6)
+	k:merge(C.crate(), -3.5, 0, 7.4, 0)
+	k:merge(C.crate(), -1.2, 0, 7.4, 0)
+	k:merge(C.crate(), -2.35, 2, 7.4, 6)
+	k:merge(C.barrel(), 1.3, 0, 7.3)
+	k:merge(C.barrel(), 3.5, 0, 7.3)
+	k:merge(C.sack(clothB), 4.1, 0, 9.3, 20)
+	k:merge(C.sack(clothA), 0.9, 0, 9.6, -15)
 	k:anchor("CaravanZone", 0, 3, 0, 0, { CaravanIndex = idx })
 	return k
 end

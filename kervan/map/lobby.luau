@@ -97,7 +97,7 @@ local function walls(root)
 	put(f, A.arcade(4, 12, 16, 12), -42, 0, 14, 270, 1, "WestArcade")
 	put(f, A.arcade(4, 12, 16, 12), 42, 0, 14, 90, 1, "EastArcade")
 	for _, sx in { -1, 1 } do
-		put(f, A.fountainWall(), sx * 24, 0, 53, 180, 1, "Fountain")
+		put(f, A.fountainWall(), sx * 24, 0, 53, 0, 1, "Fountain")
 	end
 	invisibleWall(f, "GateBarrier", -10, -63, 10, -62)
 end
@@ -135,20 +135,33 @@ local function plaza(root)
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "LobbySpawn"
 	spawn.Anchored = true
-	spawn.Size = Vector3.new(10, 0.4, 10)
-	spawn.CFrame = CFrame.new(0, CY + 0.2, SPAWN_Z)
-	spawn.Color = P.teal.m
+	spawn.Size = Vector3.new(8, 0.2, 8)
+	spawn.CFrame = CFrame.new(0, CY + 0.6, SPAWN_Z)
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.CanQuery = false
 	spawn.Material = Enum.Material.Plastic
-	spawn.TopSurface = Enum.SurfaceType.Smooth
 	spawn.Duration = 0
 	spawn.Neutral = true
 	spawn.Parent = root
-	local ring = Kit.prop("SpawnRing")
-	for i = 0, 7 do
-		local a = i * 45
-		ring:block(P.stone.l, 5.2, 0.5, 1.2, math.cos(math.rad(a)) * 6.4, 0.25, math.sin(math.rad(a)) * 6.4, 90 - a)
+	local m = Kit.prop("SpawnMedallion")
+	m:octo(P.stone.d, 0.2, 13, 0, 0, 0, 22.5)
+	m:octo(P.stone.l, 0.37, 12, 0, 0.03, 0, 22.5)
+	m:octo(P.teal.m, 0.54, 10.6, 0, 0.06, 0, 22.5)
+	m:octo(P.sand.l, 0.71, 9.4, 0, 0.09, 0, 22.5)
+	for i = 0, 3 do
+		local long = i % 2 == 0
+		local y0 = long and (0.15 + i * 0.01) or (0.12 + i * 0.01)
+		local top = long and (1.0 - i * 0.01) or (0.9 - i * 0.01)
+		m:block(long and P.saffron.m or P.madder.m, long and 1.4 or 1.0, top - y0, long and 9.2 or 7.0, 0, (top + y0) / 2, 0, i * 45)
 	end
-	put(f, ring, 0, CY, SPAWN_Z, 0)
+	m:octo(P.cobalt.m, 0.92, 3.2, 0, 0.18, 0, 22.5)
+	m:octo(P.brass.m, 1.09, 1.6, 0, 0.21, 0, 22.5)
+	for i = 0, 7 do
+		local a = math.rad(i * 45 + 22.5)
+		m:block(P.brass.l, 0.6, 0.6, 0.6, math.sin(a) * 5.6, 0.54, -math.cos(a) * 5.6, 45 + i * 45)
+	end
+	put(f, m, 0, CY, SPAWN_Z, 0)
 	put(f, S.pool(7), 0, CY, 24, 0, 1, "Pool")
 	put(f, S.ustaSpot(), -13, CY, -2, 270, 1, "CaravanMaster")
 	put(f, S.rankStone(), 0, CY, 45, 0, 1, "Leaderboard")

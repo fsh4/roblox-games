@@ -95,10 +95,11 @@ function Kit:octo(col, h, w, x, y0, z, yaw)
 	local a = w * 0.4142
 	local y = y0 + h / 2
 	yaw = yaw or 0
+	-- each piece inset top+bottom by 0.02 more than the previous so stud faces never coincide
 	self:block(col, w, h, a, x, y, z, yaw)
-	self:block(col, a, h, w, x, y, z, yaw)
-	self:block(col, w, h, a, x, y, z, yaw + 45)
-	self:block(col, a, h, w, x, y, z, yaw + 45)
+	self:block(col, a, h - 0.04, w, x, y, z, yaw)
+	self:block(col, w, h - 0.08, a, x, y, z, yaw + 45)
+	self:block(col, a, h - 0.12, w, x, y, z, yaw + 45)
 end
 
 function Kit:gable(col, w, d, h, x, y0, z, yaw, ridgeCol)
@@ -215,31 +216,43 @@ function Kit.build(prop, parent, cf, s, name)
 	return model
 end
 
+Kit.SIGN_FONT = "rbxasset://fonts/families/Fondamento.json"
+Kit.SIGN_CHAR_W = 0.48
+
+-- explicit TextSize (TextScaled is unreliable on SurfaceGuis): text fills ~80% of board height,
+-- shrinks to fit width; PixelsPerStud chosen so TextSize stays <= 100 (engine cap)
 function Kit.signGui(part, sign, face)
+	local w, h = part.Size.X, part.Size.Y
+	if face == "Left" or face == "Right" then
+		w = part.Size.Z
+	end
+	local text = string.upper(sign.text)
+	local pps = math.clamp(math.floor(100 / (h * 0.8)), 16, 60)
+	local size = math.min(h * pps * 0.8, w * pps * 0.9 / (#text * Kit.SIGN_CHAR_W))
+	size = math.clamp(math.floor(size), 8, 100)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Sign"
 	gui.Face = Enum.NormalId[face]
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 30
-	gui.LightInfluence = 0.4
+	gui.PixelsPerStud = pps
+	gui.LightInfluence = 0.3
+	gui.MaxDistance = 400
+	gui:SetAttribute("TextSize", size)
 	local label = Instance.new("TextLabel")
 	label.Name = "Text"
 	label.BackgroundTransparency = 1
-	label.Size = R.UDim2.fromScale(0.92, 0.84)
-	label.Position = R.UDim2.fromScale(0.04, 0.1)
-	label.FontFace = R.Font.new("rbxasset://fonts/families/LuckiestGuy.json", Enum.FontWeight.Regular)
-	label.Text = string.upper(sign.text)
-	label.TextColor3 = R.Color3.fromRGB(255, 208, 96)
-	label.TextScaled = true
+	label.Size = R.UDim2.fromScale(1, 1)
+	label.FontFace = R.Font.new(Kit.SIGN_FONT, Enum.FontWeight.Regular)
+	label.Text = text
+	label.TextColor3 = R.Color3.fromRGB(255, 236, 196)
+	label.TextScaled = false
+	label.TextSize = size
 	label.TextWrapped = false
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 400
-	limit.MinTextSize = 8
-	limit.Parent = label
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextYAlignment = Enum.TextYAlignment.Center
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = R.Color3.fromRGB(38, 18, 8)
-	stroke.Thickness = 3
-	stroke.Transparency = 0
+	stroke.Color = R.Color3.fromRGB(34, 16, 6)
+	stroke.Thickness = math.max(2, math.floor(size / 12))
 	stroke.Parent = label
 	label.Parent = gui
 	gui.Parent = part
