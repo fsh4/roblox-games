@@ -1,6 +1,6 @@
 local Services = script.Parent:WaitForChild("Services")
 
-local order = { "WorldService", "DataService", "PlayerService", "PreviewPads", "CamelService" }
+local order = { "WorldService", "DataService", "PlayerService", "LobbyService", "CamelService" }
 
 for _, name in order do
 	local module = require(Services:WaitForChild(name))

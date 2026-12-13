@@ -85,9 +85,7 @@ local function walls(root)
 	put(f, A.wall(36, WALL_H, 4, 2, { both = true }), 38, 0, -60, 0)
 	put(f, A.wall(112, WALL_H, 4, 3, { both = true }), 0, 0, 56, 180)
 	put(f, A.wall(116, WALL_H, 4, 4, { both = true }), 56, 0, -2, 270)
-	put(f, A.wall(18, WALL_H, 4, 5, { both = true }), -56, 0, -51, 90)
-	put(f, A.wall(82, WALL_H, 4, 6, { both = true }), -56, 0, 15, 90)
-	put(f, A.sideGate("TRAINING TRAIL"), -56, 0, -34, 90)
+	put(f, A.wall(116, WALL_H, 4, 5, { both = true }), -56, 0, -2, 90)
 	for _, sx in { -1, 1 } do
 		for _, z in { -60, 56 } do
 			put(f, A.tower(12, 26), sx * 56, 0, z, 0)
@@ -158,7 +156,6 @@ local function plaza(root)
 	end
 	put(f, m, 0, CY, SPAWN_Z, 0)
 	put(f, S.pool(7), 0, CY, 24, 0, 1, "Pool")
-	put(f, S.ustaSpot(), -13, CY, -2, 270, 1, "CaravanMaster")
 	put(f, S.rankStone(), 0, CY, 45, 0, 1, "Leaderboard")
 	for _, sx in { -1, 1 } do
 		local k = Kit.prop("Planter")
@@ -172,23 +169,19 @@ local function plaza(root)
 	put(f, C.camel("stand", P.teal.m, P.madder.m), 20, CY, 36, 200, 1, "DecorCamel")
 end
 
-local function westSide(root)
-	local f = folder(root, "WestSide")
-	local stable = Kit.prop("Stable")
-	for i = 0, 2 do
-		stable:merge(S.stableStall(i + 1), -10 + i * 10, 0, 0)
-	end
-	put(f, stable, -36, CY, 38, 270, 1, "Stable")
-	put(f, S.camelPen(22, 14), -33, CY, 8, 270, 1, "CamelMarket")
-	put(f, S.ledger(), -36, CY, -15, 270, 1, "CaravanLedger")
-end
-
-local function eastSide(root)
-	local f = folder(root, "EastSide")
-	put(f, S.stall("Market", P.saffron.m, P.cream, "gear", "MARKET"), 36, CY, 42, 90, 1, "Market")
-	put(f, S.tailor("TAILOR"), 36, CY, 22, 90, 1, "Tailor")
-	put(f, S.noticeBoard("QUEST BOARD"), 38, CY, 2, 90, 1, "QuestBoard")
-	put(f, S.storyFire(), 35, CY, -18, 90, 1, "Storyteller")
+-- the lobby is a hub: walk to a caravan zone to start, buy in the shop, see the leaderboard. Nothing else.
+local function sides(root)
+	local f = folder(root, "Sides")
+	put(f, S.stall("Shop", P.saffron.m, P.cream, "cloth", "SHOP"), 36, CY, 14, 90, 1, "Shop")
+	local k = Kit.prop("RestingCaravan")
+	k:merge(C.carpet(P.madder.m, P.saffron.m, P.cobalt.m, 14, 10), 0, 0, 0)
+	k:merge(C.camel("kneel", P.teal.m, P.madder.m), -3.5, 0.2, 0, 90, 0.9)
+	k:merge(C.camel("kneel", P.madder.m, P.saffron.m), 3.5, 0.2, 1, 80, 0.9)
+	k:merge(C.crate(), -5, 0, -6.5, 10)
+	k:merge(C.crate(), -2.6, 0, -6.6, -5)
+	k:merge(C.sack(P.saffron.m), 0, 0, -6.8, 20)
+	k:merge(C.barrel(), 2.4, 0, -6.6)
+	put(f, k, -34, CY, 14, 270, 1, "RestingCaravan")
 end
 
 local function outside(root)
@@ -216,37 +209,6 @@ local function outside(root)
 		put(f, C.palm(16, sx > 0 and 11 or 12), sx * 26, 0, -72, 0)
 		put(f, C.palm(14, sx > 0 and 13 or 14), sx * 34, 0, -84, 0)
 	end
-	local tr = folder(root, "TrainingTrail")
-	local path = Kit.prop("TrainingPath")
-	path:block(P.sand.md, 24, 0.25, 8, -70, 0.12, -34, 0, { smooth = true })
-	local cx, cz, rx, rz = -108, -34, 28, 22
-	local n = 36
-	for i = 0, n - 1 do
-		local a0, a1 = i / n * math.pi * 2, (i + 1) / n * math.pi * 2
-		local x0, z0 = cx + math.cos(a0) * rx, cz + math.sin(a0) * rz
-		local x1, z1 = cx + math.cos(a1) * rx, cz + math.sin(a1) * rz
-		local len = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2) + 0.4
-		local yaw = math.deg(math.atan2(x1 - x0, z1 - z0))
-		path:block(i % 2 == 0 and P.sand.md or P.sand.d, 8, i % 2 == 0 and 0.25 or 0.33, len, (x0 + x1) / 2, i % 2 == 0 and 0.12 or 0.18, (z0 + z1) / 2, yaw, { smooth = true })
-		if i % 4 == 2 then
-			path:merge(C.lantern(0.8), x0 + math.cos(a0) * 5.5, 0, z0 + math.sin(a0) * 5.5)
-		end
-	end
-	for _, deg in { 150, 210, 270 } do
-		local a = math.rad(deg)
-		local x, z = cx + math.cos(a) * rx, cz + math.sin(a) * rz
-		path:merge(C.crate(), x, 0, z, deg)
-		path:merge(C.sack(P.saffron.m), x + math.cos(a) * 2.6, 0, z + math.sin(a) * 2.6)
-	end
-	put(tr, path, 0, 0, 0, 0)
-	local arch = Kit.prop("FinishArch")
-	A.archBay(arch, 0, 0, 0, 14, 13, 9, 5, 2, { wall = P.stone.m, frame = P.saffron.m, key = P.madder.m })
-	arch:merge(C.parapet(14, 2, true), 0, 13, 0)
-	S.signBoard(arch, "BEST TIME --", 0, 17.4, 0, 7)
-	put(tr, arch, cx - rx, 0, cz, 90, 1, "FinishArch")
-	invisibleWall(tr, "TrainBarrierN", -146, -68, -56, -67)
-	invisibleWall(tr, "TrainBarrierS", -146, 0, -56, 1)
-	invisibleWall(tr, "TrainBarrierW", -147, -68, -146, 1)
 end
 
 local function horizon(root)
@@ -293,8 +255,7 @@ function Lobby.build(parent)
 	walls(root)
 	zones(root)
 	plaza(root)
-	westSide(root)
-	eastSide(root)
+	sides(root)
 	outside(root)
 	horizon(root)
 	local all = {}

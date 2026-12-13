@@ -148,8 +148,12 @@ look:Destroy()
 -- the live service (scripts do not run in cloud tasks: start it by hand)
 local Services = ServerScriptService.Server.Services
 local CS = require(Services.CamelService)
+Workspace:SetAttribute("Mode", "Lobby")
+CS.start()
+check("lobby server has no camels", Workspace:FindFirstChild("Camels") == nil)
+Workspace:SetAttribute("Mode", "Journey")
 local okStart, e = pcall(CS.start)
-check("CamelService starts", okStart, e)
+check("CamelService starts (journey)", okStart, e)
 local folder = Workspace:FindFirstChild("Camels")
 local pack
 for _, s in CS.camels do
@@ -157,14 +161,7 @@ for _, s in CS.camels do
 		pack = s
 	end
 end
-check("pack camel waits in the camel market pen", pack ~= nil and pack.model.Parent == folder and pack.gait == "Rest")
-local slots = 0
-for _, d in Workspace.Lobby:GetDescendants() do
-	if d.Name == "CamelSlot" then
-		slots += 1
-	end
-end
-check("3 stable stalls for riding camels", slots == 3, slots)
+check("pack camel waits at the journey start", pack ~= nil and pack.model.Parent == folder and pack.gait == "Rest")
 
 -- cloud tasks do not step physics: move the collider by the velocity the AI commands (kinematic stand-in)
 local function simulate(model, seconds, onTick)

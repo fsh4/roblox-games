@@ -57,8 +57,15 @@ check("Part count 5k-30k", parts > 5000 and parts < 30000, parts)
 check("All anchored", unanchored == 0, unanchored)
 check("Plastic/Neon/Glass only", badMat == 0, badMat)
 check("No duplicate stacked parts", dup < 5, dup)
-check("Sign SurfaceGuis >= 15", guis >= 15, guis)
-check("Station anchors >= 6", stations >= 6, stations)
+check("Sign SurfaceGuis >= 6", guis >= 6, guis)
+check("Shop station present", stations >= 1, stations)
+local extra = {}
+for _, n in { "Stable", "CamelMarket", "CaravanLedger", "QuestBoard", "Storyteller", "Tailor", "TrainingTrail", "CaravanMaster" } do
+	if lobby:FindFirstChild(n, true) then
+		table.insert(extra, n)
+	end
+end
+check("lobby is a hub only (no extra stations)", #extra == 0, table.concat(extra, ","))
 check("4 caravan zones", carpets == 4, carpets)
 check("English-only sign text", turkish == 0, turkish)
 check("Sign text explicit size >= 0.4 stud", smallSigns == 0, smallSigns)
@@ -104,7 +111,7 @@ check("Spawn sightline through gate clear (visual)", sight == nil, sight and (si
 check("Spawn to zones under 3 s at 16 speed", (8 + 36) / 16 < 3, (8 + 36) / 16)
 
 local side = Workspace:Raycast(Vector3.new(-46, 3, -34), Vector3.new(-30, 0, 0), params)
-check("Training side gate open", side == nil, side and side.Instance:GetFullName())
+check("west wall closed (no side gate)", side ~= nil)
 
 check("Lighting ClockTime 16.4", math.abs(Lighting.ClockTime - 16.4) < 0.05, Lighting.ClockTime)
 check("Atmosphere density <= 0.35", Lighting:FindFirstChildOfClass("Atmosphere") and Lighting:FindFirstChildOfClass("Atmosphere").Density <= 0.35)
@@ -112,7 +119,8 @@ local sun = Lighting:GetSunDirection()
 table.insert(results, string.format("INFO sun direction %.2f %.2f %.2f", sun.X, sun.Y, sun.Z))
 
 if not Workspace:GetAttribute("KervanBooted") then
-	for _, name in { "WorldService", "PreviewPads" } do
+	Workspace:SetAttribute("Mode", "Lobby") -- cloud tasks look like reserved servers
+	for _, name in { "WorldService" } do
 		local ok, err = pcall(function()
 			require(ServerScriptService.Server.Services[name]).start()
 		end)
@@ -121,7 +129,7 @@ if not Workspace:GetAttribute("KervanBooted") then
 	Workspace:SetAttribute("KervanBooted", true)
 end
 check("Step attribute", Workspace:GetAttribute("Step") ~= nil, Workspace:GetAttribute("Step"))
-check("Preview pads wired (2)", Workspace:GetAttribute("PreviewPadCount") == 2, Workspace:GetAttribute("PreviewPadCount"))
+check("lobby server: journey map removed", Workspace:FindFirstChild("RoadPreview") == nil and Workspace:GetAttribute("Mode") == "Lobby")
 
 for _, line in results do
 	print(line)

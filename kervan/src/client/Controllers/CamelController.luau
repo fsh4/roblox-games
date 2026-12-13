@@ -276,14 +276,16 @@ function CamelController.start()
 	looks = Instance.new("Folder")
 	looks.Name = "CamelLooks"
 	looks.Parent = Workspace
-	local folder = Workspace:WaitForChild("Camels", 30)
-	if folder then
-		folder.ChildAdded:Connect(track)
-		for _, m in folder:GetChildren() do
-			track(m)
+	task.spawn(function()
+		local folder = Workspace:WaitForChild("Camels", 60) -- journey servers only
+		if folder then
+			folder.ChildAdded:Connect(track)
+			for _, m in folder:GetChildren() do
+				track(m)
+			end
+			folder.ChildRemoved:Connect(untrack)
 		end
-		folder.ChildRemoved:Connect(untrack)
-	end
+	end)
 
 	ContextActionService:BindAction("KervanWhistle", function(_, state)
 		if state == Enum.UserInputState.Begin then

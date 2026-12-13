@@ -5,10 +5,16 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Instance, UDim2 = roblox.Instance, roblox.UDim2
 
-local Config = require("../../src/shared/Config")
+local luau = require("@lune/luau")
+-- Config uses engine globals (Vector3, game): load it with a small stand-in environment
+local Config = luau.load(fs.readFile("src/shared/Config.luau"), {
+	debugName = "Config",
+	environment = { Vector3 = roblox.Vector3, Color3 = roblox.Color3, Enum = roblox.Enum, math = math, table = table, string = string, pairs = pairs, ipairs = ipairs, type = type, tostring = tostring, setmetatable = setmetatable },
+})()
 local Theme = require("../../src/shared/Ui/Theme")
 local Hud = require("../../src/shared/Ui/Hud")
 local Panel = require("../../src/shared/Ui/SettingsPanel")
+local Caravan = require("../../src/shared/Ui/CaravanPanel")
 
 local function c3(c)
 	return { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
@@ -76,6 +82,8 @@ end
 
 local scenes = {
 	{ name = "pc_lobby", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false },
+	{ name = "pc_caravan", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, caravan = true },
+	{ name = "phone_caravan", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, caravan = true },
 	{ name = "pc_journey", vw = 1920, vh = 1080, inset = 0, touch = false, journey = true },
 	{ name = "phone_lobby", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false },
 	{ name = "phone_journey", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = true },
@@ -96,6 +104,10 @@ for _, sc in scenes do
 	root.Size = UDim2.fromScale(1 / scale, 1 / scale)
 	root.Parent = gui
 	Hud.build(root, { touch = sc.touch, journey = sc.journey })
+	if sc.caravan then
+		local p = Caravan.build(root, sc.touch)
+		p.status.Text = Caravan.statusText(2, 4, 1, 14, false)
+	end
 	local entry = { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) }
 	if sc.settings then
 		-- same fit as SettingsController (own ScreenGui, DeviceSafeInsets)

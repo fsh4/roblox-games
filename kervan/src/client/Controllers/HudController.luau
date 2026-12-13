@@ -94,6 +94,7 @@ function HudController.build()
 	refreshAll()
 	refs.hint.Visible = journey() and not sprintedOnce
 	HudController.refs = refs
+	HudController.root = root
 end
 
 HudController.showHint = showHint

@@ -30,9 +30,9 @@ local function bands(model, z0, z1)
 		band("BandFar", B.Loot, 200, 400)
 	end
 	local tag = { transparency = 0.8, collide = false, castShadow = false }
-	box(model, "BandLabelNear", B.Gameplay, 20, 0.3, z0 + 20, 30, 0.4, z0 + 30, "10-40 yol kenari", table.clone(tag))
-	box(model, "BandLabelMid", B.Station, 100, 0.3, z0 + 20, 110, 0.4, z0 + 30, "60-150 sapak", table.clone(tag))
-	box(model, "BandLabelFar", B.Loot, 290, 0.3, z0 + 20, 300, 0.4, z0 + 30, "200-400 uzak", table.clone(tag))
+	box(model, "BandLabelNear", B.Gameplay, 20, 0.3, z0 + 20, 30, 0.4, z0 + 30, "10-40 roadside", table.clone(tag))
+	box(model, "BandLabelMid", B.Station, 100, 0.3, z0 + 20, 110, 0.4, z0 + 30, "60-150 side trail", table.clone(tag))
+	box(model, "BandLabelFar", B.Loot, 290, 0.3, z0 + 20, 300, 0.4, z0 + 30, "200-400 far", table.clone(tag))
 end
 
 local function house(model, name, label, cx, cz, w, d, h)
@@ -62,30 +62,30 @@ end
 local function chunkA(root)
 	local model = Brick.model(root, "BLOCKOUT_ChunkA_HurmalikKenari")
 	local z0 = 0
-	box(model, "Title", B.Station, -6, 0.5, z0 + 4, 6, 1, z0 + 10, "CHUNK A: HURMALIK KENARI")
+	box(model, "Title", B.Station, -6, 0.5, z0 + 4, 6, 1, z0 + 10, "CHUNK A: DATE GROVE")
 	bands(model, z0, z0 + CHUNK)
-	box(model, "Cuval", B.Loot, 14, 0, 120, 18, 3, 124, "dusmus cuval")
-	box(model, "KirikAraba", B.Building, -24, 0, 180, -14, 4, 192, "kirik araba")
-	box(model, "Tabela", B.Building, 11, 0, 300, 12, 8, 302, "yol tabelasi")
+	box(model, "Cuval", B.Loot, 14, 0, 120, 18, 3, 124, "dropped sack")
+	box(model, "KirikAraba", B.Building, -24, 0, 180, -14, 4, 192, "broken cart")
+	box(model, "Tabela", B.Building, 11, 0, 300, 12, 8, 302, "road sign")
 	box(model, "Cali1", B.Green, -18, 0, 60, -12, 4, 66)
 	box(model, "Cali2", B.Green, 20, 0, 380, 26, 4, 386)
 	sideRoad(model, "KuyuSapak", ROAD_W / 2, 250, 100, 250, 8)
-	box(model, "Kuyu", B.Water, 94, 0, 244, 106, 4, 256, "KUYU (su)")
+	box(model, "Kuyu", B.Water, 94, 0, 244, 106, 4, 256, "WELL (water)")
 	palms(model, "Hurma", -100, 150, 9, 30, 11)
-	box(model, "Hurmalik", B.Green, -132, 0, 118, -68, 0.4, 182, "HURMALIK (meyve)")
+	box(model, "Hurmalik", B.Green, -132, 0, 118, -68, 0.4, 182, "DATE GROVE (fruit)")
 end
 
 local function chunkB(root)
 	local model = Brick.model(root, "BLOCKOUT_ChunkB_KerpicEvSapagi")
 	local z0 = CHUNK
-	box(model, "Title", B.Station, -6, 0.5, z0 + 4, 6, 1, z0 + 10, "CHUNK B: KERPIC EV SAPAGI")
+	box(model, "Title", B.Station, -6, 0.5, z0 + 4, 6, 1, z0 + 10, "CHUNK B: MUD HOUSE TURN")
 	bands(model, z0, z0 + CHUNK)
 	sideRoad(model, "EvSapak", -ROAD_W / 2, 600, -96, 600, 8)
-	house(model, "TekEv", "TEK KERPIC EV (aranir)", -110, 600, 18, 16, 12)
+	house(model, "TekEv", "MUD HOUSE (search)", -110, 600, 18, 16, 12)
 	sideRoad(model, "CobanSapak", ROAD_W / 2, 760, 116, 760, 8)
-	house(model, "CobanKulubesi", "COBAN KULUBESI", 130, 760, 14, 12, 10)
-	box(model, "Agil", B.Wall, 140, 0, 772, 170, 3, 800, "AGIL (koyun)")
-	box(model, "HirsizIni", B.Danger, 82, 0, 512, 98, 6, 528, "HIRSIZ INI (gizli)")
+	house(model, "CobanKulubesi", "SHEPHERD HUT", 130, 760, 14, 12, 10)
+	box(model, "Agil", B.Wall, 140, 0, 772, 170, 3, 800, "PEN (sheep)")
+	box(model, "HirsizIni", B.Danger, 82, 0, 512, 98, 6, 528, "THIEF DEN (hidden)")
 	box(model, "Kaya1", B.Hill, -40, 0, 680, -26, 8, 694)
 	box(model, "Kaya2", B.Hill, 30, 0, 840, 46, 10, 856)
 end
@@ -93,19 +93,19 @@ end
 local function chunkC(root)
 	local model = Brick.model(root, "BLOCKOUT_ChunkC_TerkEdilmisKoy")
 	local z0 = CHUNK * 2
-	box(model, "Title", B.Station, -6, 0.5, z0 + 4, 6, 1, z0 + 10, "CHUNK C: TERK EDILMIS KOY")
+	box(model, "Title", B.Station, -6, 0.5, z0 + 4, 6, 1, z0 + 10, "CHUNK C: ABANDONED VILLAGE")
 	bands(model, z0, z0 + CHUNK)
 	sideRoad(model, "KoySapak", -ROAD_W / 2, 980, -200, 980, 10)
-	box(model, "KoyZemin", B.Path, -400, 0, 950, -200, 0.4, 1250, "TERK EDILMIS KOY")
-	box(model, "Meydan", B.Wall, -320, 0.4, 1060, -280, 0.8, 1100, "KOY MEYDANI")
-	box(model, "KoyKuyu", B.Water, -304, 0.8, 1074, -296, 4, 1086, "kuyu")
+	box(model, "KoyZemin", B.Path, -400, 0, 950, -200, 0.4, 1250, "ABANDONED VILLAGE")
+	box(model, "Meydan", B.Wall, -320, 0.4, 1060, -280, 0.8, 1100, "VILLAGE SQUARE")
+	box(model, "KoyKuyu", B.Water, -304, 0.8, 1074, -296, 4, 1086, "well")
 	local spots = { { -360, 1000 }, { -240, 1010 }, { -370, 1130 }, { -230, 1140 }, { -340, 1210 }, { -260, 1215 } }
 	for i, p in spots do
-		house(model, "KoyEv" .. i, "EV " .. i, p[1], p[2], 18, 16, 12)
+		house(model, "KoyEv" .. i, "HOUSE " .. i, p[1], p[2], 18, 16, 12)
 	end
-	box(model, "Degirmen", B.Building, -390, 0, 1160, -374, 22, 1176, "DEGIRMEN")
-	box(model, "DizCokmeAlani", B.Gameplay, -40, 0, 1000, -20, 0.6, 1030, "DEVE COKME ALANI")
-	box(model, "YolOlayi", B.Danger, -8, 0.5, 1150, 8, 1, 1160, "YOL OLAYI noktasi")
+	box(model, "Degirmen", B.Building, -390, 0, 1160, -374, 22, 1176, "MILL")
+	box(model, "DizCokmeAlani", B.Gameplay, -40, 0, 1000, -20, 0.6, 1030, "CAMEL KNEEL SPOT")
+	box(model, "YolOlayi", B.Danger, -8, 0.5, 1150, 8, 1, 1160, "ROAD EVENT")
 end
 
 local Road = {}
@@ -115,18 +115,18 @@ function Road.build(parent)
 	root.Name = "RoadPreview"
 	Blockout.add(root, "Ground", B.Ground, OX - 450, -4, -60, OX + 450, 0, CHUNK * 3 + 60)
 	local spine = box(root, "RoadSpine", B.Path, -ROAD_W / 2, 0, 0, ROAD_W / 2, 0.6, CHUNK * 3, nil)
-	spine:SetAttribute("Label", "YOL OMURGASI")
+	spine:SetAttribute("Label", "ROAD SPINE")
 	for z = CHUNK, CHUNK * 2, CHUNK do
 		box(root, "ChunkSeam" .. z, B.Danger, -ROAD_W / 2 - 4, 0.6, z - 0.5, ROAD_W / 2 + 4, 0.8, z + 0.5)
 	end
 	chunkA(root)
 	chunkB(root)
 	chunkC(root)
-	local arrive = box(root, "ArrivePad", B.Station, -8, 0.6, -40, 8, 1.2, -24, "ONIZLEME GIRISI")
+	local arrive = box(root, "ArrivePad", B.Station, -8, 0.6, -40, 8, 1.2, -24, "JOURNEY START")
 	arrive:SetAttribute("ArrivePoint", true)
-	local back = box(root, "ReturnPad", B.Danger, -8, 0.6, CHUNK * 3 + 10, 8, 1.2, CHUNK * 3 + 26, "LOBIYE DON")
+	local back = box(root, "ReturnPad", B.Danger, -8, 0.6, CHUNK * 3 + 10, 8, 1.2, CHUNK * 3 + 26, "BACK TO LOBBY")
 	back:SetAttribute("TeleportTo", "Lobby")
-	local back2 = box(root, "ReturnPadStart", B.Danger, 14, 0.6, -40, 26, 1.2, -28, "LOBIYE DON")
+	local back2 = box(root, "ReturnPadStart", B.Danger, 14, 0.6, -40, 26, 1.2, -28, "BACK TO LOBBY")
 	back2:SetAttribute("TeleportTo", "Lobby")
 	root.Parent = parent
 	return root

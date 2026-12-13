@@ -19,7 +19,6 @@ local folder
 local camels = {} -- model -> state
 local owned = {} -- player -> riding camel model
 local lastWhistle = {}
-local slots = { ride = {}, pack = {} }
 
 CamelService.camels = camels
 
@@ -408,52 +407,38 @@ function CamelService.stepCamel(st, dt)
 	end
 end
 
-local function slotList(name)
-	local out = {}
-	local lobby = Workspace:FindFirstChild("Lobby")
-	if lobby then
-		for _, d in lobby:GetDescendants() do
-			if d:IsA("BasePart") and d.Name == name then
-				table.insert(out, d)
+-- where a journey starts: camels wait in a row beside the start (the lobby has no camels at all)
+local function startCF()
+	local s = Workspace:FindFirstChild("JourneySpawn")
+	if s then
+		return s.CFrame
+	end
+	local road = Workspace:FindFirstChild("RoadPreview")
+	if road then
+		for _, d in road:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("ArrivePoint") then
+				return d.CFrame
 			end
 		end
 	end
-	table.sort(out, function(a, b)
-		return (a:GetAttribute("Slot") or 0) < (b:GetAttribute("Slot") or 0)
-	end)
-	return out
+	return CFrame.new()
 end
 
 local function freeRideSpot()
-	for _, s in slots.ride do
-		local taken = false
-		for _, st in camels do
-			if st.slot == s then
-				taken = true
-			end
-		end
-		if not taken then
-			return s.CFrame, s
-		end
-	end
-	-- stable full: line up in the open yard in front of it
 	local n = 0
 	for _, st in camels do
-		if st.kind == "Ride" and not st.slot then
+		if st.kind == "Ride" then
 			n += 1
 		end
 	end
-	local base = slots.ride[1] and slots.ride[1].CFrame or CFrame.new(0, 0, 0)
-	return base * CFrame.new(-10 + (n % 4) * 10, 0, -16 - (n // 4) * 12), nil
+	return startCF() * CFrame.new(14 + (n % 3) * 9, 0, 4 + (n // 3) * 12)
 end
 
 local function giveCamel(player)
 	if owned[player] then
 		return
 	end
-	local cf, slot = freeRideSpot()
-	local st = CamelService.spawn("Ride", cf, player)
-	st.slot = slot
+	local st = CamelService.spawn("Ride", freeRideSpot(), player)
 	owned[player] = st.model
 	player:SetAttribute("CamelName", st.model.Name)
 end
@@ -476,6 +461,9 @@ function CamelService.ownedBy(player)
 end
 
 function CamelService.start()
+	if not Config.isJourney() then
+		return -- camels belong to the journey
+	end
 	for _, g in { "Camels", "Players" } do
 		pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, g)
 	end
@@ -486,12 +474,7 @@ function CamelService.start()
 	folder.Name = "Camels"
 	folder.Parent = Workspace
 
-	slots.ride = slotList("CamelSlot")
-	slots.pack = slotList("PackSlot")
-	for _, s in slots.pack do
-		local st = CamelService.spawn("Pack", s.CFrame, nil)
-		st.slot = s
-	end
+	CamelService.spawn("Pack", startCF() * CFrame.new(-14, 0, 6), nil)
 
 	local remotes = Net.server()
 	remotes.Whistle.OnServerEvent:Connect(function(player)

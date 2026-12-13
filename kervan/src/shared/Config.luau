@@ -112,6 +112,16 @@ function Config.validateSetting(key, value)
 	return nil
 end
 
+-- caravan zones in the lobby (C2.2): step on a carpet to join, the caravan sets out when the timer ends
+Config.CARAVAN = {
+	SIZE = 4,
+	WAIT = 20, -- someone is on the carpet
+	FULL_WAIT = 5, -- the carpet is full
+	READY_WAIT = 3, -- everyone pressed Ready
+	ZONE_HALF = 4.8, -- half width of the carpet plinth, studs
+	RETRY = 10, -- teleport failed: try again after this
+}
+
 -- lobby (Kervan Hani) vs journey servers: survival HUD, running and the camel call exist only on a journey
 function Config.isJourney(): boolean
 	return game:GetService("Workspace"):GetAttribute("Mode") == "Journey"
