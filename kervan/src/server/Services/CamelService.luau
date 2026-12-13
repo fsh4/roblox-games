@@ -274,6 +274,9 @@ function CamelService.despawn(model)
 	end
 	CamelService.release(st)
 	camels[model] = nil
+	if CamelService.beforeDespawn then
+		pcall(CamelService.beforeDespawn, model)
+	end
 	model:Destroy()
 end
 
@@ -358,7 +361,7 @@ function CamelService.stepCamel(st, dt)
 
 	if st.rider then
 		-- rider drives on the client: check the speed only
-		local limit = Camel.maxSpeed(st.fat.tired) + C.SPEED_SLACK
+		local limit = Camel.maxSpeed(st.fat.tired) * (model:GetAttribute("LoadSpeed") or 1) + C.SPEED_SLACK
 		if speed > limit then
 			st.over = (st.over or 0) + dt
 			if st.over > 0.6 then
@@ -420,6 +423,7 @@ function CamelService.stepCamel(st, dt)
 		else
 			want = Camel.followSpeed(mode, d, st.fat.tired)
 		end
+		want *= model:GetAttribute("LoadSpeed") or 1
 		if mode == "whistle" and want == 0 then
 			st.whistle = nil
 		end
@@ -545,6 +549,9 @@ local function giveCamel(player)
 	owned[player] = st.model
 	player:SetAttribute("CamelName", st.model.Name)
 	leadPack()
+	if CamelService.onCamelGiven then
+		task.spawn(CamelService.onCamelGiven, player, st.model)
+	end
 end
 
 function CamelService.positions()
@@ -573,6 +580,10 @@ end
 
 function CamelService.ownedBy(player)
 	return owned[player]
+end
+
+function CamelService.packCamel()
+	return packSt and packSt.model or nil
 end
 
 local function setupGroups()

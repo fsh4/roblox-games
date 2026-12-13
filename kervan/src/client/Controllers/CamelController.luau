@@ -154,7 +154,7 @@ local function stepDrive(model, dt)
 		if tired then
 			full = C.WALK
 		end
-		want = full * mag
+		want = full * mag * (model:GetAttribute("LoadSpeed") or 1)
 	end
 	if tired and not toldTired then
 		toldTired = true
@@ -338,6 +338,12 @@ local function callCamel()
 	end
 	remotes.Whistle:FireServer()
 	HudController.showHint("You whistle for your camel", 1.5)
+end
+
+-- the client look of a camel (RigVisual), once built
+function CamelController.lookOf(model)
+	local rec = anims[model]
+	return rec and rec.look or nil
 end
 
 function CamelController.start()

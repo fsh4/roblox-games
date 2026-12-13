@@ -94,6 +94,8 @@ local scenes = {
 	{ name = "phone_settings", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, settings = "Gameplay" },
 	{ name = "pc_loading", vw = 1920, vh = 1080, inset = 0, touch = false, loading = true },
 	{ name = "phone_loading", vw = 844, vh = 390, inset = 0, touch = true, loading = true },
+	{ name = "pc_bag", vw = 1920, vh = 1080, inset = 0, touch = false, journey = true, bag = true },
+	{ name = "phone_bag", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = true, bag = true },
 }
 
 local Scale = require("../../src/shared/Ui/Scale")
@@ -124,14 +126,30 @@ for _, sc in scenes do
 		table.insert(out, entry)
 		continue
 	end
+	if sc.bag then
+		local BagPanel = require("../../src/shared/Ui/BagPanel")
+		scale = math.min(Scale.panel(gw, gh, sc.touch, BagPanel.H), (gw - 16) / BagPanel.W)
+		root.Size = UDim2.fromScale(1 / scale, 1 / scale)
+		local r = BagPanel.build(root, sc.touch)
+		BagPanel.fill(r, {
+			holders = {
+				Ride = { items = { "Waterskin", "Silk", "Dates" }, reach = true },
+				Pack = { items = { "Waterskin", "Waterskin", "FeedSack", "WaterBarrel", "Carpet" }, reach = true },
+				Hand = { items = { "CopperPot" }, reach = true },
+				Back = { items = { "Rope" }, reach = true },
+			},
+			sel = { kind = "Pack", index = 4 },
+			log = { "Ali picked up Copper Pot", "Ayse put Waterskin on the pack camel", "Ayse put Silk Bolt on their camel", "Ali put Dates on their camel" },
+		})
+		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
+		continue
+	end
 	local hud = Hud.build(root, { touch = sc.touch, journey = sc.journey })
 	if sc.journey then
 		local j = Hud.journeyPanel(root, sc.touch)
 		j.km.Text = '7.4 <font size="20" color="#E8CFA0">/ 20 km</font>'
 		j.fill.Size = UDim2.new(7.4 / 20, 0, 1, 0)
-		j.status.Text = Hud.caravanStatus("Slowing", 0, "", "Ayse")
-		j.go.Visible, j.nowait.Visible, j.banner.Visible = true, true, true
-		j.goText.Text = if sc.touch then "HALT" else "HALT  [C]"
+		j.status.Text = Hud.caravanStatus("OnRoad", "Village Market", 1.6)
 	end
 	if sc.shop then
 		for _, ch in root:GetChildren() do

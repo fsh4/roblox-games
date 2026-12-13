@@ -58,6 +58,28 @@ function RigVisual:Socket(bone: string, pos: Vector3, name: string)
 	return p, a
 end
 
+-- carry extra parts on a bone (cargo on the back); cf = each part's place in the rest pose, model space
+function RigVisual:Attach(bone: string, part: BasePart, cf: CFrame)
+	part.Anchored = true
+	part.CanCollide, part.CanQuery, part.CanTouch = false, false, false
+	table.insert(self.Parts, part)
+	table.insert(self.Offsets, CFrame.new(-self.Heads[bone]) * cf)
+	table.insert(self.BoneOf, bone)
+	if self.World[bone] then
+		part.CFrame = self.World[bone] * self.Offsets[#self.Offsets]
+	end
+end
+
+function RigVisual:Detach(part: BasePart)
+	local i = table.find(self.Parts, part)
+	if i then
+		table.remove(self.Parts, i)
+		table.remove(self.Offsets, i)
+		table.remove(self.BoneOf, i)
+		table.remove(self.CFs, #self.CFs)
+	end
+end
+
 function RigVisual:Update(rootCF: CFrame, pose)
 	local origin = rootCF * CFrame.new(0, -self.Lift, 0)
 	self.Origin = origin

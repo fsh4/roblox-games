@@ -132,6 +132,10 @@ local function step(dt)
 				hungry = (player:GetAttribute("Hunger") or 100) <= 0,
 			})
 			local speed = st.running and Config.RUN_SPEED or Config.WALK_SPEED
+			local drag = player:GetAttribute("DragSpeed")
+			if drag then
+				speed = math.min(speed, drag)
+			end
 			if hum.WalkSpeed ~= speed then
 				hum.WalkSpeed = speed
 			end

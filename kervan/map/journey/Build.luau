@@ -84,6 +84,7 @@ function Bd.furnish(k, w, d, y, rng, accent)
 	k:block(P.saffron.m, rw - 1.4, 0.12, rd - 1.4, 0, y + 0.06, 0, 0, { smooth = true })
 	k:block(P.cobalt.m, rw - 3.4, 0.14, rd - 3.4, 0, y + 0.07, 0, 0, { smooth = true })
 	k:block(P.wood.m, 3.2, 0.3, 2, 0, y + 1.3, 0)
+	k:anchor("Loot", 0, y + 1.6, 0, 0, { Tier = 1 })
 	for _, s in { -1, 1 } do
 		k:block(P.wood.d, 0.3, 1.2, 1.6, s * 1.3, y + 0.6, 0)
 	end

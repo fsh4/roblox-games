@@ -134,6 +134,9 @@ local function loadSite(i)
 	end
 	model.Parent = siteFolder
 	S.sites[i] = model
+	if JourneyService.onSiteLoaded then
+		task.spawn(JourneyService.onSiteLoaded, i, model, p)
+	end
 	return model
 end
 
@@ -141,6 +144,9 @@ local function unloadSite(i)
 	local m = S.sites[i]
 	if m then
 		S.sites[i] = nil
+		if JourneyService.onSiteUnloaded then
+			JourneyService.onSiteUnloaded(i, m)
+		end
 		m:Destroy()
 	end
 end
