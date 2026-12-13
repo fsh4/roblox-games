@@ -1,4 +1,5 @@
 local R = require("./rbx")
+local ZFix = require("./ZFix")
 local Instance, Vector3, CFrame, Enum = R.Instance, R.Vector3, R.CFrame, R.Enum
 
 local rad = math.rad
@@ -181,6 +182,7 @@ function Kit.build(prop, parent, cf, s, name)
 	cf = cf or CFrame.new()
 	local model = Instance.new("Model")
 	model.Name = name or prop.name
+	local built = {}
 	for _, p in prop.parts do
 		local lp = p.cf.Position * s
 		local q = table.clone(p)
@@ -188,10 +190,12 @@ function Kit.build(prop, parent, cf, s, name)
 		q.size = p.size * s
 		local part = makePart(q)
 		part.Parent = model
+		table.insert(built, part)
 		if p.sign then
 			Kit.signGui(part, p.sign, p.face or "Front")
 		end
 	end
+	ZFix.resolve(built)
 	for _, a in prop.anchors do
 		local lp = a.cf.Position * s
 		local part = Instance.new("Part")
@@ -216,20 +220,27 @@ function Kit.signGui(part, sign, face)
 	gui.Name = "Sign"
 	gui.Face = Enum.NormalId[face]
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.LightInfluence = 0.6
+	gui.PixelsPerStud = 50
+	gui.LightInfluence = 0.4
 	local label = Instance.new("TextLabel")
 	label.Name = "Text"
 	label.BackgroundTransparency = 1
-	label.Size = R.UDim2.fromScale(0.9, 0.8)
-	label.Position = R.UDim2.fromScale(0.05, 0.1)
-	label.FontFace = R.Font.fromEnum(Enum.Font.FredokaOne)
-	label.Text = sign.text
+	label.Size = R.UDim2.fromScale(0.88, 0.7)
+	label.Position = R.UDim2.fromScale(0.06, 0.15)
+	label.FontFace = R.Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Heavy)
+	label.Text = string.upper(sign.text)
 	label.TextColor3 = sign.color
 	label.TextScaled = true
+	label.TextWrapped = false
 	local limit = Instance.new("UITextSizeConstraint")
 	limit.MaxTextSize = sign.max or 60
+	limit.MinTextSize = 8
 	limit.Parent = label
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = R.Color3.fromRGB(46, 26, 16)
+	stroke.Thickness = 2
+	stroke.Transparency = 0.2
+	stroke.Parent = label
 	label.Parent = gui
 	gui.Parent = part
 	return gui

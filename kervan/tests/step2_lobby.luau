@@ -14,7 +14,7 @@ end
 local lobby = Workspace:FindFirstChild("Lobby")
 check("Lobby exists", lobby ~= nil)
 
-local parts, unanchored, badMat, guis, stations, carpets, dup = 0, 0, 0, 0, 0, 0, 0
+local parts, unanchored, badMat, guis, stations, carpets, dup, turkish = 0, 0, 0, 0, 0, 0, 0, 0
 local seen = {}
 for _, d in lobby:GetDescendants() do
 	if d:IsA("BasePart") then
@@ -35,20 +35,28 @@ for _, d in lobby:GetDescendants() do
 		if d:GetAttribute("Station") then
 			stations += 1
 		end
-		if d:GetAttribute("CarpetIndex") then
+		if d:GetAttribute("CaravanIndex") then
 			carpets += 1
 		end
 	elseif d:IsA("SurfaceGui") then
 		guis += 1
+	elseif d:IsA("TextLabel") then
+		for _, ch in { "Ç", "Ğ", "İ", "Ö", "Ş", "Ü", "ç", "ğ", "ı", "ö", "ş", "ü" } do
+			if string.find(d.Text, ch, 1, true) then
+				turkish += 1
+				break
+			end
+		end
 	end
 end
-check("Part count 10k-30k", parts > 10000 and parts < 30000, parts)
+check("Part count 5k-30k", parts > 5000 and parts < 30000, parts)
 check("All anchored", unanchored == 0, unanchored)
 check("Plastic/Neon/Glass only", badMat == 0, badMat)
 check("No duplicate stacked parts", dup < 5, dup)
 check("Sign SurfaceGuis >= 15", guis >= 15, guis)
 check("Station anchors >= 6", stations >= 6, stations)
-check("6 caravan carpets", carpets == 6, carpets)
+check("6 caravan zones", carpets == 6, carpets)
+check("English-only sign text", turkish == 0, turkish)
 
 local spawn = lobby:FindFirstChild("LobbySpawn")
 check("SpawnLocation", spawn and spawn:IsA("SpawnLocation"), spawn and spawn.Position)
@@ -64,7 +72,7 @@ local function down(x, z, fromY)
 end
 
 local worst, worstAt, prev = 0, nil, nil
-for z = -20, -130, -2 do
+for z = 8, -130, -2 do
 	local y = down(0, z, 12)
 	if y and prev and math.abs(y - prev) > worst then
 		worst = math.abs(y - prev)
@@ -74,23 +82,24 @@ for z = -20, -130, -2 do
 end
 check("Spawn->gate->road walk has no step > 1.2", worst <= 1.2, string.format("%.2f at z=%s", worst, tostring(worstAt)))
 
-local sight = Workspace:Raycast(Vector3.new(0, 4, -20), Vector3.new(0, 0, -260), params)
-check("Spawn sightline through gate clear to 280", sight == nil, sight and (sight.Instance:GetFullName() .. " z=" .. sight.Position.Z))
-check("Spawn to gate under 10 s at 16 speed", (94 - 20) / 16 < 10, (94 - 20) / 16)
-
-local side = Workspace:Raycast(Vector3.new(-90, 3, -80), Vector3.new(-30, 0, 0), params)
-check("Training side gate open", side == nil, side and side.Instance:GetFullName())
-
-local ys = {}
-for _, p in { { -61, 39 }, { -61, 50 }, { -88, 0 }, { 0, 88 }, { 88, -30 } } do
-	local y = down(p[1], p[2], 60)
-	table.insert(ys, string.format("%.1f", y or -1))
+local zw, zprev = 0, nil
+for x = 0, -38, -2 do
+	local y = down(x, -24, 12)
+	if y and zprev then zw = math.max(zw, math.abs(y - zprev)) end
+	zprev = y
 end
-local sy = down(-61, 39, 60)
-local ly = down(-61, 50, 60)
-check("Roof stair reaches roof (~17)", sy and ly and math.abs(sy - 17) < 1.2 and math.abs(ly - 17) < 1.2, table.concat(ys, " "))
-local vy = down(-88, 10, 60)
-check("Sunset spot on roof", vy and vy > 16, vy)
+check("Plaza->zone row flat (step <= 1.2)", zw <= 1.2, zw)
+
+local sp = RaycastParams.new()
+sp.FilterType = Enum.RaycastFilterType.Exclude
+sp.FilterDescendantsInstances = { lobby.Walls:FindFirstChild("GateBarrier") }
+local sight = Workspace:Raycast(Vector3.new(0, 4, 0), Vector3.new(0, 0, -260), sp)
+check("Gate closed by invisible barrier", lobby.Walls:FindFirstChild("GateBarrier") ~= nil and lobby.Walls.GateBarrier.Transparency == 1)
+check("Spawn sightline through gate clear (visual)", sight == nil, sight and (sight.Instance:GetFullName() .. " z=" .. sight.Position.Z))
+check("Spawn to zones under 3 s at 16 speed", (8 + 36) / 16 < 3, (8 + 36) / 16)
+
+local side = Workspace:Raycast(Vector3.new(-46, 3, -34), Vector3.new(-30, 0, 0), params)
+check("Training side gate open", side == nil, side and side.Instance:GetFullName())
 
 check("Lighting ClockTime 16.4", math.abs(Lighting.ClockTime - 16.4) < 0.05, Lighting.ClockTime)
 check("Atmosphere density <= 0.35", Lighting:FindFirstChildOfClass("Atmosphere") and Lighting:FindFirstChildOfClass("Atmosphere").Density <= 0.35)
@@ -107,7 +116,7 @@ if not Workspace:GetAttribute("KervanBooted") then
 	Workspace:SetAttribute("KervanBooted", true)
 end
 check("Step attribute", Workspace:GetAttribute("Step") == "2-lobby-stud", Workspace:GetAttribute("Step"))
-check("Preview pads wired (3)", Workspace:GetAttribute("PreviewPadCount") == 3, Workspace:GetAttribute("PreviewPadCount"))
+check("Preview pads wired (2)", Workspace:GetAttribute("PreviewPadCount") == 2, Workspace:GetAttribute("PreviewPadCount"))
 
 for _, line in results do
 	print(line)

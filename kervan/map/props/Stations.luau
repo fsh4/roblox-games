@@ -32,17 +32,20 @@ local function goodsOn(k, kind, x0, y, z, w)
 		end
 	elseif kind == "cloth" then
 		local cols = { P.madder.m, P.cobalt.m, P.saffron.m, P.teal.m, P.plum.m }
-		for i = 0, 4 do
-			k:cylX(cols[i + 1], w * 0.8, 0.7, x0, y + 0.35 + (i % 2) * 0.62, z - 0.4 + (i // 2) * 0.5, 0)
+		for i = 0, 2 do
+			k:cylX(cols[i + 1], w * 0.8, 0.6, x0, y + 0.3, z + (i - 1) * 0.64, 0)
+		end
+		for i = 0, 1 do
+			k:cylX(cols[i + 4], w * 0.7, 0.6, x0, y + 0.82, z + (i - 0.5) * 0.64, 0)
 		end
 	elseif kind == "gear" then
-		k:merge(C.sack(P.saffron.m), x0 - w * 0.33, y, z)
-		k:cylX(P.saffron.l, 1.2, 0.9, x0 - w * 0.05, y + 0.45, z, 90)
-		k:cylX(P.saffron.d, 0.2, 0.95, x0 - w * 0.05, y + 0.45, z - 0.3, 90)
-		k:merge(C.lantern(0.55), x0 + w * 0.15, y, z)
-		k:cylX(P.wood.l, 2.2, 0.25, x0 + w * 0.35, y + 0.2, z, 30)
-		k:block(P.brass.m, 0.6, 0.5, 0.4, x0 + w * 0.4, y + 0.25, z + 0.3)
-		k:merge(C.pot(P.adobe.m, P.cobalt.m, 0.6), x0 + w * 0.08, y, z + 0.3)
+		k:merge(C.sack(P.saffron.m), x0 - w * 0.38, y, z)
+		k:cylX(P.saffron.l, 1.2, 0.9, x0 - w * 0.14, y + 0.45, z, 90)
+		k:cylX(P.saffron.d, 0.2, 0.95, x0 - w * 0.14, y + 0.45, z - 0.3, 90)
+		k:merge(C.pot(P.adobe.m, P.cobalt.m, 0.6), x0 + w * 0.06, y, z)
+		k:merge(C.lantern(0.55), x0 + w * 0.22, y, z)
+		k:cylX(P.wood.l, 1.8, 0.25, x0 + w * 0.38, y + 0.13, z - 0.2, 30)
+		k:block(P.brass.m, 0.6, 0.5, 0.4, x0 + w * 0.4, y + 0.25, z + 0.5)
 	end
 end
 
@@ -125,7 +128,7 @@ function S.stableStall(i)
 	for j = 0, 4 do
 		k:block(j % 2 == 0 and P.palm.d or P.palm.m, 2.2, 0.4, D + 1.2, -W / 2 + 1 + j * 2, H + 0.2, 0, 0, { smooth = true })
 	end
-	k:block(P.wood.l, 3.2, 1.2, 0.3, 0, H - 1.5, -D / 2 + 0.05, 0, { name = "Plaque", sign = { text = "BÖLME " .. tostring(i), color = P.ink, max = 30 }, face = "Front" })
+	k:block(P.wood.d, 3.2, 1.2, 0.3, 0, H - 1.5, -D / 2 + 0.05, 0, { name = "Plaque", sign = { text = "STALL " .. tostring(i), color = P.cream, max = 30 }, face = "Front" })
 	k:anchor("CamelSlot", 0, 0.3, 0, 0, { Slot = i })
 	return k
 end
@@ -148,7 +151,7 @@ function S.noticeBoard(text)
 		k:block(P.ink, 0.8, 0.12, 0.1, p[1], p[2] - 0.3, -0.57, 0, { roll = p[3], smooth = true })
 	end
 	k:gable(P.madder.d, 10.6, 2.6, 1.6, 0, 9.0, 0, 0, P.wood.d)
-	signBoard(k, text or "GÖREV PANOSU", 0, 11.8, -0.2, 6)
+	signBoard(k, text or "QUEST BOARD", 0, 11.8, -0.2, 6)
 	k:anchor("Station", 0, 1, -2.5, 0, { Station = "Board" })
 	return k
 end
@@ -183,7 +186,7 @@ function S.ledger(text)
 		end
 	end
 	k:block(P.wood.m, 9, 0.6, 1.4, 0, 8.3, 2.0)
-	signBoard(k, text or "KERVAN DEFTERİ", 0, 10.4, 2.0, 6.4)
+	signBoard(k, text or "CARAVAN LEDGER", 0, 10.4, 2.0, 6.4)
 	k:anchor("Station", 0, 1, -3.5, 0, { Station = "Ledger" })
 	return k
 end
@@ -232,7 +235,7 @@ end
 
 function S.tailor(text)
 	local k = Kit.prop("Tailor")
-	k:merge(S.stall("Tailor", P.madder.m, P.cream, "cloth", text or "TERZİ"))
+	k:merge(S.stall("Tailor", P.madder.m, P.cream, "cloth", text or "TAILOR"))
 	for _, x in { -7.5, 7.5 } do
 		k:octo(P.wood.d, 0.4, 1.6, x, 0, -2)
 		k:octo(P.wood.d, 4.2, 0.35, x, 0.4, -2)
@@ -275,7 +278,7 @@ function S.rankStone()
 		k:merge(tint(C.camel("stand"), col), x, 1.0 + h, -0.5, 90, 0.62)
 	end
 	k:chamfer(P.stone.m, 12, 14, 2.4, 0, 1.0, 5.6, 0.4)
-	k:block(P.cobalt.d, 10, 10, 0.3, 0, 8.6, 4.3, 0, { name = "Board", sign = { text = "SIRALAMA TAŞI", color = P.cream, max = 64 }, face = "Front" })
+	k:block(P.cobalt.d, 10, 10, 0.3, 0, 8.6, 4.3, 0, { name = "Board", sign = { text = "LEADERBOARD", color = P.cream, max = 64 }, face = "Front" })
 	k:block(P.brass.m, 10.6, 0.4, 0.5, 0, 13.8, 4.3)
 	k:block(P.brass.m, 10.6, 0.4, 0.5, 0, 3.4, 4.3)
 	k:merge(C.parapet(12.4, 2.4, true), 0, 15, 5.6)
@@ -289,7 +292,7 @@ function S.carpetPost(idx)
 	k:octo(P.wood.d, 7, 0.6, 0, 0.8, 0)
 	k:octo(P.brass.m, 0.3, 0.9, 0, 6.2, 0)
 	k:block(P.wood.m, 3.4, 2.2, 0.4, 0, 5.0, -0.5)
-	k:block(P.wood.d, 3.0, 1.8, 0.1, 0, 5.0, -0.75, 0, { name = "Info", sign = { text = "KERVAN " .. tostring(idx), color = P.cream, max = 30 }, face = "Front" })
+	k:block(P.wood.d, 3.0, 1.8, 0.1, 0, 5.0, -0.75, 0, { name = "Info", sign = { text = "CARAVAN " .. tostring(idx), color = P.cream, max = 30 }, face = "Front" })
 	k:merge(C.lantern(0.7), 0, 7.8, 0)
 	return k
 end
@@ -336,9 +339,9 @@ function S.pool(r)
 	return k
 end
 
-function S.camelPen()
+function S.camelPen(W, D)
 	local k = Kit.prop("CamelPen")
-	local W, D = 26, 18
+	W, D = W or 26, D or 18
 	for i = 0, 6 do
 		for _, sz in { -1, 1 } do
 			local x = -W / 2 + i * W / 6
@@ -370,7 +373,7 @@ function S.camelPen()
 	k:block(P.saffron.l, 2.6, 1.6, 1.8, 8, 0.8, D / 2 - 2.5, 10)
 	k:merge(C.camel("stand", P.cobalt.m, P.saffron.m), -4, 0.25, 1, 100)
 	k:merge(C.camel("kneel", P.madder.m, P.teal.m), 6, 0.25, -2, 250)
-	signBoard(k, "DEVE PAZARI", 0, 8.4, -D / 2 - 0.4, 6.5)
+	signBoard(k, "CAMEL MARKET", 0, 8.4, -D / 2 - 0.4, 6.5)
 	k:anchor("Station", 0, 0.3, -D / 2 - 3, 0, { Station = "CamelMarket" })
 	return k
 end
@@ -384,6 +387,35 @@ function S.ustaSpot()
 	k:merge(C.lampPost(8), -3.2, 0, 3.5)
 	k:merge(C.cushion(P.madder.m), -1, 0.36, 2.8)
 	k:anchor("Usta", 0, 0.4, 1, 180, { NPC = "Usta" })
+	return k
+end
+
+function S.caravanZone(idx, clothA, clothB, clothC)
+	local k = Kit.prop("CaravanZone")
+	k:merge(C.stepPlinth(10, 10, 0.8))
+	for _, sz in { -1, 1 } do
+		k:neon(P.lamp, 10.2, 0.12, 0.35, 0, 0.86, sz * 5.1)
+		k:neon(P.lamp, 0.35, 0.12, 10.2, sz * 5.1, 0.86, 0)
+	end
+	k:merge(C.carpet(clothA, clothB, clothC, 8, 8), 0, 0.8, 0)
+	for _, sx in { -1, 1 } do
+		k:chamfer(P.stone.m, 1.6, 0.8, 1.6, sx * 5.6, 0, -5.6, 0.3)
+		k:octo(P.wood.d, 9.6, 0.9, sx * 5.6, 0.8, -5.6)
+		k:octo(P.brass.m, 0.35, 1.2, sx * 5.6, 4.0, -5.6)
+		k:octo(P.brass.m, 0.35, 1.2, sx * 5.6, 9.6, -5.6)
+		k:merge(C.lantern(0.7, 0.9), sx * 3.6, 6.4, -5.6)
+	end
+	k:block(P.wood.m, 13.2, 0.8, 0.9, 0, 10.6, -5.6)
+	k:block(P.brass.m, 13.4, 0.25, 1.0, 0, 11.1, -5.6)
+	k:chamfer(P.wood.m, 7.4, 2.8, 0.6, 0, 7.6, -5.6, 0.2)
+	k:block(P.wood.d, 6.8, 2.2, 0.15, 0, 9.05, -5.98, 0, { name = "ZoneSign", sign = { text = "CARAVAN " .. tostring(idx), color = P.cream, max = 70 }, face = "Front" })
+	for _, sx in { -1, 1 } do
+		k:merge(C.camel("kneel", clothA, clothC), sx * 3.2, 0, 11, 180 + sx * 8)
+	end
+	k:merge(C.crate(), -6.6, 0, 9, 12)
+	k:merge(C.sack(clothB), 6.4, 0, 8)
+	k:merge(C.barrel(), 7.2, 0, 10.6)
+	k:anchor("CaravanZone", 0, 3, 0, 0, { CaravanIndex = idx })
 	return k
 end
 

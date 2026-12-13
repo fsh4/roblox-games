@@ -4,7 +4,7 @@
   "sets": [
    "lobby"
   ],
-  "ortho": 150,
+  "ortho": 75,
   "pos": [
    0,
    600,
@@ -13,11 +13,11 @@
   "target": [
    0,
    0,
-   0
+   -2
   ],
   "w": 1400,
   "h": 1400,
-  "shadow": 260,
+  "shadow": 200,
   "labels": false
  },
  {
@@ -26,17 +26,17 @@
    "lobby"
   ],
   "pos": [
-   150,
-   150,
-   190
+   95,
+   85,
+   110
   ],
   "target": [
    0,
    0,
-   -20
+   -10
   ],
   "fov": 55,
-  "shadow": 260,
+  "shadow": 200,
   "labels": false
  },
  {
@@ -47,127 +47,109 @@
   "pos": [
    0,
    5,
-   -14
+   14
   ],
   "target": [
    0,
+   9,
+   -60
+  ],
+  "fov": 70,
+  "shadow": 150,
+  "labels": false
+ },
+ {
+  "name": "04_zones_close",
+  "sets": [
+   "lobby"
+  ],
+  "pos": [
+   -2,
+   6,
+   -18
+  ],
+  "target": [
+   -24,
+   5,
+   -38
+  ],
+  "fov": 65,
+  "shadow": 150,
+  "labels": false
+ },
+ {
+  "name": "05_east_side",
+  "sets": [
+   "lobby"
+  ],
+  "pos": [
+   6,
+   6,
+   -6
+  ],
+  "target": [
+   38,
+   5,
+   24
+  ],
+  "fov": 70,
+  "shadow": 150,
+  "labels": false
+ },
+ {
+  "name": "06_west_side",
+  "sets": [
+   "lobby"
+  ],
+  "pos": [
+   -6,
+   6,
+   -10
+  ],
+  "target": [
+   -36,
+   5,
+   24
+  ],
+  "fov": 70,
+  "shadow": 150,
+  "labels": false
+ },
+ {
+  "name": "07_south",
+  "sets": [
+   "lobby"
+  ],
+  "pos": [
+   0,
+   6,
+   -10
+  ],
+  "target": [
+   0,
+   7,
+   50
+  ],
+  "fov": 70,
+  "shadow": 150,
+  "labels": false
+ },
+ {
+  "name": "08_training",
+  "sets": [
+   "lobby"
+  ],
+  "pos": [
+   -64,
    14,
-   -100
+   -10
   ],
-  "fov": 70,
-  "shadow": 200
- },
- {
-  "name": "04_gate_to_court",
-  "sets": [
-   "lobby"
-  ],
-  "pos": [
+  "target": [
+   -108,
    0,
-   8,
-   -90
-  ],
-  "target": [
-   0,
-   4,
-   30
-  ],
-  "fov": 70,
-  "shadow": 200,
-  "labels": false
- },
- {
-  "name": "05_east_band",
-  "sets": [
-   "lobby"
-  ],
-  "pos": [
-   20,
-   7,
-   -30
-  ],
-  "target": [
-   56,
-   5,
-   20
-  ],
-  "fov": 70,
-  "shadow": 200,
-  "labels": false
- },
- {
-  "name": "06_west_band",
-  "sets": [
-   "lobby"
-  ],
-  "pos": [
-   -20,
-   7,
-   -50
-  ],
-  "target": [
-   -56,
-   5,
-   10
-  ],
-  "fov": 70,
-  "shadow": 200,
-  "labels": false
- },
- {
-  "name": "07_roof",
-  "sets": [
-   "lobby"
-  ],
-  "pos": [
-   -86,
-   22,
-   20
-  ],
-  "target": [
-   60,
-   10,
-   -40
-  ],
-  "fov": 70,
-  "shadow": 260,
-  "labels": false
- },
- {
-  "name": "08_outside_gate",
-  "sets": [
-   "lobby"
-  ],
-  "pos": [
-   25,
-   8,
-   -190
-  ],
-  "target": [
-   0,
-   22,
-   -100
+   -34
   ],
   "fov": 60,
-  "shadow": 260,
-  "labels": false
- },
- {
-  "name": "09_south_rank",
-  "sets": [
-   "lobby"
-  ],
-  "pos": [
-   0,
-   7,
-   -5
-  ],
-  "target": [
-   0,
-   8,
-   60
-  ],
-  "fov": 70,
   "shadow": 200,
   "labels": false
  }

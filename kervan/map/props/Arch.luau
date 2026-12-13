@@ -296,7 +296,7 @@ function A.gate()
 	end
 	k:chamfer(P.wood.m, 14, 2.6, 0.6, 0, y0 + spring + A.apex(span) * 0.35, -D / 2 - 0.5, 0.2)
 	k:block(P.brass.m, 14.4, 0.3, 0.7, 0, y0 + spring + A.apex(span) * 0.35 + 2.4, -D / 2 - 0.5)
-	k:block(P.wood.d, 13, 2.0, 0.2, 0, y0 + spring + A.apex(span) * 0.35 + 1.2, -D / 2 - 0.85, 0, { name = "GateSign", sign = { text = "KERVAN KAPISI", color = P.cream, max = 70 }, face = "Front" })
+	k:block(P.wood.d, 13, 2.0, 0.2, 0, y0 + spring + A.apex(span) * 0.35 + 1.2, -D / 2 - 0.85, 0, { name = "GateSign", sign = { text = "CARAVAN GATE", color = P.cream, max = 70 }, face = "Front" })
 	for _, zz in { -D / 2 + 1.5, D / 2 - 1.5 } do
 		k:merge(C.lantern(1.2, 2), 0, y0 + spring + A.apex(span) - 6.6, zz)
 	end

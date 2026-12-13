@@ -6,9 +6,9 @@ local stable = require("../lib/Kit").prop("Stable")
 stable:merge(S.stableStall(1))
 
 return {
-	{ name = "gate", prop = A.gate(), w = 50, h = 58 },
-	{ name = "stall", prop = S.stall("Pazar", P.saffron.m, P.cream, "gear", "PAZAR"), w = 16, h = 13 },
-	{ name = "spice", prop = S.stall("Baharat", P.teal.m, P.cream, "spice", "BAHARAT"), w = 16, h = 13 },
+	{ name = "zone", prop = S.caravanZone(2, P.madder.m, P.saffron.m, P.cobalt.m), w = 16, h = 13, yaw = 180 },
+	{ name = "stall", prop = S.stall("Market", P.saffron.m, P.cream, "gear", "MARKET"), w = 16, h = 13 },
+	{ name = "spice", prop = S.stall("Spice", P.teal.m, P.cream, "spice", "SPICES"), w = 16, h = 13 },
 	{ name = "tailor", prop = S.tailor(), w = 22, h = 13 },
 	{ name = "stable", prop = stable, w = 12, h = 12 },
 	{ name = "board", prop = S.noticeBoard(), w = 13, h = 14 },
