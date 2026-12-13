@@ -9,6 +9,7 @@ local Panel = require(Shared.Ui.SettingsPanel)
 local W = require(Shared.Ui.Widgets)
 local Scale = require(Shared.Ui.Scale)
 local HudController = require(script.Parent.HudController)
+local SoundController = require(script.Parent.SoundController)
 
 local SettingsController = {}
 
@@ -21,6 +22,7 @@ local TOUCH_SCALE = { Small = 0.85, Medium = 1, Large = 1.2 }
 local function applyLocal()
 	HudController.setLargeText(values.LargeText)
 	HudController.setHints(values.Hints)
+	SoundController.setVolumes(values.VolumeMusic or 0.7, values.VolumeSounds or 1)
 	local ts = TOUCH_SCALE[values.TouchSize] or 1
 	if HudController.touchScaleApplied ~= ts then
 		HudController.touchScaleApplied = ts

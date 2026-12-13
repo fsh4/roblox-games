@@ -18,6 +18,7 @@ local Shop = require(Shared.Shop)
 local ShopPanel = require(Shared.Ui.ShopPanel)
 local HudController = require(script.Parent.HudController)
 local MerchantFace = require(script.Parent.MerchantFace)
+local SoundController = require(script.Parent.SoundController)
 
 local player = Players.LocalPlayer
 
@@ -162,6 +163,7 @@ end
 local function rise()
 	state = "rising"
 	puff()
+	SoundController.play("pop", 0.5)
 	root.CFrame = hiddenCF
 	local tw = TweenService:Create(root, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = shownCF })
 	tw:Play()
@@ -252,10 +254,12 @@ local function showItem(i)
 	react = 0
 	refresh()
 	focusSparkle(index)
+	SoundController.play("sparkle", 0.3)
 	camTo(itemCF(index), 0.4)
 end
 
 local function setMode(m)
+	SoundController.play("click", 0.5)
 	mode = m
 	refs.talk.Visible = m == "talk"
 	refs.browse.Visible = m == "browse"
@@ -373,10 +377,13 @@ local function onResult(id, ok, reason)
 	local my = react
 	camTo(headCF(), 0.3)
 	if ok then
+		SoundController.play("buy", 0.6)
+		SoundController.play("coins", 0.5)
 		face:Set("happy")
 		play(if math.random() < 0.5 then "cheer" else "laugh")
 		say(Shop.line("bought"))
 	else
+		SoundController.play("no", 0.7)
 		face:Set(if reason == "poor" then "sad" else "surprise")
 		say(Shop.line(if reason == "full" then "full" else "poor"))
 	end

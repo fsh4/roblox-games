@@ -16,6 +16,7 @@ local Players_ = Players
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
 local RiderSync = require(script.Parent.RiderSync)
+local SoundController = require(script.Parent.SoundController)
 
 local C = Config.CAMEL
 local player = Players.LocalPlayer
@@ -282,6 +283,9 @@ local function animate(model, rec, dt, mine)
 	if rec.clip ~= clip then
 		rec.clip = clip
 		a:Play(clip, Camel.LOOP[clip] ~= false, (clip == "Kneel" or clip == "Rise") and 0.3 or 0.35)
+		if (clip == "Kneel" or clip == "Rise") and root then
+			SoundController.playAt(root, "grunt", 0.6)
+		end
 	end
 	local stride = Camel.STRIDE[clip]
 	if stride then

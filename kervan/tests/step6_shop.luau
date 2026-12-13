@@ -123,6 +123,13 @@ if station then
 	check("far buyer refused", okF and rF == false and why == "far", tostring(why))
 end
 
+-- sound ids are numbers from the licensed libraries
+local Sounds = require(Shared.Sounds)
+local idsOk = true
+for _, t in Sounds.MUSIC do idsOk = idsOk and type(t.id) == "number" end
+for _, t in Sounds.AMBIENCE do idsOk = idsOk and type(t.id) == "number" end
+check("sound ids present", idsOk and #Sounds.SFX.grunt == 3)
+
 -- UI + client modules
 local ShopPanel = require(Shared.Ui.ShopPanel)
 local g = Instance.new("ScreenGui")
@@ -134,7 +141,7 @@ if okB then
 end
 g:Destroy()
 local client = StarterPlayer.StarterPlayerScripts:FindFirstChild("Client")
-for _, name in { "ShopController", "MerchantFace", "LobbyController" } do
+for _, name in { "ShopController", "MerchantFace", "LobbyController", "SoundController", "SettingsController", "CamelController" } do
 	local ok, err = pcall(require, client.Controllers[name])
 	check("client module compiles: " .. name, ok, err)
 end
