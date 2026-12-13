@@ -36,8 +36,6 @@ function Hud.build(gui, opts)
 	refs.gear = W.tile(gui, "SettingsButton", at(10) + UDim2.new(0, 20, 0, 0), "Settings", T.indigo, "gear", 4)
 	if opts.journey then
 		refs.pack = W.tile(gui, "PackButton", at(10) + UDim2.new(0, 124, 0, 0), "Pack", T.madderDark, "pack", 4)
-	else
-		refs.shop = W.tile(gui, "ShopButton", at(10) + UDim2.new(0, 124, 0, 0), "Shop", T.madderDark, "pack", 4)
 	end
 	local silver, silverText = W.plaque(gui, "Silver", at(118) + UDim2.new(0, 14, 0, 0), 170, "silver", "100", T.cream, true, 3)
 	local merit, meritText = W.plaque(gui, "Merit", at(178) + UDim2.new(0, 14, 0, 0), 170, "merit", "0", T.gold, false, 3)

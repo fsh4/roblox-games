@@ -53,6 +53,10 @@ function ShopPanel.build(parent, touch)
 	local nextB = button(browse, "Next", row + UDim2.new(0, bx + buyW / 2 + gap + aw / 2, 0, 0), aw, bH, "&gt;", T.indigo, touch and 40 or 34)
 	local backB = button(browse, "Back", row + UDim2.new(0, bx - (buyW / 2 + gap + aw + 2 * gap + backW / 2), 0, 0), backW, bH, "BACK", T.madder, touch and 30 or 26)
 
+	-- your purse, top right while browsing
+	local purse, purseText = W.plaque(browse, "Purse", UDim2.new(1, -24, 0, 18), 160, "silver", "0", T.cream, false, 6)
+	purse.AnchorPoint = V2(1, 0)
+
 	-- item card (right side, centred vertically)
 	local cw, ch = touch and 330 or 340, touch and 210 or 220
 	local card = W.wood(browse, "Card", UDim2.new(1, -24, 0.42, 0), UDim2.new(0, cw, 0, ch), { anchor = V2(1, 0.5), corner = 14, z = 5 })
@@ -85,6 +89,7 @@ function ShopPanel.build(parent, touch)
 		price = price,
 		owned = owned,
 		dots = dots,
+		purse = purseText,
 	}
 end
 
@@ -99,6 +104,7 @@ function ShopPanel.fill(refs, item, have, max, silver, index, count)
 		d[i] = i == index and "●" or "○"
 	end
 	refs.dots.Text = table.concat(d, " ")
+	refs.purse.Text = tostring(silver)
 	local can = have < max and silver >= item.price
 	refs.buyLabel.Text = if have >= max then "FULL" else "BUY"
 	refs.buy.BackgroundTransparency = if can then 0 else 0.35

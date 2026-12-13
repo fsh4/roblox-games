@@ -10,12 +10,14 @@ local UIS = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local TextChatService = game:GetService("TextChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Shop = require(Shared.Shop)
 local ShopPanel = require(Shared.Ui.ShopPanel)
+local Scale = require(Shared.Ui.Scale)
 local HudController = require(script.Parent.HudController)
 local MerchantFace = require(script.Parent.MerchantFace)
 local SoundController = require(script.Parent.SoundController)
@@ -32,7 +34,6 @@ ShopController.ANIMS = {
 	point = "rbxassetid://507770453",
 	laugh = "rbxassetid://507770818",
 }
-local KEEP_HUD = { Silver = true, SilverShadow = true, Merit = true, MeritShadow = true, ShopScene = true }
 
 local merchant, root, hum, spot, station, items
 local shownCF, hiddenCF
@@ -46,9 +47,8 @@ local remotes
 local typing = 0
 local react = 0
 local cooldownAway = false
-local bubble
+local gui
 local sparkles = {}
-local hiddenHud = {}
 
 local function hrp()
 	local c = player.Character
@@ -107,37 +107,37 @@ local function say(text, target)
 	end)
 end
 
-local function makeBubble()
+-- outside the scene he talks through Roblox bubble chat (sits over his head, scales with distance),
+-- styled like the rest of the game
+local function styleBubbles()
+	local cfg = TextChatService:FindFirstChildOfClass("BubbleChatConfiguration")
+	if not cfg then
+		return
+	end
+	pcall(function()
+		cfg.Enabled = true
+		cfg.BackgroundColor3 = Color3.fromRGB(255, 243, 214)
+		cfg.BackgroundTransparency = 0.02
+		cfg.TextColor3 = Color3.fromRGB(42, 22, 11)
+		cfg.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Bold)
+		cfg.TextSize = 17
+		cfg.TailVisible = true
+		cfg.MaxDistance = 60
+		cfg.BubbleDuration = 6
+		cfg.VerticalStudsOffset = 0.6
+	end)
+end
+
+local function shout(text)
 	local head = merchant:FindFirstChild("Head")
-	local b = Instance.new("BillboardGui")
-	b.Name = "MerchantShout"
-	b.Size = UDim2.fromOffset(300, 70)
-	b.StudsOffset = Vector3.new(0, 2.6, 0)
-	b.MaxDistance = 40
-	b.AlwaysOnTop = true
-	b.Adornee = head
-	b.Enabled = false
-	local f = Instance.new("Frame")
-	f.Size = UDim2.fromScale(1, 1)
-	f.BackgroundColor3 = Color3.fromRGB(255, 243, 214)
-	f.Parent = b
-	Instance.new("UICorner", f).CornerRadius = UDim.new(0, 16)
-	local s = Instance.new("UIStroke", f)
-	s.Thickness = 3
-	s.Color = Color3.fromRGB(26, 13, 5)
-	local t = Instance.new("TextLabel")
-	t.Name = "Text"
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.new(1, -20, 1, -10)
-	t.Position = UDim2.fromOffset(10, 5)
-	t.TextWrapped = true
-	t.FontFace = Font.new("rbxasset://fonts/families/Merriweather.json", Enum.FontWeight.Heavy)
-	t.TextSize = 20
-	t.TextColor3 = Color3.fromRGB(42, 22, 11)
-	t.Text = ""
-	t.Parent = f
-	b.Parent = player:WaitForChild("PlayerGui")
-	return b
+	if not head then
+		return
+	end
+	face:Talk(true)
+	task.delay(math.min(2.5, #text * 0.03), function()
+		face:Talk(false)
+	end)
+	pcall(TextChatService.DisplayBubble, TextChatService, head, text)
 end
 
 local function puff()
@@ -175,8 +175,7 @@ local function rise()
 	tw.Completed:Wait()
 	if state == "rising" then
 		state = "up"
-		bubble.Enabled = true
-		say(Shop.line("hello"), bubble.Frame.Text)
+		shout(Shop.line("hello"))
 		task.delay(1.2, function()
 			face:Set("smile")
 		end)
@@ -185,7 +184,6 @@ end
 
 local function lower()
 	state = "lowering"
-	bubble.Enabled = false
 	face:Set("smile")
 	local tw = TweenService:Create(root, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { CFrame = hiddenCF })
 	tw:Play()
@@ -218,23 +216,37 @@ local function camTo(cf, t)
 end
 
 local function setHud(sceneOn)
-	local layer = HudController.root
-	if not layer then
-		return
+	if HudController.gui then
+		HudController.gui.Enabled = not sceneOn
 	end
-	if sceneOn then
-		for _, ch in layer:GetChildren() do
-			if ch:IsA("GuiObject") and not KEEP_HUD[ch.Name] and ch.Visible then
-				ch.Visible = false
-				hiddenHud[ch] = true
-			end
-		end
-	else
-		for ch in hiddenHud do
-			ch.Visible = true
-		end
-		table.clear(hiddenHud)
+	gui.Enabled = sceneOn
+end
+
+local function buildGui()
+	local touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
+	gui = Instance.new("ScreenGui")
+	gui.Name = "KervanShop"
+	gui.ResetOnSpawn = false
+	gui.Enabled = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	gui.DisplayOrder = 5
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local layer = Instance.new("Frame")
+	layer.Name = "Root"
+	layer.BackgroundTransparency = 1
+	layer.Parent = gui
+	local ui = Instance.new("UIScale")
+	ui.Parent = layer
+	local function fit()
+		local sz = gui.AbsoluteSize
+		local sc = Scale.of(sz.X, sz.Y, touch)
+		ui.Scale = sc
+		layer.Size = UDim2.fromScale(1 / sc, 1 / sc)
 	end
+	fit()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	refs = ShopPanel.build(layer, touch)
 end
 
 local function focusSparkle(i)
@@ -316,7 +328,6 @@ end
 
 local function enterScene()
 	state = "scene"
-	bubble.Enabled = false
 	root.CFrame = shownCF
 	local c = controls()
 	if c then
@@ -333,7 +344,6 @@ local function enterScene()
 	local cam = Workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
 	camTo(headCF(), 0.6)
-	refs.root.Visible = true
 	setMode("talk")
 	face:Set("happy")
 	play("wave")
@@ -346,7 +356,6 @@ end
 
 function exitScene()
 	ContextActionService:UnbindAction("ShopNav")
-	refs.root.Visible = false
 	focusSparkle(0)
 	setHud(false)
 	hideCharacter(false)
@@ -358,10 +367,9 @@ function exitScene()
 	end
 	state = "up"
 	cooldownAway = true
-	bubble.Enabled = true
 	face:Set("happy")
 	play("wave")
-	say(Shop.line("bye"), bubble.Frame.Text)
+	shout(Shop.line("bye"))
 end
 
 function ShopController.buy()
@@ -493,10 +501,9 @@ function ShopController.start()
 		face = MerchantFace.new(merchant:FindFirstChild("Head"))
 		loadTracks()
 		play("idle")
-		bubble = makeBubble()
+		styleBubbles()
 		addSparkles()
-		refs = ShopPanel.build(HudController.root or player.PlayerGui, UIS.TouchEnabled and not UIS.KeyboardEnabled)
-		refs.root.Visible = false
+		buildGui()
 		refs.shop.Activated:Connect(function()
 			setMode("browse")
 		end)

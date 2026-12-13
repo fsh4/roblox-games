@@ -1,5 +1,6 @@
 -- Lobby on the client: a count / timer plaque over every caravan carpet, the READY / LEAVE plate while you stand
--- on one, the loading screen for the teleport, and the Shop tile hint (the shop itself is ShopController).
+-- on one, the loading screen for the teleport.
+-- (The shop is the merchant at the SUPPLIES stall: ShopController.)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
@@ -156,16 +157,6 @@ function LobbyController.start()
 			end
 		end
 	end
-	local function shopSoon()
-		HudController.showHint("Visit Yusuf at the SUPPLIES stall", 3)
-	end
-	local function bindShop()
-		local b = HudController.refs and HudController.refs.shop
-		if b and not b:GetAttribute("Bound") then
-			b:SetAttribute("Bound", true)
-			b.Activated:Connect(shopSoon)
-		end
-	end
 	player:GetAttributeChangedSignal("CaravanNotice"):Connect(function()
 		local msg = player:GetAttribute("CaravanNotice")
 		if msg then
@@ -183,7 +174,6 @@ function LobbyController.start()
 			refreshPlaque(a, p)
 		end
 		updatePanel()
-		bindShop()
 	end)
 end
 

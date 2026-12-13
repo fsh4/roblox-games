@@ -140,6 +140,11 @@ if okB then
 	check("card greys BUY when the purse is short", can == false and p.price.Text == "30")
 end
 g:Destroy()
+local Hud = require(Shared.Ui.Hud)
+local hg = Instance.new("ScreenGui")
+local hr = Hud.build(hg, { touch = false, journey = false })
+check("lobby HUD has no Shop button (the stall is the shop)", hr.shop == nil and hg:FindFirstChild("ShopButton", true) == nil)
+hg:Destroy()
 local client = StarterPlayer.StarterPlayerScripts:FindFirstChild("Client")
 for _, name in { "ShopController", "MerchantFace", "LobbyController", "SoundController", "SettingsController", "CamelController" } do
 	local ok, err = pcall(require, client.Controllers[name])
