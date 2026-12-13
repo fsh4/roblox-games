@@ -247,13 +247,27 @@ local function animate(model, rec, dt, mine)
 		a:Play(clip, Camel.LOOP[clip] ~= false, (clip == "Kneel" or clip == "Rise") and 0.3 or 0.35)
 	end
 	local stride = Camel.STRIDE[clip]
-	a.Rate = if stride then math.clamp(speed / stride, 0.55, 2) else 1
+	if stride then
+		a.Rate = math.clamp(speed / stride, 0.55, 2)
+	elseif clip == "Kneel" or clip == "Rise" then
+		a.Rate = a.Clips[clip].Length / RigAnimator.FPS / (if clip == "Kneel" then C.KNEEL_TIME else C.RISE_TIME)
+	else
+		a.Rate = 1
+	end
 	rec.look:Update(root.CFrame, a:Step(dt))
 	local seat = model:FindFirstChild("Saddle")
 	if seat then
 		RiderSync.set(seat, rec.look:Delta("body", C.SEAT))
 	end
 	updateRope(model, rec)
+end
+
+local function callCamel()
+	if not Config.isJourney() then
+		return
+	end
+	remotes.Whistle:FireServer()
+	HudController.showHint("You whistle for your camel", 1.5)
 end
 
 function CamelController.start()
@@ -273,7 +287,7 @@ function CamelController.start()
 
 	ContextActionService:BindAction("KervanWhistle", function(_, state)
 		if state == Enum.UserInputState.Begin then
-			remotes.Whistle:FireServer()
+			callCamel()
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
@@ -290,7 +304,7 @@ function CamelController.start()
 		if b and not b:GetAttribute("Bound") then
 			b:SetAttribute("Bound", true)
 			b.Activated:Connect(function()
-				remotes.Whistle:FireServer()
+				callCamel()
 			end)
 		end
 	end

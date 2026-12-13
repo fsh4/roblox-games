@@ -24,6 +24,14 @@ local function isTouch()
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
 
+local function journey()
+	return Workspace:GetAttribute("Mode") == "Journey"
+end
+
+local function idleHint()
+	return if journey() then (if isTouch() then Hud.TOUCH_HINT else Hud.DEFAULT_HINT) else ""
+end
+
 local function tweenBar(name, frac)
 	local b = refs and refs.bars[name]
 	if not b then
@@ -57,7 +65,9 @@ local function refreshAll()
 	refs.silverText.Text = Hud.formatNumber(player:GetAttribute("Silver") or 0)
 	refs.meritText.Text = Hud.formatNumber(player:GetAttribute("Merit") or 0)
 	local exhausted = player:GetAttribute("Exhausted")
-	refs.bars.Stamina.fill.BackgroundTransparency = exhausted and 0.5 or 0
+	if refs.bars.Stamina then
+		refs.bars.Stamina.fill.BackgroundTransparency = exhausted and 0.5 or 0
+	end
 end
 
 local function showHint(text, seconds)
@@ -80,9 +90,9 @@ function HudController.build()
 	uiScale = Instance.new("UIScale")
 	uiScale.Parent = root
 	refs = Hud.build(root, { touch = isTouch(), journey = Workspace:GetAttribute("Mode") == "Journey", touchScale = touchScale })
-	refs.hint.Visible = not sprintedOnce
 	applyScale()
 	refreshAll()
+	refs.hint.Visible = journey() and not sprintedOnce
 	HudController.refs = refs
 end
 
@@ -95,10 +105,11 @@ function HudController.setRiding(on)
 		return
 	end
 	if on then
-		showHint(isTouch() and Hud.TOUCH_RIDE_HINT or Hud.RIDE_HINT, 8)
+		local hint = if journey() then (if isTouch() then Hud.TOUCH_RIDE_HINT else Hud.RIDE_HINT) else (if isTouch() then Hud.TOUCH_LOBBY_RIDE_HINT else Hud.LOBBY_RIDE_HINT)
+		showHint(hint, 8)
 	else
-		refs.hintText.Text = isTouch() and Hud.TOUCH_HINT or Hud.DEFAULT_HINT
-		refs.hint.Visible = not sprintedOnce
+		refs.hintText.Text = idleHint()
+		refs.hint.Visible = journey() and not sprintedOnce
 	end
 end
 
@@ -114,7 +125,7 @@ end
 
 function HudController.setHints(on)
 	if refs then
-		refs.hint.Visible = on and not sprintedOnce
+		refs.hint.Visible = on and journey() and not sprintedOnce
 	end
 end
 
@@ -161,8 +172,8 @@ function HudController.start()
 		if hintTimer > 0 then
 			hintTimer -= dt
 			if hintTimer <= 0 and refs then
-				refs.hintText.Text = isTouch() and Hud.TOUCH_HINT or Hud.DEFAULT_HINT
-				refs.hint.Visible = not sprintedOnce and not ridingNow
+				refs.hintText.Text = idleHint()
+				refs.hint.Visible = journey() and not sprintedOnce and not ridingNow
 			end
 		end
 	end)

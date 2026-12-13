@@ -112,10 +112,15 @@ check("remotes created", remotes and remotes:FindFirstChild("RunIntent") and rem
 
 local Hud = require(Shared.Ui.Hud)
 local Panel = require(Shared.Ui.SettingsPanel)
-for _, mode in { { touch = false, journey = false }, { touch = true, journey = true } } do
+for _, mode in { { touch = false, journey = false }, { touch = true, journey = false }, { touch = true, journey = true } } do
 	local g = Instance.new("ScreenGui")
 	local ok, refs = pcall(Hud.build, g, mode)
-	check("HUD builds (touch=" .. tostring(mode.touch) .. ")", ok and refs.bars.Health ~= nil and (not mode.touch or refs.run ~= nil), not ok and refs or nil)
+	check("HUD builds (touch=" .. tostring(mode.touch) .. ")", ok, not ok and refs or nil)
+	if ok and mode.journey then
+		check("journey HUD: vitals, RUN and CALL", refs.bars.Health ~= nil and refs.bars.Stamina ~= nil and (not mode.touch or (refs.run ~= nil and refs.call ~= nil)))
+	elseif ok then
+		check("lobby HUD: no vitals, RUN or CALL", refs.bars.Health == nil and refs.bars.Stamina == nil and refs.run == nil and refs.call == nil and refs.needs == nil)
+	end
 	local ok2, p = pcall(Panel.build, g, Config, Config.defaultSettings(), "Sound")
 	check("Settings panel builds", ok2 and p.controls.VolumeMusic ~= nil, not ok2 and p or nil)
 	local count = 0

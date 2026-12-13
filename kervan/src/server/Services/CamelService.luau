@@ -264,6 +264,9 @@ function CamelService.despawn(model)
 end
 
 function CamelService.whistle(player)
+	if not Config.isJourney() then
+		return false -- the camel is called on the journey; in the Han it waits in the stable
+	end
 	local now = os.clock()
 	if lastWhistle[player] and now - lastWhistle[player] < Config.WHISTLE_COOLDOWN then
 		return false
@@ -349,8 +352,12 @@ function CamelService.stepCamel(st, dt)
 		end
 	end
 	local want = 0
+	if target and st.gait == "Rest" and not st.busy then
+		couchThen(st, function() end) -- someone wants it: get up straight away
+	end
 	if target and not st.busy and st.gait ~= "Rest" then
-		local to = flat(target.Position - root.Position)
+		-- aim a little ahead of a moving player: hides the network delay of their position
+		local to = flat(target.Position + target.AssemblyLinearVelocity * 0.3 - root.Position)
 		local d = to.Magnitude
 		want = Camel.followSpeed(mode, d, st.fat.tired)
 		if mode == "whistle" and want == 0 then

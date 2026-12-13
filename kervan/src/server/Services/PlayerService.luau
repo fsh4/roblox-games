@@ -128,7 +128,7 @@ local function step(dt)
 			PlayerService.stepStamina(st, dt, {
 				wantRun = rec.wantRun,
 				moving = hum.MoveDirection.Magnitude > 0.1 and not hum.Sit, -- riding a camel costs no breath
-				canRun = (player:GetAttribute("Thirst") or 100) > 0,
+				canRun = Config.isJourney() and (player:GetAttribute("Thirst") or 100) > 0,
 				hungry = (player:GetAttribute("Hunger") or 100) <= 0,
 			})
 			local speed = st.running and Config.RUN_SPEED or Config.WALK_SPEED

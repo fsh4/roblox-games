@@ -44,11 +44,11 @@ Config.CAMEL = {
 	LEAD_BREAK = 90, -- the rope slips if the leader gets this far away
 	STUCK_TIME = 5, -- no progress for 5 s -> hop 10 studs toward the target (E1)
 	STUCK_HOP = 10,
-	IDLE_TO_REST = 25, -- standing idle this long -> kneels down to rest
-	KNEEL_TIME = 1.7,
-	RISE_TIME = 1.7,
+	IDLE_TO_REST = 40, -- standing idle this long -> kneels down to rest
+	KNEEL_TIME = 1.2,
+	RISE_TIME = 1.2,
 	TURN_RATE = 200, -- deg/s
-	ACCEL = 28, -- stud/s^2
+	ACCEL = 40, -- stud/s^2
 	SPEED_SLACK = 5,
 	COLLIDER = Vector3.new(3.2, 6.4, 7.2),
 	SEAT = Vector3.new(0, 8.8, 0.2), -- model space: origin between the feet, front = -Z
@@ -110,6 +110,11 @@ function Config.validateSetting(key, value)
 		end
 	end
 	return nil
+end
+
+-- lobby (Kervan Hani) vs journey servers: survival HUD, running and the camel call exist only on a journey
+function Config.isJourney(): boolean
+	return game:GetService("Workspace"):GetAttribute("Mode") == "Journey"
 end
 
 return Config

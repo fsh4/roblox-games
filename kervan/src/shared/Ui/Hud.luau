@@ -12,6 +12,8 @@ Hud.DEFAULT_HINT = 'Hold <font color="#F6D27A">SHIFT</font> to sprint'
 Hud.TOUCH_HINT = 'Hold <font color="#F6D27A">RUN</font> to sprint'
 Hud.RIDE_HINT = 'Hold <font color="#F6D27A">SHIFT</font> to gallop  ·  <font color="#F6D27A">T</font> trot  ·  <font color="#F6D27A">SPACE</font> get off'
 Hud.TOUCH_RIDE_HINT = 'Hold <font color="#F6D27A">RUN</font> to gallop  ·  <font color="#F6D27A">JUMP</font> get off'
+Hud.LOBBY_RIDE_HINT = '<font color="#F6D27A">T</font> trot  ·  <font color="#F6D27A">SPACE</font> get off'
+Hud.TOUCH_LOBBY_RIDE_HINT = 'Tap <font color="#F6D27A">JUMP</font> to get off'
 
 local ROWS = {
 	{ "Health", T.health, "health" },
@@ -20,7 +22,8 @@ local ROWS = {
 	{ "Food", T.food, "food" },
 }
 
--- opts.touch: phone layout; opts.journey: show thirst + hunger
+-- opts.touch: phone layout; opts.journey: journey HUD (health, stamina, water, food, RUN, CALL).
+-- The lobby (Kervan Hani) shows only the menu tiles and currencies: nobody runs, starves or calls a camel there.
 function Hud.build(gui, opts)
 	opts = opts or {}
 	local refs = { bars = {} }
@@ -36,15 +39,15 @@ function Hud.build(gui, opts)
 	local merit, meritText = W.plaque(gui, "Merit", at(178) + UDim2.new(0, 14, 0, 0), 170, "merit", "0", T.gold, false, 3)
 	refs.silver, refs.silverText, refs.merit, refs.meritText = silver, silverText, merit, meritText
 
-	-- vitals plate, bottom centre: 2 bars (lobby) or 2x2 (journey)
-	local n = opts.journey and 4 or 2
+	-- vitals plate, bottom centre, journey only: 2x2 bars
+	local n = opts.journey and 4 or 0
 	local barW = touch and 150 or 216
 	local colW = barW + 54
 	local cols = 2
 	local rowsN = math.ceil(n / cols)
 	local plateW = cols * colW + 30
-	local plateH = rowsN * 48 + 24
-	local plate = W.wood(gui, "Needs", UDim2.new(0.5, 0, 1, -18), UDim2.new(0, plateW, 0, plateH), { anchor = V2(0.5, 1), corner = 12, z = 2 })
+	local plateH = if n > 0 then rowsN * 48 + 24 else 0
+	local plate = n > 0 and W.wood(gui, "Needs", UDim2.new(0.5, 0, 1, -18), UDim2.new(0, plateW, 0, plateH), { anchor = V2(0.5, 1), corner = 12, z = 2 })
 	for i = 1, n do
 		local r = ROWS[i]
 		local col = (i - 1) % cols
@@ -52,9 +55,9 @@ function Hud.build(gui, opts)
 		local root, fill, num = W.bar(plate, r[1], UDim2.new(0, 22 + col * colW, 0, 10 + row * 48), barW, r[2], r[3], 5)
 		refs.bars[r[1]] = { root = root, fill = fill, num = num }
 	end
-	refs.needs = plate
+	refs.needs = plate or nil
 
-	if touch then
+	if touch and opts.journey then
 		local s = opts.touchScale or 1
 		local d = math.floor(110 * s)
 		local run = W.box(gui, "RunButton", UDim2.new(1, -350 * s, 1, -110 * s), UDim2.new(0, d, 0, d), T.madder, { anchor = V2(0.5, 0.5), corner = d, z = 6, button = true })
@@ -72,7 +75,7 @@ function Hud.build(gui, opts)
 	end
 
 	-- hint: big outlined calligraphy above the vitals plate
-	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -(18 + plateH + 12)), UDim2.new(0, 600, 0, 44), touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT, { anchor = V2(0.5, 1), font = T.title, size = touch and 30 or 36, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 3.5, z = 3 })
+	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -(18 + plateH + 12)), UDim2.new(0, 600, 0, 44), if opts.journey then (touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT) else "", { anchor = V2(0.5, 1), font = T.title, size = touch and 30 or 36, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 3.5, z = 3 })
 	refs.hint, refs.hintText = hint, hint
 
 	return refs

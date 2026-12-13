@@ -2,6 +2,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Net"))
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local HudController = require(script.Parent.HudController)
 
 local InputController = {}
@@ -37,7 +38,7 @@ local function bindTouch()
 end
 
 function InputController.wantRun()
-	return want
+	return want and Config.isJourney()
 end
 
 function InputController.start()

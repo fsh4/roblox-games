@@ -229,7 +229,10 @@ check("faces the leader", root.CFrame.LookVector:Dot((hrp.Position - root.Positi
 CS.release(sc)
 check("halter released", sc.model:GetAttribute("LeaderId") == 0)
 
--- whistle: leader runs 120 studs away, camel gallops
+-- whistle: leader runs 120 studs away, camel gallops (journey servers only)
+Workspace:SetAttribute("Mode", "Lobby")
+check("no camel call in the lobby", CS.whistle(fake) == false)
+Workspace:SetAttribute("Mode", "Journey")
 hrp.CFrame = spot * CFrame.new(0, 3, -150)
 sc.whistle = { player = fake, t = 0 }
 maxSpeed = 0
@@ -244,14 +247,17 @@ check("gait reported as Gallop", gaits.Gallop == true)
 check("whistled camel arrives", gap < C.WHISTLE_GAP + 4, string.format("gap %.1f", gap))
 check("gallop builds fatigue (some already rested off)", (sc.model:GetAttribute("Fatigue") or 0) > 5, sc.model:GetAttribute("Fatigue"))
 
--- a resting (kneeling) camel never walks off, even on a halter
+-- a resting camel that is wanted gets up at once, and never walks while still getting up
 sc.gait = "Rest"
 sc.model:SetAttribute("Gait", "Rest")
 sc.speedWant = 0
 hrp.CFrame = root.CFrame * CFrame.new(0, 0, -40)
 CS.lead(sc, fake)
-task.wait(1)
-check("kneeling camel stays put on a halter", sc.speedWant < 0.5 and sc.model:GetAttribute("Gait") == "Rest")
+task.wait(0.5)
+check("resting camel on a halter gets up first", sc.speedWant < 0.5 and sc.model:GetAttribute("Gait") == "Rise", sc.model:GetAttribute("Gait"))
+task.wait(C.RISE_TIME)
+check("then it is up and can follow", sc.model:GetAttribute("Gait") ~= "Rest" and sc.model:GetAttribute("Gait") ~= "Rise", sc.model:GetAttribute("Gait"))
+CS.release(sc)
 CS.release(sc)
 sc.gait = "Idle"
 
