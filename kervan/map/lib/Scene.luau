@@ -30,6 +30,7 @@ function Scene.of(root)
 				st = inst.TopSurface == Enum.SurfaceType.Studs and 1 or 0,
 				l = inst:GetAttribute("Label"),
 				g = sign and sign.Text.Text or nil,
+				gf = sign and sign.Face.Name or nil,
 			})
 		end
 	end
