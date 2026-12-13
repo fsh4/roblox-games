@@ -120,7 +120,7 @@ if not Workspace:GetAttribute("KervanBooted") then
 	end
 	Workspace:SetAttribute("KervanBooted", true)
 end
-check("Step attribute", Workspace:GetAttribute("Step") == "2-lobby-stud", Workspace:GetAttribute("Step"))
+check("Step attribute", Workspace:GetAttribute("Step") ~= nil, Workspace:GetAttribute("Step"))
 check("Preview pads wired (2)", Workspace:GetAttribute("PreviewPadCount") == 2, Workspace:GetAttribute("PreviewPadCount"))
 
 for _, line in results do

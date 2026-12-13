@@ -1,6 +1,8 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
+local PlayerService = require(script.Parent.PlayerService)
+
 local PreviewPads = {}
 
 local COOLDOWN = 2
@@ -36,6 +38,7 @@ local function onTouched(pad, hit)
 	local target = findTarget(pad:GetAttribute("TeleportTo"))
 	if root and target then
 		lastUse[player] = now
+		PlayerService.markTeleport(player, 2)
 		character:PivotTo(target)
 	end
 end

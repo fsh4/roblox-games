@@ -23,9 +23,9 @@ Universe 10778249829, place 118501891249879 (tek place: lobi + yolculuk, yolculu
 |---|---|---|
 | 1 | Altyapi (Rojo, Lune, yayin, test, onizleme) + Kervan Hani lobi BLOCKOUT + Bolge 1 yol parcalari BLOCKOUT (3 ornek parca) | Yayinlandi, ustten etiketli ve oyuncu boyu gorseller, sahip onayi |
 | 2 | Lobi detayli studify insa: han duvarlari, revaklar, tac kapi, havuz, ahir, pazar, terzi, pano, defter, siralama tasi, antrenman yolu, damlar, palmiyeler, kum tepeleri, isik | Her aci + oyuncu boyu QA, z-fighting taramasi |
-| 3 | Oyuncu temeli: veri (oturum kilitli profil), hizlar (16/22), dayaniklilik, HUD iskeleti, mobil dugmeler, ayarlar, TR/EN dil | Sunucu testleri |
+| 3 | Oyuncu temeli: veri (oturum kilitli profil), hizlar (16/22), dayaniklilik, HUD iskeleti, mobil dugmeler, ayarlar. Oyun tamamen Ingilizce (sahip karari 2026-12-13, TR dil kaldirildi) | Sunucu testleri (36/36, v13) |
 | 4 | Deve: studlu deve modeli (binek + yuk), eklemler, yurume/tiris/dortnala/cokme/kalkma, yular, binme, islik | Render + oyun ici test |
-| 5 | Lobi akisi: Kervan Ustasi Kerem ogretici (C1), kervan halilari, sayac, hizli katil, ayrilmis sunucuya isinlanma, kervan muhru | 1 ve 2 kisilik kervan testi |
+| 5 | Lobi akisi: Kervan Ustasi Kerem ogretici (C1), 4 kervan bolgesi (sahip karari: 6 yerine 4), sayac, hizli katil, ayrilmis sunucuya isinlanma, kervan muhru | 1 ve 2 kisilik kervan testi |
 | 6 | Yolculuk cekirdegi: Bolge 1 parcalari (12-15), tohumla dizilim, yol omurgasi, katar takibi, kervan bekler (120/200), km sayaci, akis (yukle/sil) | 20 km yurume testi |
 | 7 | Yuk: esyalar (E4), bolmeler, agirlik, gorunur yuk, otomatik toplama, heybe ekrani, kayit satirlari | |
 | 8 | Gun/gece (8+4 dk), kamp kur, ates, nobet, uyku hizlanmasi, ihtiyaclar (su, aclik, sicaklik) | |

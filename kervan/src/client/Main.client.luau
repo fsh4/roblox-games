@@ -1,0 +1,10 @@
+local Controllers = script.Parent:WaitForChild("Controllers")
+
+for _, name in { "HudController", "InputController", "SettingsController" } do
+	local ok, err = pcall(function()
+		require(Controllers:WaitForChild(name)).start()
+	end)
+	if not ok then
+		warn("[Kervan] " .. name .. " failed: " .. tostring(err))
+	end
+end

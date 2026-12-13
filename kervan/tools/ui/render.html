@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+@font-face{font-family:Fondamento;src:url(/Fondamento.ttf)}
+@font-face{font-family:BuilderSans;src:url(/NunitoSans.ttf);font-weight:100 1000}
+html,body{margin:0;overflow:hidden;background:#000}
+#screen{position:absolute;left:0;top:0;overflow:hidden;background:url(/bg.png) center/cover}
+.n{position:absolute;box-sizing:border-box;white-space:nowrap;display:flex;align-items:center}
+.ph{position:absolute;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(0,0,0,.25);color:#fff;font:700 12px sans-serif;display:flex;align-items:center;justify-content:center}
+#top{position:absolute;left:0;top:0;right:0;background:rgba(0,0,0,.18)}
+</style></head><body><div id="screen"></div><script>
+const sc = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+const scr = document.getElementById('screen');
+scr.style.width = sc.vw + 'px'; scr.style.height = sc.vh + 'px';
+const rgba = (c, t) => `rgba(${c[0]},${c[1]},${c[2]},${1 - (t || 0)})`;
+function draw(n, parent) {
+  const d = document.createElement('div'); d.className = 'n';
+  d.style.left = n.x + 'px'; d.style.top = n.y + 'px'; d.style.width = n.w + 'px'; d.style.height = n.h + 'px';
+  d.style.zIndex = n.z; if (!n.vis) d.style.display = 'none';
+  if (n.r) d.style.transform = `rotate(${n.r}deg)`;
+  if (n.bt < 1) {
+    if (n.grad) {
+      const m = (a) => a.map((v, i) => Math.round(v * n.bg[i] / 255));
+      d.style.background = `linear-gradient(${n.grad.rot + 90}deg, ${rgba(m(n.grad.a), n.bt)}, ${rgba(m(n.grad.b), n.bt)})`;
+    } else d.style.background = rgba(n.bg, n.bt);
+  }
+  if (n.corner) d.style.borderRadius = Math.min(n.corner, n.w / 2, n.h / 2) + 'px';
+  if (n.text !== undefined) {
+    d.textContent = n.text; d.style.fontFamily = n.font; d.style.fontSize = n.ts + 'px'; d.style.fontWeight = n.weight;
+    d.style.color = rgba(n.tc); d.style.lineHeight = '1';
+    d.style.justifyContent = n.ax === 'Left' ? 'flex-start' : n.ax === 'Right' ? 'flex-end' : 'center';
+    if (n.stroke && n.stroke.mode === 'Contextual') {
+      d.style.webkitTextStroke = `${n.stroke.t * 2}px ${rgba(n.stroke.c, n.stroke.tr)}`; d.style.paintOrder = 'stroke fill';
+    }
+  }
+  if (n.stroke && n.stroke.mode === 'Border') d.style.boxShadow = `0 0 0 ${n.stroke.t}px ${rgba(n.stroke.c, n.stroke.tr)}`;
+  parent.appendChild(d);
+  const kids = Array.isArray(n.kids) ? n.kids : [];
+  kids.sort((a, b) => a.z - b.z);
+  for (const k of kids) draw(k, d);
+}
+if (sc.inset) { const t = document.createElement('div'); t.id = 'top'; t.style.height = sc.inset + 'px'; scr.appendChild(t);
+  const m = document.createElement('div'); m.className = 'ph'; m.style.cssText += `left:${sc.safeX + 8}px;top:8px;width:42px;height:42px;border-radius:21px`; m.textContent = 'menu'; scr.appendChild(m); }
+if (sc.touch) {
+  const j = document.createElement('div'); j.className = 'ph'; j.style.cssText += `right:${25 + sc.safeX}px;bottom:20px;width:70px;height:70px`; j.textContent = 'JUMP'; scr.appendChild(j);
+  const s = document.createElement('div'); s.className = 'ph'; s.style.cssText += `left:${40 + sc.safeX}px;bottom:30px;width:110px;height:110px`; s.textContent = 'STICK'; scr.appendChild(s);
+}
+const gui = document.createElement('div'); gui.style.cssText = `position:absolute;left:${sc.safeX}px;top:${sc.inset}px;width:${sc.vw - 2 * sc.safeX}px;height:${sc.vh - sc.inset}px`;
+scr.appendChild(gui);
+const rootWrap = document.createElement('div'); rootWrap.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(${sc.scale})`;
+gui.appendChild(rootWrap);
+draw(sc.root, rootWrap);
+document.fonts.ready.then(() => { window.done = true; });
+</script></body></html>

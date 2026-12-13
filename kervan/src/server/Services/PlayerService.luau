@@ -1,0 +1,207 @@
+-- movement, stamina and settings (D2, F1, J3): the server decides speed, the client only asks
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+local DataService = require(script.Parent.DataService)
+
+local PlayerService = {}
+
+local records = {}
+local remotes
+
+function PlayerService.newState()
+	return { stamina = Config.STAMINA_MAX, max = Config.STAMINA_MAX, running = false, exhausted = false, rest = 0 }
+end
+
+-- pure step, unit tested: input = { wantRun, moving, canRun, hungry }
+function PlayerService.stepStamina(st, dt, input)
+	st.max = Config.STAMINA_MAX * (input.hungry and Config.HUNGER_STAMINA_FACTOR or 1)
+	st.stamina = math.min(st.stamina, st.max)
+	if st.exhausted then
+		st.running = false
+		st.rest += dt
+		if st.rest >= Config.EXHAUST_REST then
+			st.stamina = st.max
+			st.exhausted = false
+		end
+	elseif input.wantRun and input.moving and input.canRun and st.stamina > 0 then
+		st.running = true
+		st.rest = 0
+		st.stamina -= Config.STAMINA_MAX / Config.RUN_DRAIN_TIME * dt
+		if st.stamina <= 0 then
+			st.stamina = 0
+			st.exhausted = true
+			st.running = false
+		end
+	else
+		st.running = false
+		st.rest += dt
+		if st.rest >= Config.REGEN_DELAY then
+			st.stamina = math.min(st.max, st.stamina + st.max / Config.REGEN_TIME * dt)
+		end
+	end
+	return st
+end
+
+-- token bucket per player per remote
+local function allow(rec, name, rate)
+	local now = os.clock()
+	local b = rec.buckets[name]
+	if not b then
+		b = { tokens = rate, t = now }
+		rec.buckets[name] = b
+	end
+	b.tokens = math.min(rate, b.tokens + (now - b.t) * rate)
+	b.t = now
+	if b.tokens < 1 then
+		return false
+	end
+	b.tokens -= 1
+	return true
+end
+
+function PlayerService.markTeleport(player, seconds)
+	local rec = records[player]
+	if rec then
+		rec.grace = os.clock() + (seconds or 1.5)
+		rec.lastPos = nil
+	end
+end
+
+function PlayerService.record(player)
+	return records[player]
+end
+
+local function setAttr(player, name, value)
+	if player:GetAttribute(name) ~= value then
+		player:SetAttribute(name, value)
+	end
+end
+
+local function onCharacter(player, character)
+	local rec = records[player]
+	if not rec then
+		return
+	end
+	rec.state = PlayerService.newState()
+	rec.lastPos = nil
+	rec.grace = os.clock() + 2
+	local hum = character:WaitForChild("Humanoid", 10)
+	if hum then
+		hum.WalkSpeed = Config.WALK_SPEED
+	end
+end
+
+local function addPlayer(player)
+	records[player] = { state = PlayerService.newState(), wantRun = false, buckets = {}, grace = 0, flags = 0 }
+	player:SetAttribute("Stamina", Config.STAMINA_MAX)
+	player:SetAttribute("StaminaMax", Config.STAMINA_MAX)
+	player:SetAttribute("Thirst", 100)
+	player:SetAttribute("Hunger", 100)
+	player:SetAttribute("Running", false)
+	player:SetAttribute("Exhausted", false)
+	player.CharacterAdded:Connect(function(c)
+		onCharacter(player, c)
+	end)
+	if player.Character then
+		task.spawn(onCharacter, player, player.Character)
+	end
+end
+
+local checkClock = 0
+local function step(dt)
+	checkClock += dt
+	local doCheck = checkClock >= Config.SPEED_CHECK_INTERVAL
+	local elapsed = checkClock
+	if doCheck then
+		checkClock = 0
+	end
+	for player, rec in records do
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local root = char and char:FindFirstChild("HumanoidRootPart")
+		if hum and root and hum.Health > 0 then
+			local st = rec.state
+			PlayerService.stepStamina(st, dt, {
+				wantRun = rec.wantRun,
+				moving = hum.MoveDirection.Magnitude > 0.1,
+				canRun = (player:GetAttribute("Thirst") or 100) > 0,
+				hungry = (player:GetAttribute("Hunger") or 100) <= 0,
+			})
+			local speed = st.running and Config.RUN_SPEED or Config.WALK_SPEED
+			if hum.WalkSpeed ~= speed then
+				hum.WalkSpeed = speed
+			end
+			setAttr(player, "Stamina", math.floor(st.stamina + 0.5))
+			setAttr(player, "StaminaMax", st.max)
+			setAttr(player, "Running", st.running)
+			setAttr(player, "Exhausted", st.exhausted)
+			if doCheck then
+				local pos = root.Position
+				if rec.lastPos and os.clock() > rec.grace and not hum.Sit then
+					local d = Vector3.new(pos.X - rec.lastPos.X, 0, pos.Z - rec.lastPos.Z).Magnitude
+					if d > Config.SPEED_LIMIT * elapsed + Config.SPEED_SLACK then
+						rec.flags += 1
+						player:SetAttribute("SpeedFlags", rec.flags)
+						char:PivotTo(CFrame.new(rec.lastPos) * root.CFrame.Rotation)
+						pos = rec.lastPos
+					end
+				end
+				rec.lastPos = pos
+			end
+		end
+	end
+end
+PlayerService.step = step
+
+local function sendSettings(player)
+	local data = DataService.get(player)
+	if data then
+		remotes.Settings:FireClient(player, data.Settings)
+	end
+end
+
+function PlayerService.start()
+	remotes = Net.server()
+	Players.PlayerAdded:Connect(addPlayer)
+	for _, p in Players:GetPlayers() do
+		addPlayer(p)
+	end
+	Players.PlayerRemoving:Connect(function(p)
+		records[p] = nil
+	end)
+	remotes.RunIntent.OnServerEvent:Connect(function(player, want)
+		local rec = records[player]
+		if not rec or type(want) ~= "boolean" or not allow(rec, "run", Config.RUN_INTENT_RATE) then
+			return
+		end
+		rec.wantRun = want
+	end)
+	remotes.SetSetting.OnServerEvent:Connect(function(player, key, value)
+		local rec = records[player]
+		if not rec or type(key) ~= "string" or not allow(rec, "set", Config.SETTING_RATE) then
+			return
+		end
+		if key == "__sync" then
+			sendSettings(player)
+			return
+		end
+		local clean = Config.validateSetting(key, value)
+		if clean == nil then
+			return
+		end
+		DataService.change(player, function(d)
+			d.Settings[key] = clean
+		end)
+		sendSettings(player)
+	end)
+	DataService.Loaded:Connect(function(player)
+		sendSettings(player)
+	end)
+	RunService.Heartbeat:Connect(step)
+end
+
+return PlayerService
