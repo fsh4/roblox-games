@@ -223,7 +223,7 @@ end
 
 -- camera: straight in front of the stall, looking along the stall's axis; moved sideways (not turned) so the
 -- whole stall - shelves, merchant and tray - sits in the free part of the screen left of the panel
-local SCENE_FOV = 40
+local SCENE_FOV = 24 -- narrow lens from further back: the sideways shift reads as straight-on
 local function sceneCF()
 	local cam = Workspace.CurrentCamera
 	local vs = cam.ViewportSize
@@ -237,7 +237,7 @@ local function sceneCF()
 	local camRight = -shownCF.RightVector
 	local centre = (shownCF * CFrame.new(0, 0, -0.6)).Position
 	centre = Vector3.new(centre.X, (display and display.Position.Y or centre.Y) + 2.4, centre.Z)
-	local dist = math.max(7.8 / (tanH * free), 3.4 / tanV)
+	local dist = math.max(8.2 / (tanH * free), 3.4 / tanV)
 	local shift = (1 - free) * dist * tanH
 	local aim = centre + camRight * shift
 	return CFrame.lookAt(aim + fwd * dist + Vector3.new(0, dist * 0.03, 0), aim)
@@ -671,11 +671,11 @@ local function addSparkle()
 	p.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	p.Color = ColorSequence.new(Color3.fromRGB(255, 226, 140))
 	p.LightEmission = 1
-	p.Size = NumberSequence.new(0.3, 0)
+	p.Size = NumberSequence.new(0.16, 0)
 	p.Lifetime = NumberRange.new(0.6, 1.1)
-	p.Speed = NumberRange.new(0.4, 1)
+	p.Speed = NumberRange.new(0.2, 0.5)
 	p.SpreadAngle = Vector2.new(180, 180)
-	p.Rate = 9
+	p.Rate = 3
 	p.Enabled = false
 	p.Parent = att
 	sparkle = p
