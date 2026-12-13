@@ -166,6 +166,35 @@ local function stepDrive(model, dt)
 	if dir then
 		drive.yaw = Camel.turn(drive.yaw, math.atan2(-dir.X, -dir.Z), math.rad(C.TURN_RATE) * dt)
 	end
+	-- E1 katar: with hands off the controls the camel keeps its place in the caravan; steering unties it,
+	-- riding back up to the slot and letting go ties it in again
+	local slot, sdir = model:GetAttribute("KatarSlot"), model:GetAttribute("KatarDir")
+	if model:GetAttribute("KatarIndex") and typeof(slot) == "Vector3" and typeof(sdir) == "Vector3" then
+		local now = os.clock()
+		local inKatar = model:GetAttribute("InKatar") == true
+		if dir then
+			drive.idle = 0
+			if inKatar and now - (drive.sent or 0) > 0.5 then
+				drive.sent = now
+				remotes.Katar:FireServer("untie")
+				HudController.showHint("You left the caravan line - let go near your place to rejoin", 3)
+			end
+		elseif inKatar and gaitAttr ~= "Kneel" and gaitAttr ~= "Rise" then
+			local head = Workspace:GetAttribute("CaravanSpeed") or 0
+			local kw, kyaw = Camel.katarDrive(root.Position, slot, sdir, head, tired)
+			want = kw
+			if kyaw then
+				drive.yaw = Camel.turn(drive.yaw, kyaw, math.rad(C.TURN_RATE) * dt)
+			end
+		else
+			drive.idle = (drive.idle or 0) + dt
+			local near = (Vector3.new(slot.X, 0, slot.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)).Magnitude < C.KATAR_REJOIN
+			if drive.idle > 1.2 and near and now - (drive.sent or 0) > 1 then
+				drive.sent = now
+				remotes.Katar:FireServer("rejoin")
+			end
+		end
+	end
 	local step = C.ACCEL * dt
 	drive.speed += math.clamp(want - drive.speed, -step * 1.6, step)
 	local fwd = Vector3.new(-math.sin(drive.yaw), 0, -math.cos(drive.yaw))

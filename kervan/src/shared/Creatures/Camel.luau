@@ -151,6 +151,24 @@ function Camel.followSpeed(mode: string, d: number, tired: boolean): number
 	return math.min(want, math.sqrt(2 * C.ACCEL * 1.5 * (d - gap)) + 1)
 end
 
+-- E1 katar: hold the slot on the road. Speed = the caravan's speed plus a pull toward the slot along the road;
+-- heading aims a little ahead of the slot so the camel settles onto the road line. Returns speed, yaw (or nil = keep).
+function Camel.katarDrive(pos: Vector3, slot: Vector3, dir: Vector3, headSpeed: number, tired: boolean)
+	local to = Vector3.new(slot.X - pos.X, 0, slot.Z - pos.Z)
+	local d = to.Magnitude
+	local along = to:Dot(dir)
+	local cap = if tired then C.WALK elseif d > 40 then C.GALLOP else C.TROT
+	local want = math.clamp(headSpeed + along * 0.8, 0, cap)
+	if headSpeed < 0.2 and d < 2 then
+		want = 0
+	end
+	if want < 0.3 then
+		return 0, if d < 2 then math.atan2(-dir.X, -dir.Z) else nil
+	end
+	local aim = (to - dir * along) + dir * math.max(6, along)
+	return want, math.atan2(-aim.X, -aim.Z)
+end
+
 -- turn `cur` (yaw radians) toward `want` by at most rate*dt
 function Camel.turn(cur: number, want: number, maxStep: number): number
 	local d = (want - cur + math.pi) % (2 * math.pi) - math.pi

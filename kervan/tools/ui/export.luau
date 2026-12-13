@@ -125,6 +125,14 @@ for _, sc in scenes do
 		continue
 	end
 	local hud = Hud.build(root, { touch = sc.touch, journey = sc.journey })
+	if sc.journey then
+		local j = Hud.journeyPanel(root, sc.touch)
+		j.km.Text = '7.4 <font size="20" color="#E8CFA0">/ 20 km</font>'
+		j.fill.Size = UDim2.new(7.4 / 20, 0, 1, 0)
+		j.status.Text = Hud.caravanStatus("Slowing", 0, "", "Ayse")
+		j.go.Visible, j.nowait.Visible, j.banner.Visible = true, true, true
+		j.goText.Text = if sc.touch then "HALT" else "HALT  [C]"
+	end
 	if sc.shop then
 		for _, ch in root:GetChildren() do
 			if ch:IsA("GuiObject") and not string.find(ch.Name, "Silver") and not string.find(ch.Name, "Merit") then

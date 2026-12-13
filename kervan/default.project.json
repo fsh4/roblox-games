@@ -48,9 +48,6 @@
       },
       "Lobby": {
         "$path": "build/Lobby.rbxm"
-      },
-      "RoadPreview": {
-        "$path": "build/RoadPreview.rbxm"
       }
     },
     "Lighting": {
