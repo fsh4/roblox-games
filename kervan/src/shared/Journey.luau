@@ -1,6 +1,6 @@
 -- D2 / D3 / J2: the route of one journey, Dusty Trip style. A long, almost straight road (a smooth seeded curve with
 -- gentle bends) across a flat stud desert. A seeded plan places fixed landmarks at set distances, dense random
--- buildings beside the road (they thin out further on), roadside props, part dunes and far mesas. Every player rides
+-- buildings beside the road (they thin out further on), roadside props and a second row of groves and houses. Every player rides
 -- their own camel; the caravan's progress is how far down the road the players are. Lune (map previews, tests) and
 -- the game run the same code, so a seed gives the same world everywhere.
 local ok, lune = pcall(require, "@lune/roblox")
@@ -140,28 +140,27 @@ end
 -- J2 fixed backbone: landmarks at set distances (like Dusty Trip's bridge / canyon / ghost town)
 Journey.LANDMARKS = {
 	{ kind = "DateGarden", title = "DATE GARDEN", km = 3.5, r = 34 },
-	{ kind = "Market", title = "VILLAGE MARKET", km = 7, r = 36 },
-	{ kind = "OasisVillage", title = "ABANDONED VILLAGE", km = 11, r = 70 },
-	{ kind = "WaterMill", title = "WATER MILL", km = 15, r = 32 },
+	{ kind = "Market", title = "VILLAGE MARKET", km = 7, r = 48 },
+	{ kind = "OasisVillage", title = "ABANDONED VILLAGE", km = 11, r = 92 },
+	{ kind = "WaterMill", title = "WATER MILL", km = 15, r = 34 },
 	{ kind = "Well", title = "OLD WELL", km = 18.5, r = 22 },
 }
 -- random buildings beside the road (loot places), kind -> { weight, radius, variants }
 Journey.BUILDINGS = {
-	{ "House", 34, 12, 3 },
-	{ "Tent", 18, 11, 2 },
+	{ "House", 36, 18, 3 },
+	{ "Tent", 16, 14, 2 },
 	{ "Ruin", 14, 16, 2 },
-	{ "Wreck", 14, 6, 2 },
+	{ "Wreck", 12, 7, 2 },
 	{ "ShepherdHut", 8, 26, 1 },
-	{ "Shed", 12, 9, 2 },
+	{ "Shed", 14, 11, 2 },
 }
 Journey.ROADSIDE = { { "Bush", 26 }, { "Rock", 24 }, { "PalmPair", 14 }, { "Bones", 8 }, { "Cairn", 8 }, { "Shrub", 14 } }
-Journey.FAR = { { "Mesa", 40 }, { "Spire", 25 }, { "PalmOasis", 20 }, { "RockGroup", 15 } }
-Journey.FAR_R = { Mesa = 46, Spire = 16, PalmOasis = 36, RockGroup = 22 }
+-- the second row, further out: palm groves, houses and ruins that fill the middle distance
+Journey.BACKDROP = { { "Grove", 45, 22 }, { "House", 30, 18 }, { "Ruin", 25, 16 } }
 Journey.VARIANTS = {
-	House = 3, Tent = 2, Ruin = 2, Wreck = 2, Shed = 2, Bush = 3, Rock = 3, PalmPair = 3, Bones = 2, Cairn = 2, Shrub = 3,
-	Dune = 4, Mesa = 4, Spire = 3, PalmOasis = 2, RockGroup = 3,
+	House = 3, Tent = 2, Ruin = 2, Wreck = 2, Shed = 2, Bush = 3, Rock = 3, PalmPair = 3, Bones = 2, Cairn = 2, Shrub = 3, Grove = 3,
 }
-Journey.BANDS = { building = { 22, 70 }, landmark = { 60, 130 }, roadside = { 12, 40 }, dune = { 90, 360 }, far = { 260, 520 } }
+Journey.BANDS = { building = { 22, 70 }, landmark = { 60, 150 }, roadside = { 12, 40 }, backdrop = { 95, 180 } }
 
 local function pick(r, list)
 	local total = 0
@@ -182,7 +181,7 @@ local function yawTo(fx, fz)
 	return math.atan2(-fx, -fz)
 end
 
--- every site of this run: kind, variant, s, lat, x, z, yaw (radians, model front -Z faces yaw), r, tier, title
+-- every site of this run: kind, variant, s, lat, x, z, yaw (radians, model front -Z faces yaw), r, tier, title, backdrop
 function Journey.plan(sp, seed)
 	local r = lcg(seed * 13 + 5)
 	local len = sp.length
@@ -218,9 +217,9 @@ function Journey.plan(sp, seed)
 		return true
 	end
 
-	-- the Han behind the start (D1), the caravanserai at the end (D8)
-	add({ kind = "HanGate", s = -34, lat = 0, r = 64, tier = 3, face = "travel", title = "THE HAN", layer = "solid" })
-	add({ kind = "Caravanserai", s = len + 30, lat = 0, r = 64, tier = 3, face = "back", title = "CARAVANSERAI", layer = "solid" })
+	-- a caravan camp behind the start (D1), the caravanserai at the end (D8)
+	add({ kind = "StartCamp", s = -40, lat = 0, r = 34, tier = 3, face = "travel", title = "CARAVAN CAMP", layer = "solid" })
+	add({ kind = "Caravanserai", s = len + 40, lat = 0, r = 48, tier = 3, face = "back", title = "CARAVANSERAI", layer = "solid" })
 
 	-- fixed landmarks, side random, a signpost at the turn-off
 	for _, def in Journey.LANDMARKS do
@@ -249,7 +248,7 @@ function Journey.plan(sp, seed)
 			local p = add({ kind = kind, variant = 1 + floor(r() * e[4]), s = s, lat = lat, r = rr, tier = 1, face = "road", layer = "solid" })
 			table.insert(plan.buildings, p)
 		end
-		s += 90 + 130 * (s / len) + r() * 70
+		s += 80 + 120 * (s / len) + r() * 60
 	end
 
 	-- roadside props in small clumps
@@ -268,33 +267,18 @@ function Journey.plan(sp, seed)
 		s += 40 + r() * 60
 	end
 
-	-- part dunes: long low ridges both sides, beyond the buildings
+	-- second row: groves, houses and ruins 95-180 out, every 220-420 studs a side
 	for _, side in { -1, 1 } do
-		local ds = -250 + r() * 60
-		while ds < len + 250 do
-			local lat = side * (90 + r() * 270)
-			local pos = Journey.at(sp, ds, lat)
-			if free(pos.X, pos.Z, 40, "solid") then
-				add({ kind = "Dune", variant = 1 + floor(r() * 4), s = ds, lat = lat, r = 40, tier = 0, face = "along", layer = "dune" })
+		local bs = 60 + r() * 200
+		while bs < len - 60 do
+			local e = pick(r, Journey.BACKDROP)
+			local kind, rr = e[1], e[3]
+			local lat = side * (95 + r() * 85)
+			local pos = Journey.at(sp, bs, lat)
+			if free(pos.X, pos.Z, rr, "solid") then
+				add({ kind = kind, variant = 1 + floor(r() * Journey.VARIANTS[kind]), s = bs, lat = lat, r = rr, tier = 0, face = "road", layer = "solid", backdrop = true })
 			end
-			ds += 70 + r() * 90
-		end
-	end
-
-	-- horizon: mesas, spires, palm oases (J1: few but big)
-	for _, side in { -1, 1 } do
-		local fs = -300 + r() * 150
-		while fs < len + 300 do
-			local e = pick(r, Journey.FAR)
-			local kind = e[1]
-			local rr = Journey.FAR_R[kind]
-			local lat = side * (260 + r() * 260)
-			local pos = Journey.at(sp, fs, lat)
-			local _, plat = Journey.project(sp, pos)
-			if math.abs(plat) > 200 and free(pos.X, pos.Z, rr, "solid") then
-				add({ kind = kind, variant = 1 + floor(r() * Journey.VARIANTS[kind]), s = fs, lat = lat, r = rr, tier = 0, layer = "solid" })
-			end
-			fs += 260 + r() * 240
+			bs += 220 + r() * 200
 		end
 	end
 	table.sort(plan.places, function(a, b)

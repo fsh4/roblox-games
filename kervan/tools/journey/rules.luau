@@ -23,10 +23,7 @@ for seed = 1, n do
 		elseif p.layer == "small" and p.kind ~= "Signpost" and p.kind ~= "Milestone" and (alat < 12 or alat > 40) then
 			table.insert(bad, p.kind .. " roadside lat " .. alat)
 		end
-		if Journey.FAR_R[p.kind] then
-			local _, plat = Journey.project(sp, V.new(p.x, 0, p.z))
-			if math.abs(plat) < 200 then table.insert(bad, p.kind .. " far close " .. plat) end
-		end
+		if p.backdrop and (alat < 95 or alat > 180) then table.insert(bad, p.kind .. " backdrop lat " .. alat) end
 		if p.layer == "solid" then
 			for _, q in solid do
 				local need = p.r + q.r

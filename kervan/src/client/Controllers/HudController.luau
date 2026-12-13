@@ -28,8 +28,15 @@ local function journey()
 	return Workspace:GetAttribute("Mode") == "Journey"
 end
 
+local rodeOnce = false
 local function idleHint()
-	return if journey() then (if isTouch() then Hud.TOUCH_HINT else Hud.DEFAULT_HINT) else ""
+	if not journey() then
+		return ""
+	end
+	if not rodeOnce then
+		return if isTouch() then Hud.TOUCH_MOUNT_HINT else Hud.MOUNT_HINT
+	end
+	return if isTouch() then Hud.TOUCH_HINT else Hud.DEFAULT_HINT
 end
 
 local function tweenBar(name, frac)
@@ -98,6 +105,7 @@ function HudController.build()
 	end
 	applyScale()
 	refreshAll()
+	refs.hintText.Text = idleHint()
 	refs.hint.Visible = journey() and not sprintedOnce
 	HudController.refs = refs
 	HudController.root = root
@@ -131,6 +139,9 @@ HudController.refreshJourney = refreshJourney
 -- riding swaps the sprint tip for the riding controls
 function HudController.setRiding(on)
 	ridingNow = on
+	if on and journey() then
+		rodeOnce = true
+	end
 	if not refs then
 		return
 	end
@@ -177,7 +188,7 @@ function HudController.start()
 		player:GetAttributeChangedSignal(a):Connect(refreshAll)
 	end
 	player:GetAttributeChangedSignal("Running"):Connect(function()
-		if player:GetAttribute("Running") and not sprintedOnce then
+		if player:GetAttribute("Running") and not sprintedOnce and rodeOnce then
 			sprintedOnce = true
 			refs.hint.Visible = false
 		end

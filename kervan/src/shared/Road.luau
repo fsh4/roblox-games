@@ -7,13 +7,14 @@ local Road = {
 	TILE = 256, -- floor tile size
 	BLOCK = 200, -- studs of road built at a time
 	SEG = 20,
-	FROM = -60, -- road runs from just behind the Han gate ...
+	FROM = -16, -- road runs from the start camp ...
 	TO_PAST = 30, -- ... to the caravanserai gate
+	PASS = "CamelPass", -- collision group camels walk over or through (road lips, small clutter); players still collide
 }
 
-local SAND = { 226, 190, 134 }
-local ROAD = { 196, 150, 100 }
-local ROAD_EDGE = { 184, 138, 92 }
+local SAND = { 228, 180, 116 }
+local ROAD = { 168, 112, 70 }
+local ROAD_EDGE = { 140, 92, 58 }
 local STONE = { { 222, 178, 130 }, { 200, 156, 112 } }
 
 local function env(lib)
@@ -75,9 +76,13 @@ function Road.build(sp, b, parent, lib)
 		local mid = s + len / 2
 		local p, d = Journey.pointAt(sp, mid)
 		local cf = CF.lookAt(V3.new(p.X, top - 0.2, p.Z), V3.new(p.X + d.X, top - 0.2, p.Z + d.Z))
-		table.insert(list, part(lib, m, "Road", V3.new(W, 0.4, len + 0.6), cf, ROAD, true))
+		local road = part(lib, m, "Road", V3.new(W, 0.4, len + 0.6), cf, ROAD, true)
+		road.CollisionGroup = Road.PASS
+		table.insert(list, road)
 		for _, sx in { -1, 1 } do
-			table.insert(list, part(lib, m, "RoadEdge", V3.new(1.2, 0.36, len + 0.6), cf * CF.new(sx * (W / 2 + 0.6), -0.02, 0), ROAD_EDGE, false))
+			local edge = part(lib, m, "RoadEdge", V3.new(1.2, 0.36, len + 0.6), cf * CF.new(sx * (W / 2 + 0.6), -0.02, 0), ROAD_EDGE, false)
+			edge.CollisionGroup = Road.PASS
+			table.insert(list, edge)
 		end
 		s += len
 	end

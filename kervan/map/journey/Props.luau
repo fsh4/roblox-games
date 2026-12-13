@@ -5,6 +5,7 @@ local P = require("../lib/Pal")
 local Rng = require("../lib/Rng")
 local C = require("../props/Common")
 local S = require("../props/Stations")
+local Bd = require("./Build")
 
 local CFrame, Vector3 = R.CFrame, R.Vector3
 local rad = math.rad
@@ -40,6 +41,8 @@ function J.palm(h, seed)
 	end
 	return k
 end
+
+Bd.palm = J.palm
 
 function J.bush(seed, s)
 	local rng = Rng.new(seed or 1)
@@ -78,45 +81,30 @@ function J.reeds(seed)
 	return k
 end
 
--- mud-brick house: adobe walls, flat roof with a parapet, wooden roof beams poking out, a door and two windows
+-- mud-brick house at player scale (Build.shell): the old small sizes are scaled up 1.6x, walls on the 2-stud grid,
+-- a walk-in room with a door, windows, a flat roof with a parapet and beam ends
 function J.house(w, d, h, seed, o)
 	o = o or {}
 	local rng = Rng.new(seed or 1)
 	local k = Kit.prop(o.name or "MudHouse")
+	local W, D = Bd.even(w * 1.6), Bd.even(d * 1.6)
 	local wall = o.wall or (rng:next() < 0.5 and P.adobe.m or P.adobe.ml)
-	k:block(P.adobe.d, w + 0.6, 0.8, d + 0.6, 0, 0.4, 0)
-	k:block(wall, w, h, d, 0, h / 2 + 0.4, 0)
-	local top = h + 0.4
-	k:block(P.adobe.l, w + 0.3, 0.5, d + 0.3, 0, top + 0.25, 0, 0, { smooth = true })
-	for _, s in { -1, 1 } do
-		k:block(wall, w + 0.3, 0.9, 0.6, 0, top + 0.95, s * (d / 2 - 0.15))
-		k:block(wall, 0.6, 0.88, d - 0.9, s * (w / 2 - 0.15), top + 0.94, 0)
-	end
-	for i = 0, math.floor(w / 2.6) - 1 do
-		local x = -w / 2 + 1.4 + i * 2.6
-		if x < w / 2 - 0.8 then
-			k:cylX(P.wood.m, 1.6, 0.5, x, top - 0.9, -d / 2 - 0.3, 90)
-		end
-	end
-	local door = o.door or P.wood.d
-	k:block(door, 2.8, 4.6, 0.3, 0, 0.8 + 2.3, -d / 2 - 0.1, 0, { name = "Door" })
-	k:block(P.wood.l, 3.4, 0.4, 0.5, 0, 0.8 + 4.8, -d / 2 - 0.15)
-	for _, s in { -1, 1 } do
-		if w > 8 then
-			local x = s * (w / 4 + 0.6)
-			k:block(P.ink, 1.4, 1.4, 0.2, x, 0.4 + h * 0.62, -d / 2 - 0.05, 0, { smooth = true })
-			k:block(P.teal.m, 1.8, 0.3, 0.4, x, 0.4 + h * 0.62 - 0.85, -d / 2 - 0.15)
-		end
+	local accent = ({ P.teal.m, P.cobalt.m, P.madder.m })[rng:int(1, 3)]
+	Bd.shell(k, { w = W, d = D, h = math.clamp(h * 1.25, 10, 12), wall = wall, band = accent, shutter = accent, door = 0 })
+	if o.inside ~= false then
+		Bd.furnish(k, W, D, Bd.PLINTH, rng, accent)
 	end
 	if o.awning then
-		k:block(o.awning, w * 0.7, 0.25, 3.2, 0, 0.8 + 5.6, -d / 2 - 1.5, 0, { pitch = 12, smooth = true })
+		for i = 0, 3 do
+			k:block(i % 2 == 0 and o.awning or P.cream, 2.2, 0.25, 4, -3.3 + i * 2.2, Bd.DOOR_H + 1.6, -D / 2 - 2, 0, { pitch = 14, smooth = true })
+		end
 		for _, s in { -1, 1 } do
-			k:cylV(P.wood.m, 5.4, 0.4, s * w * 0.33, 0.8, -d / 2 - 2.9)
+			k:cylV(P.wood.m, Bd.DOOR_H + 1.4, 0.4, s * 4.2, 0, -D / 2 - 3.8)
 		end
 	end
 	if o.pots then
-		k:merge(C.pot(P.adobe.l, P.teal.m, 0.8), w / 2 - 1, 0.8, -d / 2 - 1.2)
-		k:merge(C.pot(P.adobe.m, P.saffron.m, 0.6), w / 2 - 2.2, 0.8, -d / 2 - 1.0)
+		k:merge(C.pot(P.adobe.l, P.teal.m, 0.9), W / 2 - 1.6, 0, -D / 2 - 1.6)
+		k:merge(C.pot(P.adobe.m, P.saffron.m, 0.7), W / 2 - 3, 0, -D / 2 - 1.3)
 	end
 	return k
 end
@@ -255,13 +243,15 @@ end
 
 function J.hut(seed)
 	local k = Kit.prop("ShepherdHut")
-	k:merge(J.house(9, 8, 7, seed or 5, { name = "Hut", wall = P.stone.ml }))
-	k:block(P.wood.l, 9, 0.3, 4, 0, 6.2, -6, 0, { pitch = 14, smooth = true })
+	local rng = Rng.new(seed or 5)
+	Bd.shell(k, { w = 14, d = 12, h = 9, wall = P.stone.ml, band = P.wood.m, shutter = P.wood.m, windows = 1 })
+	Bd.furnish(k, 14, 12, Bd.PLINTH, rng, P.madder.m)
+	k:block(P.wood.l, 12, 0.3, 5, 0, 7.4, -8.5, 0, { pitch = 14, smooth = true })
 	for _, s in { -1, 1 } do
-		k:cylV(P.wood.d, 6.2, 0.45, s * 4, 0, -7.6)
+		k:cylV(P.wood.d, 7.2, 0.45, s * 5.6, 0, -10.6)
 	end
-	k:merge(C.sack(P.saffron.m), -3, 0, -6)
-	k:merge(C.crate(3), 3.2, 0, -6, 20)
+	k:merge(C.sack(P.saffron.m), -4, 0, -9)
+	k:merge(C.crate(3), 4, 0, -9, 20)
 	return k
 end
 

@@ -9,6 +9,9 @@ Sounds.AMBIENCE = {
 	{ id = 9114057128, volume = 0.22 }, -- desert wind, light gusts
 	{ id = 9112841064, volume = 0.08 }, -- outdoor crowd murmur
 }
+Sounds.JOURNEY_AMBIENCE = {
+	{ id = 9114057128, volume = 0.38 }, -- desert wind, light gusts
+}
 Sounds.SFX = {
 	grunt = { 9113666460, 9125423413, 9113666159 },
 	pop = 9125805579, -- rising whoosh

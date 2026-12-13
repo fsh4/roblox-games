@@ -308,6 +308,32 @@ function CamelService.whistle(player)
 	return true
 end
 
+-- walls in the way: look along the wanted direction at chest height; if blocked, take the clearest
+-- direction that still leads toward the target (tries 25..90 degrees either side, nearest side first)
+local FEEL = 12
+local function clear(origin, dir)
+	return Workspace:Raycast(origin, dir * FEEL, rayParams) == nil
+end
+function CamelService.steer(root, to)
+	local dir = to.Unit
+	local origin = root.Position + Vector3.new(0, 0.6, 0)
+	local reach = math.min(FEEL, to.Magnitude)
+	if Workspace:Raycast(origin, dir * reach, rayParams) == nil then
+		return dir
+	end
+	for _, a in { 25, 45, 65, 90 } do
+		for _, sgn in { 1, -1 } do
+			local r = math.rad(a * sgn)
+			local c, sn = math.cos(r), math.sin(r)
+			local cand = Vector3.new(dir.X * c - dir.Z * sn, 0, dir.X * sn + dir.Z * c)
+			if clear(origin, cand) then
+				return cand
+			end
+		end
+	end
+	return dir
+end
+
 -- one AI / bookkeeping step for one camel
 function CamelService.stepCamel(st, dt)
 	local model = st.model
@@ -364,10 +390,17 @@ function CamelService.stepCamel(st, dt)
 	if not target and st.leader then
 		target = hrp(st.leader)
 		mode = "lead"
-		if not target or flat(target.Position - root.Position).Magnitude > C.LEAD_BREAK then
+		if target and st.tether and flat(target.Position - root.Position).Magnitude > C.LEAD_BREAK then
+			-- the pack camel never gets lost on the road: it catches up behind its leader
+			local back = target.CFrame * CFrame.new(3, 0, 16)
+			place(st, CFrame.lookAt(back.Position, target.Position))
+		elseif not target or flat(target.Position - root.Position).Magnitude > C.LEAD_BREAK then
 			CamelService.release(st)
 			target = nil
 		end
+	end
+	if not target and st.tether and not st.busy and CamelService.retether then
+		CamelService.retether()
 	end
 	local want = 0
 	if target and st.gait == "Rest" and not st.busy then
@@ -391,7 +424,8 @@ function CamelService.stepCamel(st, dt)
 			st.whistle = nil
 		end
 		if d > 0.5 then
-			st.yaw = Camel.turn(st.yaw, math.atan2(-to.X, -to.Z), math.rad(C.TURN_RATE) * dt)
+			local aim = CamelService.steer(root, to)
+			st.yaw = Camel.turn(st.yaw, math.atan2(-aim.X, -aim.Z), math.rad(C.TURN_RATE) * dt)
 		end
 		-- E1 stuck rule
 		if want > 0 then
@@ -547,6 +581,8 @@ local function setupGroups()
 	end
 	PhysicsService:CollisionGroupSetCollidable("Camels", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Camels", "Camels", false)
+	pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, "CamelPass")
+	PhysicsService:CollisionGroupSetCollidable("Camels", "CamelPass", false)
 	if not folder or not folder.Parent then
 		folder = Instance.new("Folder")
 		folder.Name = "Camels"
@@ -611,6 +647,9 @@ function CamelService.start()
 	JourneyService.camelOf = CamelService.ownedBy
 	JourneyService.camelPositions = CamelService.positions
 	packSt = CamelService.spawn("Pack", JourneyService.startCF(0), nil)
+	packSt.tether = true
+	packSt.model:SetAttribute("Tether", true)
+	CamelService.retether = leadPack
 
 	local remotes = Net.server()
 	remotes.Whistle.OnServerEvent:Connect(function(player)

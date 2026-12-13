@@ -48,7 +48,7 @@ check("journey world is laid out at boot", Workspace:FindFirstChild("Journey") ~
 
 -- the kit ------------------------------------------------------------------------------------------------
 local kit = ServerStorage.JourneyKit.Region1
-local need = { "Well", "DateGarden", "Market", "WaterMill", "ShepherdHut", "OasisVillage", "HanGate", "Caravanserai", "Milestone", "Mesa_1", "Bush_1", "Signpost_Well", "House_3", "Tent_2", "Shed_2", "Dune_4" }
+local need = { "Well", "DateGarden", "Market", "WaterMill", "ShepherdHut", "OasisVillage", "StartCamp", "Caravanserai", "Milestone", "Grove_3", "Bush_1", "Signpost_Well", "House_3", "Tent_2", "Shed_2", "Ruin_2" }
 local missing = {}
 for _, n in need do
 	if not kit:FindFirstChild(n) then
@@ -72,7 +72,7 @@ for _, m in kit:GetChildren() do
 end
 check("every kit model pivots on its ground centre", originOk)
 check("no Back-to-Han pads anywhere in the kit", pads == 0, pads)
-check("every kit model stays under 1000 parts", maxParts < 1000, maxParts)
+check("every kit model stays under 1500 parts", maxParts < 1500, maxParts)
 
 -- spine ---------------------------------------------------------------------------------------------------
 do
@@ -154,18 +154,15 @@ do
 				if alat < 12 or alat > 40 then
 					table.insert(bad, p.kind .. " roadside lat " .. alat)
 				end
-			elseif Journey.FAR_R[p.kind] then
-				local _, plat = Journey.project(sp, Vector3.new(p.x, 0, p.z))
-				if math.abs(plat) < 200 then
-					table.insert(bad, p.kind .. " far too close " .. math.abs(plat))
-				end
-			elseif p.kind == "Dune" then
-				local _, plat = Journey.project(sp, Vector3.new(p.x, 0, p.z))
-				if math.abs(plat) < 50 then
-					table.insert(bad, "dune on the road " .. math.abs(plat))
+			elseif p.backdrop then
+				if alat < 95 or alat > 180 then
+					table.insert(bad, p.kind .. " backdrop lat " .. alat)
 				end
 			end
-			han += p.kind == "HanGate" and p.s < 0 and 1 or 0
+			if p.kind == "HanGate" or p.kind == "Dune" or p.kind == "Mesa" or p.kind == "Spire" then
+				table.insert(bad, "removed kind back: " .. p.kind)
+			end
+			han += p.kind == "StartCamp" and p.s < 0 and 1 or 0
 			seray += p.kind == "Caravanserai" and p.s > sp.length and 1 or 0
 		end
 		if han ~= 1 or seray ~= 1 then
@@ -196,7 +193,7 @@ do
 	for k in noModel do
 		table.insert(nm, k)
 	end
-	check("30 seeds: landmarks at their set km, buildings 22-70, roadside 12-40, far > 200, nothing solid overlaps or blocks the road", #bad == 0, #bad .. " " .. (bad[1] or ""))
+	check("30 seeds: landmarks at their set km, buildings 22-70, roadside 12-40, second row 95-180, no Han / dunes / mesas, nothing solid overlaps or blocks the road", #bad == 0, #bad .. " " .. (bad[1] or ""))
 	check("every planned place has a kit model", #nm == 0, table.concat(nm, ","))
 	check("dense buildings (Dusty Trip): >= 25 a run", total / 30 >= 25, string.format("%.1f", total / 30))
 	check("buildings thin out further on", early > late * 1.15, early .. " vs " .. late)
@@ -237,13 +234,13 @@ do
 end
 local hanIdx, serayIdx
 for i, p in S.plan.places do
-	if p.kind == "HanGate" then
+	if p.kind == "StartCamp" then
 		hanIdx = i
 	elseif p.kind == "Caravanserai" then
 		serayIdx = i
 	end
 end
-check("the Han stands behind the start", S.sites[hanIdx] ~= nil and Journey.project(S.sp, S.sites[hanIdx].PrimaryPart.Position) < 0)
+check("the start camp stands behind the start", S.sites[hanIdx] ~= nil and Journey.project(S.sp, S.sites[hanIdx].PrimaryPart.Position) < 0)
 do
 	local pads = 0
 	for _, d in Workspace.Journey:GetDescendants() do
@@ -386,6 +383,82 @@ end
 check("km stones stand along the loaded road", ms >= 1, ms)
 check("return-to-Han works only on arrival", JS.goHome ~= nil)
 info(string.format("ride %d steps, %d tiles max, %d sites max, %.1fs", steps, stats.maxTiles, stats.maxSites, os.clock() - t0))
+
+-- v4: camels never snag on low clutter, steer round walls; buildings at player scale; a saturated look --------------
+do
+	local PhysicsService = game:GetService("PhysicsService")
+	local road
+	for _, d in Workspace.Journey.Road:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "Road" then
+			road = d
+			break
+		end
+	end
+	check("road and its lips are walk-over for camels", road ~= nil and road.CollisionGroup == "CamelPass" and not PhysicsService:CollisionGroupsAreCollidable("Camels", "CamelPass"), road and road.CollisionGroup)
+	local small, smallPass, walls, wallPass = 0, 0, 0, 0
+	for _, d in kit:FindFirstChild("House_1"):GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "Origin" then
+			local top = d.Position.Y + d.Size.Y / 2
+			if top < 3.2 and math.max(d.Size.X, d.Size.Z) < 8 then
+				small += 1
+				smallPass += d.CollisionGroup == "CamelPass" and 1 or 0
+			elseif d.Size.Y > 6 then
+				walls += 1
+				wallPass += d.CollisionGroup == "CamelPass" and 1 or 0
+			end
+		end
+	end
+	check("low clutter in a house is walk-over, its walls are not", small > 3 and smallPass == small and walls > 6 and wallPass == 0, string.format("%d/%d small, %d/%d walls", smallPass, small, wallPass, walls))
+	for _, kind in { "Rock_1", "Cairn_1", "Wreck_1" } do
+		local m = kit:FindFirstChild(kind)
+		local bad = 0
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") and d.Name ~= "Origin" and d.CanCollide and d.CollisionGroup ~= "CamelPass" then
+				bad += 1
+			end
+		end
+		check(kind .. " never stops a camel", bad == 0, bad)
+	end
+	local house = kit:FindFirstChild("House_1")
+	local ext = house:GetExtentsSize()
+	check("houses are at player scale (>= 18 wide, >= 12 tall)", ext.X >= 18 and ext.Y >= 12, tostring(ext))
+	local roofOk = false
+	for _, d in house:GetDescendants() do
+		if d.Name == "Roof" then
+			roofOk = true
+		end
+	end
+	-- the door is open: a ray from the street through the doorway reaches the room
+	local probe = house:Clone()
+	probe:PivotTo(CFrame.new(0, 0, 4000))
+	probe.Parent = Workspace
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = { probe }
+	local hit = Workspace:Raycast(Vector3.new(0, 4, 4000 - 20), Vector3.new(0, 0, 18), rp)
+	check("houses have a roof and an open doorway you can walk into", roofOk and (hit == nil or hit.Position.Z > 4000 - 6), hit and hit.Instance.Name)
+	probe:Destroy()
+	-- steering: a wall straight ahead of a following camel
+	local wall = Instance.new("Part")
+	wall.Anchored = true
+	wall.Size = Vector3.new(30, 12, 2)
+	local st = rides[1]
+	local root = st.model.Root
+	wall.CFrame = root.CFrame * CFrame.new(0, 2, -8)
+	wall.Parent = Workspace
+	local to = (root.CFrame * CFrame.new(0, 0, -40)).Position - root.Position
+	to = Vector3.new(to.X, 0, to.Z)
+	local dir = CS.steer(root, to)
+	check("a camel steers round a wall in its way", dir:Dot(to.Unit) < 0.95, string.format("%.2f", dir:Dot(to.Unit)))
+	wall:Destroy()
+	local dir2 = CS.steer(root, to)
+	check("with the way clear it goes straight", dir2:Dot(to.Unit) > 0.999)
+	local Lighting = game:GetService("Lighting")
+	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
+	check("journey look is warm and saturated, low haze", cc and cc.Saturation >= 0.25 and atmo and atmo.Haze <= 0.8, cc and cc.Saturation)
+	check("the start camp replaces the Han gate", kit:FindFirstChild("HanGate") == nil and kit:FindFirstChild("StartCamp") ~= nil and kit:FindFirstChild("Dune_1") == nil and kit:FindFirstChild("Mesa_1") == nil)
+end
 
 -- leave things running again
 CS.manual = false

@@ -8,6 +8,8 @@ local V2 = E.Vector2.new
 local Hud = {}
 
 -- design units (the HUD root is scaled by Ui/Scale): 90 px tiles, 46 px plaques, 28 px bars
+Hud.MOUNT_HINT = 'Walk to <font color="#F6D27A">YOUR CAMEL</font> and press <font color="#F6D27A">E</font> to ride'
+Hud.TOUCH_MOUNT_HINT = 'Walk to <font color="#F6D27A">YOUR CAMEL</font> and tap <font color="#F6D27A">RIDE</font>'
 Hud.DEFAULT_HINT = 'Hold <font color="#F6D27A">SHIFT</font> to sprint'
 Hud.TOUCH_HINT = 'Hold <font color="#F6D27A">RUN</font> to sprint'
 Hud.RIDE_HINT = 'Hold <font color="#F6D27A">SHIFT</font> to gallop  ·  <font color="#F6D27A">T</font> trot  ·  <font color="#F6D27A">SPACE</font> get off'
@@ -77,7 +79,7 @@ function Hud.build(gui, opts)
 	end
 
 	-- hint: big outlined calligraphy above the vitals plate
-	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -(18 + plateH + 12)), UDim2.new(0, 600, 0, 44), if opts.journey then (touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT) else "", { anchor = V2(0.5, 1), font = T.title, size = touch and 30 or 36, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 3.5, z = 3 })
+	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -(18 + plateH + 12)), UDim2.new(0, 820, 0, 44), if opts.journey then (touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT) else "", { anchor = V2(0.5, 1), font = T.title, size = touch and 30 or 36, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 3.5, z = 3 })
 	refs.hint, refs.hintText = hint, hint
 
 	return refs

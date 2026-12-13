@@ -101,6 +101,11 @@ function SoundController.start()
 	local d = Config.defaultSettings()
 	SoundController.setVolumes(d.VolumeMusic or 0.7, d.VolumeSounds or 1)
 	if Config.isJourney() then
+		-- the open desert: stronger wind, no town murmur, the same caravan music
+		for _, a in Sounds.JOURNEY_AMBIENCE do
+			make(a.id, a.volume, SoundService, "KervanSfx", true):Play()
+		end
+		task.spawn(playlist)
 		return
 	end
 	for _, a in Sounds.AMBIENCE do

@@ -6,6 +6,7 @@ local Kit = require("../lib/Kit")
 local P = require("../lib/Pal")
 local Rng = require("../lib/Rng")
 local J = require("./Props")
+local Bd = require("./Build")
 
 local C, S = J.C, J.S
 local Instance, Vector3, CFrame = R.Instance, R.Vector3, R.CFrame
@@ -89,11 +90,11 @@ function B.Market()
 		k:merge(S.stall(s[1], s[2], s[3], s[4], s[5]), (i - 2) * 14, 0.3, 10)
 	end
 	k:merge(J.well(), 0, 0.3, -6, 45)
-	k:merge(J.house(12, 10, 9, 51, { awning = P.madder.m, pots = true }), -28, 0, 2, 90)
-	k:merge(J.house(10, 10, 8, 52, { awning = P.teal.m }), 28, 0, 4, -90)
-	k:merge(J.house(14, 11, 10, 53, { pots = true }), -16, 0, 26, 180)
-	k:merge(J.house(10, 9, 9, 54), 14, 0, 27, 180)
-	k:merge(J.tower(15), 30, 0, 24)
+	k:merge(J.house(12, 10, 9, 51, { awning = P.madder.m, pots = true }), -36, 0, 2, 90)
+	k:merge(J.house(10, 10, 8, 52, { awning = P.teal.m, inside = false }), 35, 0, 4, -90)
+	k:merge(J.house(14, 11, 10, 53, { pots = true }), -17, 0, 34, 180)
+	k:merge(J.house(10, 9, 9, 54, { inside = false }), 15, 0, 34, 180)
+	k:merge(J.tower(18), 38, 0, 32)
 	k:merge(C.lampPost(9), -18, 0.3, -16)
 	k:merge(C.lampPost(9), 18, 0.3, -16)
 	k:merge(J.palm(15, 55), -30, 0, -14)
@@ -142,21 +143,21 @@ function B.OasisVillage()
 	local k = Kit.prop("OasisVillage")
 	k:merge(J.pond(18, 13, 21), 0, 0, 6)
 	local rng = Rng.new(2024)
-	local houses = { { -34, -18, 90 }, { -38, 6, 90 }, { -30, 30, 135 }, { -6, 40, 180 }, { 18, 38, 180 }, { 38, 20, -90 }, { 36, -8, -90 }, { 28, -32, -45 } }
+	local houses = { { -48, -26, 90 }, { -52, 8, 90 }, { -42, 42, 135 }, { -8, 56, 180 }, { 26, 54, 180 }, { 54, 26, -90 }, { 50, -12, -90 }, { 40, -44, -45 } }
 	for i, h in houses do
 		local w, d, hh = 10 + (i % 3) * 2, 9 + (i % 2) * 2, 7 + (i % 3) * 2
 		if i % 3 == 0 then
 			k:merge(J.wall(w, hh * 0.55, i), h[1], 0, h[2], h[3])
 			k:merge(J.wall(d, hh * 0.35, i + 9), h[1] + 3, 0, h[2] + 3, h[3] + 90)
 		else
-			k:merge(J.house(w, d, hh, 60 + i, { awning = if i == 2 then P.madder.m elseif i == 5 then P.teal.m else nil, pots = i % 2 == 0 }), h[1], 0, h[2], h[3])
+			k:merge(J.house(w, d, hh, 60 + i, { awning = if i == 2 then P.madder.m elseif i == 5 then P.teal.m else nil, pots = i % 2 == 0, inside = i == 1 }), h[1], 0, h[2], h[3])
 		end
 	end
-	k:merge(J.tower(22), -16, 0, 52)
-	k:merge(J.gate("ABANDONED VILLAGE", 16), 0, 0, -50, 180)
+	k:merge(J.tower(24), -22, 0, 72)
+	k:merge(J.gate("ABANDONED VILLAGE", 16), 0, 0, -66, 180)
 	for _ = 1, 14 do
 		local a = rng:range(0, math.pi * 2)
-		local d = rng:range(48, 66)
+		local d = rng:range(70, 86)
 		k:merge(J.palm(rng:range(12, 18), rng:int(1, 999)), math.cos(a) * d, 0, math.sin(a) * d + 6)
 	end
 	for _ = 1, 5 do
@@ -174,46 +175,78 @@ end
 
 -- the fixed backbone ---------------------------------------------------------------------------------
 
--- caravanserai facade across the road with the gate in the middle; the building goes +Z (behind the facade).
--- At the start the caravan leaves through it (D1); at the end it arrives at another one.
-local function serai(name, text, depth)
-	local k = Kit.prop(name)
-	k:merge(J.gate(text, 22), 0, 0, 0)
+-- the end of Region 1 (D8): a walled caravanserai built from the player-scale kit. The open gate faces the road
+-- (-Z after the plan turns it back toward the riders); rooms line the courtyard, a well in the middle.
+function B.Caravanserai()
+	local k = Kit.prop("Caravanserai")
+	local W, D, H, T = 72, 64, 14, 2
+	local gate = 12
+	Bd.face(k, CFrame.new(0, 0, -D / 2), W, H, T, { { x = 0, w = gate, y0 = 0, y1 = 11 } }, P.adobe.m)
+	Bd.face(k, CFrame.new(0, 0, D / 2) * CFrame.Angles(0, rad(180), 0), W, H, T, {}, P.adobe.m)
 	for _, sx in { -1, 1 } do
-		k:block(P.adobe.m, 44, 13, 5, sx * 37, 6.5, 0)
-		k:block(P.adobe.l, 46, 0.8, 6, sx * 37, 13.4, 0)
-		for i = 0, 6 do
-			k:block(P.adobe.m, 2.4, 1.6, 2.4, sx * (17 + i * 6.4), 14.6, -1.2)
-		end
-		for i = 0, 2 do
-			k:block(P.ink, 1.6, 2.6, 0.3, sx * (24 + i * 12), 8.5, -2.6, 0, { smooth = true })
-		end
-		k:octo(P.adobe.md, 19, 9, sx * 60, 0, 0)
-		k:octo(P.adobe.l, 1, 10, sx * 60, 19, 0)
-		k:octo(P.teal.m, 0.6, 9.2, sx * 60, 12, 0)
-		k:block(P.adobe.m, 5, 13, depth, sx * 60, 6.5, depth / 2)
-		k:merge(C.lampPost(9), sx * 16, 0, -8)
-		k:merge(J.palm(16, sx > 0 and 3 or 4), sx * 28, 0, -10)
-		k:merge(J.palm(13, sx > 0 and 5 or 6), sx * 34, 0, -7)
+		Bd.face(k, CFrame.new(sx * W / 2, 0, 0) * CFrame.Angles(0, rad(-90 * sx), 0), D - T, H, T, {}, P.adobe.m)
 	end
-	k:block(P.adobe.m, 124, 13, 5, 0, 6.5, depth)
-	k:block(P.stone.ml, 30, 0.3, 30, 0, 0.15, -12, 0, { smooth = true })
-	k:merge(C.crate(1), 10, 0.3, -18)
-	k:merge(C.crate(2), 11.5, 0.3, -15.5, 25)
-	k:merge(C.sack(P.saffron.m), -10, 0.3, -17)
-	k:merge(C.sack(P.cream), -11.6, 0.3, -15.4)
-	k:merge(C.pot(P.adobe.m, P.teal.m, 0.9), -14, 0.3, -20)
+	-- crenellations and a painted band all round
+	for _, sz in { -1, 1 } do
+		for i = 0, 11 do
+			k:block(P.adobe.ml, 2.4, 1.6, T + 0.4, -W / 2 + 3 + i * (W - 6) / 11, H + 0.8, sz * D / 2)
+		end
+		k:block(P.teal.m, W + 0.4, 0.6, 0.3, 0, H - 2, sz * (D / 2 + T / 2 + 0.1), 0, { smooth = true })
+	end
+	for _, sx in { -1, 1 } do
+		for i = 0, 9 do
+			k:block(P.adobe.ml, T + 0.4, 1.6, 2.4, sx * W / 2, H + 0.8, -D / 2 + 3 + i * (D - 6) / 9)
+		end
+		-- corner towers
+		for _, sz in { -1, 1 } do
+			k:octo(P.adobe.md, H + 5, 9, sx * W / 2, 0, sz * D / 2)
+			k:octo(P.adobe.l, 1, 10, sx * W / 2, H + 5, sz * D / 2)
+			k:octo(P.teal.m, 0.6, 9.2, sx * W / 2, H, sz * D / 2)
+		end
+	end
+	-- the portal: a tall frame round the gate, a sign and lanterns
+	for _, sx in { -1, 1 } do
+		k:block(P.adobe.l, 4, H + 6, T + 2, sx * (gate / 2 + 2), (H + 6) / 2, -D / 2 - 0.6)
+		k:merge(C.lantern(1, 1), sx * (gate / 2 + 2), 8, -D / 2 - 2.4)
+	end
+	k:block(P.adobe.l, gate + 8, 4, T + 2, 0, H + 4, -D / 2 - 0.6)
+	k:block(P.cobalt.m, gate, 0.8, 0.3, 0, 11.4, -D / 2 - T / 2 - 0.2, 0, { smooth = true })
+	-- rooms along the back and the sides of the courtyard
+	for i = -1, 1 do
+		k:merge(J.house(10, 8, 8, 300 + i, { pots = i == 0, inside = i == 0 }), i * 21, 0, D / 2 - 9, 180)
+	end
+	k:merge(J.well(), 0, 0, 2)
+	k:merge(J.palm(17, 31), -14, 0, -4)
+	k:merge(J.palm(15, 32), 15, 0, -6)
+	k:merge(C.crate(1), 20, 0, -20)
+	k:merge(C.crate(2), 21.5, 0, -17.5, 25)
+	k:merge(C.sack(P.saffron.m), -20, 0, -19)
+	k:merge(J.signpost("REGION 2 SOON", 9), -10, 0, -24, 0)
+	k:anchor("RegionEnd", 0, 0.5, -14, 0, { RegionEnd = true })
 	return k
 end
 
-function B.HanGate()
-	return serai("HanGate", "THE HAN", 60)
-end
-
-function B.Caravanserai()
-	local k = serai("Caravanserai", "CARAVANSERAI", 60)
-	k:merge(J.signpost("REGION 2 SOON", 9), -14, 0, -24, 0)
-	k:anchor("RegionEnd", 0, 0.5, -14, 0, { RegionEnd = true })
+-- where the ride starts (D1): a small caravan camp behind the waiting camels, the road leaving it. Front -Z = travel.
+function B.StartCamp()
+	local k = Kit.prop("StartCamp")
+	k:merge(Bd.tent(1, 2201), -16, 0, 8, 0)
+	k:merge(Bd.tent(2, 2202), 17, 0, 10, 0)
+	campfire(k, 0, 4)
+	for i = 0, 2 do
+		k:merge(C.cushion(P.madder.m, P.saffron.l), math.cos(i * 2.1) * 4, 0, 4 + math.sin(i * 2.1) * 4)
+	end
+	-- hitching rail and supplies
+	k:block(P.wood.m, 10, 0.5, 0.5, -16, 3.2, -6)
+	for _, x in { -20.5, -11.5 } do
+		k:cylV(P.wood.d, 3.6, 0.6, x, 0, -6)
+	end
+	k:merge(C.crate(41), 9, 0, -3)
+	k:merge(C.crate(42), 10.6, 0, -0.6, 25)
+	k:merge(C.sack(P.saffron.m), 7.4, 0, -0.5)
+	k:merge(C.barrel(), 12.4, 0, -4)
+	k:merge(J.palm(16, 43), -28, 0, -2)
+	k:merge(J.palm(13, 44), 29, 0, -1)
+	k:merge(J.signpost("OASIS SHORE  20 KM", 12), 10, 0, -10, 0)
 	return k
 end
 
@@ -299,192 +332,62 @@ end
 
 -- far landmarks (J1: few but big) --------------------------------------------------------------------
 
-local STRATA = { P.stone.d, P.adobe.m, P.stone.md, P.adobe.ml, P.stone.m, P.sand.d }
 
-local function mesa(v)
-	local k = Kit.prop("Mesa")
-	local rng = Rng.new(600 + v * 17)
-	local w, d = rng:range(56, 86), rng:range(40, 60)
-	local layers = rng:int(4, 6)
-	local y = -4
-	for i = 1, layers do
-		local h = rng:range(6, 11)
-		local t = 1 - (i - 1) * 0.07
-		for j = 1, 3 do
-			local ox, oz = rng:range(-6, 6), rng:range(-5, 5)
-			local sw, sd = w * t * rng:range(0.55, 0.8), d * t * rng:range(0.6, 0.9)
-			k:chamfer(STRATA[(i + v) % #STRATA + 1], sw, h, sd, ox + (j - 2) * w * 0.18, y, oz, if i == layers then 1.2 else 0.6, rng:range(-8, 8), if i == layers then P.stone.l else nil)
-		end
-		y += h
-	end
-	for _ = 1, 6 do
-		local a = rng:range(0, math.pi * 2)
-		k:chamfer(P.stone.md, rng:range(4, 8), rng:range(3, 6), rng:range(4, 7), math.cos(a) * w * 0.45, -1, math.sin(a) * d * 0.5, 0.6, rng:range(0, 90))
-	end
-	for _, s in { 0, 90, 180, 270 } do
-		local f = CFrame.Angles(0, rad(s), 0)
-		local reach = if s % 180 == 0 then d / 2 else w / 2
-		local len = if s % 180 == 0 then w * 0.8 else d * 0.8
-		k:raw("Wedge", Vector3.new(len, 9, 14), f * CFrame.new(0, 0.5, -reach - 4) * CFrame.Angles(0, rad(180), 0), P.sand.md)
-	end
-	return k
-end
 
-local function spire(v)
-	local k = Kit.prop("Spire")
-	local rng = Rng.new(700 + v * 13)
-	local y = -3
-	local w = rng:range(12, 16)
-	for i = 1, rng:int(5, 7) do
-		local h = rng:range(5, 9)
-		k:chamfer(STRATA[(i + v) % #STRATA + 1], w, h, w * rng:range(0.75, 1), rng:range(-1.5, 1.5), y, rng:range(-1.5, 1.5), 0.6, rng:range(0, 90))
-		y += h
-		w *= rng:range(0.8, 0.95)
-	end
-	k:chamfer(P.stone.l, w * 1.3, 2.4, w * 1.2, 0, y, 0, 0.6, 20)
-	for _ = 1, 4 do
-		local a = rng:range(0, math.pi * 2)
-		k:chamfer(P.stone.md, rng:range(3, 6), rng:range(2, 4), rng:range(3, 5), math.cos(a) * 10, -1, math.sin(a) * 10, 0.5, rng:range(0, 90))
-	end
-	return k
-end
 
-local function palmOasis(v)
-	local k = Kit.prop("PalmOasis")
-	local rng = Rng.new(800 + v)
-	k:merge(J.pond(9 + v * 3, 6 + v * 2, 30 + v), 0, 0, 0)
-	for _ = 1, 6 + v * 2 do
-		local a = rng:range(0, math.pi * 2)
-		local d = rng:range(14, 26)
-		k:merge(J.palm(rng:range(12, 19), rng:int(1, 999)), math.cos(a) * d, 0, math.sin(a) * d)
-	end
-	for _ = 1, 4 do
-		local a = rng:range(0, math.pi * 2)
-		k:merge(J.bush(rng:int(1, 999), 1.2), math.cos(a) * 18, 0, math.sin(a) * 18)
-	end
-	return k
-end
 
 local function ruin(v)
-	local k = Kit.prop("Ruin")
-	local rng = Rng.new(900 + v)
-	k:merge(J.wall(22, 5, 1), 0, 0, 8)
-	k:merge(J.wall(14, 3.2, 2), -11, 0, 0, 90)
-	k:merge(J.wall(9, 2.2, 3), 9, 0, -4, 90)
-	for _, s in { -1, 1 } do
-		k:block(P.adobe.m, 3, 10, 3, s * 5, 5, -10)
-	end
-	if v == 1 then
-		k:block(P.adobe.ml, 13, 2.4, 3.2, 0, 11.2, -10)
-	else
-		k:block(P.adobe.ml, 6, 2.4, 3.2, -3.5, 11.2, -10, 0, { roll = -8 })
-	end
-	for _ = 1, 6 do
-		k:chamfer(P.adobe.md, rng:range(1.5, 3), rng:range(0.8, 1.6), rng:range(1.5, 3), rng:range(-12, 12), 0, rng:range(-14, 12), 0.3, rng:range(0, 90))
-	end
-	k:merge(J.palm(14, 900 + v), 12, 0, 10)
-	k:anchor("Loot", 0, 0.5, 2, 0, { Tier = 1 })
-	return k
+	return Bd.ruin(v)
 end
 
-local function rockGroup(v)
-	local k = Kit.prop("RockGroup")
-	local rng = Rng.new(1000 + v)
-	for i = 1, 3 + v do
-		local a = rng:range(0, math.pi * 2)
-		local d = if i == 1 then 0 else rng:range(6, 14)
-		k:merge(J.rock(rng:int(1, 999), rng:range(1.8, 3.4) * (if i == 1 then 1.4 else 1)), math.cos(a) * d, -0.5, math.sin(a) * d)
-	end
-	return k
-end
+
 
 -- random roadside buildings (Dusty Trip style loot places) -------------------------------------------------
 
 local function houseSite(v)
-	local k = Kit.prop("House")
-	local rng = Rng.new(1100 + v)
-	local w, d, h = 10 + v * 2, 9 + (v % 2) * 2, 8 + v
-	k:merge(J.house(w, d, h, 1100 + v, { awning = if v == 1 then P.madder.m elseif v == 3 then P.teal.m else nil, pots = true }), 0, 0, 2)
-	if v >= 2 then
-		k:merge(J.wall(w + 8, 2.2, v), 0, 0, d / 2 + 6)
-		k:merge(J.wall(d + 6, 2.2, v + 3), -(w / 2 + 4), 0, 4, 90)
-	end
-	if v == 3 then
-		k:merge(J.house(8, 8, 7, 1200, {}), w / 2 + 6, 0, 5, -90)
-	end
-	k:merge(J.palm(rng:range(12, 16), rng:int(1, 999)), w / 2 + 3, 0, -d / 2 - 2)
-	k:merge(C.crate(v), -w / 2 + 1.5, 0, -d / 2 - 3)
-	k:merge(C.sack(if v == 2 then P.cream else P.saffron.m), -w / 2 + 3.5, 0, -d / 2 - 2.6)
-	k:anchor("Loot", 0, 0.5, 2, 0, { Tier = 1 })
-	return k
+	return Bd.house(v, 1500 + v)
 end
+
 
 -- nomad tent: dark striped wool roof on poles, a rug, a fire and pots
 local function tent(v)
-	local k = Kit.prop("Tent")
-	local W, D, H = 12 + v * 2, 9, 5.5
-	local cloth = if v == 1 then { P.ink, P.madder.d } else { P.wood.d, P.saffron.d }
-	local n = 6
-	for i = 0, n - 1 do
-		local x = -W / 2 + W / n * (i + 0.5)
-		for _, sz in { -1, 1 } do
-			k:raw("Wedge", Vector3.new(W / n + 0.02, 2.4, D / 2), CFrame.new(x, H - 1.2, sz * D / 4) * CFrame.Angles(0, if sz > 0 then rad(180) else 0, 0), cloth[i % 2 + 1])
-		end
-	end
-	k:block(cloth[1], W, 3.3, 0.3, 0, 1.65 + 0.6, D / 2, 0, { smooth = true })
-	for _, sx in { -1, 0, 1 } do
-		k:cylV(P.wood.m, H + 0.4, 0.4, sx * (W / 2 - 0.4), 0, 0)
-		for _, sz in { -1, 1 } do
-			k:cylV(P.wood.d, H - 2.4, 0.35, sx * (W / 2 - 0.4), 0, sz * (D / 2 - 0.3))
-		end
-	end
-	k:merge(C.carpet(P.madder.m, P.saffron.m, P.cobalt.m, W - 3, D - 3), 0, 0.05, 0)
-	k:merge(C.cushion(P.madder.m, P.saffron.l), -2, 0.3, 2)
-	k:merge(C.pot(P.adobe.m, P.teal.m, 0.8), W / 2 - 1.5, 0, 2.5)
-	campfire(k, 0, -D / 2 - 5)
-	k:merge(C.sack(P.cream), W / 2 + 1.5, 0, -2)
-	k:anchor("Loot", 0, 0.5, 1, 0, { Tier = 1 })
-	return k
+	return Bd.tent(v)
 end
+
 
 -- small mud shed / storeroom with a lean-to
 local function shed(v)
-	local k = Kit.prop("Shed")
-	k:merge(J.house(8, 7, 6 + v, 1300 + v, { wall = if v == 1 then P.adobe.ml else P.stone.ml }), 0, 0, 1)
-	k:block(P.wood.l, 8, 0.3, 4, 0, 5.4, -4.5, 0, { pitch = 12, smooth = true })
-	for _, s in { -1, 1 } do
-		k:cylV(P.wood.d, 5.4, 0.4, s * 3.6, 0, -6.2)
-	end
-	k:merge(C.barrel(), -2.5, 0, -5)
-	k:merge(C.crate(20 + v), 2.2, 0, -5, 15)
-	k:anchor("Loot", 0, 0.5, -4, 0, { Tier = 1 })
-	return k
+	return Bd.shed(v)
 end
+
 
 -- a part dune: three overlapping sand ridges, gentle windward side (-X) and a steep slip face (+X), long along Z
-local function dune(v)
-	local k = Kit.prop("Dune")
-	local rng = Rng.new(1400 + v * 31)
-	local cols = { P.sand.m, P.sand.ml, P.sand.md }
-	for i = 1, 3 do
-		local L = rng:range(50, 110) * (1 - (i - 1) * 0.22)
-		local H = rng:range(8, 18) * (1 - (i - 1) * 0.25)
-		local ox, oz = (i - 1) * rng:range(-6, 6), (i - 1) * rng:range(-L * 0.35, L * 0.35)
-		local wind, slip = H * 3.2, H * 1.5
-		local col = cols[(i + v) % 3 + 1]
-		k:raw("Wedge", Vector3.new(L, H, wind), CFrame.new(ox - wind / 2, H / 2, oz) * CFrame.Angles(0, rad(90), 0), col)
-		k:raw("Wedge", Vector3.new(L, H, slip), CFrame.new(ox + slip / 2, H / 2, oz) * CFrame.Angles(0, rad(-90), 0), col)
-		for _, e in { -1, 1 } do
-			local cap = math.min(L * 0.25, 18)
-			k:raw("Wedge", Vector3.new(wind + slip - 1, H * 0.9, cap), CFrame.new(ox + (slip - wind) / 2, H * 0.45, oz + e * (L / 2 + cap / 2 - 0.5)) * CFrame.Angles(0, if e > 0 then rad(180) else 0, 0), col)
-		end
+
+-- backdrop palm grove: a few palms, bushes and a low wall, fills the middle distance (replaces the old dunes / mesas)
+local function grove(v)
+	local k = Kit.prop("Grove")
+	local rng = Rng.new(2300 + v)
+	for _ = 1, 5 + v * 2 do
+		local a = rng:range(0, math.pi * 2)
+		local d = rng:range(2, 16)
+		k:merge(J.palm(rng:range(13, 20), rng:int(1, 999)), math.cos(a) * d, 0, math.sin(a) * d)
+	end
+	for _ = 1, 5 do
+		local a = rng:range(0, math.pi * 2)
+		k:merge(J.bush(rng:int(1, 999), 1.4), math.cos(a) * 15, 0, math.sin(a) * 15)
+	end
+	if v ~= 2 then
+		k:merge(J.wall(16, 2.4, v), 0, 0, 18)
 	end
 	return k
 end
 
-local VARIANT = { House = houseSite, Tent = tent, Shed = shed, Dune = dune, Bush = bush, Rock = rock, PalmPair = palmPair, Bones = bones, Cairn = cairn, Shrub = shrub, Wreck = wreck, Mesa = mesa, Spire = spire, PalmOasis = palmOasis, Ruin = ruin, RockGroup = rockGroup }
-local VARIANTS = { House = 3, Tent = 2, Shed = 2, Dune = 4, Bush = 3, Rock = 3, PalmPair = 3, Bones = 2, Cairn = 2, Shrub = 3, Wreck = 2, Mesa = 4, Spire = 3, PalmOasis = 2, Ruin = 2, RockGroup = 3 }
+local VARIANT = { House = houseSite, Tent = tent, Shed = shed, Bush = bush, Rock = rock, PalmPair = palmPair, Bones = bones, Cairn = cairn, Shrub = shrub, Wreck = wreck, Ruin = ruin, Grove = grove }
+local VARIANTS = { House = 3, Tent = 2, Shed = 2, Bush = 3, Rock = 3, PalmPair = 3, Bones = 2, Cairn = 2, Shrub = 3, Wreck = 2, Ruin = 2, Grove = 3 }
 local NO_COLLIDE = { Bush = true, Shrub = true, PalmPair = true, Bones = true }
+-- camels walk through these whole (small roadside clutter) and through any low, small part of the others
+local CAMEL_PASS = { Rock = true, Cairn = true, Wreck = true }
+local PASS = "CamelPass"
 local SIGNS = { Well = "OLD WELL", DateGarden = "DATE GARDEN", Market = "VILLAGE MARKET", WaterMill = "WATER MILL", ShepherdHut = "SHEPHERD'S HUT", OasisVillage = "ABANDONED VILLAGE" }
 
 local function finish(model, kind, variant)
@@ -501,6 +404,15 @@ local function finish(model, kind, variant)
 	model.PrimaryPart = origin
 	model:SetAttribute("Kind", kind)
 	model:SetAttribute("Variant", variant or 1)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local top = d.CFrame.Position.Y + d.Size.Y / 2
+			local foot = math.max(d.Size.X, d.Size.Z)
+			if CAMEL_PASS[kind] or (top < 3.2 and foot < 8 and d.Name ~= "Origin") then
+				d.CollisionGroup = PASS
+			end
+		end
+	end
 	if NO_COLLIDE[kind] then
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
@@ -515,7 +427,7 @@ end
 
 function Region.props()
 	local list = {}
-	for _, kind in { "Well", "DateGarden", "Market", "WaterMill", "ShepherdHut", "OasisVillage", "HanGate", "Caravanserai" } do
+	for _, kind in { "Well", "DateGarden", "Market", "WaterMill", "ShepherdHut", "OasisVillage", "StartCamp", "Caravanserai" } do
 		table.insert(list, { name = kind, kind = kind, k = B[kind]() })
 	end
 	for kind, n in VARIANTS do
