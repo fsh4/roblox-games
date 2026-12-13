@@ -150,7 +150,45 @@ local Services = ServerScriptService.Server.Services
 local CS = require(Services.CamelService)
 Workspace:SetAttribute("Mode", "Lobby")
 CS.start()
-check("lobby server has no camels", Workspace:FindFirstChild("Camels") == nil)
+local amb, wanderer = {}, nil
+for _, st in CS.camels do
+	table.insert(amb, st)
+	if st.ambient and st.ambient.wander then
+		wanderer = st
+	end
+end
+check("lobby has 4 ambient courtyard camels", #amb == 4, #amb)
+local quiet, why = true, ""
+for _, st in amb do
+	why ..= string.format("[%s lp=%s sd=%s amb=%s]", st.kind, tostring(st.model.Root:FindFirstChild("LeadPrompt", true) ~= nil), tostring(st.model:FindFirstChild("Saddle", true) and st.model:FindFirstChild("Saddle", true).Disabled), tostring(st.model:GetAttribute("Ambient")))
+	local r = st.model.Root
+	if r:FindFirstChild("LeadPrompt", true) or r:FindFirstChild("RidePrompt", true) or (st.model:FindFirstChild("Saddle", true) and not st.model:FindFirstChild("Saddle", true).Disabled) or st.model:GetAttribute("Ambient") ~= true then
+		quiet = false
+	end
+end
+check("lobby camels: no prompts, saddle off", quiet, why)
+local resting = 0
+for _, st in amb do
+	if st.gait == "Rest" then
+		resting += 1
+	end
+end
+check("two lobby camels lie at the resting caravan", resting == 2, resting)
+if wanderer then
+	wanderer.ambient.goal = wanderer.home.Position + Vector3.new(5, 0, 0)
+	wanderer.ambient.t = 99
+	local moved = 0
+	for _ = 1, 10 do
+		CS.stepCamel(wanderer, 0.1)
+		local pv = wanderer.model.Root.Move.PlaneVelocity
+		moved = math.max(moved, pv.Magnitude)
+	end
+	check("a wandering lobby camel strolls to its goal", moved > 1, string.format("%.2f", moved))
+end
+for _, st in amb do
+	st.model:Destroy()
+end
+table.clear(CS.camels)
 Workspace:SetAttribute("Mode", "Journey")
 local okStart, e = pcall(CS.start)
 check("CamelService starts (journey)", okStart, e)
@@ -161,7 +199,7 @@ for _, s in CS.camels do
 		pack = s
 	end
 end
-check("pack camel waits at the journey start", pack ~= nil and pack.model.Parent == folder and pack.gait == "Rest")
+check("pack camel waits at the journey start", pack ~= nil and pack.model.Parent == folder and pack.gait == "Rest", pack and (tostring(pack.model.Parent) .. " " .. pack.gait) or "none")
 
 -- cloud tasks do not step physics: move the collider by the velocity the AI commands (kinematic stand-in)
 local function simulate(model, seconds, onTick)

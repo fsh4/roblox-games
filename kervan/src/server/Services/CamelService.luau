@@ -198,7 +198,8 @@ local function onSeatChanged(st)
 	end
 end
 
-function CamelService.spawn(kind, cf, owner)
+-- opts.ambient: a lobby camel (no prompts, no seat); opts.ambient.wander makes it stroll and come over to players
+function CamelService.spawn(kind, cf, owner, opts)
 	local name = owner and (owner.DisplayName .. "'s camel") or "Pack camel"
 	local model = Camel.build(kind, name)
 	for _, d in model:GetDescendants() do
@@ -221,11 +222,23 @@ function CamelService.spawn(kind, cf, owner)
 		idleT = 0,
 		stuckT = 0,
 		home = cf,
+		ambient = opts and opts.ambient,
 	}
 	camels[model] = st
 	model.Parent = folder
 	place(st, cf)
 	model.Root:SetNetworkOwner(nil)
+	if st.ambient then
+		model:SetAttribute("Ambient", true)
+		local seat = model:FindFirstChild("Saddle")
+		if seat then
+			seat.Disabled = true
+		end
+		if st.ambient.wander then
+			setGait(st, "Idle")
+		end
+		return st
+	end
 	st.leadPrompt = prompt(model.Root, "LeadPrompt", "Lead", "LEAD", Enum.KeyCode.F, C.LEAD_POINT, 6.5)
 	st.leadPrompt.ObjectText = name
 	st.leadPrompt.Triggered:Connect(function(player)
@@ -331,8 +344,12 @@ function CamelService.stepCamel(st, dt)
 		return
 	end
 
-	-- unridden: follow the whistle or the halter, else stand / rest
+	-- unridden: follow the whistle or the halter (lobby camels: a curious player, or a stroll), else stand / rest
 	local target, mode
+	local amb = st.ambient
+	if amb and amb.wander then
+		target, mode = CamelService.ambientTarget(st, dt)
+	end
 	if st.whistle then
 		st.whistle.t += dt
 		target = hrp(st.whistle.player)
@@ -358,7 +375,16 @@ function CamelService.stepCamel(st, dt)
 		-- aim a little ahead of a moving player: hides the network delay of their position
 		local to = flat(target.Position + target.AssemblyLinearVelocity * 0.3 - root.Position)
 		local d = to.Magnitude
-		want = Camel.followSpeed(mode, d, st.fat.tired)
+		if mode == "stroll" then
+			want = if d > 1.5 then math.min(C.WALK * 0.5, math.sqrt(2 * C.ACCEL * 0.4 * d)) else 0
+			if want == 0 then
+				amb.goal = nil -- arrived: stand, chew, look around
+			end
+		elseif mode == "curious" then
+			want = math.min(Camel.followSpeed("lead", d, false), C.WALK * 0.7)
+		else
+			want = Camel.followSpeed(mode, d, st.fat.tired)
+		end
 		if mode == "whistle" and want == 0 then
 			st.whistle = nil
 		end
@@ -408,6 +434,43 @@ function CamelService.stepCamel(st, dt)
 end
 
 -- where a journey starts: camels wait in a row beside the start (the lobby has no camels at all)
+-- a lobby camel walks over to the nearest player close to its home, else strolls to a random spot near home
+local function nearestPlayer(pos, range)
+	local best, bd
+	for _, p in Players:GetPlayers() do
+		local r = hrp(p)
+		if r then
+			local d = flat(r.Position - pos).Magnitude
+			if d < range and (not bd or d < bd) then
+				best, bd = r, d
+			end
+		end
+	end
+	return best
+end
+
+function CamelService.ambientTarget(st, dt)
+	local amb = st.ambient
+	local root = st.model.Root
+	local home = st.home.Position
+	local near = nearestPlayer(root.Position, 18)
+	if near and flat(near.Position - home).Magnitude < amb.leash then
+		amb.goal = nil
+		return near, "curious"
+	end
+	amb.t = (amb.t or 0) - dt
+	if not amb.goal and amb.t <= 0 then
+		amb.t = 10 + math.random() * 12
+		local a = math.random() * math.pi * 2
+		local r = math.random() * amb.radius
+		amb.goal = home + Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
+	end
+	if amb.goal then
+		return { Position = amb.goal, AssemblyLinearVelocity = Vector3.zero }, "stroll"
+	end
+	return nil
+end
+
 local function startCF()
 	local s = Workspace:FindFirstChild("JourneySpawn")
 	if s then
@@ -460,19 +523,66 @@ function CamelService.ownedBy(player)
 	return owned[player]
 end
 
-function CamelService.start()
-	if not Config.isJourney() then
-		return -- camels belong to the journey
-	end
+local function setupGroups()
 	for _, g in { "Camels", "Players" } do
 		pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, g)
 	end
 	PhysicsService:CollisionGroupSetCollidable("Camels", "Players", false)
 	PhysicsService:CollisionGroupSetCollidable("Camels", "Camels", false)
+	if not folder or not folder.Parent then
+		folder = Instance.new("Folder")
+		folder.Name = "Camels"
+		folder.Parent = Workspace
+	end
+end
 
-	folder = Instance.new("Folder")
-	folder.Name = "Camels"
-	folder.Parent = Workspace
+local stepping = false
+local function stepAll()
+	if stepping then
+		return
+	end
+	stepping = true
+	RunService.Heartbeat:Connect(function(dt)
+		for _, st in camels do
+			local ok, err = pcall(CamelService.stepCamel, st, dt)
+			if not ok then
+				warn("[Kervan] camel step: " .. tostring(err))
+			end
+		end
+	end)
+end
+
+-- lobby: only the courtyard's ambient camels (nobody rides, leads or calls a camel in the Han)
+local function startLobby()
+	setupGroups()
+	local lobby = Workspace:FindFirstChild("Lobby")
+	if lobby then
+		for _, a in lobby:GetDescendants() do
+			if a:IsA("BasePart") and a.Name == "LobbyCamel" then
+				local wander = a:GetAttribute("Mode") == "Wander"
+				local cf = CFrame.new(a.Position) * a.CFrame.Rotation
+				CamelService.spawn(a:GetAttribute("Kind") or "Pack", cf, nil, { ambient = { wander = wander, radius = 7, leash = 24 } })
+			end
+		end
+	end
+	Players.PlayerAdded:Connect(function(player)
+		player.CharacterAdded:Connect(setCharacterGroup)
+	end)
+	for _, p in Players:GetPlayers() do
+		p.CharacterAdded:Connect(setCharacterGroup)
+		if p.Character then
+			setCharacterGroup(p.Character)
+		end
+	end
+	stepAll()
+end
+
+function CamelService.start()
+	if not Config.isJourney() then
+		startLobby()
+		return
+	end
+	setupGroups()
 
 	CamelService.spawn("Pack", startCF() * CFrame.new(-14, 0, 6), nil)
 
@@ -508,14 +618,7 @@ function CamelService.start()
 		lastWhistle[player] = nil
 	end)
 
-	RunService.Heartbeat:Connect(function(dt)
-		for _, st in camels do
-			local ok, err = pcall(CamelService.stepCamel, st, dt)
-			if not ok then
-				warn("[Kervan] camel step: " .. tostring(err))
-			end
-		end
-	end)
+	stepAll()
 end
 
 return CamelService

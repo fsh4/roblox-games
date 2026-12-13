@@ -166,7 +166,6 @@ local function plaza(root)
 		put(f, k, sx * 17, CY, 24, 0)
 		put(f, C.lampPost(8), sx * 11, CY, 12, 0)
 	end
-	put(f, C.camel("stand", P.teal.m, P.madder.m), 20, CY, 36, 200, 1, "DecorCamel")
 end
 
 -- the lobby is a hub: walk to a caravan zone to start, buy in the shop, see the leaderboard. Nothing else.
@@ -175,13 +174,19 @@ local function sides(root)
 	put(f, S.stall("Shop", P.saffron.m, P.cream, "cloth", "SHOP"), 36, CY, 14, 90, 1, "Shop")
 	local k = Kit.prop("RestingCaravan")
 	k:merge(C.carpet(P.madder.m, P.saffron.m, P.cobalt.m, 14, 10), 0, 0, 0)
-	k:merge(C.camel("kneel", P.teal.m, P.madder.m), -3.5, 0.2, 0, 90, 0.9)
-	k:merge(C.camel("kneel", P.madder.m, P.saffron.m), 3.5, 0.2, 1, 80, 0.9)
 	k:merge(C.crate(), -5, 0, -6.5, 10)
 	k:merge(C.crate(), -2.6, 0, -6.6, -5)
 	k:merge(C.sack(P.saffron.m), 0, 0, -6.8, 20)
 	k:merge(C.barrel(), 2.4, 0, -6.6)
 	put(f, k, -34, CY, 14, 270, 1, "RestingCaravan")
+	-- live camels (CamelService, animated on every client): two resting on the carpet, two that wander and
+	-- come over to look at players. Anchors in world space; yaw 270 faces +X (into the courtyard).
+	local spots = Kit.prop("CamelSpots")
+	spots:anchor("LobbyCamel", -34, CY, 10.5, 270, { Mode = "Rest", Kind = "Pack" })
+	spots:anchor("LobbyCamel", -33.5, CY, 17.5, 260, { Mode = "Rest", Kind = "Ride" })
+	spots:anchor("LobbyCamel", -22, CY, -10, 300, { Mode = "Wander", Kind = "Ride" })
+	spots:anchor("LobbyCamel", 24, CY, 34, 200, { Mode = "Wander", Kind = "Pack" })
+	put(f, spots, 0, 0, 0, 0)
 end
 
 local function outside(root)

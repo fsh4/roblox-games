@@ -197,6 +197,43 @@ local function updatePrompts(model, root)
 	setOn(ride, free and atSide and ride:GetAttribute("Off") ~= true and ride:GetAttribute("OwnerOnly") == player.UserId)
 end
 
+-- a standing camel turns its head toward the nearest player (procedural layer on top of the clip)
+local LOOK_RANGE = 16
+local LOOK_MAX = math.rad(65)
+local HEAD_SHARE = { neck1 = 0.25, neck2 = 0.35, head = 0.4 }
+local function lookAtPlayer(rec, root, pose, clip, dt)
+	local want = 0
+	if clip == "Idle" or clip == "Chew" or clip == "Look" or clip == "Rest" then
+		local best
+		for _, p in Players:GetPlayers() do
+			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if r then
+				local d = (r.Position - root.Position).Magnitude
+				if d < LOOK_RANGE and (not best or d < best[1]) then
+					best = { d, r.Position }
+				end
+			end
+		end
+		if best then
+			local lp = root.CFrame:PointToObjectSpace(best[2])
+			want = math.clamp(math.atan2(-lp.X, -lp.Z), -LOOK_MAX, LOOK_MAX)
+		end
+	end
+	rec.headYaw = (rec.headYaw or 0) + (want - (rec.headYaw or 0)) * math.min(1, dt * 4)
+	if math.abs(rec.headYaw) < 1e-3 then
+		return pose
+	end
+	local out = rec.out or {}
+	rec.out = out
+	for k, v in pose do
+		out[k] = v
+	end
+	for bone, share in HEAD_SHARE do
+		out[bone] = CFrame.Angles(0, rec.headYaw * share, 0) * (pose[bone] or CFrame.identity)
+	end
+	return out
+end
+
 local function animate(model, rec, dt, mine)
 	local root = model:FindFirstChild("Root")
 	if not root then
@@ -254,7 +291,7 @@ local function animate(model, rec, dt, mine)
 	else
 		a.Rate = 1
 	end
-	rec.look:Update(root.CFrame, a:Step(dt))
+	rec.look:Update(root.CFrame, lookAtPlayer(rec, root, a:Step(dt), clip, dt))
 	local seat = model:FindFirstChild("Saddle")
 	if seat then
 		RiderSync.set(seat, rec.look:Delta("body", C.SEAT))
