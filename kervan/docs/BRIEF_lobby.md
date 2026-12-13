@@ -70,6 +70,7 @@ Doygunluk sirasi: kapi > istasyon tenteleri/halilar > esyalar > zemin.
 ## Revizyon 2b — Kompakt hub (Dead Rails / A Dusty Trip tarzı)
 
 - Alan 112x116 stud (eski ~180x180). Spawn (0,8) → 6 Kervan Bölgesi (z=-36) 2.75 sn yürüme.
+- v12: kullanıcı isteğiyle 6 yerine 4 bölge (x=±17, ±35), önlerindeki lamba direkleri ve top kaldırıldı.
 - Bölgeler: 10x10 plinth, neon kenar, halı, direk+fener, "CARAVAN n" tabelası, 2 diz çökmüş deve + yük. Anchor `CaravanZone` (attr `CaravanIndex`).
 - Batı: Stable, Camel Market, Caravan Ledger. Doğu: Market, Tailor, Quest Board, Storyteller. Güney: 2 duvar çeşmesi + Leaderboard.
 - Kapı görsel olarak açık ama `GateBarrier` ile kapalı (yolculuk teleportla başlar). Batı yan kapı → "TRAINING TRAIL".

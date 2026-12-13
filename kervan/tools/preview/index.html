@@ -16,8 +16,9 @@ function signTex(text, sx, sy, gs) {
   const PPS = 60, cw = Math.max(16, Math.round(sx * PPS)), ch = Math.max(16, Math.round(sy * PPS));
   const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
   const g = cv.getContext('2d');
-  const fs = (gs || sy * 0.6) * PPS;
-  g.font = `${fs}px SignFont`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fs = (gs || sy * 0.6) * PPS;
+  g.font = `${fs}px SignFont`;
+  const mw = g.measureText(text).width; if (mw > cw * 0.94) { fs *= cw * 0.94 / mw; g.font = `${fs}px SignFont`; } g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineJoin = 'round'; g.lineWidth = Math.max(4, fs / 6); g.strokeStyle = '#221006'; g.fillStyle = '#ffecc4';
   g.strokeText(text, cw / 2, ch / 2); g.fillText(text, cw / 2, ch / 2);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;

@@ -15,7 +15,7 @@ local CY = 0.3
 local WALL_H = 18
 local SPAWN_Z = 8
 local ZONE_Z = -36
-local ZONE_X = { -38, -24, -10, 10, 24, 38 }
+local ZONE_X = { -35, -17, 17, 35 }
 
 local function folder(parent, name)
 	local f = Instance.new("Folder")
@@ -109,18 +109,13 @@ local function zones(root)
 		{ P.madder.m, P.saffron.m, P.cobalt.m },
 		{ P.cobalt.m, P.saffron.m, P.madder.m },
 		{ P.teal.d, P.saffron.l, P.madder.m },
-		{ P.madder.d, P.cream, P.teal.m },
 		{ P.plum.m, P.saffron.m, P.teal.l },
-		{ P.madder.m, P.cream, P.cobalt.d },
 	}
 	for i, x in ZONE_X do
 		local c = cols[i]
 		put(f, S.caravanZone(i, c[1], c[2], c[3]), x, CY, ZONE_Z, 180, 1, "Zone" .. i)
 	end
 	for _, sx in { -1, 1 } do
-		for _, z in { -22, -10 } do
-			put(f, C.lampPost(9), sx * 7, CY, z, 0)
-		end
 		local k = Kit.prop("Planter")
 		k:chamfer(P.stone.m, 5, 1.4, 5, 0, 0, 0, 0.4)
 		k:block(P.teal.m, 5.05, 0.3, 5.05, 0, 0.9, 0)
@@ -175,10 +170,6 @@ local function plaza(root)
 		put(f, C.lampPost(8), sx * 11, CY, 12, 0)
 	end
 	put(f, C.camel("stand", P.teal.m, P.madder.m), 20, CY, 36, 200, 1, "DecorCamel")
-	local ball = Kit.prop("LeatherBall")
-	ball:ball(P.camel.d, 1.8, 0, 0.9, 0)
-	ball.parts[1].attrs = { Interact = "Ball" }
-	put(f, ball, 10, CY, -4, 0)
 end
 
 local function westSide(root)

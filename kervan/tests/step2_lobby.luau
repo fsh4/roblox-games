@@ -59,7 +59,7 @@ check("Plastic/Neon/Glass only", badMat == 0, badMat)
 check("No duplicate stacked parts", dup < 5, dup)
 check("Sign SurfaceGuis >= 15", guis >= 15, guis)
 check("Station anchors >= 6", stations >= 6, stations)
-check("6 caravan zones", carpets == 6, carpets)
+check("4 caravan zones", carpets == 4, carpets)
 check("English-only sign text", turkish == 0, turkish)
 check("Sign text explicit size >= 0.4 stud", smallSigns == 0, smallSigns)
 
@@ -88,7 +88,7 @@ end
 check("Spawn->gate->road walk has no step > 1.2", worst <= 1.2, string.format("%.2f at z=%s", worst, tostring(worstAt)))
 
 local zw, zprev = 0, nil
-for x = 0, -38, -2 do
+for x = 0, -36, -2 do
 	local y = down(x, -24, 12)
 	if y and zprev then zw = math.max(zw, math.abs(y - zprev)) end
 	zprev = y
