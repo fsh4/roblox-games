@@ -219,34 +219,33 @@ end
 
 function W.toggle(parent, name, pos, on, z)
 	z = z or 26
-	local b = W.box(parent, name, pos, UDim2.new(0, 94, 0, 38), T.teal, { anchor = V2(1, 0.5), corner = 19, z = z, button = true })
-	W.stroke(b, T.ink, W.OUTLINE)
-	W.trim(b, 3, 16, z + 1)
-	W.text(b, "State", UDim2.new(0, 10, 0, 0), UDim2.new(0, 46, 1, 0), "ON", { font = T.num, size = 16, alignX = E.Enum.TextXAlignment.Center, strokeThick = 2.5, z = z + 2 })
-	local knob = W.box(b, "Knob", UDim2.new(0, 0, 0.5, 0), UDim2.new(0, 26, 0, 26), T.saffronTop, { anchor = V2(0.5, 0.5), corner = 13, z = z + 3 })
-	W.stroke(knob, T.ink, 3)
+	local b = W.box(parent, name, pos, UDim2.new(0, 78, 0, 32), T.teal, { anchor = V2(1, 0.5), corner = 16, z = z, button = true })
+	W.stroke(b, T.ink, 3)
+	W.text(b, "State", UDim2.new(0, 0, 0, 0), UDim2.new(0, 44, 1, 0), "ON", { font = T.num, size = 14, alignX = E.Enum.TextXAlignment.Center, strokeThick = 2, z = z + 2 })
+	local knob = W.box(b, "Knob", UDim2.new(0, 0, 0.5, 0), UDim2.new(0, 22, 0, 22), T.saffronTop, { anchor = V2(0.5, 0.5), corner = 11, z = z + 3 })
+	W.stroke(knob, T.ink, 2.5)
 	W.setToggle(b, on)
 	return b, knob
 end
 
 function W.setToggle(b, on)
 	b.BackgroundColor3 = on and T.teal or T.track
-	b.Knob.Position = UDim2.new(0, on and 73 or 21, 0.5, 0)
+	b.Knob.Position = UDim2.new(0, on and 61 or 17, 0.5, 0)
+	b.Knob.BackgroundColor3 = on and T.saffronTop or T.muted
 	b.State.Text = on and "ON" or "OFF"
-	b.State.Position = UDim2.new(0, on and 6 or 38, 0, 0)
+	b.State.Position = UDim2.new(0, on and 6 or 30, 0, 0)
 	b.State.TextColor3 = on and T.cream or T.muted
 end
 
--- slider: root spans the track (drag maths uses root.AbsolutePosition/Size); diamond knob; % readout to the right
+-- slider: root spans the track (drag maths uses root.AbsolutePosition/Size); diamond knob
 function W.slider(parent, name, pos, width, value, z)
 	z = z or 26
-	local root = W.box(parent, name, pos, UDim2.new(0, width, 0, 36), T.ink, { anchor = V2(0, 0.5), tr = 1, z = z })
-	local track = W.box(root, "Track", UDim2.new(0, 0, 0.5, 0), UDim2.new(1, 0, 0, 18), T.track, { anchor = V2(0, 0.5), corner = 9, z = z })
+	local root = W.box(parent, name, pos, UDim2.new(0, width, 0, 32), T.ink, { anchor = V2(1, 0.5), tr = 1, z = z })
+	local track = W.box(root, "Track", UDim2.new(0, 0, 0.5, 0), UDim2.new(1, 0, 0, 14), T.track, { anchor = V2(0, 0.5), corner = 7, z = z })
 	W.stroke(track, T.ink, 3)
-	local fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(value, 0, 1, 0), T.saffronBottom, { corner = 9, z = z + 1 })
+	local fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(value, 0, 1, 0), T.saffronBottom, { corner = 7, z = z + 1 })
 	W.gradient(fill, T.saffronTop, T.saffronBottom, 90)
-	W.image(root, "Knob", "knob", UDim2.new(value, 0, 0.5, 0), UDim2.new(0, 40, 0, 40), { anchor = V2(0.5, 0.5), z = z + 3 })
-	W.text(root, "Value", UDim2.new(1, 12, 0, 0), UDim2.new(0, 58, 1, 0), "", { font = T.num, size = 19, color = T.gold, alignX = E.Enum.TextXAlignment.Right, strokeThick = 2.5, z = z + 2 })
+	W.image(root, "Knob", "knob", UDim2.new(value, 0, 0.5, 0), UDim2.new(0, 32, 0, 32), { anchor = V2(0.5, 0.5), z = z + 3 })
 	W.setSlider(root, value)
 	return root
 end
@@ -255,20 +254,19 @@ function W.setSlider(root, value)
 	value = math.clamp(value, 0, 1)
 	root.Track.Fill.Size = UDim2.new(value, 0, 1, 0)
 	root.Knob.Position = UDim2.new(value, 0, 0.5, 0)
-	root.Value.Text = tostring(math.floor(value * 100 + 0.5)) .. "%"
 end
 
 -- segmented choice buttons, right-aligned
 function W.choice(parent, name, pos, choices, value, z)
 	z = z or 26
-	local bw = 56
-	local root = W.box(parent, name, pos, UDim2.new(0, #choices * (bw + 4) - 4, 0, 34), T.ink, { anchor = V2(1, 0.5), tr = 1, z = z })
+	local bw = 60
+	local root = W.box(parent, name, pos, UDim2.new(0, #choices * (bw + 4) - 4, 0, 30), T.ink, { anchor = V2(1, 0.5), tr = 1, z = z })
 	for i, c in choices do
 		local b = W.box(root, c, UDim2.new(0, (i - 1) * (bw + 4), 0, 0), UDim2.new(0, bw, 1, 0), T.tabOff, { corner = 7, z = z, button = true })
 		W.stroke(b, T.ink, 3)
 		local trim = W.trim(b, 2, 5, z + 1, T.brassLight)
 		trim.Name = "OnTrim"
-		W.text(b, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), c, { font = T.label, size = 13, alignX = E.Enum.TextXAlignment.Center, strokeThick = 2, z = z + 2 })
+		W.text(b, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), c, { font = T.label, size = 14, alignX = E.Enum.TextXAlignment.Center, strokeThick = 2, z = z + 2 })
 	end
 	W.setChoice(root, value)
 	return root

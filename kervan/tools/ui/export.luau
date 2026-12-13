@@ -100,12 +100,12 @@ for _, sc in scenes do
 	if sc.settings then
 		-- same fit as SettingsController (own ScreenGui, DeviceSafeInsets)
 		local pw, ph = sc.vw - 2 * (sc.safeX or 0), sc.vh
-		local ps = math.min(Scale.of(pw, ph, sc.touch), (ph - 16) / Panel.H)
+		local ps = Scale.panel(pw, ph, sc.touch, Panel.H)
 		local proot = Instance.new("Frame")
 		proot.Name = "Root"
 		proot.BackgroundTransparency = 1
 		proot.Size = UDim2.fromScale(1 / ps, 1 / ps)
-		Panel.build(proot, Config, Config.defaultSettings(), sc.settings)
+		Panel.build(proot, Config, Config.defaultSettings(), { touch = sc.touch })
 		entry.panel = node(proot, pw, ph)
 		entry.panelScale = ps
 	end

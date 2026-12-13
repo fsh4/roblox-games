@@ -16,11 +16,9 @@ local player = Players.LocalPlayer
 local remotes
 local values = Config.defaultSettings()
 local gui, root, uiScale, refs
-local group = "Display"
 local TOUCH_SCALE = { Small = 0.85, Medium = 1, Large = 1.2 }
 
 local function applyLocal()
-	player.CameraMode = values.FirstPerson and Enum.CameraMode.LockFirstPerson or Enum.CameraMode.Classic
 	HudController.setLargeText(values.LargeText)
 	HudController.setHints(values.Hints)
 	local ts = TOUCH_SCALE[values.TouchSize] or 1
@@ -49,14 +47,11 @@ end
 
 local function wire()
 	refs.close.Activated:Connect(close)
-	for g, b in refs.tabs do
-		b.Activated:Connect(function()
-			group = g
-			Panel.showGroup(refs, g)
-		end)
-	end
 	for _, s in Config.SETTINGS do
 		local c = refs.controls[s.key]
+		if not c then
+			continue
+		end
 		if s.kind == "toggle" then
 			c.Activated:Connect(function()
 				set(s.key, not values[s.key])
@@ -120,11 +115,10 @@ local function open()
 	uiScale.Parent = root
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local size = gui.AbsoluteSize
-	local s = Scale.of(size.X, size.Y, touch)
-	s = math.min(s, (size.Y - 16) / Panel.H)
+	local s = Scale.panel(size.X, size.Y, touch, Panel.H)
 	uiScale.Scale = s
 	root.Size = UDim2.fromScale(1 / s, 1 / s)
-	refs = Panel.build(root, Config, values, group)
+	refs = Panel.build(root, Config, values, { touch = touch })
 	wire()
 	gui.Enabled = true
 end

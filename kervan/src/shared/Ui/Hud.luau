@@ -54,8 +54,8 @@ function Hud.build(gui, opts)
 
 	if touch then
 		local s = opts.touchScale or 1
-		local d = math.floor(80 * s)
-		local run = W.box(gui, "RunButton", UDim2.new(1, -196 * s, 1, -84 * s), UDim2.new(0, d, 0, d), T.madder, { anchor = V2(0.5, 0.5), corner = d, z = 6, button = true })
+		local d = math.floor(110 * s)
+		local run = W.box(gui, "RunButton", UDim2.new(1, -350 * s, 1, -110 * s), UDim2.new(0, d, 0, d), T.madder, { anchor = V2(0.5, 0.5), corner = d, z = 6, button = true })
 		W.stroke(run, T.ink, W.OUTLINE)
 		W.trim(run, 3, d, 7, T.brassLight)
 		W.text(run, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RUN", { font = T.title, size = math.floor(d * 0.34), alignX = E.Enum.TextXAlignment.Center, z = 8 })
