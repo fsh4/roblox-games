@@ -10,7 +10,7 @@ Shop.BUY_RANGE = 24 -- server check: buyers must be near the stall
 Shop.COOLDOWN = 0.25
 
 Shop.ITEMS = {
-	{ id = "water", name = "Water Skin", price = 10, text = "Three days of water for one traveler." },
+	{ id = "water", name = "Water Jug", price = 10, text = "Three days of water for one traveler." },
 	{ id = "feed", name = "Feed Sack", price = 12, text = "Keeps a camel strong on the long road." },
 	{ id = "rope", name = "Rope", price = 8, text = "Ties loads, pulls carts out of the sand." },
 	{ id = "torch", name = "Torch", price = 6, text = "Light for the night road. Jackals fear it." },

@@ -1,7 +1,8 @@
 -- The lobby shop scene. Walking up to the SUPPLIES stall makes Yusuf the merchant pop up from behind his
--- counter (wave, smile, a shout over his head); stepping in front of the counter starts the scene: camera
--- close-up on him, his line types out while he talks, SHOP / LEAVE. SHOP swings the camera along the shelves
--- (sparkles on the goods), < BUY > / BACK; a purchase cuts back to him for a cheer or a shrug.
+-- counter (wave, smile, a short line in the subtitle pill at the bottom of the screen); stepping in front of
+-- the counter opens his window: camera on him (left), the Supplies panel on the right with the eight goods as
+-- picture tiles, his words under him. The goods on the counter float and turn with an outline so they read
+-- from across the yard; the chosen one lifts and glows. A purchase gets a cheer, a shrug if you can't pay.
 -- Everything here is local: each player raises their own merchant; the server only sells (ShopService).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -39,7 +40,6 @@ local shownCF, hiddenCF
 local face
 local tracks = {}
 local state = "hidden" -- hidden | rising | up | scene | lowering
-local mode = "talk" -- talk | browse
 local index = 1
 local refs
 local remotes
@@ -89,23 +89,32 @@ local function loadTracks()
 	end
 end
 
--- a line typed out letter by letter while his jaw moves
-local function say(text, target)
+-- in the scene his line types out in the subtitle pill under him while his jaw moves
+local sub
+local subTicket = 0
+local SCENE_SUB = UDim2.new(0.3, 0, 1, -36)
+local CALL_SUB = UDim2.new(0.5, 0, 1, -120)
+local function say(text)
 	typing += 1
 	local my = typing
-	target = target or (refs and refs.line)
-	if not target then
+	if not sub then
 		return
 	end
+	subTicket += 1
+	sub.pill.Position = SCENE_SUB
+	sub.pill.Visible = true
+	sub.pill.BackgroundTransparency = 0.25
+	sub.text.TextTransparency = 0
 	face:Talk(true)
 	task.spawn(function()
-		for i = 1, #text do
+		for i = 1, #text, 2 do
 			if typing ~= my then
 				return
 			end
-			target.Text = string.sub(text, 1, i)
-			task.wait(0.026)
+			sub.text.Text = ShopPanel.subtitleText("Yusuf", string.sub(text, 1, i))
+			task.wait(0.04)
 		end
+		sub.text.Text = ShopPanel.subtitleText("Yusuf", text)
 		if typing == my then
 			task.wait(0.15)
 			face:Talk(false)
@@ -113,9 +122,7 @@ local function say(text, target)
 	end)
 end
 
--- outside the scene he calls out through a small subtitle at the bottom of the screen
-local sub
-local subTicket = 0
+-- outside the scene he calls out through the same pill, centred, fading in and out
 local function shout(text)
 	if not sub then
 		return
@@ -126,7 +133,9 @@ local function shout(text)
 	end)
 	subTicket += 1
 	local my = subTicket
+	typing += 1
 	sub.text.Text = ShopPanel.subtitleText("Yusuf", text)
+	sub.pill.Position = CALL_SUB
 	sub.pill.Visible = true
 	sub.pill.BackgroundTransparency = 1
 	sub.text.TextTransparency = 1
@@ -199,21 +208,14 @@ local function lower()
 	end
 end
 
--- camera spots
+-- camera: in front of him, aimed a little to his left (screen right) so he stands left of the panel
 local function headCF()
 	local head = merchant:FindFirstChild("Head")
 	local h = if head then head.Position else shownCF.Position + Vector3.new(0, 2, 0)
 	local look = spot.CFrame.LookVector
 	local right = spot.CFrame.RightVector
-	local eye = h + look * 4.6 + right * 0.9 + Vector3.new(0, 0.25, 0)
-	return CFrame.lookAt(eye, h - Vector3.new(0, 0.35, 0))
-end
-
-local function itemCF(i)
-	local a = items[i]
-	local p = a.Position + Vector3.new(0, 0.8, 0)
-	local eye = p + a.CFrame.LookVector * 2.7 + Vector3.new(0, 0.55, 0)
-	return CFrame.lookAt(eye, p)
+	local eye = h + look * 5.4 + Vector3.new(0, 0.35, 0)
+	return CFrame.lookAt(eye, h - right * 1.7 - Vector3.new(0, 0.5, 0))
 end
 
 local function camTo(cf, t)
@@ -252,7 +254,7 @@ local function buildGui()
 	end
 	fit()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	refs = ShopPanel.build(layer, touch)
+	refs = ShopPanel.build(layer, touch, Shop.ITEMS)
 
 	local sg = Instance.new("ScreenGui")
 	sg.Name = "KervanSubtitle"
@@ -274,6 +276,7 @@ local function buildGui()
 	fit2()
 	sg:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit2)
 	sub = ShopPanel.subtitle(sl, touch)
+	sub.pill.Position = CALL_SUB
 end
 
 local function focusSparkle(i)
@@ -284,31 +287,17 @@ local function focusSparkle(i)
 end
 
 local function refresh()
-	local it = Shop.ITEMS[index]
-	ShopPanel.fill(refs, it, player:GetAttribute("Has_" .. it.id) or 0, Shop.MAX_EACH, player:GetAttribute("Silver") or 0, index, #Shop.ITEMS)
+	ShopPanel.fill(refs, Shop.ITEMS, index, function(id)
+		return player:GetAttribute("Has_" .. id) or 0
+	end, Shop.MAX_EACH, player:GetAttribute("Silver") or 0)
 end
 
-local function showItem(i)
+local function showItem(i, quiet)
 	index = (i - 1) % #Shop.ITEMS + 1
-	react = 0
 	refresh()
 	focusSparkle(index)
-	SoundController.play("sparkle", 0.3)
-	camTo(itemCF(index), 0.4)
-end
-
-local function setMode(m)
-	SoundController.play("click", 0.5)
-	mode = m
-	refs.talk.Visible = m == "talk"
-	refs.browse.Visible = m == "browse"
-	if m == "browse" then
-		say(Shop.line("browse"))
-		play("point")
-		showItem(index)
-	else
-		focusSparkle(0)
-		camTo(headCF(), 0.5)
+	if not quiet then
+		SoundController.play("click", 0.45)
 	end
 end
 
@@ -327,30 +316,27 @@ end
 local exitScene
 
 local function bindKeys()
+	local cols = 4
 	ContextActionService:BindActionAtPriority("ShopNav", function(_, st, input)
 		if st ~= Enum.UserInputState.Begin then
 			return Enum.ContextActionResult.Pass
 		end
 		local k = input.KeyCode
-		if mode == "browse" then
-			if k == Enum.KeyCode.Left or k == Enum.KeyCode.A or k == Enum.KeyCode.DPadLeft then
-				showItem(index - 1)
-			elseif k == Enum.KeyCode.Right or k == Enum.KeyCode.D or k == Enum.KeyCode.DPadRight then
-				showItem(index + 1)
-			elseif k == Enum.KeyCode.Return or k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonA then
-				ShopController.buy()
-			elseif k == Enum.KeyCode.Backspace or k == Enum.KeyCode.Q or k == Enum.KeyCode.ButtonB then
-				setMode("talk")
-			end
-		else
-			if k == Enum.KeyCode.Return or k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonA then
-				setMode("browse")
-			elseif k == Enum.KeyCode.Backspace or k == Enum.KeyCode.Q or k == Enum.KeyCode.ButtonB then
-				exitScene()
-			end
+		if k == Enum.KeyCode.Left or k == Enum.KeyCode.A or k == Enum.KeyCode.DPadLeft then
+			showItem(index - 1)
+		elseif k == Enum.KeyCode.Right or k == Enum.KeyCode.D or k == Enum.KeyCode.DPadRight then
+			showItem(index + 1)
+		elseif k == Enum.KeyCode.Up or k == Enum.KeyCode.W or k == Enum.KeyCode.DPadUp then
+			showItem(index - cols)
+		elseif k == Enum.KeyCode.Down or k == Enum.KeyCode.S or k == Enum.KeyCode.DPadDown then
+			showItem(index + cols)
+		elseif k == Enum.KeyCode.Return or k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonA then
+			ShopController.buy()
+		elseif k == Enum.KeyCode.Backspace or k == Enum.KeyCode.Q or k == Enum.KeyCode.ButtonB then
+			exitScene()
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.Return, Enum.KeyCode.E, Enum.KeyCode.Backspace, Enum.KeyCode.Q, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB)
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.W, Enum.KeyCode.S, Enum.KeyCode.Return, Enum.KeyCode.E, Enum.KeyCode.Backspace, Enum.KeyCode.Q, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB)
 end
 
 local function enterScene()
@@ -358,7 +344,7 @@ local function enterScene()
 	subTicket += 1
 	sub.pill.Visible = false
 	setHud(true)
-	setMode("talk")
+	showItem(index, true)
 	root.CFrame = shownCF
 	local cam = Workspace.CurrentCamera
 	cam.CameraType = Enum.CameraType.Scriptable
@@ -391,6 +377,7 @@ end
 function exitScene()
 	ContextActionService:UnbindAction("ShopNav")
 	focusSparkle(0)
+	SoundController.play("click", 0.45)
 	setHud(false)
 	hideCharacter(false)
 	local cam = Workspace.CurrentCamera
@@ -417,7 +404,6 @@ local function onResult(id, ok, reason)
 	end
 	react += 1
 	local my = react
-	camTo(headCF(), 0.3)
 	if ok then
 		SoundController.play("buy", 0.6)
 		SoundController.play("coins", 0.5)
@@ -431,9 +417,8 @@ local function onResult(id, ok, reason)
 	end
 	task.delay(0.1, refresh)
 	task.delay(1.7, function()
-		if react == my and state == "scene" and mode == "browse" then
+		if react == my and state == "scene" then
 			face:Set("smile")
-			camTo(itemCF(index), 0.35)
 		end
 	end)
 end
@@ -458,7 +443,53 @@ local function addSparkles()
 	end
 end
 
+-- the goods on the counter float and turn (local only); the one picked in the window lifts, turns faster
+-- and gets a gold outline
+local goods = {}
+local goodsLook = 0
+local spinT = 0
+local function findGoods()
+	local lobby = Workspace:FindFirstChild("Lobby")
+	local folder = lobby and lobby:FindFirstChild("ShopGoods", true)
+	if not folder then
+		return
+	end
+	for _, m in folder:GetChildren() do
+		if m:IsA("Model") and not goods[m] then
+			goods[m] = { base = m:GetPivot(), id = m:GetAttribute("Item"), lift = 0, hl = m:FindFirstChildOfClass("Highlight") }
+		end
+	end
+end
+
+local function spinGoods(dt)
+	spinT += dt
+	goodsLook -= dt
+	if goodsLook <= 0 then
+		goodsLook = 2
+		findGoods()
+	end
+	local chosen = state == "scene" and Shop.ITEMS[index] and Shop.ITEMS[index].id
+	local n = 0
+	for m, g in goods do
+		if not m.Parent then
+			goods[m] = nil
+			continue
+		end
+		n += 1
+		local on = g.id == chosen
+		g.lift += ((if on then 0.55 else 0) - g.lift) * math.min(1, dt * 6)
+		g.angle = (g.angle or n * 0.9) + dt * (if on then 2.6 else 0.9)
+		local bob = 0.18 + 0.1 * math.sin(spinT * 2 + n)
+		m:PivotTo(g.base * CFrame.new(0, bob + g.lift, 0) * CFrame.Angles(0, g.angle, 0))
+		if g.hl then
+			g.hl.OutlineColor = if on then Color3.fromRGB(246, 210, 122) else Color3.fromRGB(255, 243, 214)
+			g.hl.OutlineTransparency = if on then 0 else 0.15
+		end
+	end
+end
+
 local function step(dt)
+	spinGoods(dt)
 	face:Step(dt)
 	local r = hrp()
 	if not r then
@@ -538,29 +569,26 @@ function ShopController.start()
 		play("idle")
 		addSparkles()
 		buildGui()
-		refs.shop.Activated:Connect(function()
-			setMode("browse")
-		end)
-		refs.leave.Activated:Connect(function()
+		for i, t in refs.tiles do
+			t.button.Activated:Connect(function()
+				if i == index then
+					return
+				end
+				showItem(i)
+				play("point")
+			end)
+		end
+		refs.close.Activated:Connect(function()
 			exitScene()
 		end)
-		refs.prev.Activated:Connect(function()
-			showItem(index - 1)
-		end)
-		refs.nextB.Activated:Connect(function()
-			showItem(index + 1)
-		end)
 		refs.buy.Activated:Connect(ShopController.buy)
-		refs.back.Activated:Connect(function()
-			setMode("talk")
-		end)
 		remotes.Shop.OnClientEvent:Connect(function(kind, id, ok, reason)
 			if kind == "result" then
 				onResult(id, ok, reason)
 			end
 		end)
 		player:GetAttributeChangedSignal("Silver"):Connect(function()
-			if state == "scene" and mode == "browse" then
+			if state == "scene" then
 				refresh()
 			end
 		end)

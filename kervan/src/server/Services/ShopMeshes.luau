@@ -31,45 +31,18 @@ local function load(id: number): { MeshPart }?
 	return parts
 end
 
-local function find(parts: { MeshPart }, name: string): MeshPart?
-	for _, mp in parts do
-		if pieceName(mp.Name) == name then
-			return mp
-		end
-	end
-	return nil
-end
-
--- the importer may hand the mesh back turned half way round; the glow piece (lanterns, front) against the
--- body piece tells which way, and the stall's answer is used for the goods too (same pipeline)
-function ShopMeshes.facing(parts: { MeshPart }, entry: ShopModels.Entry): number
-	local body, glow = find(parts, "root"), find(parts, "root_glow2")
-	if not body or not glow then
-		return 0
-	end
-	local want = entry.pieces.root.c - entry.pieces.root_glow2.c
-	local got = body.Position - glow.Position
-	local best, bestErr = 0, math.huge
-	for _, yaw in { 0, 180 } do
-		local v = CFrame.Angles(0, math.rad(yaw), 0):VectorToWorldSpace(got)
-		local err = (v - want).Magnitude
-		if err < bestErr then
-			best, bestErr = yaw, err
-		end
-	end
-	return best
-end
-
-function ShopMeshes.place(parts: { MeshPart }, entry: ShopModels.Entry, base: CFrame, yaw: number, parent: Instance, name: string): Model
+function ShopMeshes.place(parts: { MeshPart }, entry: ShopModels.Entry, base: CFrame, yaw: number, parent: Instance, name: string, scale: number?): Model
 	local model = Instance.new("Model")
 	model.Name = name
 	local turn = CFrame.Angles(0, math.rad(yaw), 0)
+	local k = scale or 1
 	for _, mp in parts do
 		local key = pieceName(mp.Name)
 		local piece = entry.pieces[key]
 		if piece then
 			mp.Name = key
-			mp.CFrame = base * CFrame.new(piece.c) * turn * mp.CFrame.Rotation
+			mp.Size *= k
+			mp.CFrame = base * CFrame.new(piece.c * k) * turn * mp.CFrame.Rotation
 			mp.Anchored = true
 			mp.CanCollide = false
 			mp.CanTouch = false
@@ -89,61 +62,50 @@ function ShopMeshes.place(parts: { MeshPart }, entry: ShopModels.Entry, base: CF
 	return model
 end
 
-function ShopMeshes.build(lobby: Instance): Model?
-	local origin, items = nil, {}
+-- the goods: brick meshes on the counter's "ShopItem" anchors, outlined so they read from across the yard;
+-- the client makes them float and turn
+ShopMeshes.SCALE = 1.15
+
+function ShopMeshes.build(lobby: Instance): Folder?
+	local items = {}
 	for _, d in lobby:GetDescendants() do
-		if d:IsA("BasePart") then
-			if d.Name == "ShopModel" then
-				origin = d
-			elseif d.Name == "ShopItem" then
-				table.insert(items, d)
-			end
+		if d:IsA("BasePart") and d.Name == "ShopItem" then
+			table.insert(items, d)
 		end
 	end
-	if not origin then
+	if #items == 0 then
 		return nil
 	end
-	local parts = load(ShopModels.Stall.id)
-	if not parts then
-		return nil
-	end
-	local yaw = ShopMeshes.facing(parts, ShopModels.Stall)
-	local stall = ShopMeshes.place(parts, ShopModels.Stall, origin.CFrame, yaw, origin.Parent :: Instance, "StallMesh")
-	stall:SetAttribute("Yaw", yaw)
+	local folder = Instance.new("Folder")
+	folder.Name = "ShopGoods"
+	folder.Parent = items[1].Parent
 	for _, anchor in items do
 		local id = anchor:GetAttribute("Item")
 		local entry = type(id) == "string" and ShopModels.Goods[id] or nil
 		if entry then
 			local gp = load(entry.id)
 			if gp then
-				local m = ShopMeshes.place(gp, entry, anchor.CFrame, yaw, stall, "Good_" .. id)
+				local m = ShopMeshes.place(gp, entry, anchor.CFrame, 0, folder, "Good_" .. id, ShopMeshes.SCALE)
 				m:SetAttribute("Item", id)
+				m.WorldPivot = anchor.CFrame
+				local hl = Instance.new("Highlight")
+				hl.FillTransparency = 1
+				hl.OutlineColor = Color3.fromRGB(255, 243, 214)
+				hl.OutlineTransparency = 0.15
+				hl.DepthMode = Enum.HighlightDepthMode.Occluded
+				hl.Parent = m
 				local glow = m:FindFirstChild("root_glow2")
 				if glow then
 					local light = Instance.new("PointLight")
 					light.Color = GLOW
-					light.Range = 6
-					light.Brightness = 1.2
+					light.Range = 5
+					light.Brightness = 1
 					light.Parent = glow
 				end
 			end
 		end
 	end
-	local glow = stall:FindFirstChild("root_glow2")
-	if glow then
-		for _, off in { Vector3.new(-6.67, 9.6, -4.6), Vector3.new(6.25, 9.6, -4.6), Vector3.new(0, 11.3, -0.2) } do
-			local a = Instance.new("Attachment")
-			a.WorldCFrame = origin.CFrame * CFrame.new(off)
-			a.Parent = glow
-			local light = Instance.new("PointLight")
-			light.Color = GLOW
-			light.Range = 14
-			light.Brightness = 1.1
-			light.Shadows = false
-			light.Parent = a
-		end
-	end
-	return stall
+	return folder
 end
 
 return ShopMeshes

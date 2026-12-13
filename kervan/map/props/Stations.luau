@@ -96,51 +96,94 @@ function S.stall(name, clothA, clothB, goods, signText)
 	return k
 end
 
--- the lobby shop. Its look is one brick mesh (tools/models/shop_stall.py, placed by the server from the
--- "ShopModel" anchor) plus eight goods meshes (tools/models/shop_goods.py) on the "ShopItem" anchors. Here
--- only invisible collision, the sign text and anchors are built. f = one brick of the stall mesh in studs.
+-- the lobby shop: a plain stall in the lobby's own style. The eight goods are brick meshes the server puts on
+-- the "ShopItem" anchors (two little tiers each side of the counter); the client makes them float and turn.
+-- The merchant rises out of the trap door in the step behind the counter.
 S.SHOP_ITEMS = { "water", "feed", "rope", "torch", "bandage", "shovel", "padlock", "bell" }
-S.SHOP_SHELF = {
-	water = { 1, -3.125 },
-	feed = { 1, -1.042 },
-	rope = { 1, 1.042 },
-	bell = { 1, 3.125 },
-	bandage = { 2, -3.125 },
-	shovel = { 2, -1.042, -0.45 },
-	padlock = { 2, 1.042 },
-	torch = { 2, 3.125 },
+S.SHOP_SLOTS = {
+	water = { -5.0, 0 },
+	feed = { -3.0, 0 },
+	rope = { -5.0, 1 },
+	torch = { -3.0, 1 },
+	bandage = { 3.0, 0 },
+	shovel = { 5.0, 0 },
+	padlock = { 3.0, 1 },
+	bell = { 5.0, 1 },
 }
 function S.shop()
 	local k = Kit.prop("Shop")
-	local f = 2.5 / 6
-	local hid = { tr = 1 }
-	local function fb(x0, x1, y0, y1, z0, z1)
-		k:box(P.wood.m, x0 * f, y0 * f, z0 * f, x1 * f, y1 * f, z1 * f, hid)
+	local W, D = 13, 7
+	local y0 = 0.8
+	k:merge(C.stepPlinth(W, D, y0))
+	-- counter: sandstone body, teal tile band with saffron diamonds, light wood top
+	local cz, cd, ch = -D / 2 + 1.4, 2.4, 2.6
+	k:block(P.stone.l, W - 1, ch, cd, 0, y0 + ch / 2, cz)
+	k:block(P.stone.m, W - 0.8, 0.4, cd + 0.2, 0, y0 + 0.2, cz)
+	k:block(P.teal.m, W - 1.02, 0.5, 0.1, 0, y0 + 1.75, cz - cd / 2 - 0.02)
+	for i = 0, 7 do
+		local x = -(W - 2) / 2 + i * (W - 2) / 7
+		k:block(P.saffron.m, 0.42, 0.42, 0.1, x, y0 + 1.75, cz - cd / 2 - 0.08, 0, { roll = 45 })
 	end
-	fb(-15, 15, 0, 3, -12, 12)
-	fb(-7, 7, 0, 1, -16, -12)
-	fb(-6, 6, 1, 2, -15, -12)
-	fb(-12, 12, 3, 11, -11, -5)
-	fb(-5, 5, 3, 4, -5, 1)
-	fb(-12, 12, 3, 33, 10, 12)
+	local top = y0 + ch + 0.15
+	k:block(P.wood.l, W - 0.6, 0.3, cd + 0.4, 0, top, cz - 0.1)
+	k:block(P.wood.m, W - 0.6, 0.12, 0.12, 0, top - 0.2, cz - cd / 2 - 0.25)
+	-- each side: a riser for the back row and a brass plate under every item
+	local surf = top + 0.15
 	for _, sx in { -1, 1 } do
-		fb(sx < 0 and -14 or 12, sx < 0 and -12 or 14, 3, 31, -12, 12)
+		k:block(P.wood.m, 4.4, 0.8, 1.1, sx * 4, surf + 0.4, cz + 0.55)
+		k:block(P.wood.l, 4.6, 0.12, 1.2, sx * 4, surf + 0.82, cz + 0.55)
 	end
-	fb(-23, -16, 0, 7, -9, 10)
-	fb(16, 22, 0, 12, -10, 9)
-	k:block(Color3.fromRGB(70, 44, 30), 15 * f, 4.6 * f, 0.05, 0, 37.5 * f, -15.1 * f, 0, {
-		name = "Sign",
-		sign = { text = "SUPPLIES", color = P.cream, max = 48 },
-		face = "Front",
-	})
-	k:anchor("ShopModel", 0, 0, 0, 0, { Model = "Stall" })
+	for _, id in S.SHOP_ITEMS do
+		local sl = S.SHOP_SLOTS[id]
+		local y = sl[2] == 1 and surf + 0.88 or surf
+		local z = sl[2] == 1 and cz + 0.55 or cz - 0.6
+		k:cylV(P.brass.m, 0.12, 1.5, sl[1], y, z)
+		k:cylV(P.brass.l, 0.06, 1.1, sl[1], y + 0.1, z)
+	end
+	-- the merchant's step with its trap door
+	k:block(P.wood.m, 4.2, 0.6, 2.4, 0, y0 + 0.3, 0.9)
+	k:block(P.ink, 2.2, 0.05, 1.5, 0, y0 + 0.62, 0.9)
+	-- posts, beams, a striped awning in the lobby's teal and cream, scalloped front edge
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local x, z = sx * (W / 2 - 0.5), sz * (D / 2 - 0.5)
+			k:octo(P.wood.d, 7.6, 0.7, x, y0, z)
+			k:octo(P.brass.m, 0.3, 0.95, x, y0 + 3.2, z)
+			k:octo(P.brass.m, 0.3, 0.95, x, y0 + 7.0, z)
+		end
+	end
+	for _, sz in { -1, 1 } do
+		k:block(P.wood.m, W + 0.4, 0.5, 0.5, 0, y0 + (sz < 0 and 7.2 or 8.0), sz * (D / 2 - 0.5))
+	end
+	local n = 9
+	local sw = (W + 1) / n
+	local slope = math.deg(math.atan(1.0 / (D + 1.6)))
+	for i = 0, n - 1 do
+		local x = -(W + 1) / 2 + sw * (i + 0.5)
+		local col = i % 2 == 0 and P.teal.m or P.cream
+		k:block(col, sw + 0.02, 0.3, D + 1.8, x, y0 + 8.05, -0.6, 0, { pitch = -slope, smooth = true })
+		k:block(col, sw - 0.1, 0.8, 0.2, x, y0 + 6.9, -D / 2 - 1.42, 0, { smooth = true })
+		k:wedge(col, sw - 0.1, 0.45, 0.2, x, y0 + 6.27, -D / 2 - 1.42, 0, { roll = 180, smooth = true })
+	end
+	-- back wall with a hanging rug
+	k:block(P.stone.l, W - 1, 6.6, 0.4, 0, y0 + 3.3, D / 2 - 0.4)
+	k:block(P.teal.m, 5.2, 4.2, 0.08, 0, y0 + 3.9, D / 2 - 0.64)
+	k:block(P.madder.m, 4.6, 3.6, 0.1, 0, y0 + 3.9, D / 2 - 0.68)
+	k:block(P.saffron.m, 1.2, 1.2, 0.1, 0, y0 + 3.9, D / 2 - 0.74, 0, { roll = 45 })
+	k:block(P.cream, 0.5, 0.5, 0.1, 0, y0 + 3.9, D / 2 - 0.8, 0, { roll = 45 })
+	for _, sx in { -1, 1 } do
+		k:merge(C.lantern(0.6, 0.6), sx * 3.2, y0 + 4.9, -D / 2 - 0.5)
+		k:merge(C.pot(P.adobe.m, P.teal.m, 1.1), sx * (W / 2 + 1.1), 0, -D / 2 + 0.8)
+	end
+	signBoard(k, "SUPPLIES", 0, y0 + 9.6, -D / 2 - 0.9, 6)
 	for i, id in S.SHOP_ITEMS do
-		local slot = S.SHOP_SHELF[id]
-		local y = (slot[1] == 1 and 11 or 17) * f
-		k:anchor("ShopItem", slot[2], y, 7.5 * f + (slot[3] or 0), 0, { Item = id, Slot = i })
+		local sl = S.SHOP_SLOTS[id]
+		local y = (sl[2] == 1 and surf + 0.88 or surf) + 0.16
+		local z = sl[2] == 1 and cz + 0.55 or cz - 0.6
+		k:anchor("ShopItem", sl[1], y, z, 0, { Item = id, Slot = i })
 	end
-	k:anchor("Station", 0, 0, -17.5 * f, 0, { Station = "Shop" })
-	k:anchor("ShopkeeperSpot", 0, 4 * f, -2 * f, 0)
+	k:anchor("Station", 0, 0, -D / 2 - 3, 0, { Station = "Shop" })
+	k:anchor("ShopkeeperSpot", 0, y0 + 0.6, 0.9, 0)
 	return k
 end
 

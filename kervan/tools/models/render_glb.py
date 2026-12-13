@@ -1,5 +1,5 @@
 """Render brick-pipeline GLBs with Cycles on the CPU (no GPU here): several views into one sheet.
-python render_glb.py out.png a.glb [b.glb@x,y,z ...] -- views=front34,front,side,top,close  size=700
+python render_glb.py out.png a.glb [b.glb@x,y,z ...] -- views=front34,front,side,top,close  size=700 [transparent=1 zoom=0.8]
 GLB units are studs, Y up; the importer gives Blender Z up, front = -Y."""
 import bpy, math, os, sys
 from mathutils import Vector
@@ -13,6 +13,8 @@ out = [a for a in args if a.endswith('.png')][0]
 views = opts.get('views', 'front34,front,side,back34').split(',')
 size = int(opts.get('size', '700'))
 samples = int(opts.get('samples', '24'))
+transparent = opts.get('transparent') == '1'
+zoom = float(opts.get('zoom', '0.8'))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -40,6 +42,7 @@ sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = sampl
 sc.cycles.use_denoising = True
 sc.render.resolution_x = sc.render.resolution_y = size
 sc.view_settings.view_transform = 'Standard'
+sc.render.film_transparent = transparent
 w = bpy.data.worlds.new('W'); sc.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs[0].default_value = (0.78, 0.72, 0.62, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 0.9
 for nm, e, rot in (('Sun', 3.2, (48, 8, -30)), ('Fill', 0.9, (65, 0, 140))):
@@ -68,7 +71,7 @@ for v in views:
         cam.location = tgt + Vector((d * 0.25, -d, d * 0.18))
     else:
         az, el = (math.radians(a) for a in VIEWS[v])
-        cam.data.type = 'ORTHO'; cam.data.ortho_scale = ext * 0.8
+        cam.data.type = 'ORTHO'; cam.data.ortho_scale = ext * zoom
         tgt = cen
         cam.location = cen + Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el))) * ext * 2
     cam.rotation_euler = (tgt - cam.location).to_track_quat('-Z', 'Y').to_euler()
@@ -76,9 +79,10 @@ for v in views:
     bpy.ops.render.render(write_still=True); shots.append(fp)
 from PIL import Image
 ims = [Image.open(f) for f in shots]
-sheet = Image.new('RGB', (size * len(ims), size), 'white')
+mode = 'RGBA' if transparent else 'RGB'
+sheet = Image.new(mode, (size * len(ims), size), (0, 0, 0, 0) if transparent else 'white')
 for i, im in enumerate(ims):
-    sheet.paste(im.convert('RGB'), (i * size, 0))
+    sheet.paste(im.convert(mode), (i * size, 0))
 sheet.save(out)
 for f in shots:
     os.remove(f)

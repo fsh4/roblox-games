@@ -88,9 +88,8 @@ local scenes = {
 	{ name = "pc_journey", vw = 1920, vh = 1080, inset = 0, touch = false, journey = true },
 	{ name = "phone_lobby", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false },
 	{ name = "phone_journey", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = true },
-	{ name = "pc_shop_talk", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = "talk" },
-	{ name = "pc_shop_browse", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = "browse" },
-	{ name = "phone_shop_browse", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, shop = "browse" },
+	{ name = "pc_shop", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = true },
+	{ name = "phone_shop", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, shop = true },
 	{ name = "pc_settings", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, settings = "Sound" },
 	{ name = "phone_settings", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, settings = "Gameplay" },
 }
@@ -114,14 +113,16 @@ for _, sc in scenes do
 				ch.Visible = false
 			end
 		end
-		local r = ShopPanel.build(root, sc.touch)
-		r.line.Text = "Welcome, traveler! The road is long. Are you ready for it?"
-		if sc.shop == "browse" then
-			r.talk.Visible = false
-			r.browse.Visible = true
-			r.line.Text = "Take a look. Every piece is ready for the desert."
-			ShopPanel.fill(r, { name = "Padlock", text = "Locks a saddlebag against thieves.", price = 30 }, 1, 5, 100, 7, 8)
-		end
+		local Shop = require("../../src/shared/Shop")
+		local r = ShopPanel.build(root, sc.touch, Shop.ITEMS)
+		local owned = { rope = 2, water = 5 }
+		ShopPanel.fill(r, Shop.ITEMS, 7, function(id)
+			return owned[id] or 0
+		end, Shop.MAX_EACH, 100)
+		local sub = ShopPanel.subtitle(root, sc.touch)
+		sub.pill.Visible = true
+		sub.pill.Position = UDim2.new(0.3, 0, 1, -40)
+		sub.text.Text = ShopPanel.subtitleText("Yusuf", "A padlock! Wise. Thieves love a lazy caravan.")
 	end
 	if sc.caravan then
 		local p = Caravan.build(root, sc.touch)

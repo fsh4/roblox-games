@@ -71,46 +71,44 @@ check("ShopService starts", okS, eS)
 local merchant = spot and spot.Parent:FindFirstChild("Merchant")
 check("merchant model exists", merchant ~= nil)
 
--- brick meshes (stall + goods) loaded from the uploaded Model assets
-local stall
+-- the goods: brick meshes on the counter anchors, outlined
+local goodsF
 local t0 = os.clock()
 while os.clock() - t0 < 25 do
-	stall = spot and spot.Parent:FindFirstChild("StallMesh")
-	if stall and #stall:GetChildren() >= 10 then
+	goodsF = spot and spot.Parent:FindFirstChild("ShopGoods")
+	if goodsF and #goodsF:GetChildren() >= 8 then
 		break
 	end
 	task.wait(0.5)
 end
-check("stall mesh loaded (body + lantern glow)", stall ~= nil and stall:FindFirstChild("root") ~= nil and stall:FindFirstChild("root_glow2") ~= nil)
-if stall then
-	local origin = spot.Parent:FindFirstChild("ShopModel")
-	local body = stall:FindFirstChild("root") :: MeshPart
-	local glow = stall:FindFirstChild("root_glow2") :: MeshPart
-	print("STALL yaw", stall:GetAttribute("Yaw"), "body", body.Position, body.Size, "glow", glow.Position, "origin", origin.Position)
-	local bottom = body.Position.Y - body.Size.Y / 2
-	check("stall mesh stands on the ground", math.abs(bottom - origin.Position.Y) < 0.3, string.format("%.2f vs %.2f", bottom, origin.Position.Y))
-	local toStation = (station.Position - origin.Position) * Vector3.new(1, 0, 1)
-	check("stall lanterns face the buyer", (glow.Position - body.Position):Dot(toStation.Unit) > 0.3)
-	check("stall mesh is not huge or tiny", math.abs(body.Size.X - 19.58) < 0.5 or math.abs(body.Size.Z - 19.58) < 0.5, tostring(body.Size))
-	local goods, onShelf = 0, true
-	for _, m in stall:GetChildren() do
-		if m:IsA("Model") and m:GetAttribute("Item") then
-			goods += 1
-			local mp = m:FindFirstChild("root") :: MeshPart
-			local a
-			for _, d in spot.Parent:GetChildren() do
-				if d.Name == "ShopItem" and d:GetAttribute("Item") == m:GetAttribute("Item") then
-					a = d
-				end
-			end
-			if not mp or not a or math.abs((mp.Position.Y - mp.Size.Y / 2) - a.Position.Y) > 0.25 or ((mp.Position - a.Position) * Vector3.new(1, 0, 1)).Magnitude > 1 then
-				onShelf = false
-				print("OFF SHELF", m.Name, mp and mp.Position, a and a.Position)
+check("goods meshes loaded (8)", goodsF ~= nil and #goodsF:GetChildren() == 8, goodsF and #goodsF:GetChildren())
+if goodsF then
+	local onPlate, lit = true, 0
+	for _, m in goodsF:GetChildren() do
+		local mp = m:FindFirstChild("root") :: MeshPart
+		local a
+		for _, d in spot.Parent:GetChildren() do
+			if d.Name == "ShopItem" and d:GetAttribute("Item") == m:GetAttribute("Item") then
+				a = d
 			end
 		end
+		if m:FindFirstChildOfClass("Highlight") then
+			lit += 1
+		end
+		if not mp or not a or math.abs((mp.Position.Y - mp.Size.Y / 2) - a.Position.Y) > 0.3 or ((mp.Position - a.Position) * Vector3.new(1, 0, 1)).Magnitude > 1 then
+			onPlate = false
+			print("OFF PLATE", m.Name, mp and mp.Position, a and a.Position)
+		end
 	end
-	check("eight goods meshes", goods == 8, goods)
-	check("goods sit on their shelf anchors", onShelf)
+	check("goods sit on their counter anchors", onPlate)
+	check("every good has an outline", lit == 8, lit)
+	local counter = 0
+	for _, d in spot.Parent:GetChildren() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			counter += 1
+		end
+	end
+	check("the stall is built from visible lobby parts", counter > 60, counter)
 end
 if merchant then
 	local hum = merchant:FindFirstChildOfClass("Humanoid")
@@ -175,11 +173,25 @@ check("sound ids present", idsOk and #Sounds.SFX.grunt == 3)
 -- UI + client modules
 local ShopPanel = require(Shared.Ui.ShopPanel)
 local g = Instance.new("ScreenGui")
-local okB, p = pcall(ShopPanel.build, g, false)
-check("shop panel builds", okB and p.buy ~= nil and p.leave ~= nil and p.card ~= nil, not okB and p or nil)
+local okB, p = pcall(ShopPanel.build, g, false, Shop.ITEMS)
+check("shop window builds with 8 picture tiles", okB and p.buy ~= nil and p.close ~= nil and #p.tiles == 8, not okB and p or nil)
 if okB then
-	local can = ShopPanel.fill(p, Shop.ITEMS[7], 0, 5, 10, 7, 8)
-	check("card greys BUY when the purse is short", can == false and p.price.Text == "30")
+	local can = ShopPanel.fill(p, Shop.ITEMS, 7, function()
+		return 0
+	end, 5, 10)
+	check("BUY greys when the purse is short", can == false and string.find(p.buyLabel.Text, "NEED") ~= nil, p.buyLabel.Text)
+	local can2 = ShopPanel.fill(p, Shop.ITEMS, 1, function(id)
+		return if id == "water" then 2 else 0
+	end, 5, 100)
+	check("tile shows how many you carry", can2 and p.tiles[1].badge.Visible and p.tiles[1].have.Text == "2" and not p.tiles[2].badge.Visible)
+	local Theme = require(Shared.Ui.Theme)
+	local icons = true
+	for _, it in Shop.ITEMS do
+		if not string.find(Theme.IMG["item_" .. it.id] or "", "^rbxassetid://%d+$") then
+			icons = false
+		end
+	end
+	check("every item has an icon", icons)
 end
 local okSub, sub = pcall(ShopPanel.subtitle, g, false)
 check("merchant subtitle builds at the bottom", okSub and sub ~= nil, not okSub and sub or nil)

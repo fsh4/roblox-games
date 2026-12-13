@@ -53,6 +53,14 @@ T.IMG = {
 	knob = "rbxassetid://118685130388927",
 	corner = "rbxassetid://103955928480720",
 	band = "rbxassetid://91505282792078",
+	item_water = "rbxassetid://101089994576504",
+	item_feed = "rbxassetid://91133876301984",
+	item_rope = "rbxassetid://137203795407086",
+	item_torch = "rbxassetid://83433119461195",
+	item_bandage = "rbxassetid://79554378928433",
+	item_shovel = "rbxassetid://108800811421335",
+	item_padlock = "rbxassetid://104913110236217",
+	item_bell = "rbxassetid://92872384854141",
 }
 
 T.BASE_W = 1280

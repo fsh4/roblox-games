@@ -40,21 +40,19 @@ def r2(X, Z, cx=0, cz=0):
 
 
 def water(g):
+    # a turquoise clay water jug (same object as the HUD's water icon): round body, saffron band, neck, cork, handle
     def body(X, Y, Z):
-        r = 4.6 - .9 * ((Y - 4.5) / 4.5) ** 2
-        return (r2(X, Z * 1.25) < r * r) & (Y > 0) & (Y < 9)
-    g.fshape(body, lambda X, Y, Z: col(LEATHER) * (.86 + .14 * np.clip(Y / 8, 0, 1))[..., None] + .05 * np.sin(X * 2 + Y)[..., None])
-    def seam(X, Y, Z):
-        return (np.abs(X) < .6) & (r2(X, Z * 1.25) < 4.7 ** 2) & (Y > .5) & (Y < 8.6) & (Z < -2)
-    g.fshape(seam, LEATHERD)
-    g.fshape(lambda X, Y, Z: (r2(X, Z) < 1.9 ** 2) & (Y > 8) & (Y < 10.5), LEATHERD)
-    g.fshape(lambda X, Y, Z: (r2(X, Z) < 2.3 ** 2) & (Y > 9) & (Y < 10), BRASS)
-    g.fshape(lambda X, Y, Z: (r2(X, Z) < 1.4 ** 2) & (Y > 10) & (Y < 12), WOOD)
-    def strap(X, Y, Z):
-        u = np.sqrt((X) ** 2 + (Y - 6.5) ** 2)
-        return (np.abs(u - 5.4) < .6) & (np.abs(Z) < 1) & (Y > 6)
-    g.fshape(strap, MADDER)
-    g.fshape(lambda X, Y, Z: (np.abs(Y - 3) < .6) & (r2(X, Z * 1.25) < 4.9 ** 2) & (r2(X, Z * 1.25) > 3.8 ** 2), TEAL)
+        r = np.where(Y < 7, 4.3 * np.sqrt(np.clip(1 - ((Y - 3.8) / 4.2) ** 2, 0, 1)), 1.6)
+        return (r2(X, Z) < r * r) & (Y > 0) & (Y < 10)
+    g.fshape(body, lambda X, Y, Z: col(TEAL) * (.82 + .22 * np.clip((Y - 1) / 7, 0, 1))[..., None])
+    g.fshape(lambda X, Y, Z: (np.abs(Y - 4.4) < .6) & (r2(X, Z) < 4.5 ** 2), SAFF)
+    g.fshape(lambda X, Y, Z: (r2(X, Z) < 2.0 ** 2) & (Y > 9.4) & (Y < 10.2), '127080')
+    g.fshape(lambda X, Y, Z: (r2(X, Z) < 1.3 ** 2) & (Y > 10) & (Y < 11.8), WOOD)
+    g.fshape(lambda X, Y, Z: (Y < 1) & (r2(X, Z) < 2.6 ** 2), '127080')
+    def handle(X, Y, Z):
+        u = np.sqrt((X - 3.4) ** 2 + (Y - 6.4) ** 2)
+        return (np.abs(u - 2.0) < .6) & (X > 3.4) & (np.abs(Z) < 1.0)
+    g.fshape(handle, TEAL)
 
 
 def feed(g):
@@ -82,8 +80,8 @@ def rope(g):
         return hit
     def twist(X, Y, Z):
         a = np.arctan2(Z, X)
-        k = np.floor(a * 3 + Y * 1.3) % 2
-        return np.where((k == 0)[..., None], col(ROPE), col(ROPED)) * (.9 + .1 * np.clip(Y / 6, 0, 1))[..., None]
+        k = np.floor(a * 5 + Y * .4) % 3 == 0
+        return np.where(k[..., None], col(ROPED), col(ROPE)) * (.9 + .1 * np.clip(Y / 6, 0, 1))[..., None]
     g.fshape(coil, twist)
     for a in (.5, 2.6, 4.7):
         g.fshape(lambda X, Y, Z, a=a: (np.abs(((np.arctan2(Z, X) - a + np.pi) % (2 * np.pi)) - np.pi) < .12) & (np.abs(np.sqrt(r2(X, Z)) - 3.4) < 1.5) & (Y > 0) & (Y < 6.8), MADDER)
@@ -128,7 +126,7 @@ def bandage(g):
 
 
 def shovel(g):
-    t = -.55                                                              # tilt: leans back over the shelf
+    t = -.18                                                              # tilt: leans back a little
     def along(X, Y, Z):
         return X, Y * np.cos(t) - Z * np.sin(t), Y * np.sin(t) + Z * np.cos(t)
     def blade(X, Y, Z):
@@ -171,25 +169,22 @@ def padlock(g):
 
 def bell(g):
     def prof(Y):
-        return 1.7 + 2.5 * np.clip(1 - Y / 8, 0, 1) ** 1.6
+        return 1.8 + 2.7 * np.clip(1 - Y / 8, 0, 1) ** 1.8
     def shell(X, Y, Z):
         r = prof(Y)
-        return (r2(X, Z) < r * r) & (r2(X, Z) > (r - 1.1) ** 2) & (Y > .6) & (Y < 8)
-    g.fshape(shell, lambda X, Y, Z: np.where((np.floor(Y) % 3 == 1)[..., None], col(BRASSD), col(BRASS)) * (.9 + .15 * np.clip((-X - Z) / 5, 0, 1))[..., None])
-    g.fshape(lambda X, Y, Z: (r2(X, Z) < 4.6 ** 2) & (r2(X, Z) > 3.3 ** 2) & (Y > 0) & (Y < .9), BRASSL)
-    g.fshape(lambda X, Y, Z: (r2(X, Z) < 1.9 ** 2) & (Y > 7.5) & (Y < 8.6), BRASSL)
-    g.fshape(lambda X, Y, Z: (r2(X, Z) < .6) & (Y > .5) & (Y < 8), IROND)
-    g.fshape(lambda X, Y, Z: (r2(X, Z) + (Y - 1.2) ** 2 < 1.3), IROND)
+        return (r2(X, Z) < r * r) & (Y > .8) & (Y < 8)
+    g.fshape(shell, lambda X, Y, Z: col(BRASS) * (.85 + .25 * np.clip((Y + 1) / 8, 0, 1))[..., None])
+    g.fshape(lambda X, Y, Z: (r2(X, Z) < 4.9 ** 2) & (Y > 0) & (Y < 1.2), BRASSD)
+    g.fshape(lambda X, Y, Z: (np.abs(Y - 3.2) < .5) & (r2(X, Z) < (prof(3.2) + .3) ** 2), MADDER)
+    g.fshape(lambda X, Y, Z: (r2(X, Z) < 2.0 ** 2) & (Y > 7.6) & (Y < 8.6), BRASSL)
+    g.fshape(lambda X, Y, Z: (r2(X, Z) + (Y + .2) ** 2 < 1.6) & (Y > -0.5), IROND)
     def loop(X, Y, Z):
-        u = np.sqrt(X ** 2 + (Y - 9) ** 2)
-        return (np.abs(u - 1.3) < .5) & (Y > 8.5) & (np.abs(Z) < .7)
+        u = np.sqrt(X ** 2 + (Y - 9.2) ** 2)
+        return (np.abs(u - 1.3) < .55) & (Y > 8.5) & (np.abs(Z) < .7)
     g.fshape(loop, BRASSD)
     def strap(X, Y, Z):
-        return (np.abs(X + .3 * (Y - 11)) < 1.3) & (Y > 10) & (Y < 12.8) & (np.abs(Z) < .7)
-    g.fshape(strap, lambda X, Y, Z: np.where((np.floor(Y) % 2 == 0)[..., None], col(MADDER), col(SAFF)))
-    for a in range(8):
-        ang = a * np.pi / 4 + .3
-        g.fshape(lambda X, Y, Z, ang=ang: (r2(X, Z, prof(3.2) * np.cos(ang), prof(3.2) * np.sin(ang)) < .5) & (np.abs(Y - 3.2) < .55), TEAL)
+        return (np.abs(X) < 1.3) & (Y > 10.4) & (Y < 12.8) & (np.abs(Z) < .7)
+    g.fshape(strap, MADDER)
 
 
 ITEMS = {'water': water, 'feed': feed, 'rope': rope, 'torch': torch, 'bandage': bandage,

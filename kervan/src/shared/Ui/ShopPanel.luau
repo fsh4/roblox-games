@@ -5,96 +5,76 @@ local W = require(if script then script.Parent.Widgets else "./Widgets")
 local UDim2 = E.UDim2
 local V2 = E.Vector2.new
 
--- the merchant scene: speech box at the bottom (his name + the line he is saying), the action buttons under
--- it, and in shop mode an item card on the right (name, use, price, how many you carry)
+-- the merchant's window, built like Settings: one walnut panel on the right (the merchant stays in view on the
+-- left), title + purse + close in the header, the eight goods as picture tiles (price under each, how many you
+-- carry in the corner), and under them the chosen item's name, use and the BUY button
 local ShopPanel = {}
 
-local function button(parent, name, pos, w, h, text, color, size)
-	local b = W.box(parent, name, pos, UDim2.new(0, w, 0, h), color, { anchor = V2(0.5, 0), corner = 12, z = 6, button = true })
+ShopPanel.W = 560
+ShopPanel.H = 486
+ShopPanel.HEAD_H = 66
+ShopPanel.TILE = 116
+ShopPanel.GAP = 12
+ShopPanel.COLS = 4
+
+local function button(parent, name, pos, w, h, text, color, size, z)
+	local b = W.box(parent, name, pos, UDim2.new(0, w, 0, h), color, { anchor = V2(1, 1), corner = 12, z = z, button = true })
 	W.gradient(b, color, color:Lerp(T.ink, 0.25), 90)
 	W.stroke(b, T.ink, W.OUTLINE)
-	W.trim(b, 3, 9, 7, T.brassLight)
-	local l = W.text(b, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), text, { font = T.title, size = size, alignX = E.Enum.TextXAlignment.Center, z = 8, rich = true })
+	W.trim(b, 3, 9, z + 1, T.brassLight)
+	local l = W.text(b, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), text, { font = T.title, size = size, alignX = E.Enum.TextXAlignment.Center, z = z + 2, rich = true })
 	return b, l
 end
 
-function ShopPanel.build(parent, touch)
-	local bw = touch and 640 or 600
-	local bh = touch and 132 or 118
-	local bH = touch and 74 or 56
-	local gap = 12
-	local root = W.box(parent, "ShopScene", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), T.ink, { tr = 1, z = 4 })
-
-	-- speech box
-	local speech = W.wood(root, "Speech", UDim2.new(0.5, 0, 1, -(18 + bH + gap)), UDim2.new(0, bw, 0, bh), { anchor = V2(0.5, 1), corner = 14, z = 5 })
-	local tag = W.box(speech, "NameTag", UDim2.new(0, 22, 0, -20), UDim2.new(0, 270, 0, 40), T.madder, { corner = 10, z = 8 })
-	W.gradient(tag, T.madder, T.madderDark, 90)
-	W.stroke(tag, T.ink, 3)
-	local name = W.text(tag, "Name", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "Yusuf the Merchant", { font = T.title, size = 26, alignX = E.Enum.TextXAlignment.Center, color = T.gold, z = 9 })
-	local line = W.text(speech, "Line", UDim2.new(0, 26, 0, 24), UDim2.new(1, -52, 1, -34), "", { font = T.body, size = touch and 26 or 23, z = 7 })
-	line.TextWrapped = true
-	line.TextYAlignment = E.Enum.TextYAlignment.Top
-
-	-- talk buttons
-	local row = UDim2.new(0.5, 0, 1, -(14 + bH))
-	local talk = W.box(root, "TalkButtons", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), T.ink, { tr = 1, z = 5 })
-	local shopB = button(talk, "Shop", row + UDim2.new(0, -(touch and 120 or 100), 0, 0), touch and 220 or 180, bH, "SHOP", T.green, touch and 34 or 30)
-	local leaveB = button(talk, "Leave", row + UDim2.new(0, touch and 120 or 100, 0, 0), touch and 220 or 180, bH, "LEAVE", T.madder, touch and 34 or 30)
-
-	-- browse buttons
-	local browse = W.box(root, "BrowseButtons", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), T.ink, { tr = 1, z = 5 })
-	browse.Visible = false
-	local aw = touch and 84 or 64
-	local buyW = touch and 250 or 220
-	local backW = touch and 160 or 140
-	local bx = (backW + 2 * gap) / 2
-	local prevB = button(browse, "Prev", row + UDim2.new(0, bx - (buyW / 2 + gap + aw / 2), 0, 0), aw, bH, "&lt;", T.indigo, touch and 40 or 34)
-	local buyB, buyL = button(browse, "Buy", row + UDim2.new(0, bx, 0, 0), buyW, bH, "BUY", T.green, touch and 32 or 28)
-	local nextB = button(browse, "Next", row + UDim2.new(0, bx + buyW / 2 + gap + aw / 2, 0, 0), aw, bH, "&gt;", T.indigo, touch and 40 or 34)
-	local backB = button(browse, "Back", row + UDim2.new(0, bx - (buyW / 2 + gap + aw + 2 * gap + backW / 2), 0, 0), backW, bH, "BACK", T.madder, touch and 30 or 26)
-
-	-- your purse, top right while browsing
-	local purse, purseText = W.plaque(browse, "Purse", UDim2.new(1, -24, 0, 18), 160, "silver", "0", T.cream, false, 6)
-	purse.AnchorPoint = V2(1, 0)
-
-	-- item card (right side, centred vertically)
-	local cw, ch = touch and 330 or 340, touch and 210 or 220
-	local card = W.wood(browse, "Card", UDim2.new(1, -24, 0.42, 0), UDim2.new(0, cw, 0, ch), { anchor = V2(1, 0.5), corner = 14, z = 5 })
-	local title = W.text(card, "Title", UDim2.new(0, 20, 0, 12), UDim2.new(1, -40, 0, 44), "Water Skin", { font = T.title, size = 36, color = T.gold, z = 7 })
-	local desc = W.text(card, "Desc", UDim2.new(0, 20, 0, 58), UDim2.new(1, -40, 0, 70), "", { font = T.body, size = 20, color = T.sub, z = 7 })
-	desc.TextWrapped = true
-	desc.TextYAlignment = E.Enum.TextYAlignment.Top
-	W.image(card, "Coin", "silver", UDim2.new(0, 18, 1, -66), UDim2.new(0, 44, 0, 44), { z = 7 })
-	local price = W.text(card, "Price", UDim2.new(0, 68, 1, -66), UDim2.new(0, 120, 0, 44), "10", { font = T.num, size = 32, color = T.cream, z = 7 })
-	local owned = W.text(card, "Owned", UDim2.new(1, -20, 1, -66), UDim2.new(0, 150, 0, 44), "You have 0/5", { font = T.label, size = 18, color = T.muted, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 7 })
-	local dots = W.text(card, "Dots", UDim2.new(0, 0, 1, -18), UDim2.new(1, 0, 0, 14), "", { font = T.label, size = 14, color = T.muted, alignX = E.Enum.TextXAlignment.Center, z = 7, stroke = false })
-
-	return {
-		root = root,
-		speech = speech,
-		name = name,
-		line = line,
-		talk = talk,
-		shop = shopB,
-		leave = leaveB,
-		browse = browse,
-		prev = prevB,
-		buy = buyB,
-		buyLabel = buyL,
-		nextB = nextB,
-		back = backB,
-		card = card,
-		title = title,
-		desc = desc,
-		price = price,
-		owned = owned,
-		dots = dots,
-		purse = purseText,
-	}
+local function tile(parent, i, item, x, y)
+	local S = ShopPanel.TILE
+	local b = W.box(parent, "Tile" .. i, UDim2.new(0, x, 0, y), UDim2.new(0, S, 0, S), T.content, { corner = 10, z = 24, button = true })
+	W.gradient(b, T.content, T.content:Lerp(T.ink, 0.35), 90)
+	local stroke = W.stroke(b, T.ink, W.OUTLINE)
+	local ring = W.trim(b, 3, 7, 25, T.brass)
+	local icon = W.image(b, "Icon", "item_" .. item.id, UDim2.new(0.5, 0, 0, 6), UDim2.new(0, 78, 0, 78), { anchor = V2(0.5, 0), z = 26 })
+	W.image(b, "Coin", "silver", UDim2.new(0.5, -30, 1, -30), UDim2.new(0, 26, 0, 26), { z = 26 })
+	local price = W.text(b, "Price", UDim2.new(0.5, -2, 1, -31), UDim2.new(0, 50, 0, 28), tostring(item.price), { font = T.num, size = 22, z = 27, strokeThick = 2.5 })
+	local badge = W.box(b, "Have", UDim2.new(1, -6, 0, 6), UDim2.new(0, 30, 0, 24), T.indigo, { anchor = V2(1, 0), corner = 8, z = 28 })
+	W.stroke(badge, T.ink, 2)
+	local have = W.text(badge, "N", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "0", { font = T.num, size = 16, alignX = E.Enum.TextXAlignment.Center, z = 29, strokeThick = 2 })
+	return { button = b, ring = ring:FindFirstChildOfClass("UIStroke"), outline = stroke, icon = icon, price = price, badge = badge, have = have }
 end
 
--- the small line at the bottom of the screen when the merchant calls out to you outside the scene:
--- one dark pill, his name in gold, the words in cream (fades in and out, never covers the middle)
+-- items: Shop.ITEMS (id, name, text, price)
+function ShopPanel.build(parent, touch, items)
+	local P = ShopPanel
+	local refs = { tiles = {} }
+	local panel = W.wood(parent, "Shop", UDim2.new(1, -36, 0.5, 0), UDim2.new(0, P.W, 0, P.H), { anchor = V2(1, 0.5), corner = 12, z = 21, top = T.panelTop, bottom = T.panelBottom })
+	refs.panel = panel
+	W.text(panel, "Title", UDim2.new(0, 22, 0, 6), UDim2.new(0, 220, 0, 56), "Supplies", { font = T.title, size = 44, strokeThick = 3.5, z = 24 })
+	local purse, purseText = W.plaque(panel, "Purse", UDim2.new(1, -78, 0, 8), 120, "silver", "0", T.cream, false, 24)
+	purse.AnchorPoint = V2(1, 0)
+	refs.purse = purseText
+	refs.close = W.close(panel, "Close", UDim2.new(1, -60, 0, 12), 44, 30)
+	W.box(panel, "Rule", UDim2.new(0, 16, 0, P.HEAD_H - 2), UDim2.new(1, -32, 0, 3), T.brass, { z = 23 })
+
+	local gx = (P.W - (P.COLS * P.TILE + (P.COLS - 1) * P.GAP)) / 2
+	local gy = P.HEAD_H + 14
+	for i, item in items do
+		local c = (i - 1) % P.COLS
+		local r = (i - 1) // P.COLS
+		refs.tiles[i] = tile(panel, i, item, gx + c * (P.TILE + P.GAP), gy + r * (P.TILE + P.GAP))
+	end
+
+	local dy = gy + 2 * P.TILE + P.GAP + 12
+	W.box(panel, "Rule2", UDim2.new(0, 16, 0, dy - 7), UDim2.new(1, -32, 0, 2), T.brass, { tr = 0.5, z = 23 })
+	refs.title = W.text(panel, "ItemName", UDim2.new(0, gx, 0, dy), UDim2.new(0, 300, 0, 40), "", { font = T.title, size = 32, color = T.gold, z = 24 })
+	refs.desc = W.text(panel, "Desc", UDim2.new(0, gx, 0, dy + 40), UDim2.new(0, 290, 0, 50), "", { font = T.body, size = 18, color = T.sub, z = 24, stroke = false })
+	refs.desc.TextWrapped = true
+	refs.desc.TextYAlignment = E.Enum.TextYAlignment.Top
+	refs.owned = W.text(panel, "Owned", UDim2.new(1, -gx, 0, dy + 4), UDim2.new(0, 170, 0, 26), "", { font = T.label, size = 17, color = T.muted, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 24 })
+	refs.buy, refs.buyLabel = button(panel, "Buy", UDim2.new(1, -gx, 1, -18), 186, touch and 66 or 58, "BUY", T.green, touch and 32 or 30, 24)
+	return refs
+end
+
+-- the merchant's words: one dark pill near the bottom of the screen, his name in gold, the words in cream
+-- (outside the scene it fades in and out under the middle; in the scene it sits under him, left of the panel)
 function ShopPanel.subtitle(parent, touch)
 	local pill = W.box(parent, "Subtitle", UDim2.new(0.5, 0, 1, touch and -150 or -120), UDim2.new(0, 10, 0, touch and 46 or 40), T.ink, { anchor = V2(0.5, 1), corner = 20, tr = 0.25, z = 3 })
 	pill.AutomaticSize = E.Enum.AutomaticSize.X
@@ -110,22 +90,29 @@ function ShopPanel.subtitleText(name, line)
 	return string.format('<font color="#F6D27A">%s:</font>  %s', name, line)
 end
 
--- card text for one item; returns the BUY label too (greyed when the purse or the pack says no)
-function ShopPanel.fill(refs, item, have, max, silver, index, count)
+-- refresh every tile and the chosen item; have(id) -> how many the player carries. Returns whether BUY works.
+function ShopPanel.fill(refs, items, index, have, max, silver)
+	for i, item in items do
+		local t = refs.tiles[i]
+		local n = have(item.id)
+		local on = i == index
+		t.ring.Color = if on then T.gold else T.brass
+		t.ring.Thickness = if on then 4 else 2.5
+		t.outline.Color = if on then T.gold else T.ink
+		t.badge.Visible = n > 0
+		t.have.Text = tostring(n)
+		t.price.TextColor3 = if silver >= item.price then T.cream else T.health
+		t.icon.ImageTransparency = if n >= max then 0.45 else 0
+	end
+	local item = items[index]
+	local n = have(item.id)
 	refs.title.Text = item.name
 	refs.desc.Text = item.text
-	refs.price.Text = tostring(item.price)
-	refs.owned.Text = string.format("You have %d/%d", have, max)
-	local d = {}
-	for i = 1, count do
-		d[i] = i == index and "●" or "○"
-	end
-	refs.dots.Text = table.concat(d, " ")
+	refs.owned.Text = string.format("You have %d/%d", n, max)
 	refs.purse.Text = tostring(silver)
-	local can = have < max and silver >= item.price
-	refs.buyLabel.Text = if have >= max then "FULL" else "BUY"
-	refs.buy.BackgroundTransparency = if can then 0 else 0.35
-	refs.price.TextColor3 = if silver >= item.price then T.cream else T.health
+	local can = n < max and silver >= item.price
+	refs.buyLabel.Text = if n >= max then "FULL" elseif silver < item.price then "NEED " .. item.price else "BUY  " .. item.price
+	refs.buy.BackgroundTransparency = if can then 0 else 0.4
 	return can
 end
 
