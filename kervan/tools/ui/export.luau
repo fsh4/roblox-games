@@ -6,6 +6,7 @@ local roblox = require("@lune/roblox")
 local Instance, UDim2 = roblox.Instance, roblox.UDim2
 
 local Config = require("../../src/shared/Config")
+local Theme = require("../../src/shared/Ui/Theme")
 local Hud = require("../../src/shared/Ui/Hud")
 local Panel = require("../../src/shared/Ui/SettingsPanel")
 
@@ -46,6 +47,12 @@ local function node(inst, pw, ph)
 	out.clip = inst.ClipsDescendants
 	if inst:IsA("ImageLabel") then
 		out.img = inst.Image
+		for k, v in Theme.IMG do
+			if v == inst.Image then
+				out.imgName = k
+			end
+		end
+		out.fit = inst.ScaleType.Name
 		out.it = inst.ImageTransparency
 		out.tile = inst.TileSize.X.Offset
 	end
@@ -56,6 +63,7 @@ local function node(inst, pw, ph)
 		out.font = string.match(inst.FontFace.Family, "families/(%w+)") or "BuilderSans"
 		out.weight = inst.FontFace.Weight.Value
 		out.ax = inst.TextXAlignment.Name
+		out.rich = inst.RichText
 	end
 	for _, ch in inst:GetChildren() do
 		local k = node(ch, w, h)

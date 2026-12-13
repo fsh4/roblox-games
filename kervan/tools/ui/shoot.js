@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path');
     const page = await browser.newPage({ viewport: { width: sc.vw, height: sc.vh } });
     page.on('pageerror', e => console.log('pageerror', e.message));
     await page.route('http://ui.local/**', r => {
-      const f = files[new URL(r.request().url()).pathname];
+      const pn = new URL(r.request().url()).pathname; const f = pn.startsWith('/ui/') ? '../../assets/ui/' + pn.slice(4) : files[pn];
       if (!f) return r.fulfill({ status: 404, body: '' });
       r.fulfill({ status: 200, body: fs.readFileSync(path.join(__dirname, f)) });
     });

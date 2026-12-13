@@ -25,10 +25,11 @@ function draw(n, parent) {
     } else d.style.background = rgba(n.bg, n.bt);
   }
   if (n.clip) d.style.overflow = 'hidden';
-  if (n.img) { const im = document.createElement('div'); im.style.cssText = `position:absolute;inset:0;border-radius:inherit;background:url(/stud.png) 0 0/${n.tile}px ${n.tile}px repeat;opacity:${1 - n.it}`; d.appendChild(im); }
+  if (n.img) { const im = document.createElement('div'); const src = `/ui/${n.imgName || 'missing'}.png`;
+    im.style.cssText = n.fit === 'Tile' ? `position:absolute;inset:0;background:url(${src}) 0 0/${n.tile}px ${n.tile}px repeat;opacity:${1 - n.it}` : `position:absolute;inset:0;background:url(${src}) center/contain no-repeat;opacity:${1 - n.it}`; d.appendChild(im); }
   if (n.corner) d.style.borderRadius = Math.min(n.corner, n.w / 2, n.h / 2) + 'px';
   if (n.text !== undefined) {
-    d.textContent = n.text; d.style.fontFamily = n.font; d.style.fontSize = n.ts + 'px'; d.style.fontWeight = n.weight;
+    if (n.rich) d.innerHTML = '<span>' + n.text.replace(/<font color="([^"]+)">/g, '<span style="color:$1">').replace(/<\/font>/g, '</span>') + '</span>'; else d.textContent = n.text; d.style.fontFamily = n.font; d.style.fontSize = n.ts + 'px'; d.style.fontWeight = n.weight;
     d.style.color = rgba(n.tc); d.style.lineHeight = '1';
     d.style.justifyContent = n.ax === 'Left' ? 'flex-start' : n.ax === 'Right' ? 'flex-end' : 'center';
     if (n.stroke && n.stroke.mode === 'Contextual') {

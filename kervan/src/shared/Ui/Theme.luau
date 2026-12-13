@@ -1,42 +1,59 @@
 local E = require(if script then script.Parent.Env else "./Env")
 local rgb = E.Color3.fromRGB
 
+-- KERVAN UI: dark walnut + brass trim, madder / indigo / turquoise / saffron accents (the lobby's tile palette)
 local T = {}
 
-T.ink = rgb(30, 14, 6)
-T.woodDark = rgb(46, 24, 14)
-T.wood = rgb(86, 46, 26)
-T.woodLight = rgb(128, 74, 40)
-T.madderDark = rgb(98, 30, 22)
-T.madder = rgb(156, 48, 34)
-T.teal = rgb(32, 140, 140)
-T.tealLight = rgb(96, 196, 188)
-T.saffron = rgb(226, 160, 52)
-T.brass = rgb(210, 158, 62)
-T.brassLight = rgb(248, 212, 122)
-T.brassDark = rgb(138, 92, 32)
-T.cream = rgb(255, 236, 196)
-T.parchment = rgb(240, 222, 184)
-T.silver = rgb(214, 218, 222)
-T.track = rgb(34, 18, 10)
+T.ink = rgb(26, 13, 5)
+T.cream = rgb(255, 243, 214)
+T.sub = rgb(232, 207, 160)
+T.muted = rgb(201, 171, 120)
+T.gold = rgb(246, 210, 122)
+T.brass = rgb(201, 146, 61)
+T.brassLight = rgb(224, 166, 58)
 
-T.health = rgb(200, 62, 46)
-T.water = rgb(48, 168, 184)
-T.food = rgb(228, 164, 56)
-T.stamina = rgb(244, 220, 150)
+T.woodTop = rgb(67, 39, 26)
+T.woodBottom = rgb(42, 22, 11)
+T.panelTop = rgb(61, 35, 20)
+T.panelBottom = rgb(39, 21, 10)
+T.content = rgb(90, 53, 32)
+T.tabOff = rgb(47, 26, 13)
+T.track = rgb(27, 15, 7)
+T.rowShade = rgb(26, 13, 5)
 
--- Dead Rails-style type: heavy serif with a thick ink outline
-T.title = E.Font.new("rbxasset://fonts/families/Merriweather.json", E.Enum.FontWeight.Heavy)
+T.madder = rgb(168, 50, 42)
+T.madderDark = rgb(143, 42, 34)
+T.indigo = rgb(44, 79, 138)
+T.teal = rgb(31, 127, 122)
+T.green = rgb(62, 138, 58)
+T.saffronTop = rgb(244, 203, 98)
+T.saffronBottom = rgb(211, 143, 38)
+
+T.health = rgb(196, 55, 44)
+T.stamina = rgb(232, 184, 58)
+T.water = rgb(42, 157, 181)
+T.food = rgb(217, 130, 43)
+
+-- type: calligraphic titles (same family as the lobby signs), heavy serif for numbers and labels
+T.title = E.Font.new("rbxasset://fonts/families/Fondamento.json", E.Enum.FontWeight.Regular)
+T.num = E.Font.new("rbxasset://fonts/families/Merriweather.json", E.Enum.FontWeight.Heavy)
+T.label = E.Font.new("rbxasset://fonts/families/Merriweather.json", E.Enum.FontWeight.Heavy)
 T.body = E.Font.new("rbxasset://fonts/families/Merriweather.json", E.Enum.FontWeight.Bold)
-T.bodyHeavy = E.Font.new("rbxasset://fonts/families/Merriweather.json", E.Enum.FontWeight.ExtraBold)
 
-T.STUD_IMAGE = "rbxassetid://112753705692385"
-T.orange = rgb(232, 120, 36)
-T.green = rgb(96, 178, 64)
-T.red = rgb(214, 58, 48)
-T.purple = rgb(120, 64, 172)
-T.panel = rgb(52, 28, 18)
-T.panelLight = rgb(92, 52, 30)
+-- stud-voxel icons and ornaments (assets/ui/*.png, uploaded as decals)
+T.IMG = {
+	health = "rbxassetid://84472413102154",
+	stamina = "rbxassetid://109005685381056",
+	water = "rbxassetid://118414025797607",
+	food = "rbxassetid://139392516086217",
+	silver = "rbxassetid://115514216806329",
+	merit = "rbxassetid://105877775267652",
+	gear = "rbxassetid://114845668274320",
+	pack = "rbxassetid://122534973259120",
+	knob = "rbxassetid://118685130388927",
+	corner = "rbxassetid://103955928480720",
+	band = "rbxassetid://91505282792078",
+}
 
 T.BASE_W = 1280
 T.BASE_H = 720

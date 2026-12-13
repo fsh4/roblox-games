@@ -7,62 +7,73 @@ local V2 = E.Vector2.new
 
 local Hud = {}
 
-Hud.BAR_W = 200
-Hud.ROW_H = 44
+-- design units (the HUD root is scaled by Ui/Scale): 90 px tiles, 46 px plaques, 28 px bars
+Hud.DEFAULT_HINT = 'Hold <font color="#F6D27A">SHIFT</font> to sprint'
+Hud.TOUCH_HINT = 'Hold <font color="#F6D27A">RUN</font> to sprint'
+
+local ROWS = {
+	{ "Health", T.health, "health" },
+	{ "Stamina", T.stamina, "stamina" },
+	{ "Water", T.water, "water" },
+	{ "Food", T.food, "food" },
+}
 
 -- opts.touch: phone layout; opts.journey: show thirst + hunger
 function Hud.build(gui, opts)
 	opts = opts or {}
 	local refs = { bars = {} }
+	local touch = opts.touch
 
-	-- left column: menu tiles, then currencies (Dead Rails layout)
-	refs.gear = W.tile(gui, "SettingsButton", UDim2.new(0, 16, 0, 12), "Settings", T.teal, "gear", 4)
-	local silver, silverText = W.currency(gui, "Silver", UDim2.new(0, 14, 0, 112), "silver", "100", T.silver, 3)
-	local merit, meritText = W.currency(gui, "Merit", UDim2.new(0, 14, 0, 164), "merit", "0", T.brassLight, 3)
+	-- left column: menu tiles, then currency plaques (mid-left on PC, under the top bar on phones)
+	local function at(y)
+		return touch and UDim2.new(0, 0, 0, y) or UDim2.new(0, 0, 0.5, y - 230)
+	end
+	refs.gear = W.tile(gui, "SettingsButton", at(10) + UDim2.new(0, 20, 0, 0), "Settings", T.indigo, "gear", 4)
+	refs.pack = W.tile(gui, "PackButton", at(10) + UDim2.new(0, 124, 0, 0), "Pack", T.madderDark, "pack", 4)
+	local silver, silverText = W.plaque(gui, "Silver", at(118) + UDim2.new(0, 14, 0, 0), 170, "silver", "100", T.cream, true, 3)
+	local merit, meritText = W.plaque(gui, "Merit", at(178) + UDim2.new(0, 14, 0, 0), 170, "merit", "0", T.gold, false, 3)
 	refs.silver, refs.silverText, refs.merit, refs.meritText = silver, silverText, merit, meritText
 
-	-- need bars: bottom-left on PC, bottom-centre on phones (the stick owns bottom-left)
-	local rows = opts.journey and { "Health", "Stamina", "Water", "Food" } or { "Health", "Stamina" }
-	local colors = { Health = T.health, Stamina = T.stamina, Water = T.water, Food = T.food }
-	local icons = { Health = "health", Stamina = "stamina", Water = "water", Food = "food" }
-	local w = Hud.BAR_W + 52
-	local h = #rows * Hud.ROW_H
-	local needs
-	if opts.touch then
-		local cols = #rows > 2 and 2 or 1
-		local perCol = math.ceil(#rows / cols)
-		needs = W.box(gui, "Needs", UDim2.new(0.5, 0, 1, -12), UDim2.new(0, cols * w + (cols - 1) * 16, 0, perCol * Hud.ROW_H), T.ink, { anchor = V2(0.5, 1), tr = 1, z = 2 })
-		for i, name in rows do
-			local col = (i - 1) // perCol
-			local row = (i - 1) % perCol
-			local root, fill = W.bar(needs, name, UDim2.new(0, col * (w + 16), 0, row * Hud.ROW_H), Hud.BAR_W, colors[name], icons[name], 3)
-			refs.bars[name] = { root = root, fill = fill }
-		end
-	else
-		needs = W.box(gui, "Needs", UDim2.new(0, 16, 1, -14), UDim2.new(0, w, 0, h), T.ink, { anchor = V2(0, 1), tr = 1, z = 2 })
-		for i, name in rows do
-			local root, fill = W.bar(needs, name, UDim2.new(0, 0, 0, (i - 1) * Hud.ROW_H), Hud.BAR_W, colors[name], icons[name], 3)
-			refs.bars[name] = { root = root, fill = fill }
-		end
+	-- vitals plate, bottom centre: 2 bars (lobby) or 2x2 (journey)
+	local n = opts.journey and 4 or 2
+	local barW = touch and 150 or 216
+	local colW = barW + 54
+	local cols = 2
+	local rowsN = math.ceil(n / cols)
+	local plateW = cols * colW + 30
+	local plateH = rowsN * 48 + 24
+	local plate = W.wood(gui, "Needs", UDim2.new(0.5, 0, 1, -18), UDim2.new(0, plateW, 0, plateH), { anchor = V2(0.5, 1), corner = 12, z = 2 })
+	for i = 1, n do
+		local r = ROWS[i]
+		local col = (i - 1) % cols
+		local row = (i - 1) // cols
+		local root, fill, num = W.bar(plate, r[1], UDim2.new(0, 22 + col * colW, 0, 10 + row * 48), barW, r[2], r[3], 5)
+		refs.bars[r[1]] = { root = root, fill = fill, num = num }
 	end
-	refs.needs = needs
+	refs.needs = plate
 
-	if opts.touch then
+	if touch then
 		local s = opts.touchScale or 1
-		refs.run = W.roundButton(gui, "RunButton", UDim2.new(1, -196 * s, 1, -84 * s), math.floor(78 * s), "RUN", 5)
+		local d = math.floor(80 * s)
+		local run = W.box(gui, "RunButton", UDim2.new(1, -196 * s, 1, -84 * s), UDim2.new(0, d, 0, d), T.madder, { anchor = V2(0.5, 0.5), corner = d, z = 6, button = true })
+		W.stroke(run, T.ink, W.OUTLINE)
+		W.trim(run, 3, d, 7, T.brassLight)
+		W.text(run, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RUN", { font = T.title, size = math.floor(d * 0.34), alignX = E.Enum.TextXAlignment.Center, z = 8 })
+		refs.run = run
 	end
 
-	-- hint plate: dark chunk with rivets
-	local hintY = opts.touch and (-24 - h / (#rows > 2 and 2 or 1)) or -24
-	local hint, face = W.chunk(gui, "Hint", UDim2.new(0.5, 0, 1, hintY), UDim2.new(0, 340, 0, 46), T.panel, { anchor = V2(0.5, 1), corner = 10, lip = 4, rivets = true, z = 3, studTr = 0.88 })
-	refs.hintText = W.text(face, "Text", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), opts.touch and "Hold RUN to sprint" or "Hold SHIFT to sprint", { size = 20, alignX = E.Enum.TextXAlignment.Center, z = 10 })
-	refs.hint = hint
+	-- hint: big outlined calligraphy above the vitals plate
+	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -(18 + plateH + 12)), UDim2.new(0, 600, 0, 44), touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT, { anchor = V2(0.5, 1), font = T.title, size = touch and 30 or 36, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 3.5, z = 3 })
+	refs.hint, refs.hintText = hint, hint
 
 	return refs
 end
 
-function Hud.setBar(ref, frac)
-	ref.fill.Size = UDim2.new(math.clamp(frac, 0, 1), 0, 1, 0)
+-- 1234567 -> "1,234,567"
+function Hud.formatNumber(v)
+	local s = tostring(math.floor(v))
+	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (out:gsub("^,", ""):gsub("^%-,", "-"))
 end
 
 return Hud

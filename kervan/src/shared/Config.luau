@@ -27,21 +27,21 @@ local Config = {
 
 -- every setting: default + what the server accepts
 Config.SETTINGS = {
-	{ key = "CameraShake", group = "Display", label = "Camera shake", kind = "toggle", default = true },
-	{ key = "FirstPerson", group = "Display", label = "First person camera", kind = "toggle", default = false },
-	{ key = "StormEffects", group = "Display", label = "Sandstorm effects", kind = "slider", default = 1, min = 0.25, max = 1 },
-	{ key = "VolumeMaster", group = "Sound", label = "Master", kind = "slider", default = 1, min = 0, max = 1 },
-	{ key = "VolumeMusic", group = "Sound", label = "Music", kind = "slider", default = 0.7, min = 0, max = 1 },
-	{ key = "VolumeNature", group = "Sound", label = "Nature", kind = "slider", default = 0.8, min = 0, max = 1 },
-	{ key = "VolumeCamels", group = "Sound", label = "Camels", kind = "slider", default = 0.8, min = 0, max = 1 },
-	{ key = "VolumeAlerts", group = "Sound", label = "Alerts", kind = "slider", default = 1, min = 0, max = 1 },
-	{ key = "AutoCollect", group = "Gameplay", label = "Auto collect small items", kind = "toggle", default = true },
-	{ key = "Hints", group = "Gameplay", label = "Hint lines", kind = "toggle", default = true },
-	{ key = "TouchSize", group = "Gameplay", label = "Touch button size", kind = "choice", default = "Medium", choices = { "Small", "Medium", "Large" } },
-	{ key = "ShapeAlerts", group = "Access", label = "Colorblind shapes", kind = "toggle", default = false },
-	{ key = "LargeText", group = "Access", label = "Large text", kind = "toggle", default = false },
-	{ key = "Vibration", group = "Access", label = "Vibration", kind = "toggle", default = true },
-	{ key = "Subtitles", group = "Access", label = "Sound subtitles", kind = "toggle", default = true },
+	{ key = "CameraShake", group = "Display", label = "Camera shake", desc = "Shake on impacts", kind = "toggle", default = true },
+	{ key = "FirstPerson", group = "Display", label = "First person", desc = "Lock camera to eyes", kind = "toggle", default = false },
+	{ key = "StormEffects", group = "Display", label = "Sandstorm", desc = "Dust and haze", kind = "slider", default = 1, min = 0.25, max = 1 },
+	{ key = "VolumeMaster", group = "Sound", label = "Master", desc = "All game sound", kind = "slider", default = 1, min = 0, max = 1 },
+	{ key = "VolumeMusic", group = "Sound", label = "Music", desc = "Lobby and trail tunes", kind = "slider", default = 0.7, min = 0, max = 1 },
+	{ key = "VolumeNature", group = "Sound", label = "Nature", desc = "Wind and sand", kind = "slider", default = 0.8, min = 0, max = 1 },
+	{ key = "VolumeCamels", group = "Sound", label = "Camels", desc = "Camel calls", kind = "slider", default = 0.8, min = 0, max = 1 },
+	{ key = "VolumeAlerts", group = "Sound", label = "Alerts", desc = "Warnings and bells", kind = "slider", default = 1, min = 0, max = 1 },
+	{ key = "AutoCollect", group = "Gameplay", label = "Auto collect", desc = "Grab small loot", kind = "toggle", default = true },
+	{ key = "Hints", group = "Gameplay", label = "Hints", desc = "Show tips on screen", kind = "toggle", default = true },
+	{ key = "TouchSize", group = "Gameplay", label = "Touch buttons", desc = "Phone control size", kind = "choice", default = "Medium", choices = { "Small", "Medium", "Large" } },
+	{ key = "ShapeAlerts", group = "Access", label = "Alert shapes", desc = "Colorblind helper", kind = "toggle", default = false },
+	{ key = "LargeText", group = "Access", label = "Large text", desc = "Bigger HUD text", kind = "toggle", default = false },
+	{ key = "Vibration", group = "Access", label = "Vibration", desc = "Gamepad rumble", kind = "toggle", default = true },
+	{ key = "Subtitles", group = "Access", label = "Subtitles", desc = "Text for sounds", kind = "toggle", default = true },
 }
 Config.SETTING_GROUPS = { "Display", "Sound", "Gameplay", "Access" }
 

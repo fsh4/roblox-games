@@ -28,7 +28,11 @@ local function tweenBar(name, frac)
 	if not b then
 		return
 	end
-	TweenService:Create(b.fill, TweenInfo.new(0.18, Enum.EasingStyle.Quad), { Size = UDim2.new(math.clamp(frac, 0, 1), 0, 1, 0) }):Play()
+	frac = math.clamp(frac, 0, 1)
+	TweenService:Create(b.fill, TweenInfo.new(0.18, Enum.EasingStyle.Quad), { Size = UDim2.new(frac, 0, 1, 0) }):Play()
+	if b.num then
+		b.num.Text = tostring(math.floor(frac * 100 + 0.5))
+	end
 end
 
 local function applyScale()
@@ -49,8 +53,8 @@ local function refreshAll()
 	tweenBar("Stamina", (player:GetAttribute("Stamina") or 100) / math.max(player:GetAttribute("StaminaMax") or 100, 1))
 	tweenBar("Water", (player:GetAttribute("Thirst") or 100) / 100)
 	tweenBar("Food", (player:GetAttribute("Hunger") or 100) / 100)
-	refs.silverText.Text = tostring(player:GetAttribute("Silver") or 0)
-	refs.meritText.Text = tostring(player:GetAttribute("Merit") or 0)
+	refs.silverText.Text = Hud.formatNumber(player:GetAttribute("Silver") or 0)
+	refs.meritText.Text = Hud.formatNumber(player:GetAttribute("Merit") or 0)
 	local exhausted = player:GetAttribute("Exhausted")
 	refs.bars.Stamina.fill.BackgroundTransparency = exhausted and 0.5 or 0
 end
