@@ -36,6 +36,10 @@ local function bindTouch()
 	end)
 end
 
+function InputController.wantRun()
+	return want
+end
+
 function InputController.start()
 	remotes = Net.client()
 	ContextActionService:BindAction("KervanRun", function(_, state, input)

@@ -98,7 +98,7 @@ end
 
 function S.stableStall(i)
 	local k = Kit.prop("StableStall")
-	local W, D, H = 10, 12, 9
+	local W, D, H = 10, 12, 12 -- tall enough for a standing camel (head ~9.5 studs)
 	k:block(P.saffron.l, W - 0.6, 0.3, D - 0.6, 0, 0.15, 0, 0, { smooth = true })
 	for j = 0, 5 do
 		k:block(P.saffron.m, 1.6, 0.35, 0.3, -3 + (j % 3) * 2.6, 0.32, -3 + j * 1.4, j * 37, { smooth = true })
@@ -121,8 +121,8 @@ function S.stableStall(i)
 	for j = 0, 3 do
 		k:block(P.wood.d, 0.25, 1.8, 0.25, -3.6 + j * 0.8, 3.6, D / 2 - 1.5)
 	end
-	k:block(P.saffron.l, 2.6, 1.6, 1.8, -3, 0.8, -2, 20)
-	k:block(P.saffron.m, 2.65, 0.25, 1.85, -3, 1.0, -2, 20)
+	k:block(P.saffron.l, 2.6, 1.6, 1.8, -3.7, 0.8, -2, 20)
+	k:block(P.saffron.m, 2.65, 0.25, 1.85, -3.7, 1.0, -2, 20)
 	k:block(P.wood.m, W + 0.4, 0.6, 0.6, 0, H - 0.3, -D / 2 + 0.4)
 	k:block(P.wood.m, W + 0.4, 0.6, 0.6, 0, H - 0.3, D / 2 - 0.4)
 	for j = 0, 4 do
@@ -372,8 +372,8 @@ function S.camelPen(W, D)
 	k:block(P.wood.m, 6, 1.2, 1.6, -7, 0.6, D / 2 - 2)
 	k:block(P.water, 5.4, 0.2, 1.0, -7, 1.25, D / 2 - 2, 0, { smooth = true, tr = 0.2 })
 	k:block(P.saffron.l, 2.6, 1.6, 1.8, 8, 0.8, D / 2 - 2.5, 10)
-	k:merge(C.camel("stand", P.cobalt.m, P.saffron.m), -4, 0.25, 1, 100)
-	k:merge(C.camel("kneel", P.madder.m, P.teal.m), 6, 0.25, -2, 250)
+	-- live camels stand here (CamelService): a shared pack camel, kneeling at rest
+	k:anchor("PackSlot", 1, 0.3, -0.5, 90, { Slot = 1 })
 	signBoard(k, "CAMEL MARKET", 0, 8.4, -D / 2 - 0.4, 6.5)
 	k:anchor("Station", 0, 0.3, -D / 2 - 3, 0, { Station = "CamelMarket" })
 	return k

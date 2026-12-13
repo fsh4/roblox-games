@@ -23,6 +23,36 @@ local Config = {
 
 	RUN_INTENT_RATE = 20,
 	SETTING_RATE = 10,
+	WHISTLE_COOLDOWN = 3,
+}
+
+-- D2 / E1 / E2: camels (stud/s, seconds)
+Config.CAMEL = {
+	WALK = 14,
+	TROT = 18,
+	GALLOP = 26,
+	BACK = 6, -- reversing under a rider
+	GALLOP_TIME = 20, -- fatigue fills in 20 s of gallop ...
+	TROT_TIME = 150, -- ... or 2.5 min of trot
+	TIRED_UNTIL = 40, -- once full, forced walk until fatigue drops below this
+	RECOVER_WALK = 120, -- seconds to empty fatigue while walking
+	RECOVER_REST = 30, -- ... while standing or kneeling
+	LEAD_GAP = 9, -- a led camel stops this far behind its leader
+	WHISTLE_GAP = 7,
+	WHISTLE_TIME = 25, -- gives up after this long
+	WHISTLE_TELEPORT = 160, -- farther than this: appear behind the player first
+	LEAD_BREAK = 90, -- the rope slips if the leader gets this far away
+	STUCK_TIME = 5, -- no progress for 5 s -> hop 10 studs toward the target (E1)
+	STUCK_HOP = 10,
+	IDLE_TO_REST = 25, -- standing idle this long -> kneels down to rest
+	KNEEL_TIME = 1.7,
+	RISE_TIME = 1.7,
+	TURN_RATE = 200, -- deg/s
+	ACCEL = 28, -- stud/s^2
+	SPEED_SLACK = 5,
+	COLLIDER = Vector3.new(3.2, 6.4, 7.2),
+	SEAT = Vector3.new(0, 8.8, 0.2), -- model space: origin between the feet, front = -Z
+	LEAD_RING = Vector3.new(0, 7.57, -6.18),
 }
 
 -- every setting: default + what the server accepts

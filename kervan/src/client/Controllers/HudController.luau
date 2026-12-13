@@ -17,6 +17,7 @@ local gui, root, uiScale, refs
 local extraScale = 1
 local touchScale = 1
 local hintTimer = 0
+local ridingNow = false
 local sprintedOnce = false
 
 local function isTouch()
@@ -85,6 +86,22 @@ function HudController.build()
 	HudController.refs = refs
 end
 
+HudController.showHint = showHint
+
+-- riding swaps the sprint tip for the riding controls
+function HudController.setRiding(on)
+	ridingNow = on
+	if not refs then
+		return
+	end
+	if on then
+		showHint(isTouch() and Hud.TOUCH_RIDE_HINT or Hud.RIDE_HINT, 8)
+	else
+		refs.hintText.Text = isTouch() and Hud.TOUCH_HINT or Hud.DEFAULT_HINT
+		refs.hint.Visible = not sprintedOnce
+	end
+end
+
 function HudController.setTouchScale(s)
 	touchScale = s
 	HudController.build()
@@ -144,7 +161,8 @@ function HudController.start()
 		if hintTimer > 0 then
 			hintTimer -= dt
 			if hintTimer <= 0 and refs then
-				refs.hint.Visible = false
+				refs.hintText.Text = isTouch() and Hud.TOUCH_HINT or Hud.DEFAULT_HINT
+				refs.hint.Visible = not sprintedOnce and not ridingNow
 			end
 		end
 	end)

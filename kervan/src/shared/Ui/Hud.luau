@@ -10,6 +10,8 @@ local Hud = {}
 -- design units (the HUD root is scaled by Ui/Scale): 90 px tiles, 46 px plaques, 28 px bars
 Hud.DEFAULT_HINT = 'Hold <font color="#F6D27A">SHIFT</font> to sprint'
 Hud.TOUCH_HINT = 'Hold <font color="#F6D27A">RUN</font> to sprint'
+Hud.RIDE_HINT = 'Hold <font color="#F6D27A">SHIFT</font> to gallop  ·  <font color="#F6D27A">T</font> trot  ·  <font color="#F6D27A">SPACE</font> get off'
+Hud.TOUCH_RIDE_HINT = 'Hold <font color="#F6D27A">RUN</font> to gallop  ·  <font color="#F6D27A">JUMP</font> get off'
 
 local ROWS = {
 	{ "Health", T.health, "health" },
@@ -60,6 +62,13 @@ function Hud.build(gui, opts)
 		W.trim(run, 3, d, 7, T.brassLight)
 		W.text(run, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RUN", { font = T.title, size = math.floor(d * 0.34), alignX = E.Enum.TextXAlignment.Center, z = 8 })
 		refs.run = run
+		-- CALL: whistle your camel (Q on keyboard)
+		local c = math.floor(78 * s)
+		local call = W.box(gui, "CallButton", UDim2.new(1, -350 * s, 1, -110 * s - d / 2 - c / 2 - 12 * s), UDim2.new(0, c, 0, c), T.indigo, { anchor = V2(0.5, 0.5), corner = c, z = 6, button = true })
+		W.stroke(call, T.ink, W.OUTLINE)
+		W.trim(call, 3, c, 6, T.brassLight)
+		W.text(call, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "CALL", { font = T.title, size = math.floor(c * 0.3), alignX = E.Enum.TextXAlignment.Center, z = 8 })
+		refs.call = call
 	end
 
 	-- hint: big outlined calligraphy above the vitals plate
