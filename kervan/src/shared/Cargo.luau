@@ -1,21 +1,22 @@
--- E3 load rules, shared by the server (what is allowed) and the client (what the bag panel shows).
--- A holder is a list of item ids. Camels count slots (an item takes Items.slots), the hands take 1 big or
--- 2 small things, the backpack 3 small things. Camels may be loaded up to 120% of their limit, slower.
+-- E3 load rules, shared by the server (what is allowed) and the client (hotbar and camel bags).
+-- A holder is a list of item ids. Every player has one camel: its bags count slots (an item takes Items.slots)
+-- and may be loaded up to 120% of the limit, slower. The hands hold one thing of any size (heavy ones slow
+-- you down); the pockets hold 4 small things.
 local Items = require(if script then script.Parent.Items else "./Items")
 
 local Cargo = {}
 
 Cargo.HOLDERS = {
-	Ride = { slots = 4, limit = 60, label = "YOUR CAMEL", camel = true },
-	Pack = { slots = 8, limit = 150, label = "PACK CAMEL", camel = true },
-	Hand = { slots = 2, limit = 25, label = "HANDS" },
-	Back = { slots = 3, limit = 10, label = "BACKPACK", smallOnly = true },
+	Camel = { slots = 8, limit = 150, label = "CAMEL BAGS", camel = true },
+	Hand = { slots = 1, limit = 60, label = "HANDS" },
+	Pocket = { slots = 4, limit = 12, label = "POCKETS", smallOnly = true },
 }
-Cargo.ORDER = { "Ride", "Pack", "Hand", "Back" }
+Cargo.ORDER = { "Camel", "Hand", "Pocket" }
 Cargo.OVERLOAD = 1.2 -- a camel takes up to 120% of its limit
-Cargo.REACH = 16 -- studs from a camel to load or unload it by hand (or riding it)
-Cargo.AUTO_LOAD = 7 -- carry a found thing this close to your camel or the pack camel and it goes on its back
-Cargo.DRAG_SPEED = 9 -- walk speed while dragging something heavier than the hands can carry
+Cargo.REACH = 16 -- studs from your camel to use its bags (or riding it)
+Cargo.AUTO_LOAD = 7 -- walk up to your camel with a found thing in your hands and it goes into the bags
+Cargo.HEAVY = 12 -- kg in the hands that slows you down
+Cargo.DRAG = 30 -- kg in the hands that makes it a drag
 Cargo.LOG_SIZE = 6
 
 function Cargo.size(kind: string, id: string): number
@@ -23,12 +24,10 @@ function Cargo.size(kind: string, id: string): number
 	if not it then
 		return 99
 	end
-	if kind == "Hand" then
-		return if it.small then 1 else 2
-	elseif kind == "Back" then
-		return 1
+	if kind == "Camel" then
+		return it.slots
 	end
-	return it.slots
+	return 1
 end
 
 function Cargo.used(kind: string, items): number
@@ -66,21 +65,28 @@ function Cargo.canAdd(kind: string, items, id: string)
 		if kg > h.limit * Cargo.OVERLOAD then
 			return false, "heavy"
 		end
-	elseif kind == "Hand" then
-		-- one heavy thing can be dragged with empty hands; otherwise the hands' limit
-		if kg > h.limit and #items > 0 then
-			return false, "heavy"
-		end
 	elseif kg > h.limit then
 		return false, "heavy"
 	end
 	return true, nil
 end
 
+-- walk speed while carrying this in the hands (nil = normal)
+function Cargo.carrySpeed(hand): number?
+	local kg = Cargo.kg(hand)
+	if kg >= Cargo.DRAG then
+		return 9
+	elseif kg >= Cargo.HEAVY then
+		return 12
+	end
+	return nil
+end
+
 Cargo.REASON = {
 	item = "That can't be carried",
-	small = "Only small things fit in the backpack",
+	small = "Only small things fit in your pockets",
 	room = "No room",
+	hands = "Your hands are full",
 	heavy = "Too heavy",
 	far = "Too far away",
 }
@@ -104,9 +110,8 @@ function Cargo.speedText(kg: number, limit: number): string
 	return string.format("%d%% slower", math.floor((1 - f) * 100 + 0.5))
 end
 
--- is the hand load a drag (one thing heavier than the hands can carry)?
 function Cargo.dragging(hand): boolean
-	return Cargo.kg(hand) > Cargo.HOLDERS.Hand.limit
+	return Cargo.kg(hand) >= Cargo.DRAG
 end
 
 function Cargo.encode(items): string
@@ -126,9 +131,9 @@ function Cargo.decode(s: string?)
 	return out
 end
 
--- where each item sits on a camel's back: slot numbers (a 2-slot item gets the first of its pair).
--- Slots come in pairs on each side (Ride: 1-2 left, 3-4 right; Pack: 1-4 left, 5-8 right); big things first,
--- so any load that fits by count also fits by place.
+-- where each item sits on the camel: slot numbers (a 2-slot item gets the first of its pair). Pairs: 1-2 left
+-- flank, 3-4 right flank, 5-6 on the rump, 7-8 on top of the rump load; big things first, so any load that
+-- fits by count also fits by place.
 function Cargo.layout(kind: string, items)
 	local h = Cargo.HOLDERS[kind]
 	local out = {}
@@ -172,19 +177,17 @@ function Cargo.layout(kind: string, items)
 end
 
 -- a slot's place on the camel in its rest pose (origin between the feet, front -Z): x, y (bottom), z.
--- Ride: two bags hanging on each flank behind the saddle. Pack: two on top of each side basket, two on the
--- rump, two on the shoulders. Things lie along the body; a 2-slot thing sits between its pair (1-2, 3-4, ...).
+-- Bags hang on each flank behind the saddle, more sits on the rump, stacked once.
 Cargo.SLOTS = {
-	Ride = { { -2.15, 4.9, 1.35 }, { -2.15, 4.9, 2.65 }, { 2.15, 4.9, 1.35 }, { 2.15, 4.9, 2.65 } },
-	Pack = {
-		{ -2.35, 6.8, -0.55 },
-		{ -2.35, 6.8, 0.95 },
+	Camel = {
+		{ -2.15, 4.9, 1.35 },
+		{ -2.15, 4.9, 2.65 },
+		{ 2.15, 4.9, 1.35 },
+		{ 2.15, 4.9, 2.65 },
 		{ -0.75, 6.45, 2.5 },
 		{ 0.75, 6.45, 2.5 },
-		{ 2.35, 6.8, -0.55 },
-		{ 2.35, 6.8, 0.95 },
-		{ -0.75, 6.45, -2.15 },
-		{ 0.75, 6.45, -2.15 },
+		{ -0.7, 7.45, 2.5 },
+		{ 0.7, 7.45, 2.5 },
 	},
 }
 Cargo.SCALE = 0.75
@@ -198,7 +201,7 @@ function Cargo.slotPlace(kind: string, slot: number, size: number)
 	return s[1], s[2], s[3]
 end
 
--- "Ayse put 1 Waterskin on the pack camel"
+-- "Ayse put Waterskin in their camel bags"
 function Cargo.logLine(who: string, verb: string, id: string, where: string?): string
 	local it = Items.BY_ID[id]
 	local name = it and it.name or id
@@ -209,10 +212,9 @@ function Cargo.logLine(who: string, verb: string, id: string, where: string?): s
 end
 
 Cargo.WHERE = {
-	Ride = { to = "on their camel", from = "from their camel" },
-	Pack = { to = "on the pack camel", from = "from the pack camel" },
+	Camel = { to = "in their camel bags", from = "from their camel bags" },
 	Hand = { to = "in hand", from = "" },
-	Back = { to = "in the backpack", from = "from the backpack" },
+	Pocket = { to = "in their pocket", from = "from their pocket" },
 }
 
 return Cargo

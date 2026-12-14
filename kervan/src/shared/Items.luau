@@ -1,5 +1,5 @@
 -- E4 item list: every thing a caravan can carry. slots = room on a camel (1 or 2), kg = weight, small = also fits
--- the backpack and two fit in the hands, value = average sale price in silver (min, max for trade goods).
+-- a pocket, value = average sale price in silver (min, max for trade goods).
 -- Items.build(id) makes the item's look: a few stud-style parts around a centre part "Main" (PrimaryPart),
 -- about 1-2 studs across, bottom at y = 0 of the pivot. It runs in the game and in Lune (preview renders).
 local R = if script

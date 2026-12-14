@@ -263,7 +263,6 @@ local rides = {}
 for i = 1, 3 do
 	rides[i] = CS.spawn("Ride", JS.startCF(i), nil)
 end
-local pack = CS.spawn("Pack", JS.startCF(0), nil)
 do
 	local worst, sideOk = 0, true
 	for i, st in rides do
@@ -273,7 +272,7 @@ do
 	end
 	check("camels wait in a row beside the road at the start", worst < 1 and sideOk, string.format("%.2f", worst))
 	local before = {}
-	for _, st in { pack, table.unpack(rides) } do
+	for _, st in rides do
 		before[st] = st.model.Root.Position
 	end
 	for _ = 1, 30 do
@@ -286,7 +285,7 @@ do
 		moved = math.max(moved, (Vector3.new(st.model.Root.Position.X, 0, st.model.Root.Position.Z) - Vector3.new(p.X, 0, p.Z)).Magnitude)
 	end
 	check("camels do not walk off by themselves", moved < 1, string.format("%.2f", moved))
-	check("no katar left on any camel", rides[1].model:GetAttribute("KatarIndex") == nil and pack.model:GetAttribute("KatarIndex") == nil)
+	check("no katar left on any camel", rides[1].model:GetAttribute("KatarIndex") == nil)
 end
 check("the camel service has no katar API left", CS.lineUp == nil and CS.onRider == nil and JS.join == nil and JS.command == nil)
 

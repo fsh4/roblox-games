@@ -1,6 +1,9 @@
--- Custom proximity prompts: a small brass-rimmed key disc with the action word beside it (keyboard / gamepad),
--- one thumb-sized disc on touch; a brass fill rises while holding. Replaces Roblox's big grey prompt cards.
+-- Custom proximity prompts, v5 "dots": every usable thing near you shows only a tiny cream dot. The one you can
+-- use right now grows into a small key disc with one word beside it ("[E] Take"); on touch a small disc with the
+-- word inside, big enough for a thumb. A brass fill rises while holding. Replaces Roblox's big grey cards.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +15,10 @@ local PromptController = {}
 
 local KEY_NAMES = { ButtonX = "X", ButtonY = "Y", ButtonA = "A", ButtonB = "B" }
 local open = {} -- prompt -> cleanup
+local known = {} -- every custom prompt in the world
+local dots = {} -- prompt -> BillboardGui
+PromptController.DOT_RANGE = 2.6 -- dots show out to this many times the prompt's activation distance
+PromptController.MAX_DOTS = 12
 
 local function keyText(prompt, inputType)
 	if inputType == Enum.ProximityPromptInputType.Gamepad then
@@ -30,13 +37,13 @@ end
 -- touch: one 46 px disc with the action inside, big enough for a thumb and nothing else
 local function build(prompt, inputType, gui)
 	local touch = inputType == Enum.ProximityPromptInputType.Touch
-	local d = touch and 46 or 30
+	local d = touch and 42 or 26
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Prompt_" .. prompt.Name
 	bb.Adornee = prompt.Parent
 	bb.AlwaysOnTop = true
-	bb.Size = UDim2.fromOffset(touch and d + 8 or 110, d + 8)
-	bb.StudsOffset = Vector3.new(0, 1.2, 0)
+	bb.Size = UDim2.fromOffset(touch and d + 8 or 120, d + 8)
+	bb.StudsOffset = Vector3.new(0, 1, 0)
 	bb.LightInfluence = 0
 	bb.Active = true
 	bb.ResetOnSpawn = false
@@ -81,7 +88,7 @@ local function build(prompt, inputType, gui)
 	key.Size = UDim2.fromScale(1, 1)
 	key.FontFace = touch and T.label or T.num
 	key.Text = touch and string.upper(caption(prompt)) or keyText(prompt, inputType)
-	key.TextSize = touch and 11 or 17
+	key.TextSize = touch and 11 or 15
 	key.TextColor3 = T.cream
 	key.ZIndex = 2
 	key.Parent = disc
@@ -94,7 +101,7 @@ local function build(prompt, inputType, gui)
 		word.Size = UDim2.fromOffset(0, d)
 		word.FontFace = T.title
 		word.Text = caption(prompt)
-		word.TextSize = 19
+		word.TextSize = 17
 		word.TextColor3 = T.cream
 		word.TextTransparency = 1
 		word.Parent = row
@@ -146,6 +153,8 @@ local function build(prompt, inputType, gui)
 	end))
 
 	local fade = TweenInfo.new(0.15)
+	disc.Size = UDim2.fromOffset(8, 8)
+	TweenService:Create(disc, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(d, d) }):Play()
 	TweenService:Create(disc, fade, { GroupTransparency = 0 }):Play()
 	TweenService:Create(rim, fade, { Transparency = 0 }):Play()
 	if word then
@@ -163,13 +172,127 @@ local function build(prompt, inputType, gui)
 	end
 end
 
+-- the dots: tiny, always the same size on screen, fading in at the edge of their range
+local function dotFor(prompt, gui)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Dot_" .. prompt.Name
+	bb.Adornee = prompt.Parent
+	bb.AlwaysOnTop = true
+	bb.Size = UDim2.fromOffset(12, 12)
+	bb.StudsOffset = Vector3.new(0, 1, 0)
+	bb.LightInfluence = 0
+	bb.ResetOnSpawn = false
+	local f = Instance.new("Frame")
+	f.Name = "Dot"
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(0.5, 0.5)
+	f.Size = UDim2.fromOffset(8, 8)
+	f.BackgroundColor3 = T.cream
+	f.BackgroundTransparency = 0.1
+	f.Parent = bb
+	Instance.new("UICorner", f).CornerRadius = UDim.new(0.5, 0)
+	local st = Instance.new("UIStroke")
+	st.Thickness = 1.5
+	st.Color = T.ink
+	st.Transparency = 0.2
+	st.Parent = f
+	bb.Parent = gui
+	return bb
+end
+
+local function where(prompt)
+	local p = prompt.Parent
+	if p and p:IsA("Attachment") then
+		return p.WorldPosition
+	elseif p and p:IsA("BasePart") then
+		return p.Position
+	end
+	return nil
+end
+
+local function track(d)
+	if d:IsA("ProximityPrompt") then
+		known[d] = true
+		d.AncestryChanged:Connect(function()
+			if not d:IsDescendantOf(Workspace) then
+				known[d] = nil
+				if dots[d] then
+					dots[d]:Destroy()
+					dots[d] = nil
+				end
+			end
+		end)
+	end
+end
+
+local function stepDots(gui)
+	local ch = player.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local want = {}
+	if hrp then
+		local list = {}
+		for prompt in known do
+			if prompt.Enabled and prompt.Style == Enum.ProximityPromptStyle.Custom and not open[prompt] then
+				local pos = where(prompt)
+				if pos then
+					local dist = (pos - hrp.Position).Magnitude
+					if dist <= prompt.MaxActivationDistance * PromptController.DOT_RANGE then
+						table.insert(list, { prompt = prompt, d = dist, r = prompt.MaxActivationDistance * PromptController.DOT_RANGE })
+					end
+				end
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.d < b.d
+		end)
+		for i = 1, math.min(#list, PromptController.MAX_DOTS) do
+			want[list[i].prompt] = list[i]
+		end
+	end
+	for prompt, bb in dots do
+		if not want[prompt] then
+			bb:Destroy()
+			dots[prompt] = nil
+		end
+	end
+	for prompt, e in want do
+		local bb = dots[prompt]
+		if not bb then
+			bb = dotFor(prompt, gui)
+			dots[prompt] = bb
+		end
+		local edge = math.clamp((e.r - e.d) / (e.r * 0.25), 0, 1)
+		local f = bb:FindFirstChild("Dot")
+		if f then
+			f.BackgroundTransparency = 1 - 0.9 * edge
+			f:FindFirstChildOfClass("UIStroke").Transparency = 1 - 0.8 * edge
+		end
+	end
+end
+
 function PromptController.start()
 	local gui = Instance.new("Folder") -- BillboardGuis live straight under PlayerGui (not inside a ScreenGui)
 	gui.Name = "KervanPrompts"
 	gui.Parent = player:WaitForChild("PlayerGui")
+	for _, d in Workspace:GetDescendants() do
+		track(d)
+	end
+	Workspace.DescendantAdded:Connect(track)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc >= 0.12 then
+			acc = 0
+			stepDots(gui)
+		end
+	end)
 	ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
 		if prompt.Style ~= Enum.ProximityPromptStyle.Custom then
 			return
+		end
+		if dots[prompt] then
+			dots[prompt]:Destroy()
+			dots[prompt] = nil
 		end
 		if open[prompt] then
 			open[prompt]()

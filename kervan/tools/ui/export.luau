@@ -132,19 +132,18 @@ for _, sc in scenes do
 		root.Size = UDim2.fromScale(1 / scale, 1 / scale)
 		local r = BagPanel.build(root, sc.touch)
 		BagPanel.fill(r, {
-			holders = {
-				Ride = { items = { "Waterskin", "Silk", "Dates" }, reach = true },
-				Pack = { items = { "Waterskin", "Waterskin", "FeedSack", "WaterBarrel", "Carpet" }, reach = true },
-				Hand = { items = { "CopperPot" }, reach = true },
-				Back = { items = { "Rope" }, reach = true },
-			},
-			sel = { kind = "Pack", index = 4 },
-			log = { "Ali picked up Copper Pot", "Ayse put Waterskin on the pack camel", "Ayse put Silk Bolt on their camel", "Ali put Dates on their camel" },
+			camel = { items = { "Waterskin", "Silk", "Dates", "WaterBarrel", "FeedSack", "Carpet" }, reach = true },
+			hand = { "CopperPot" },
+			pocket = { "Rope", "Spice" },
 		})
 		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
 		continue
 	end
 	local hud = Hud.build(root, { touch = sc.touch, journey = sc.journey })
+	if hud.hotbar then
+		local Hotbar = require("../../src/shared/Ui/Hotbar")
+		Hotbar.fill(hud.hotbar, { hand = { "CopperPot" }, pocket = { "Rope", "Dates", "Spice" }, near = true })
+	end
 	if sc.journey then
 		local j = Hud.journeyPanel(root, sc.touch)
 		j.km.Text = '7.4 <font size="20" color="#E8CFA0">/ 20 km</font>'

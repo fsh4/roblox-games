@@ -1,6 +1,6 @@
--- Cargo on the client (journey only): dresses every camel's look with what it carries (from the camel's Cargo
--- attribute, hung on its flanks and moving with the body), runs the bag panel (Tab / Pack tile), shows the log
--- lines as a short feed at the top and the server's warnings as hints.
+-- Cargo on the client (journey only, v5): dresses every camel's look with what its bags hold (from the camel's
+-- Cargo attribute, moving with the body), runs the hotbar (hand, pockets 1-4, BAGS, DROP) and the camel bags
+-- window (B), shows the log lines as a short feed at the top and the server's warnings as hints.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -14,6 +14,7 @@ local Net = require(Shared.Net)
 local Items = require(Shared.Items)
 local Cargo = require(Shared.Cargo)
 local BagPanel = require(Shared.Ui.BagPanel)
+local Hotbar = require(Shared.Ui.Hotbar)
 local Scale = require(Shared.Ui.Scale)
 local T = require(Shared.Ui.Theme)
 local HudController = require(script.Parent.HudController)
@@ -25,10 +26,10 @@ local CargoController = {}
 local remotes
 local dressed = {} -- look -> { sig, parts }
 local gui, root, uiScale, refs
-local sel = nil
-local log = {}
 local feed
-local lastHandN = 0
+local lastHandN, lastPocketN = 0, 0
+local hintedBags = false
+local log = {}
 
 local function touch()
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -42,19 +43,6 @@ local function myCamel()
 	local f = camelsFolder()
 	local name = player:GetAttribute("CamelName")
 	return f and name and f:FindFirstChild(name) or nil
-end
-
-local function packCamel()
-	local f = camelsFolder()
-	if not f then
-		return nil
-	end
-	for _, m in f:GetChildren() do
-		if m:GetAttribute("Tether") then
-			return m
-		end
-	end
-	return nil
 end
 
 -- cargo on the camels' backs --------------------------------------------------------------------------------
@@ -80,10 +68,7 @@ local function dress(model, look)
 	end
 	rec = { sig = sig, parts = {} }
 	dressed[look] = rec
-	local kind = model:GetAttribute("Kind") or "Ride"
-	if not Cargo.SLOTS[kind] then
-		return
-	end
+	local kind = "Camel"
 	local items = Cargo.decode(sig)
 	if #items == 0 then
 		return
@@ -133,7 +118,7 @@ local function dressAll()
 	end
 end
 
--- bag panel -------------------------------------------------------------------------------------------------
+-- hotbar and camel bags --------------------------------------------------------------------------------------
 
 local function reaches(model)
 	if not model then
@@ -155,22 +140,18 @@ local function reaches(model)
 end
 
 local function state()
-	local ride, pack = myCamel(), packCamel()
+	local camel = myCamel()
 	return {
-		holders = {
-			Ride = { items = Cargo.decode(ride and ride:GetAttribute("Cargo")), reach = reaches(ride), missing = ride == nil },
-			Pack = { items = Cargo.decode(pack and pack:GetAttribute("Cargo")), reach = reaches(pack), missing = pack == nil },
-			Hand = { items = Cargo.decode(player:GetAttribute("Hand")), reach = true },
-			Back = { items = Cargo.decode(player:GetAttribute("Back")), reach = true },
-		},
-		sel = sel,
-		log = log,
+		camel = { items = Cargo.decode(camel and camel:GetAttribute("Cargo")), reach = reaches(camel), missing = camel == nil },
+		hand = Cargo.decode(player:GetAttribute("Hand")),
+		pocket = Cargo.decode(player:GetAttribute("Pocket")),
+		near = reaches(camel),
 		icons = true,
 	}
 end
 
-local function icon(t, id)
-	local vp = t.icon:FindFirstChild("VP")
+local function icon(holder, id)
+	local vp = holder:FindFirstChild("VP")
 	if not id then
 		if vp then
 			vp:Destroy()
@@ -188,7 +169,7 @@ local function icon(t, id)
 	vp:SetAttribute("Item", id)
 	vp.BackgroundTransparency = 1
 	vp.Size = UDim2.fromScale(1, 1)
-	vp.ZIndex = 26
+	vp.ZIndex = holder.ZIndex + 1
 	vp.Ambient = Color3.fromRGB(170, 160, 150)
 	vp.LightColor = Color3.fromRGB(255, 240, 220)
 	vp.LightDirection = Vector3.new(-1, -1.5, -1)
@@ -201,72 +182,119 @@ local function icon(t, id)
 	cam.CFrame = CFrame.lookAt(cf.Position + Vector3.new(1.4, 1.0, -1.8).Unit * r * 2.3, cf.Position)
 	cam.Parent = vp
 	vp.CurrentCamera = cam
-	vp.Parent = t.icon
+	vp.Parent = holder
 end
 
-local function refresh()
+local function act(entry, st)
+	local to = BagPanel.target(entry, st)
+	if not to then
+		return
+	end
+	if entry.kind ~= "Camel" and not st.camel.reach then
+		HudController.showHint("Walk to your camel first", 2.5)
+		return
+	end
+	if to == "Hand" and #st.hand > 0 then
+		HudController.showHint("Your hands are full", 2.5)
+		return
+	end
+	remotes.Cargo:FireServer("move", entry.kind, entry.index, to)
+end
+
+local function refreshBags(st)
 	if not refs or not gui or not gui.Enabled then
 		return
 	end
-	local st = state()
-	if sel then
-		local h = st.holders[sel.kind]
-		if not h or not h.items[sel.index] then
-			sel = nil
-			st.sel = nil
-		end
-	end
 	BagPanel.fill(refs, st)
-	for _, kind in Cargo.ORDER do
-		local row = refs.rows[kind]
-		local items = st.holders[kind].items
-		for s, t in row.tiles do
-			local i = row.slotItem[s]
-			icon(t, i and items[i] or nil)
+	local slotOf = refs.camelSlot or {}
+	local bySlot = {}
+	for i, id in st.camel.items do
+		if slotOf[i] then
+			bySlot[slotOf[i]] = id
 		end
 	end
+	for s, t in refs.camel do
+		icon(t.icon, bySlot[s])
+	end
+	icon(refs.hand.icon, st.hand[1])
+	for s, t in refs.pocket do
+		icon(t.icon, st.pocket[s])
+	end
+end
+
+local function hotbarRefs()
+	return HudController.refs and HudController.refs.hotbar
+end
+
+local function drop()
+	if #Cargo.decode(player:GetAttribute("Hand")) > 0 then
+		remotes.Cargo:FireServer("drop", "Hand", 1)
+	end
+end
+
+local function equip(i)
+	if Cargo.decode(player:GetAttribute("Pocket"))[i] then
+		remotes.Cargo:FireServer("equip", i)
+	end
+end
+
+local function wireHotbar(h)
+	if h.root:GetAttribute("Bound") then
+		return
+	end
+	h.root:SetAttribute("Bound", true)
+	for s, t in h.pocket do
+		t.button.Activated:Connect(function()
+			equip(s)
+		end)
+	end
+	h.hand.button.Activated:Connect(function()
+		remotes.Cargo:FireServer("stow")
+	end)
+	h.drop.Activated:Connect(drop)
+	h.bags.Activated:Connect(function()
+		CargoController.toggle()
+	end)
+end
+
+local function refresh()
+	local st = state()
+	local h = hotbarRefs()
+	if h then
+		wireHotbar(h)
+		st.icons = true
+		Hotbar.fill(h, st)
+		icon(h.hand.icon, st.hand[1])
+		for s, t in h.pocket do
+			icon(t.icon, st.pocket[s])
+		end
+	end
+	refreshBags(st)
 end
 
 local function close()
 	if gui then
 		gui.Enabled = false
 	end
-	sel = nil
 end
 
 local function wire()
 	refs.close.Activated:Connect(close)
-	for _, kind in Cargo.ORDER do
-		local row = refs.rows[kind]
-		for s, t in row.tiles do
-			t.button.Activated:Connect(function()
-				local i = row.slotItem[s]
-				if i then
-					if sel and sel.kind == kind and sel.index == i then
-						sel = nil
-					else
-						sel = { kind = kind, index = i }
-					end
-				else
-					sel = nil
-				end
-				refresh()
-			end)
-		end
-	end
-	for a, b in refs.actions do
-		b.Activated:Connect(function()
-			if not sel then
-				return
+	local function hook(t)
+		t.button.Activated:Connect(function()
+			local entry = refs.map[t.button]
+			if entry then
+				act(entry, state())
+				task.delay(0.15, refresh)
 			end
-			if a == "Drop" then
-				remotes.Cargo:FireServer("drop", sel.kind, sel.index)
-			else
-				remotes.Cargo:FireServer("move", sel.kind, sel.index, a)
-			end
-			sel = nil
-			task.delay(0.15, refresh)
 		end)
+	end
+	for _, t in refs.camel do
+		hook(t)
+	end
+	hook(refs.hand)
+	for _, t in refs.pocket do
+		hook(t)
 	end
 end
 
@@ -375,17 +403,19 @@ local function pushFeed(line)
 	end)
 end
 
-local function onHand()
-	local n = #Cargo.decode(player:GetAttribute("Hand"))
-	if n > lastHandN then
-		local where = if touch() then "tap PACK" else "Tab opens the Pack"
-		local h = Cargo.decode(player:GetAttribute("Hand"))
-		local text = if Cargo.dragging(h)
-			then 'Heavy! Drag it to <font color="#F6D27A">YOUR CAMEL</font>  ·  ' .. where
-			else 'Bring it to <font color="#F6D27A">YOUR CAMEL</font> to load it  ·  ' .. where
+local function onCarry()
+	local hand = Cargo.decode(player:GetAttribute("Hand"))
+	local pocket = Cargo.decode(player:GetAttribute("Pocket"))
+	if #hand > lastHandN and not Items.BY_ID[hand[1]].small then
+		local text = if Cargo.dragging(hand)
+			then 'Heavy! Take it to <font color="#F6D27A">YOUR CAMEL</font> - it loads itself'
+			else 'Walk it to <font color="#F6D27A">YOUR CAMEL</font> - it loads itself'
 		HudController.showHint(text, 5)
+	elseif #pocket > lastPocketN and not hintedBags then
+		hintedBags = true
+		HudController.showHint(if touch() then "In your pocket - tap it to hold it" else "In your pocket - press its number to hold it", 4)
 	end
-	lastHandN = n
+	lastHandN, lastPocketN = #hand, #pocket
 	refresh()
 end
 
@@ -408,35 +438,35 @@ function CargoController.start()
 			refresh()
 		elseif kind == "history" and type(data) == "table" then
 			log = data
-			refresh()
 		end
 	end)
 	remotes.Cargo:FireServer("log")
-	player:GetAttributeChangedSignal("Hand"):Connect(onHand)
-	player:GetAttributeChangedSignal("Back"):Connect(refresh)
+	player:GetAttributeChangedSignal("Hand"):Connect(onCarry)
+	player:GetAttributeChangedSignal("Pocket"):Connect(onCarry)
 
 	ContextActionService:BindAction("KervanBag", function(_, inputState)
 		if inputState == Enum.UserInputState.Begin then
 			CargoController.toggle()
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.KeyCode.Tab, Enum.KeyCode.B, Enum.KeyCode.DPadUp)
-
-	local function hookPack()
-		local b = HudController.refs and HudController.refs.pack
-		if b and not b:GetAttribute("Bound") then
-			b:SetAttribute("Bound", true)
-			b.Activated:Connect(CargoController.toggle)
+	end, false, Enum.KeyCode.B, Enum.KeyCode.DPadUp)
+	ContextActionService:BindAction("KervanDrop", function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			drop()
 		end
-	end
-	hookPack()
-	if HudController.gui then
-		HudController.gui.DescendantAdded:Connect(function(d)
-			if d.Name == "PackButton" then
-				task.defer(hookPack)
+		return Enum.ContextActionResult.Sink
+	end, false, Enum.KeyCode.G, Enum.KeyCode.DPadDown)
+	local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		for i, k in KEYS do
+			if input.KeyCode == k then
+				equip(i)
 			end
-		end)
-	end
+		end
+	end)
 
 	local acc, slow = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
@@ -449,6 +479,9 @@ function CargoController.start()
 		if slow >= 0.4 then
 			slow = 0
 			refresh()
+			if gui and gui.Enabled and not state().camel.reach and not myCamel() then
+				close()
+			end
 		end
 	end)
 end

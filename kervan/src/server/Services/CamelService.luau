@@ -393,17 +393,10 @@ function CamelService.stepCamel(st, dt)
 	if not target and st.leader then
 		target = hrp(st.leader)
 		mode = "lead"
-		if target and st.tether and flat(target.Position - root.Position).Magnitude > C.LEAD_BREAK then
-			-- the pack camel never gets lost on the road: it catches up behind its leader
-			local back = target.CFrame * CFrame.new(3, 0, 16)
-			place(st, CFrame.lookAt(back.Position, target.Position))
-		elseif not target or flat(target.Position - root.Position).Magnitude > C.LEAD_BREAK then
+		if not target or flat(target.Position - root.Position).Magnitude > C.LEAD_BREAK then
 			CamelService.release(st)
 			target = nil
 		end
-	end
-	if not target and st.tether and not st.busy and CamelService.retether then
-		CamelService.retether()
 	end
 	local want = 0
 	if target and st.gait == "Rest" and not st.busy then
@@ -511,8 +504,6 @@ function CamelService.ambientTarget(st, dt)
 	return nil
 end
 
-local packSt = nil
-
 local function rideSlot()
 	local used = {}
 	for _, st in camels do
@@ -527,18 +518,6 @@ local function rideSlot()
 	return i
 end
 
-local function leadPack()
-	if not packSt or packSt.leader or packSt.rider then
-		return
-	end
-	for _, p in Players:GetPlayers() do
-		if owned[p] then
-			CamelService.lead(packSt, p)
-			return
-		end
-	end
-end
-
 local function giveCamel(player)
 	if owned[player] then
 		return
@@ -548,7 +527,6 @@ local function giveCamel(player)
 	st.slot = slot
 	owned[player] = st.model
 	player:SetAttribute("CamelName", st.model.Name)
-	leadPack()
 	if CamelService.onCamelGiven then
 		task.spawn(CamelService.onCamelGiven, player, st.model)
 	end
@@ -580,10 +558,6 @@ end
 
 function CamelService.ownedBy(player)
 	return owned[player]
-end
-
-function CamelService.packCamel()
-	return packSt and packSt.model or nil
 end
 
 local function setupGroups()
@@ -657,10 +631,6 @@ function CamelService.start()
 	end
 	JourneyService.camelOf = CamelService.ownedBy
 	JourneyService.camelPositions = CamelService.positions
-	packSt = CamelService.spawn("Pack", JourneyService.startCF(0), nil)
-	packSt.tether = true
-	packSt.model:SetAttribute("Tether", true)
-	CamelService.retether = leadPack
 
 	local remotes = Net.server()
 	remotes.Whistle.OnServerEvent:Connect(function(player)
@@ -692,7 +662,6 @@ function CamelService.start()
 			owned[player] = nil
 		end
 		lastWhistle[player] = nil
-		task.defer(leadPack)
 	end)
 
 	stepAll()

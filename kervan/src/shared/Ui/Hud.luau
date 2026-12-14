@@ -1,6 +1,7 @@
 local E = require(if script then script.Parent.Env else "./Env")
 local T = require(if script then script.Parent.Theme else "./Theme")
 local W = require(if script then script.Parent.Widgets else "./Widgets")
+local Hotbar = require(if script then script.Parent.Hotbar else "./Hotbar")
 
 local UDim2 = E.UDim2
 local V2 = E.Vector2.new
@@ -36,9 +37,6 @@ function Hud.build(gui, opts)
 		return touch and UDim2.new(0, 0, 0, y) or UDim2.new(0, 0, 0.5, y - 230)
 	end
 	refs.gear = W.tile(gui, "SettingsButton", at(10) + UDim2.new(0, 20, 0, 0), "Settings", T.indigo, "gear", 4)
-	if opts.journey then
-		refs.pack = W.tile(gui, "PackButton", at(10) + UDim2.new(0, 124, 0, 0), "Pack", T.madderDark, "pack", 4)
-	end
 	local silver, silverText = W.plaque(gui, "Silver", at(118) + UDim2.new(0, 14, 0, 0), 170, "silver", "100", T.cream, true, 3)
 	local merit, meritText = W.plaque(gui, "Merit", at(178) + UDim2.new(0, 14, 0, 0), 170, "merit", "0", T.gold, false, 3)
 	refs.silver, refs.silverText, refs.merit, refs.meritText = silver, silverText, merit, meritText
@@ -78,8 +76,15 @@ function Hud.build(gui, opts)
 		refs.call = call
 	end
 
-	-- hint: big outlined calligraphy above the vitals plate
-	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -(18 + plateH + 12)), UDim2.new(0, 820, 0, 44), if opts.journey then (touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT) else "", { anchor = V2(0.5, 1), font = T.title, size = touch and 30 or 36, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 3.5, z = 3 })
+	-- hotbar (journey): hand, pockets, bags, right above the vitals
+	local hintBottom = 18 + plateH + 12
+	if opts.journey then
+		refs.hotbar = Hotbar.build(gui, touch, 18 + plateH + 14)
+		hintBottom += refs.hotbar.height + 30
+	end
+
+	-- hint: big outlined calligraphy above the vitals plate (and the hotbar)
+	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -hintBottom), UDim2.new(0, 820, 0, 44), if opts.journey then (touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT) else "", { anchor = V2(0.5, 1), font = T.title, size = touch and 30 or 36, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 3.5, z = 3 })
 	refs.hint, refs.hintText = hint, hint
 
 	return refs

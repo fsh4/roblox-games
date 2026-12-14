@@ -1,5 +1,5 @@
 -- Journey: tells a player which camel is theirs. "YOUR CAMEL" with a bobbing arrow floats over your own riding camel
--- (hidden while you ride it); the pack camel shows "PACK CAMEL / follows you" up close. Client-only, journey only.
+-- (hidden while you ride it). Client-only, journey only.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -82,8 +82,6 @@ local function scan()
 		if root and not boards[m] then
 			if m:GetAttribute("OwnerId") == player.UserId then
 				boards[m] = board(root, "YourCamelTag", 7.5, true)
-			elseif m:GetAttribute("Tether") then
-				boards[m] = board(root, "PackCamelTag", 7, false)
 			end
 		end
 	end
