@@ -194,7 +194,7 @@ for _, sc in scenes do
 		top.Name = "Top"
 		top.BackgroundTransparency = 1
 		top.Size = UDim2.fromOffset(areaW, areaH)
-		local f = TopBar.frame(areaW, areaH, sc.touch)
+		local f = TopBar.frame(areaW, areaH, sc.touch, robloxEnd, sc.vw)
 		TopBar.gear(top, f)
 		if sc.journey then
 			local j = TopBar.build(top, f, Hud.STOPS)

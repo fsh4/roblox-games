@@ -327,15 +327,30 @@ local function canUse()
 	return id ~= nil and Cargo.USE[id] ~= nil
 end
 
+local toldUsing = false
 local function useBegin()
 	if canUse() then
 		using = 0.001
+		toldUsing = true
+		local st = state()
+		local id = st.carry[1] or (st.held > 0 and st.bag[st.held]) or nil
+		player:SetAttribute("UsingLocal", id and Cargo.USE[id] and Cargo.USE[id].verb or "")
+		remotes.Cargo:FireServer("using", true)
 	end
 end
 
 local function useEnd()
 	using = 0
 	HudController.useProgress(0)
+	player:SetAttribute("UsingLocal", "")
+	if toldUsing then
+		toldUsing = false
+		task.delay(0.15, function()
+			if using == 0 then
+				remotes.Cargo:FireServer("using", false)
+			end
+		end)
+	end
 end
 
 local function wireHotbar(h)

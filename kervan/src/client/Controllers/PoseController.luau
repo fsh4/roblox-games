@@ -1,0 +1,105 @@
+-- holding, carrying, drinking, eating: every player's arms (and head) are posed here from replicated
+-- attributes (Held, Carry, DragSpeed, Using), on every client, on top of the Animator (Shared/Creatures/HoldPose)
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local HoldPose = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Creatures"):WaitForChild("HoldPose"))
+
+local PoseController = {}
+
+local RANGE = 160
+local BLEND = 7 -- per second
+
+local states = setmetatable({}, { __mode = "k" }) -- character -> { joints, weights }
+local me = Players.LocalPlayer
+
+local function findJoints(ch)
+	local out = {}
+	for _, d in ch:GetDescendants() do
+		if d:IsA("Motor6D") or d:IsA("AnimationConstraint") then
+			for _, name in HoldPose.JOINTS do
+				if d.Name == name or d.Name == HoldPose.R6[name] then
+					out[name] = out[name] or d
+				end
+			end
+		end
+	end
+	return out
+end
+
+local function stateOf(ch)
+	local st = states[ch]
+	if not st or (st.joints.RightShoulder and not st.joints.RightShoulder.Parent) then
+		st = { joints = findJoints(ch), weights = {} }
+		states[ch] = st
+	end
+	return st
+end
+
+local function wanted(p)
+	local using = p:GetAttribute("Using")
+	if p == me then
+		local mine = p:GetAttribute("UsingLocal")
+		if mine and mine ~= "" then
+			using = mine
+		end
+	end
+	local carry = p:GetAttribute("Carry")
+	local dragging = (p:GetAttribute("DragSpeed") or 16) <= 9
+	return HoldPose.pick(using, carry, p:GetAttribute("Held"), dragging)
+end
+
+local function step(dt)
+	local cam = Workspace.CurrentCamera
+	local t = os.clock()
+	for _, p in Players:GetPlayers() do
+		local ch = p.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not hum or not root or hum.Health <= 0 then
+			continue
+		end
+		if (root.Position - cam.CFrame.Position).Magnitude > RANGE then
+			continue
+		end
+		local animator = hum:FindFirstChildOfClass("Animator")
+		if animator and animator.EvaluationThrottled then
+			continue
+		end
+		local st = stateOf(ch)
+		local want = wanted(p)
+		local any = false
+		for pose in HoldPose.POSES do
+			local w = st.weights[pose] or 0
+			local goal = if pose == want then 1 else 0
+			w += math.clamp(goal - w, -BLEND * dt, BLEND * dt)
+			st.weights[pose] = w
+			any = any or w > 0.001
+		end
+		if not any then
+			continue
+		end
+		for name, j in st.joints do
+			local off = CFrame.identity
+			for pose, w in st.weights do
+				if w > 0.001 then
+					local o = HoldPose.offset(pose, name, t, w)
+					if o then
+						off = o * off
+					end
+				end
+			end
+			if off ~= CFrame.identity then
+				j.Transform = off * j.Transform
+			end
+		end
+	end
+end
+
+function PoseController.start()
+	RunService.PreSimulation:Connect(step)
+end
+
+return PoseController

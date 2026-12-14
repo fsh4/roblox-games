@@ -161,7 +161,9 @@ function HudController.topFrame()
 		local inset = GuiService.TopbarInset
 		size = if inset.Height > 0 then Vector2.new(inset.Width, inset.Height) else Vector2.new(700, 58)
 	end
-	return TopBar.frame(size.X, size.Y, isTouch())
+	local x = if top and top.AbsoluteSize.X >= 100 then top.AbsolutePosition.X else nil
+	local screenW = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize.X or nil
+	return TopBar.frame(size.X, size.Y, isTouch(), x, screenW)
 end
 
 function HudController.buildTop()

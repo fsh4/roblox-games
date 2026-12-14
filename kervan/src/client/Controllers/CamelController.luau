@@ -4,6 +4,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
+local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -132,6 +133,18 @@ local function mountedCamel()
 	return nil
 end
 
+-- keyboard riding is "tank" style like a horse in most Roblox games: W / S forward and back, A / D turn,
+-- the camera swings in behind. Touch and gamepad sticks steer toward where you push, seen from the camera.
+local function keyboardInput()
+	local t = UserInputService:GetLastInputType()
+	return t == Enum.UserInputType.Keyboard
+		or t == Enum.UserInputType.MouseMovement
+		or t == Enum.UserInputType.MouseButton1
+		or t == Enum.UserInputType.MouseButton2
+		or t == Enum.UserInputType.MouseWheel
+end
+CamelController.keyboardInput = keyboardInput
+
 local function stepDrive(model, dt)
 	local root = model:FindFirstChild("Root")
 	if not root then
@@ -143,18 +156,37 @@ local function stepDrive(model, dt)
 	local cam = Workspace.CurrentCamera
 	local want = 0
 	local dir
-	if gaitAttr ~= "Kneel" and gaitAttr ~= "Rise" and mv.Magnitude > 0.08 then
+	local steering = false
+	local full = if InputController.wantRun() then C.GALLOP elseif trot then C.TROT else C.WALK
+	if tired then
+		full = C.WALK
+	end
+	local load = model:GetAttribute("LoadSpeed") or 1
+	drive.yaw = drive.yaw or select(2, root.CFrame:ToEulerAnglesYXZ())
+	local free = gaitAttr ~= "Kneel" and gaitAttr ~= "Rise"
+	if free and keyboardInput() then
+		local ahead, turn = -mv.Z, mv.X
+		if math.abs(turn) > 0.08 then
+			steering = true
+			local rate = math.rad(C.TURN_RATE) * (if math.abs(drive.speed) > C.TROT then 0.45 else 0.6)
+			drive.yaw -= math.sign(turn) * rate * dt
+		end
+		if ahead > 0.08 then
+			steering = true
+			want = full * load
+		elseif ahead < -0.08 then
+			steering = true
+			want = -C.BACK
+		end
+	elseif free and mv.Magnitude > 0.08 then
 		local look = cam.CFrame.LookVector
 		local yaw = math.atan2(-look.X, -look.Z)
 		local rel = CFrame.Angles(0, yaw, 0):VectorToWorldSpace(Vector3.new(mv.X, 0, mv.Z))
 		dir = Vector3.new(rel.X, 0, rel.Z)
 		local mag = math.min(dir.Magnitude, 1)
 		dir = dir.Unit
-		local full = if InputController.wantRun() then C.GALLOP elseif trot then C.TROT else C.WALK
-		if tired then
-			full = C.WALK
-		end
-		want = full * mag * (model:GetAttribute("LoadSpeed") or 1)
+		steering = true
+		want = full * mag * load
 	end
 	if tired and not toldTired then
 		toldTired = true
@@ -162,7 +194,6 @@ local function stepDrive(model, dt)
 	elseif not tired then
 		toldTired = false
 	end
-	drive.yaw = drive.yaw or select(2, root.CFrame:ToEulerAnglesYXZ())
 	if dir then
 		drive.yaw = Camel.turn(drive.yaw, math.atan2(-dir.X, -dir.Z), math.rad(C.TURN_RATE) * dt)
 	end
@@ -172,7 +203,7 @@ local function stepDrive(model, dt)
 	if model:GetAttribute("KatarIndex") and typeof(slot) == "Vector3" and typeof(sdir) == "Vector3" then
 		local now = os.clock()
 		local inKatar = model:GetAttribute("InKatar") == true
-		if dir then
+		if steering then
 			drive.idle = 0
 			if inKatar and now - (drive.sent or 0) > 0.5 then
 				drive.sent = now
@@ -283,8 +314,8 @@ local function animate(model, rec, dt, mine)
 	local speed = Vector3.new(v.X, 0, v.Z).Magnitude
 	local gait = model:GetAttribute("Gait") or "Idle"
 	if mine and gait ~= "Kneel" and gait ~= "Rise" and gait ~= "Rest" then
-		gait = Camel.gaitFor(drive.speed) -- no network delay for your own mount
-		speed = drive.speed
+		gait = Camel.gaitFor(math.abs(drive.speed)) -- no network delay for your own mount
+		speed = math.abs(drive.speed)
 	end
 	local a = rec.anim
 	-- now and then a standing camel chews the cud, looks around, grazes or drinks
@@ -409,9 +440,25 @@ function CamelController.start()
 		end
 	end)
 
+	RunService:BindToRenderStep("KervanRideCam", Enum.RenderPriority.Camera.Value + 1, function(dt)
+		if riding and drive.yaw and keyboardInput() and math.abs(drive.speed) > 1 and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+			local cam = Workspace.CurrentCamera
+			local look = cam.CFrame.LookVector
+			local camYaw = math.atan2(-look.X, -look.Z)
+			local target = drive.yaw
+			local d = (target - camYaw + math.pi) % (2 * math.pi) - math.pi
+			local turn = d * math.min(1, dt * 2.4)
+			local focus = cam.Focus.Position
+			cam.CFrame = CFrame.new(focus) * CFrame.Angles(0, turn, 0) * CFrame.new(-focus) * cam.CFrame
+		end
+	end)
+
 	RunService.PreRender:Connect(function(dt)
 		local mount = mountedCamel()
 		if mount ~= riding then
+			if riding and not mount then
+				CamelController.stepOff(riding)
+			end
 			riding = mount
 			drive.speed, drive.yaw, trot = 0, nil, false
 			HudController.setRiding(mount ~= nil)
@@ -428,6 +475,42 @@ function CamelController.start()
 				end
 			end
 		end
+	end)
+end
+
+-- getting off: land on your feet on the camel's left side, on the ground, facing where it faces
+function CamelController.stepOff(model)
+	local root = model:FindFirstChild("Root")
+	local ch = player.Character
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not root or not hrp or not hum then
+		return
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { ch, model, looks }
+	local spot
+	for _, side in { -4.6, 4.6, 0 } do
+		local at = root.CFrame * Vector3.new(side, 0, if side == 0 then 6 else 0)
+		local hit = Workspace:Raycast(at + Vector3.new(0, 6, 0), Vector3.new(0, -30, 0), params)
+		if hit then
+			spot = hit.Position
+			break
+		end
+	end
+	if not spot then
+		return
+	end
+	local lift = hum.HipHeight + hrp.Size.Y / 2 + 0.1
+	local _, yaw = root.CFrame:ToEulerAnglesYXZ()
+	task.defer(function()
+		if not hrp.Parent then
+			return
+		end
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		ch:PivotTo(CFrame.new(spot + Vector3.new(0, lift, 0)) * CFrame.Angles(0, yaw, 0))
+		hum:ChangeState(Enum.HumanoidStateType.Landed)
 	end)
 end
 

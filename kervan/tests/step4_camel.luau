@@ -22,8 +22,8 @@ local Camel = require(Shared.Creatures.Camel)
 local C = Config.CAMEL
 
 -- D2 speeds
-check("speeds 14 / 18 / 26", C.WALK == 14 and C.TROT == 18 and C.GALLOP == 26)
-check("gait from speed", Camel.gaitFor(0) == "Idle" and Camel.gaitFor(14) == "Walk" and Camel.gaitFor(18) == "Trot" and Camel.gaitFor(26) == "Gallop")
+check("speeds 15 / 21 / 30", C.WALK == 15 and C.TROT == 21 and C.GALLOP == 30)
+check("gait from speed", Camel.gaitFor(0) == "Idle" and Camel.gaitFor(C.WALK) == "Walk" and Camel.gaitFor(C.TROT) == "Trot" and Camel.gaitFor(C.GALLOP) == "Gallop")
 
 -- E2 fatigue
 local st = { fatigue = 0, tired = false }
@@ -32,7 +32,7 @@ while not st.tired and t < 60 do
 	Camel.stepFatigue(st, 0.1, "Gallop")
 	t += 0.1
 end
-check("gallop lasts ~20 s", math.abs(t - 20) < 0.3, string.format("%.1f s", t))
+check("gallop lasts ~30 s", math.abs(t - C.GALLOP_TIME) < 0.3 and C.GALLOP_TIME >= 28, string.format("%.1f s", t))
 check("tired camel can only walk", Camel.maxSpeed(true) == C.WALK and Camel.followSpeed("whistle", 100, true) == C.WALK)
 local r = 0
 while st.tired and r < 120 do
@@ -46,7 +46,7 @@ while not st.tired and t < 400 do
 	Camel.stepFatigue(st, 0.5, "Trot")
 	t += 0.5
 end
-check("trot lasts 2-3 min", t >= 120 and t <= 180, string.format("%.0f s", t))
+check("trot lasts 3-4 min", t >= 180 and t <= 240, string.format("%.0f s", t))
 st = { fatigue = 50, tired = false }
 Camel.stepFatigue(st, 10, "Walk")
 check("walking recovers slowly", st.fatigue < 50 and st.fatigue > 30, st.fatigue)
@@ -272,15 +272,17 @@ hrp.CFrame = spot * CFrame.new(0, 3, -150)
 sc.whistle = { player = fake, t = 0 }
 maxSpeed = 0
 local gaits = {}
+local maxFat = 0
 simulate(sc.model, 8, function(sp)
 	maxSpeed = math.max(maxSpeed, sp)
 	gaits[sc.model:GetAttribute("Gait")] = true
+	maxFat = math.max(maxFat, sc.model:GetAttribute("Fatigue") or 0)
 end)
 gap = (Vector3.new(hrp.Position.X, 0, hrp.Position.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)).Magnitude
 check("whistled camel gallops", maxSpeed > C.GALLOP - 2 and maxSpeed < C.GALLOP + 2, string.format("%.1f stud/s", maxSpeed))
 check("gait reported as Gallop", gaits.Gallop == true)
 check("whistled camel arrives", gap < C.WHISTLE_GAP + 4, string.format("gap %.1f", gap))
-check("gallop builds fatigue (some already rested off)", (sc.model:GetAttribute("Fatigue") or 0) > 5, sc.model:GetAttribute("Fatigue"))
+check("gallop builds fatigue", maxFat > 5, maxFat)
 
 -- a resting camel that is wanted gets up at once, and never walks while still getting up
 sc.gait = "Rest"

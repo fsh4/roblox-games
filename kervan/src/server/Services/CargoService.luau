@@ -877,8 +877,20 @@ function CargoService.stow(player)
 	return true
 end
 
+local function usable(p)
+	local id = p.Carry[1] or (p.held > 0 and p.Bag[p.held]) or nil
+	return id and Cargo.USE[id]
+end
+
+-- while the use button is held everyone sees it: "Using" = Drink / Eat / Bandage (drives the arm pose)
+function CargoService.setUsing(player, on)
+	local u = on and usable(person(player))
+	player:SetAttribute("Using", if u then u.verb else "")
+end
+
 -- hold to use: the thing you hold (or carry) does its job: water, food, health
 function CargoService.use(player)
+	player:SetAttribute("Using", "")
 	local p = person(player)
 	local from, index
 	if p.Carry[1] then
@@ -1105,6 +1117,8 @@ function CargoService.start()
 			CargoService.stow(player)
 		elseif action == "use" then
 			CargoService.use(player)
+		elseif action == "using" then
+			CargoService.setUsing(player, a == true)
 		elseif action == "log" then
 			remotes.Cargo:FireClient(player, "history", log)
 		end

@@ -187,15 +187,7 @@ local function onSeatChanged(st)
 		end
 		if was then
 			PlayerService.markTeleport(was, 2)
-			local r = hrp(was)
-			if r then -- step off to the camel's left side instead of dropping from the hump
-				local side = root.CFrame * CFrame.new(-4.2, -C.COLLIDER.Y / 2 + 3, 0)
-				task.defer(function()
-					if was.Character then
-						was.Character:PivotTo(CFrame.new(side.Position) * root.CFrame.Rotation)
-					end
-				end)
-			end
+			-- the rider's own client puts them on their feet beside the camel (CamelController.stepOff)
 		end
 	end
 end

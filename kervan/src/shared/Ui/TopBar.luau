@@ -24,13 +24,20 @@ local function truncate(l)
 end
 
 -- area = the TopbarSafeInsets ScreenGui's size; the settings button takes the right end of it
-function TopBar.frame(areaW, areaH, touch)
+-- v12: the pill hangs at the very top of the row, a little left of the screen's middle (areaX = where the
+-- row starts on screen, screenW = the whole screen; both optional)
+function TopBar.frame(areaW: number, areaH: number, touch: boolean, areaX: number?, screenW: number?)
 	local d = math.clamp(areaH - 16, 30, 44)
 	local reserve = d + 18
-	local h = if touch then 30 else 34
-	local w = math.clamp(areaW - reserve - 16, 180, if touch then 300 else 380)
+	local h = if touch then 32 else 36
+	local w = math.clamp(areaW - reserve - 16, 180, if touch then 300 else 400)
 	local free = areaW - reserve
-	return { cx = math.max(free / 2, w / 2 + 8), w = w, h = h, y = math.floor((areaH - h) / 2), gear = d, areaW = areaW, areaH = areaH }
+	local cx: number = free / 2
+	if areaX and screenW and screenW > 0 then
+		cx = screenW * 0.47 - areaX
+	end
+	cx = math.clamp(cx, w / 2 + 8, math.max(w / 2 + 8, free - w / 2 - 8))
+	return { cx = cx, w = w, h = h, y = 4, gear = d, areaW = areaW, areaH = areaH }
 end
 
 function TopBar.gear(parent, f)
@@ -43,7 +50,7 @@ end
 function TopBar.build(parent, f, stops)
 	local r = { pips = {} }
 	local w, h = f.w, f.h
-	local touch = h < 32
+	local touch = h <= 32
 	local panel = W.glass(parent, "Journey", UDim2.new(0, f.cx, 0, f.y), UDim2.new(0, w, 0, h), { anchor = V2(0.5, 0), corner = h / 2, z = 2, tr = 0.4 })
 	r.panel = panel
 	r.body = panel

@@ -33,7 +33,7 @@ while not st.exhausted and t < 20 do
 	PS.stepStamina(st, 0.1, run)
 	t += 0.1
 end
-check("full sprint lasts ~8 s", math.abs(t - Config.RUN_DRAIN_TIME) < 0.25, string.format("%.1f", t))
+check("full sprint lasts ~10 s", math.abs(t - Config.RUN_DRAIN_TIME) < 0.25, string.format("%.1f", t))
 local rest = { wantRun = true, moving = true, canRun = true, hungry = false }
 local r = 0
 while st.exhausted and r < 20 do

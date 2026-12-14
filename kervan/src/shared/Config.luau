@@ -7,7 +7,7 @@ local Config = {
 	SPEED_SLACK = 6,
 
 	STAMINA_MAX = 100,
-	RUN_DRAIN_TIME = 8,
+	RUN_DRAIN_TIME = 10,
 	REGEN_DELAY = 1,
 	REGEN_TIME = 5,
 	EXHAUST_REST = 5,
@@ -28,14 +28,14 @@ local Config = {
 
 -- D2 / E1 / E2: camels (stud/s, seconds)
 Config.CAMEL = {
-	WALK = 14,
-	TROT = 18,
-	GALLOP = 26,
+	WALK = 15,
+	TROT = 21,
+	GALLOP = 30,
 	BACK = 6, -- reversing under a rider
-	GALLOP_TIME = 20, -- fatigue fills in 20 s of gallop ...
-	TROT_TIME = 150, -- ... or 2.5 min of trot
+	GALLOP_TIME = 32, -- fatigue fills in 32 s of gallop ...
+	TROT_TIME = 220, -- ... or about 3.5 min of trot
 	TIRED_UNTIL = 40, -- once full, forced walk until fatigue drops below this
-	RECOVER_WALK = 120, -- seconds to empty fatigue while walking
+	RECOVER_WALK = 90, -- seconds to empty fatigue while walking
 	RECOVER_REST = 30, -- ... while standing or kneeling
 	LEAD_GAP = 9, -- a led camel stops this far behind its leader
 	WHISTLE_GAP = 7,
