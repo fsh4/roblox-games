@@ -109,6 +109,27 @@ function W.image(parent, name, key, pos, size, o)
 end
 
 -- thin brass line just inside a frame's ink outline
+-- an item slot's look: a soft top light (gradient over the fill) and a colour strip at the bottom for the
+-- item's kind. W.slotPaint(slot, group) colours it, nil = empty.
+function W.slotDress(b, z)
+	new("UIGradient", { Color = E.ColorSequence.new(E.Color3.new(1, 1, 1), E.Color3.fromRGB(150, 150, 150)), Rotation = 90 }, b)
+	local strip = W.box(b, "Strip", UDim2.new(0.5, 0, 1, -4), UDim2.new(1, -14, 0, 5), T.gold, { anchor = V2(0.5, 1), corner = 3, z = z })
+	strip.Visible = false
+	return strip
+end
+
+function W.slotPaint(b, strip, group, empty)
+	local c = group and T.GROUP[group]
+	if c then
+		b.BackgroundColor3 = c:Lerp(T.ink, 0.45)
+		strip.BackgroundColor3 = c:Lerp(E.Color3.new(1, 1, 1), 0.25)
+		strip.Visible = true
+	else
+		b.BackgroundColor3 = empty or T.track
+		strip.Visible = false
+	end
+end
+
 function W.trim(parent, inset, radius, z, color)
 	local f = W.box(parent, "Trim", UDim2.new(0, inset, 0, inset), UDim2.new(1, -2 * inset, 1, -2 * inset), T.ink, { tr = 1, corner = radius, z = z })
 	W.stroke(f, color or T.brass, 2.5)

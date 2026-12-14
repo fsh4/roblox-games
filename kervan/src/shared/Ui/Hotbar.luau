@@ -19,6 +19,7 @@ Hotbar.H = 78
 local function slot(parent, name, x, size, key)
 	local b = W.box(parent, name, UDim2.new(0, x, 1, 0), UDim2.new(0, size, 0, size), T.ink, { anchor = V2(0, 1), tr = 0.35, corner = 12, z = 4, button = true })
 	local outline = W.stroke(b, T.ink, 3)
+	local strip = W.slotDress(b, 7)
 	local ring = W.trim(b, 2, 10, 5, T.brass)
 	local icon = W.box(b, "Icon", UDim2.new(0, 5, 0, 4), UDim2.new(1, -10, 1, -10), T.ink, { tr = 1, z = 6 })
 	local label = W.text(b, "Name", UDim2.new(0, 0, 0.5, 0), UDim2.new(1, 0, 0, 18), "", { font = T.label, size = 13, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0, 0.5), z = 8, strokeThick = 2 })
@@ -26,7 +27,7 @@ local function slot(parent, name, x, size, key)
 	if key then
 		badge = W.text(b, "Key", UDim2.new(0, 6, 0, 2), UDim2.new(0, 20, 0, 18), key, { font = T.num, size = 14, color = T.gold, z = 9, strokeThick = 2 })
 	end
-	return { button = b, ring = ring:FindFirstChildOfClass("UIStroke"), outline = outline, icon = icon, label = label, badge = badge }
+	return { button = b, ring = ring:FindFirstChildOfClass("UIStroke"), outline = outline, strip = strip, icon = icon, label = label, badge = badge }
 end
 
 function Hotbar.build(parent, touch, bottom)
@@ -73,7 +74,9 @@ end
 
 local function paint(t, id, icons, held)
 	t.label.Text = if id and not icons then shortName(id) else ""
-	t.button.BackgroundTransparency = if id then 0.15 else 0.45
+	local it = id and Items.BY_ID[id]
+	W.slotPaint(t.button, t.strip, it and it.group, T.ink)
+	t.button.BackgroundTransparency = if id then 0.05 else 0.4
 	t.ring.Color = if held then T.gold else T.brass
 	t.ring.Thickness = if held then 3.5 else 2
 end

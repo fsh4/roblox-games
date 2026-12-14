@@ -90,18 +90,36 @@ function Hud.build(gui, opts)
 	return refs
 end
 
--- D3/D4 journey panel, top right: region, km counter, progress, the next place on the road
-function Hud.journeyPanel(gui, touch)
-	local r = {}
-	local w, h = 320, 128
-	local panel = W.wood(gui, "Journey", UDim2.new(1, -18, 0, 14), UDim2.new(0, w, 0, h), { anchor = V2(1, 0), corner = 12, z = 2 })
+-- D3/D4 journey route, top centre: the road as a strip with a pip for every stop (camp, the oases, the city),
+-- the part behind you filled in, a marker where you are, km and the next place under it
+Hud.STOPS = { { km = 0, name = "CAMP" }, { km = 5, name = "WELL" }, { km = 10, name = "MARKET" }, { km = 15, name = "MILL" }, { km = 20, name = "CITY" } }
+
+function Hud.journeyPanel(gui, touch, stops)
+	local r = { pips = {} }
+	stops = stops or Hud.STOPS
+	local w, h = if touch then 430 else 620, if touch then 100 else 120
+	local panel = W.wood(gui, "Journey", UDim2.new(0.5, 0, 0, if touch then 6 else 12), UDim2.new(0, w, 0, h), { anchor = V2(0.5, 0), corner = 14, z = 2 })
 	r.panel = panel
-	r.region = W.text(panel, "Region", UDim2.new(0, 18, 0, 8), UDim2.new(1, -36, 0, 26), "OASIS SHORE", { font = T.title, size = 24, color = T.gold, z = 4 })
-	r.km = W.text(panel, "Km", UDim2.new(0, 18, 0, 34), UDim2.new(1, -36, 0, 40), "0.0 km", { font = T.num, size = 34, z = 4, rich = true })
-	local track = W.box(panel, "Track", UDim2.new(0, 18, 0, 80), UDim2.new(1, -36, 0, 10), T.track, { corner = 5, z = 4 })
+	r.region = W.text(panel, "Region", UDim2.new(0, 20, 0, 6), UDim2.new(0.6, 0, 0, 24), "THE SAND ROAD", { font = T.title, size = if touch then 20 else 24, color = T.gold, z = 4 })
+	r.km = W.text(panel, "Km", UDim2.new(1, -20, 0, 4), UDim2.new(0.5, 0, 0, 28), "0.0 km", { font = T.num, size = if touch then 20 else 24, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 4, rich = true })
+	local x0, tw = 30, w - 60
+	local ty = if touch then 44 else 50
+	local track = W.box(panel, "Track", UDim2.new(0, x0, 0, ty), UDim2.new(0, tw, 0, 10), T.track, { corner = 5, z = 4 })
 	W.stroke(track, T.ink, 2)
 	r.fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), T.saffronTop, { corner = 5, z = 5 })
-	r.status = W.text(panel, "Status", UDim2.new(0, 18, 0, 96), UDim2.new(1, -36, 0, 24), "", { font = T.body, size = 18, color = T.sub, z = 4 })
+	local last = stops[#stops].km
+	for i, st in stops do
+		local f = st.km / math.max(last, 1)
+		local pip = W.box(track, "Pip" .. i, UDim2.new(f, 0, 0.5, 0), UDim2.new(0, 18, 0, 18), T.track, { anchor = V2(0.5, 0.5), corner = 9, z = 6 })
+		W.stroke(pip, T.ink, 2.5)
+		local name = W.text(track, "Stop" .. i, UDim2.new(f, 0, 1, 8), UDim2.new(0, 80, 0, 16), st.name, { font = T.label, size = if touch then 11 else 13, color = T.muted, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 0), z = 6, strokeThick = 2 })
+		r.pips[i] = { pip = pip, name = name, km = st.km }
+	end
+	r.marker = W.box(track, "Marker", UDim2.new(0, 0, 0.5, 0), UDim2.new(0, 26, 0, 26), T.saffronBottom, { anchor = V2(0.5, 0.5), corner = 13, z = 8 })
+	W.stroke(r.marker, T.ink, 3)
+	W.box(r.marker, "Dot", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 10, 0, 10), T.cream, { anchor = V2(0.5, 0.5), corner = 5, z = 9 })
+	r.status = W.text(panel, "Status", UDim2.new(0.5, 0, 1, -6), UDim2.new(1, -40, 0, 22), "", { font = T.body, size = if touch then 15 else 17, color = T.sub, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 1), z = 4 })
+	r.total = last
 	-- D8: at the city, everyone can go back to the Han
 	local home = W.box(gui, "ReturnHome", UDim2.new(0.5, 0, 1, -170), UDim2.new(0, 360, 0, 64), T.green, { anchor = V2(0.5, 1), corner = 14, z = 6, button = true })
 	W.gradient(home, T.green, T.green:Lerp(T.ink, 0.25), 90)
@@ -111,6 +129,22 @@ function Hud.journeyPanel(gui, touch)
 	home.Visible = false
 	r.home = home
 	return r
+end
+
+-- move the route marker: fill, marker and pips (passed stops light up gold, the next one cream)
+function Hud.routeProgress(r, km, total)
+	total = math.max(total or r.total or 20, 1)
+	local f = math.clamp(km / total, 0, 1)
+	r.fill.Size = UDim2.new(f, 0, 1, 0)
+	r.marker.Position = UDim2.new(f, 0, 0.5, 0)
+	local nextShown = false
+	for _, p in r.pips do
+		local passed = p.km <= km + 0.05
+		p.pip.BackgroundColor3 = if passed then T.gold else T.track
+		local isNext = not passed and not nextShown
+		nextShown = nextShown or isNext
+		p.name.TextColor3 = if passed then T.gold elseif isNext then T.cream else T.muted
+	end
 end
 
 -- status line: the next landmark on the road, or the arrival

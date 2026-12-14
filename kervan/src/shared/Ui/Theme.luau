@@ -41,6 +41,14 @@ T.label = E.Font.new("rbxasset://fonts/families/Merriweather.json", E.Enum.FontW
 T.body = E.Font.new("rbxasset://fonts/families/Merriweather.json", E.Enum.FontWeight.Bold)
 
 -- stud-voxel icons and ornaments (assets/ui/*.png, uploaded as decals)
+-- item kinds, game-style rarity colours on tiles: survival blue, tools steel, trade gold, relics purple
+T.GROUP = {
+	Survival = rgb(46, 132, 168),
+	Tool = rgb(108, 116, 128),
+	Trade = rgb(196, 140, 40),
+	Relic = rgb(138, 74, 172),
+}
+
 T.IMG = {
 	health = "rbxassetid://84472413102154",
 	stamina = "rbxassetid://109005685381056",

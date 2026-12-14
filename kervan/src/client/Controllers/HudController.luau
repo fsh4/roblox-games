@@ -127,9 +127,9 @@ local function refreshJourney()
 	end
 	local km = Workspace:GetAttribute("JourneyKm") or 0
 	local total = math.floor((Workspace:GetAttribute("JourneyLength") or 5500) / 275 + 0.5)
-	j.region.Text = string.upper(Workspace:GetAttribute("JourneyRegion") or "Oasis Shore")
-	j.km.Text = string.format('%.1f <font size="20" color="#E8CFA0">/ %d km</font>', km, total)
-	j.fill.Size = UDim2.new(math.clamp(km / math.max(total, 1), 0, 1), 0, 1, 0)
+	j.region.Text = string.upper(Workspace:GetAttribute("JourneyRegion") or "The Sand Road")
+	j.km.Text = string.format("%.1f / %d km", km, total)
+	Hud.routeProgress(j, km, total)
 	local state = Workspace:GetAttribute("CaravanState") or "OnRoad"
 	j.status.Text = Hud.caravanStatus(state, Workspace:GetAttribute("NextPlace") or "", Workspace:GetAttribute("NextPlaceKm") or 0)
 	j.home.Visible = state == "Arrived"

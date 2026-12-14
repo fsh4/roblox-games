@@ -18,30 +18,30 @@ end
 local folder = roblox.Instance.new("Folder")
 local row = {
 	{ "StartCamp", 0, 0 },
-	{ "WellOasis", 140, 0 },
-	{ "MarketOasis", 280, 0 },
-	{ "MillOasis", 420, 0 },
-	{ "City", 640, 40 },
-	{ "House_1", 0, 140 },
-	{ "House_3", 50, 140 },
-	{ "Hamlet_1", 110, 140 },
-	{ "Hamlet_2", 180, 140 },
-	{ "Ruin_1", 240, 140 },
-	{ "Tent_3", 290, 140 },
-	{ "Wreck_1", 330, 140 },
-	{ "Cactus_3", 360, 130 },
-	{ "Cactus_1", 368, 140 },
-	{ "Skull_1", 376, 130 },
-	{ "Bush_2", 384, 140 },
-	{ "Rock_2", 392, 130 },
-	{ "Cairn_2", 400, 140 },
-	{ "Dune_2", 470, 150 },
-	{ "Grove_2", 560, 150 },
+	{ "WellOasis", 200, 0 },
+	{ "MarketOasis", 380, 0 },
+	{ "MillOasis", 590, 0 },
+	{ "City", 840, 40 },
+	{ "House_1", 0, 230 },
+	{ "House_3", 50, 230 },
+	{ "Hamlet_1", 110, 230 },
+	{ "Hamlet_2", 180, 230 },
+	{ "Ruin_1", 240, 230 },
+	{ "Tent_3", 290, 230 },
+	{ "Wreck_1", 330, 230 },
+	{ "Cactus_3", 360, 220 },
+	{ "Cactus_1", 368, 230 },
+	{ "Skull_1", 376, 220 },
+	{ "Bush_2", 384, 230 },
+	{ "Rock_2", 392, 220 },
+	{ "Cairn_2", 400, 230 },
+	{ "Dune_2", 470, 240 },
+	{ "Grove_2", 560, 240 },
 }
 for _, r in row do
 	Kit.build(kit[r[1]], folder, roblox.CFrame.new(r[2], 0, r[3]), nil, r[1])
 end
-for tx = -1, 3 do
+for tx = -1, 5 do
 	for tz = -1, 1 do
 		Road.tile(tx, tz, 1, folder, roblox)
 	end

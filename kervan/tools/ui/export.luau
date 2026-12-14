@@ -146,9 +146,9 @@ for _, sc in scenes do
 	end
 	if sc.journey then
 		local j = Hud.journeyPanel(root, sc.touch)
-		j.km.Text = '7.4 <font size="20" color="#E8CFA0">/ 20 km</font>'
-		j.fill.Size = UDim2.new(7.4 / 20, 0, 1, 0)
-		j.status.Text = Hud.caravanStatus("OnRoad", "Village Market", 1.6)
+		j.km.Text = "7.4 / 20 km"
+		Hud.routeProgress(j, 7.4, 20)
+		j.status.Text = Hud.caravanStatus("OnRoad", "MARKET OASIS", 2.6)
 	end
 	if sc.shop then
 		for _, ch in root:GetChildren() do

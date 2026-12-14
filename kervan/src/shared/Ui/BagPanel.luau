@@ -21,11 +21,12 @@ BagPanel.LEFT = 40
 local function tile(parent, name, x, y, size)
 	local b = W.box(parent, name, UDim2.new(0, x, 0, y), UDim2.new(0, size, 0, size), T.track, { corner = 12, z = 24, button = true })
 	local outline = W.stroke(b, T.ink, W.OUTLINE)
+	local strip = W.slotDress(b, 27)
 	local ring = W.trim(b, 2, 10, 25, T.brass)
 	local icon = W.box(b, "Icon", UDim2.new(0, 6, 0, 4), UDim2.new(1, -12, 1, -26), T.ink, { tr = 1, z = 26 })
 	local label = W.text(b, "Name", UDim2.new(0, 0, 1, -3), UDim2.new(1, 0, 0, 20), "", { font = T.label, size = 14, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0, 1), z = 28, strokeThick = 2 })
 	local kg = W.text(b, "Kg", UDim2.new(1, -6, 0, 3), UDim2.new(0, 50, 0, 16), "", { font = T.num, size = 13, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 28, strokeThick = 2 })
-	return { button = b, ring = ring:FindFirstChildOfClass("UIStroke"), outline = outline, icon = icon, label = label, kg = kg, x = x, y = y, size = size }
+	return { button = b, ring = ring:FindFirstChildOfClass("UIStroke"), outline = outline, strip = strip, icon = icon, label = label, kg = kg, x = x, y = y, size = size }
 end
 
 function BagPanel.build(parent, touch)
@@ -75,7 +76,7 @@ end
 local function clear(t, dim)
 	t.button.Visible = true
 	t.button.Size = UDim2.new(0, t.size, 0, t.size)
-	t.button.BackgroundColor3 = T.track
+	W.slotPaint(t.button, t.strip, nil)
 	t.button.BackgroundTransparency = if dim then 0.5 else 0
 	t.label.Text = ""
 	t.kg.Text = ""
@@ -85,7 +86,7 @@ end
 
 local function show(t, id, icons)
 	local it = Items.BY_ID[id]
-	t.button.BackgroundColor3 = T.content
+	W.slotPaint(t.button, t.strip, it.group)
 	t.label.Text = shortName(id)
 	t.kg.Text = tostring(it.kg) .. "kg"
 	if it.group == "Relic" then
