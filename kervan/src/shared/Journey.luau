@@ -10,7 +10,7 @@ local Vector3 = if ok then lune.Vector3 else Vector3
 local Journey = {
 	KM = 275,
 	REGION_LEN = 5500,
-	REGION_NAME = "Oasis Shore",
+	REGION_NAME = "The Sand Road",
 	ROAD_W = 16,
 	ROAD_TOP = 0.2,
 	ORIGIN = CFrame.new(3000, 0, 0),
@@ -139,28 +139,27 @@ end
 
 -- J2 fixed backbone: landmarks at set distances (like Dusty Trip's bridge / canyon / ghost town)
 Journey.LANDMARKS = {
-	{ kind = "DateGarden", title = "DATE GARDEN", km = 3.5, r = 34 },
-	{ kind = "Market", title = "VILLAGE MARKET", km = 7, r = 48 },
-	{ kind = "OasisVillage", title = "ABANDONED VILLAGE", km = 11, r = 92 },
-	{ kind = "WaterMill", title = "WATER MILL", km = 15, r = 34 },
-	{ kind = "Well", title = "OLD WELL", km = 18.5, r = 22 },
+	{ kind = "WellOasis", title = "WELL OASIS", km = 5, r = 38 },
+	{ kind = "MarketOasis", title = "MARKET OASIS", km = 10, r = 40 },
+	{ kind = "MillOasis", title = "MILL OASIS", km = 15, r = 46 },
 }
--- random buildings beside the road (loot places), kind -> { weight, radius, variants }
+Journey.END = { kind = "City", title = "BLUE DOME CITY", r = 70 }
+-- random buildings beside the road (loot places, a chest inside), kind -> { weight, radius, variants }
 Journey.BUILDINGS = {
-	{ "House", 36, 18, 3 },
-	{ "Tent", 16, 14, 2 },
-	{ "Ruin", 14, 16, 2 },
-	{ "Wreck", 12, 7, 2 },
-	{ "ShepherdHut", 8, 26, 1 },
-	{ "Shed", 14, 11, 2 },
+	{ "House", 30, 18, 3 },
+	{ "Hamlet", 12, 26, 2 },
+	{ "Ruin", 16, 16, 2 },
+	{ "Tent", 12, 14, 3 },
+	{ "Wreck", 14, 7, 2 },
+	{ "Shed", 10, 11, 2 },
 }
-Journey.ROADSIDE = { { "Bush", 26 }, { "Rock", 24 }, { "PalmPair", 14 }, { "Bones", 8 }, { "Cairn", 8 }, { "Shrub", 14 } }
--- the second row, further out: palm groves, houses and ruins that fill the middle distance
-Journey.BACKDROP = { { "Grove", 45, 22 }, { "House", 30, 18 }, { "Ruin", 25, 16 } }
+Journey.ROADSIDE = { { "Bush", 26 }, { "Rock", 22 }, { "Cactus", 18 }, { "Skull", 8 }, { "Cairn", 8 } }
+-- the second row, further out: low stepped dunes, palm groves, ruins and hamlets in the middle distance
+Journey.BACKDROP = { { "Dune", 45, 40 }, { "Grove", 20, 16 }, { "Ruin", 20, 16 }, { "Hamlet", 15, 26 } }
 Journey.VARIANTS = {
-	House = 3, Tent = 2, Ruin = 2, Wreck = 2, Shed = 2, Bush = 3, Rock = 3, PalmPair = 3, Bones = 2, Cairn = 2, Shrub = 3, Grove = 3,
+	House = 3, Hamlet = 2, Tent = 3, Ruin = 2, Wreck = 2, Shed = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3,
 }
-Journey.BANDS = { building = { 22, 70 }, landmark = { 60, 150 }, roadside = { 12, 40 }, backdrop = { 95, 180 } }
+Journey.BANDS = { building = { 22, 70 }, landmark = { 50, 90 }, roadside = { 12, 40 }, backdrop = { 95, 180 } }
 
 local function pick(r, list)
 	local total = 0
@@ -217,15 +216,15 @@ function Journey.plan(sp, seed)
 		return true
 	end
 
-	-- a caravan camp behind the start (D1), the caravanserai at the end (D8)
+	-- a caravan camp behind the start (D1), the Blue Dome City at the end (D8)
 	add({ kind = "StartCamp", s = -40, lat = 0, r = 34, tier = 3, face = "travel", title = "CARAVAN CAMP", layer = "solid" })
-	add({ kind = "Caravanserai", s = len + 40, lat = 0, r = 48, tier = 3, face = "back", title = "CARAVANSERAI", layer = "solid" })
+	add({ kind = Journey.END.kind, s = len + 50, lat = 0, r = Journey.END.r, tier = 3, face = "back", title = Journey.END.title, layer = "solid" })
 
 	-- fixed landmarks, side random, a signpost at the turn-off
 	for _, def in Journey.LANDMARKS do
 		local s = def.km * Journey.KM
 		local side = if r() < 0.5 then -1 else 1
-		local lat = side * (def.r + 30 + r() * 25)
+		local lat = side * (def.r + 12 + r() * 10)
 		local p = add({ kind = def.kind, title = def.title, s = s, lat = lat, r = def.r, tier = 2, face = "road", layer = "solid" })
 		add({ kind = "Signpost", title = def.title, s = s - 16, lat = side * 12, r = 2, tier = 0, face = "travel", layer = "small" })
 		table.insert(plan.landmarks, { name = def.title, kind = def.kind, s = s, place = p })
@@ -291,10 +290,10 @@ function Journey.placeCF(p)
 	return CFrame.new(p.x, 0, p.z) * CFrame.Angles(0, p.yaw, 0)
 end
 
-local SIGN_OF = { ["OLD WELL"] = "Well", ["DATE GARDEN"] = "DateGarden", ["VILLAGE MARKET"] = "Market", ["WATER MILL"] = "WaterMill", ["ABANDONED VILLAGE"] = "OasisVillage" }
+local SIGN_OF = { ["WELL OASIS"] = "WellOasis", ["MARKET OASIS"] = "MarketOasis", ["MILL OASIS"] = "MillOasis" }
 function Journey.modelName(p)
 	if p.kind == "Signpost" then
-		return "Signpost_" .. (SIGN_OF[p.title] or "Well")
+		return "Signpost_" .. (SIGN_OF[p.title] or "WellOasis")
 	end
 	if Journey.VARIANTS[p.kind] then
 		return p.kind .. "_" .. p.variant
@@ -309,7 +308,7 @@ function Journey.nextLandmark(plan, s)
 			return l.name, l.s - s
 		end
 	end
-	return "CARAVANSERAI", math.max(0, Journey.REGION_LEN - s)
+	return Journey.END.title, math.max(0, Journey.REGION_LEN - s)
 end
 
 function Journey.km(s)

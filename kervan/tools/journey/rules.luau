@@ -11,7 +11,7 @@ for seed = 1, n do
 	for i, l in plan.landmarks do
 		local def = Journey.LANDMARKS[i]
 		local alat = math.abs(l.place.lat)
-		if alat < def.r + 30 or alat > def.r + 55 then table.insert(bad, l.kind .. " lat " .. alat) end
+		if alat < def.r + 10 or alat > def.r + 25 then table.insert(bad, l.kind .. " lat " .. alat) end
 	end
 	local solid = {}
 	for _, p in plan.places do

@@ -199,7 +199,7 @@ for _, s in CS.camels do
 		pack = s
 	end
 end
-check("pack camel waits at the journey start", pack ~= nil and pack.model.Parent == folder and pack.gait == "Rest", pack and (tostring(pack.model.Parent) .. " " .. pack.gait) or "none")
+check("one camel each: no pack camel at the journey start", pack == nil and folder ~= nil, pack and tostring(pack.model.Parent) or "none")
 
 -- cloud tasks do not step physics: move the collider by the velocity the AI commands (kinematic stand-in)
 local function simulate(model, seconds, onTick)

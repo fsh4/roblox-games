@@ -33,23 +33,23 @@ CargoService.log = log
 -- what lies where: site kind -> weighted list (an anchor stays empty with EMPTY chance)
 CargoService.LOOT = {
 	House = { Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5 },
+	Hamlet = { Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4 },
 	Tent = { Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 0.5 },
 	Ruin = { Pottery = 3, Brushwood = 2, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3 },
 	Wreck = { Salt = 3, Firewood = 2, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5 },
-	ShepherdHut = { Cheese = 3, FeedSack = 3, Waterskin = 2, DryGrass = 2, Fur = 1 },
 	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 2, DryGrass = 2, Torch = 1 },
-	DateGarden = { Dates = 5, Waterskin = 2, Honey = 1 },
-	Market = { Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
-	OasisVillage = { Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4, GoldCup = 0.2, Decree = 0.1 },
-	WaterMill = { WaterBarrel = 3, Waterskin = 3, FeedSack = 2, Honey = 1 },
-	Well = { Waterskin = 4, WaterBarrel = 1 },
-	Caravanserai = { WaterBarrel = 2, Waterskin = 2, FeedSack = 2, FirePot = 1, Medicine = 1 },
+	WellOasis = { Waterskin = 4, WaterBarrel = 1, Dates = 3, Honey = 1, Pottery = 1 },
+	MarketOasis = { Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
+	MillOasis = { WaterBarrel = 3, Waterskin = 3, FeedSack = 2, Honey = 1, DryGrass = 2 },
+	City = { WaterBarrel = 2, Waterskin = 2, FeedSack = 2, FirePot = 1, Medicine = 1 },
 	Forage = { DryGrass = 3, Brushwood = 3 },
 }
-CargoService.EMPTY = { House = 0.3, Tent = 0.3, Ruin = 0.4, Wreck = 0.3, ShepherdHut = 0.3, Shed = 0.3, Forage = 0.65 }
+-- what a chest holds: the site's table plus a better chance at relics and trade goods
+CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1 }
+CargoService.EMPTY = { House = 0.3, Hamlet = 0.3, Tent = 0.3, Ruin = 0.4, Wreck = 0.3, Shed = 0.3, Forage = 0.65 }
 -- the first camp teaches the loop: these always lie there
 CargoService.CAMP = { "Waterskin", "Dates", "FeedSack", "Rope", "Waterskin", "Torch" }
-local FORAGE = { Bush = true, Shrub = true }
+local FORAGE = { Bush = true }
 -- every camel leaves with a little water and feed
 CargoService.START_PACK = { "Waterskin", "FeedSack" }
 
@@ -423,6 +423,150 @@ function CargoService.fillSite(i, model, place)
 			local m = CargoService.spawnLoose(id, pos, { site = i, anchor = k, yaw = rng:NextNumber(0, math.pi * 2) })
 			table.insert(list, m)
 		end
+	end
+	-- chests: always full until opened; what is inside is fixed by the seed
+	local chests = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "Chest" then
+			table.insert(chests, d)
+		end
+	end
+	table.sort(chests, function(a, b)
+		local pa, pb = a.Position, b.Position
+		if math.abs(pa.X - pb.X) > 0.01 then
+			return pa.X < pb.X
+		end
+		return pa.Z < pb.Z
+	end)
+	local crng = Random.new(seed + 17)
+	for k, a in chests do
+		local contents = {}
+		local n = if crng:NextNumber() < 0.35 then 3 else 2
+		for c = 1, n do
+			local src = if c == 1 or crng:NextNumber() < 0.5 then CargoService.CHEST else (table_ or CargoService.CHEST)
+			table.insert(contents, pick(crng, src))
+		end
+		local key = "c" .. k
+		local m = CargoService.spawnChest(a.CFrame, contents, { site = i, key = key, opened = done[key] == true })
+		table.insert(list, m)
+	end
+end
+
+-- a wooden chest with brass bands and a warm glow at the seam (Dead Rails style). Hold E / tap to open: the lid
+-- swings up, the glow goes out and what is inside pops out in front of it as loose things.
+function CargoService.spawnChest(cf, contents, opts)
+	opts = opts or {}
+	local m = Instance.new("Model")
+	m.Name = "Chest"
+	local function part(name, size, at, color, mat)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.Size = size
+		p.CFrame = at
+		p.Color = color
+		p.Material = mat or Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.CollisionGroup = "CamelPass"
+		p.Parent = m
+		return p
+	end
+	local base = cf * CFrame.new(0, 0.9, 0)
+	local body = part("Main", Vector3.new(3.2, 1.8, 2.1), base, Color3.fromRGB(122, 76, 42))
+	for _, x in { -1.1, 1.1 } do
+		part("Band", Vector3.new(0.3, 1.85, 2.15), base * CFrame.new(x, 0, 0), Color3.fromRGB(214, 162, 58))
+	end
+	local hinge = base * CFrame.new(0, 0.9, 1.05)
+	local lid = Instance.new("Model")
+	lid.Name = "Lid"
+	lid.Parent = m
+	local lidParts = {}
+	local function lp(name, size, off, color, mat)
+		local p = part(name, size, hinge * off, color, mat)
+		p.Parent = lid
+		table.insert(lidParts, { p = p, off = off })
+		return p
+	end
+	lp("LidTop", Vector3.new(3.3, 0.7, 2.2), CFrame.new(0, 0.35, -1.1), Color3.fromRGB(140, 88, 50))
+	for _, x in { -1.1, 1.1 } do
+		lp("LidBand", Vector3.new(0.32, 0.75, 2.25), CFrame.new(x, 0.35, -1.1), Color3.fromRGB(214, 162, 58))
+	end
+	lp("Lock", Vector3.new(0.6, 0.7, 0.2), CFrame.new(0, -0.1, -2.25), Color3.fromRGB(240, 196, 80))
+	local seam = part("Glow", Vector3.new(3.0, 0.14, 1.9), base * CFrame.new(0, 0.86, 0), Color3.fromRGB(255, 214, 110), Enum.Material.Neon)
+	seam.CanCollide = false
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 196, 110)
+	light.Range = 12
+	light.Brightness = 1.6
+	light.Parent = seam
+	m.PrimaryPart = body
+	if opts.site then
+		m:SetAttribute("Site", opts.site)
+		m:SetAttribute("Key", opts.key)
+	end
+	local function setOpen(angle)
+		for _, e in lidParts do
+			e.p.CFrame = hinge * CFrame.Angles(math.rad(angle), 0, 0) * e.off
+		end
+	end
+	local function opened()
+		seam.Transparency = 1
+		light.Enabled = false
+		m:SetAttribute("Opened", true)
+	end
+	if opts.opened then
+		setOpen(70)
+		opened()
+	else
+		local pr = Instance.new("ProximityPrompt")
+		pr.Name = "Open"
+		pr.ActionText = "Open"
+		pr.ObjectText = "Chest"
+		pr:SetAttribute("Short", "Open")
+		pr.KeyboardKeyCode = Enum.KeyCode.E
+		pr.GamepadKeyCode = Enum.KeyCode.ButtonX
+		pr.HoldDuration = 0.5
+		pr.MaxActivationDistance = 9
+		pr.RequiresLineOfSight = false
+		pr.Style = Enum.ProximityPromptStyle.Custom
+		pr.Parent = body
+		pr.Triggered:Connect(function(player)
+			if m:GetAttribute("Opened") then
+				return
+			end
+			CargoService.openChest(player, m, contents, setOpen, opened)
+			pr:Destroy()
+		end)
+	end
+	m.Parent = opts.parent or looseFolder
+	return m
+end
+
+function CargoService.openChest(player, m, contents, setOpen, opened)
+	local site, key = m:GetAttribute("Site"), m:GetAttribute("Key")
+	if site and key then
+		taken[site] = taken[site] or {}
+		taken[site][key] = true
+	end
+	opened()
+	task.spawn(function()
+		for a = 10, 70, 10 do
+			setOpen(a)
+			task.wait(0.03)
+		end
+	end)
+	local base = m.PrimaryPart.CFrame
+	for n, id in contents do
+		local off = (n - (#contents + 1) / 2) * 2.6
+		local at = (base * CFrame.new(off, 0, -3.2)).Position
+		local loose = CargoService.spawnLoose(id, at, { glow = Items.BY_ID[id].group == "Relic", yaw = math.random() * math.pi * 2 })
+		loose:SetAttribute("FromChest", site or 0)
+	end
+	local who = if typeof(player) == "Instance" then player.DisplayName else "Someone"
+	CargoService.say(who .. " opened a chest")
+	if remotes and typeof(player) == "Instance" then
+		remotes.Cargo:FireAllClients("chest", m.PrimaryPart.Position)
 	end
 end
 

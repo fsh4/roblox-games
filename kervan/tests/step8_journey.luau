@@ -48,7 +48,7 @@ check("journey world is laid out at boot", Workspace:FindFirstChild("Journey") ~
 
 -- the kit ------------------------------------------------------------------------------------------------
 local kit = ServerStorage.JourneyKit.Region1
-local need = { "Well", "DateGarden", "Market", "WaterMill", "ShepherdHut", "OasisVillage", "StartCamp", "Caravanserai", "Milestone", "Grove_3", "Bush_1", "Signpost_Well", "House_3", "Tent_2", "Shed_2", "Ruin_2" }
+local need = { "WellOasis", "MarketOasis", "MillOasis", "StartCamp", "City", "Milestone", "Grove_3", "Bush_1", "Cactus_1", "Dune_1", "Hamlet_2", "Wreck_2", "Signpost_WellOasis", "Signpost_MillOasis", "House_3", "Tent_3", "Shed_2", "Ruin_2" }
 local missing = {}
 for _, n in need do
 	if not kit:FindFirstChild(n) then
@@ -129,7 +129,7 @@ do
 				table.insert(bad, "landmark " .. l.kind .. " at " .. l.s)
 			end
 			local alat = math.abs(l.place.lat)
-			if alat < def.r + 30 or alat > def.r + 55 then
+			if alat < def.r + 10 or alat > def.r + 25 then
 				table.insert(bad, l.kind .. " lat " .. alat)
 			end
 		end
@@ -159,11 +159,11 @@ do
 					table.insert(bad, p.kind .. " backdrop lat " .. alat)
 				end
 			end
-			if p.kind == "HanGate" or p.kind == "Dune" or p.kind == "Mesa" or p.kind == "Spire" then
+			if p.kind == "HanGate" or p.kind == "Caravanserai" or p.kind == "Mesa" or p.kind == "Spire" then
 				table.insert(bad, "removed kind back: " .. p.kind)
 			end
 			han += p.kind == "StartCamp" and p.s < 0 and 1 or 0
-			seray += p.kind == "Caravanserai" and p.s > sp.length and 1 or 0
+			seray += p.kind == "City" and p.s > sp.length and 1 or 0
 		end
 		if han ~= 1 or seray ~= 1 then
 			table.insert(bad, "han/seray " .. han .. "/" .. seray)
@@ -236,7 +236,7 @@ local hanIdx, serayIdx
 for i, p in S.plan.places do
 	if p.kind == "StartCamp" then
 		hanIdx = i
-	elseif p.kind == "Caravanserai" then
+	elseif p.kind == "City" then
 		serayIdx = i
 	end
 end
@@ -353,7 +353,7 @@ while not S.arrived and steps < 2000 do
 		riderS = keepS
 	end
 end
-check("the ride reaches the caravanserai (Arrived)", S.arrived and Workspace:GetAttribute("CaravanState") == "Arrived", steps)
+check("the ride reaches the city (Arrived)", S.arrived and Workspace:GetAttribute("CaravanState") == "Arrived", steps)
 check("progress follows the rider down the road", stats.behind <= 2, stats.behind)
 check("km counter matches progress all the way", stats.kmOk)
 check("floor under the rider and 600 studs ahead all the way", stats.miss == 0, tostring(stats.miss) .. " " .. tostring(stats.missAt))
@@ -362,17 +362,17 @@ do
 	for _, l in Journey.LANDMARKS do
 		table.insert(want, l.title)
 	end
-	table.insert(want, "CARAVANSERAI")
+	table.insert(want, Journey.END.title)
 	check("next place counts down through every landmark in order", table.concat(stats.places, ",") == table.concat(want, ","), table.concat(stats.places, ","))
 end
 check("streaming stays bounded (tiles, road blocks, sites)", stats.maxTiles < 140 and stats.maxRoads < 16 and stats.maxSites < 260, string.format("%d tiles, %d blocks, %d sites", stats.maxTiles, stats.maxRoads, stats.maxSites))
-check("sites behind are unloaded, the caravanserai is loaded", S.sites[hanIdx] == nil and S.sites[serayIdx] ~= nil)
+check("sites behind are unloaded, the city is loaded", S.sites[hanIdx] == nil and S.sites[serayIdx] ~= nil)
 check("road at the start is unloaded once the riders are far", (function()
 	local r = groundAt(Journey.pointAt(S.sp, 0))
 	return r == nil or r.Instance.Name ~= "Road"
 end)())
 check("floor stays under camels left at the start", groundAt(rides[1].model.Root.Position) ~= nil)
-check("HUD says arrived", Hud.caravanStatus("Arrived", "", 0) == "Arrived at the caravanserai")
+check("HUD says arrived", Hud.caravanStatus("Arrived", "", 0) == "Arrived at the Blue Dome City")
 local ms = 0
 for _, m in Workspace.Journey.Sites:GetDescendants() do
 	if m.Name == "Milestone" and m:GetAttribute("Km") then
@@ -456,7 +456,7 @@ do
 	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
 	local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
 	check("journey look is warm and saturated, low haze", cc and cc.Saturation >= 0.25 and atmo and atmo.Haze <= 0.8, cc and cc.Saturation)
-	check("the start camp replaces the Han gate", kit:FindFirstChild("HanGate") == nil and kit:FindFirstChild("StartCamp") ~= nil and kit:FindFirstChild("Dune_1") == nil and kit:FindFirstChild("Mesa_1") == nil)
+	check("the start camp replaces the Han gate", kit:FindFirstChild("HanGate") == nil and kit:FindFirstChild("StartCamp") ~= nil and kit:FindFirstChild("Caravanserai") == nil and kit:FindFirstChild("Mesa_1") == nil)
 end
 
 -- leave things running again

@@ -3,7 +3,7 @@ local serde = require("@lune/serde")
 local roblox = require("@lune/roblox")
 
 local Lobby = require("./lobby")
-local Region1 = require("./journey/Region1")
+local Region1 = require("./journey/Region")
 local Scene = require("./lib/Scene")
 
 local OUT = "build"

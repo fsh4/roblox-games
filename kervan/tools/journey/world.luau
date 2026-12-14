@@ -7,7 +7,7 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 
 local Journey = require("../../src/shared/Journey")
-local Region1 = require("../../map/journey/Region1")
+local Region1 = require("../../map/journey/Region")
 local Road = require("../../src/shared/Road")
 local Kit = require("../../map/lib/Kit")
 local Scene = require("../../map/lib/Scene")

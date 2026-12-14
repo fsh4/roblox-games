@@ -102,7 +102,7 @@ function Hud.journeyPanel(gui, touch)
 	W.stroke(track, T.ink, 2)
 	r.fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), T.saffronTop, { corner = 5, z = 5 })
 	r.status = W.text(panel, "Status", UDim2.new(0, 18, 0, 96), UDim2.new(1, -36, 0, 24), "", { font = T.body, size = 18, color = T.sub, z = 4 })
-	-- D8: at the caravanserai, everyone can go back to the Han
+	-- D8: at the city, everyone can go back to the Han
 	local home = W.box(gui, "ReturnHome", UDim2.new(0.5, 0, 1, -170), UDim2.new(0, 360, 0, 64), T.green, { anchor = V2(0.5, 1), corner = 14, z = 6, button = true })
 	W.gradient(home, T.green, T.green:Lerp(T.ink, 0.25), 90)
 	W.stroke(home, T.ink, W.OUTLINE)
@@ -116,7 +116,7 @@ end
 -- status line: the next landmark on the road, or the arrival
 function Hud.caravanStatus(state, nextPlace, nextKm)
 	if state == "Arrived" then
-		return "Arrived at the caravanserai"
+		return "Arrived at the Blue Dome City"
 	end
 	if nextPlace and nextPlace ~= "" then
 		return string.format("Next: %s · %.1f km", nextPlace, math.max(nextKm or 0, 0))

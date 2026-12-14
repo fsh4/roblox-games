@@ -202,7 +202,7 @@ function Bd.house(v, seed, o)
 	local rng = Rng.new(seed or (1500 + v))
 	local k = Kit.prop(o.name or "House")
 	local w, d = o.w or (if v == 1 then 20 elseif v == 2 then 22 else 22), o.d or (if v == 3 then 18 else 16)
-	local walls = { P.adobe.m, P.adobe.ml, P.stone.ml, P.adobe.l }
+	local walls = { P.stone.m, P.stone.ml, P.adobe.l, P.sand.ml }
 	local wall = o.wall or walls[rng:int(1, #walls)]
 	local accent = ({ P.teal.m, P.cobalt.m, P.madder.m, P.saffron.m })[rng:int(1, 4)]
 	Bd.shell(k, { w = w, d = d, wall = wall, band = accent, shutter = accent, door = if v == 2 then -w / 4 else 0, backDoor = if v == 3 then nil else nil })
@@ -276,7 +276,7 @@ function Bd.ruin(v, seed)
 	local rng = Rng.new(seed or (1900 + v))
 	local k = Kit.prop("Ruin")
 	local w, d = (if v == 1 then 22 else 18), (if v == 1 then 18 else 16)
-	Bd.shell(k, { w = w, d = d, wall = P.adobe.ml, broken = rng, door = -3 })
+	Bd.shell(k, { w = w, d = d, wall = P.stone.ml, broken = rng, door = -3 })
 	for _ = 1, 12 do
 		k:chamfer(if rng:next() < 0.5 then P.adobe.md else P.adobe.ml, rng:range(1.5, 3.2), rng:range(0.8, 1.8), rng:range(1.5, 3.2), rng:range(-w / 2 - 3, w / 2 + 3), 0, rng:range(-d / 2 - 3, d / 2 + 3), 0.3, rng:range(0, 90))
 	end

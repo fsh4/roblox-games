@@ -1,0 +1,721 @@
+-- Journey v5 site kit, "The Sand Road" (after the owner's concept map): START CAMP -> WELL OASIS -> MARKET OASIS ->
+-- MILL OASIS -> the BLUE DOME CITY at the end. Sparse desert between them: adobe houses and ruins with a glowing
+-- chest inside (Dead Rails style loot), wrecked carts, cacti, skulls, dry bushes, low stepped stud dunes far out.
+-- Every site is a model whose origin is its ground centre (an invisible "Origin" part, the PrimaryPart), front (-Z)
+-- turned to the road by the plan. Anchors: "Loot" (a thing lies here), "Chest" (a chest stands here, opened with a
+-- hold), "RegionEnd" (the arrival). Built with the LihFolk numbers: storey 11, door 4.4 x 8, hero >= 1.5x anything.
+local R = require("../lib/rbx")
+local Kit = require("../lib/Kit")
+local P = require("../lib/Pal")
+local Rng = require("../lib/Rng")
+local J = require("./Props")
+local Bd = require("./Build")
+
+local C, S = J.C, J.S
+local Instance, Vector3, CFrame = R.Instance, R.Vector3, R.CFrame
+local rad, sin, cos = math.rad, math.sin, math.cos
+
+local Region = {}
+local B = {}
+
+Region.TITLE = "The Sand Road"
+
+-- small shared pieces ------------------------------------------------------------------------------------------
+
+local function campfire(k, x, z, pot)
+	for i = 0, 6 do
+		local a = rad(i * 360 / 7)
+		k:chamfer(i % 2 == 0 and P.stone.m or P.stone.d, 1.1, 0.7, 0.9, x + cos(a) * 1.6, 0, z + sin(a) * 1.6, 0.25, -i * 51)
+	end
+	for i = 0, 2 do
+		k:cylX(P.wood.d, 2.6, 0.45, x, 0.35 + i * 0.1, z, i * 60)
+	end
+	k:neon(P.flame, 0.9, 1.3, 0.9, x, 1.1, z, 20, { nc = true })
+	k:neon(P.flameHot, 0.5, 0.8, 0.5, x, 1.0, z, 60, { nc = true })
+	if pot then
+		-- a tripod over the fire with a hanging pot
+		for i = 0, 2 do
+			local a = rad(i * 120)
+			k:block(P.wood.d, 0.3, 5.2, 0.3, x + cos(a) * 1.4, 2.4, z + sin(a) * 1.4, -i * 120, { pitch = 16 })
+		end
+		k:block(P.ink, 0.15, 1.2, 0.15, x, 3.6, z)
+		k:cylV(P.ink, 1.1, 1.7, x, 2.1, z)
+		k:cylV(P.bronze, 0.2, 1.8, x, 3.05, z)
+	end
+end
+
+local function trough(k, x, z, yaw)
+	k:block(P.stone.m, 6, 1.4, 2, x, 0.7, z, yaw)
+	k:block(P.water, 5.2, 0.2, 1.3, x, 1.32, z, yaw, { smooth = true, name = "Water" })
+end
+
+-- an oasis lawn: two stacked octagons (the outer one a little darker), stretched to w x d
+local function grass(k, w, d, x, z, yaw)
+	local f = CFrame.new(x, 0, z) * CFrame.Angles(0, rad(yaw or 0), 0)
+	for i, e in { { P.palm.m, 1, 0.16 }, { P.palm.l, 0.62, 0.18 } } do
+		local sw, sd = w * e[2], d * e[2]
+		local cut = math.min(sw, sd) * 0.29
+		for _, r in { 0, 1, 2 } do
+			local bw = if r == 0 then sw else sw - 2 * cut
+			local bd = if r == 0 then sd - 2 * cut else sd
+			if r ~= 2 then
+				k:raw("Block", Vector3.new(bw, e[3] + r * 0.004, bd), f * CFrame.new(if i == 2 then w * 0.08 else 0, e[3] / 2, if i == 2 then -d * 0.08 else 0), e[1], { smooth = true })
+			end
+		end
+	end
+end
+
+-- a market stall: counter, four corner poles, a striped cloth roof (two colours), goods on the counter.
+-- Front -Z. Loot on the counter.
+local function stall(k, x, z, yaw, colA, colB, goods, loot)
+	local f = CFrame.new(x, 0, z) * CFrame.Angles(0, rad(yaw or 0), 0)
+	local s = Kit.prop("Stall")
+	local W, D = 8, 5
+	s:block(P.wood.m, W, 2.6, 1.6, 0, 1.3, -D / 2 + 0.8)
+	s:block(P.wood.l, W + 0.4, 0.3, 2, 0, 2.75, -D / 2 + 0.8)
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			s:block(P.wood.d, 0.5, 7, 0.5, sx * (W / 2 - 0.25), 3.5, sz * (D / 2 - 0.25))
+		end
+	end
+	local n = 4
+	for i = 0, n - 1 do
+		s:block(i % 2 == 0 and colA or colB, W / n + 0.02, 0.3, D + 1.6, -W / 2 + W / n * (i + 0.5), 7.3, 0, 0, { pitch = -10, smooth = true })
+		s:block(i % 2 == 0 and colA or colB, W / n + 0.02, 0.9, 0.2, -W / 2 + W / n * (i + 0.5), 6.6, -D / 2 - 1.1, 0, { smooth = true })
+	end
+	if goods == "pots" then
+		for i = 0, 2 do
+			s:merge(C.pot(P.adobe.m, ({ P.teal.m, P.saffron.m, P.cobalt.m })[i + 1], 0.7), -2.5 + i * 2.5, 2.9, -D / 2 + 0.8)
+		end
+	elseif goods == "cloth" then
+		for i = 0, 2 do
+			s:cylX(({ P.madder.m, P.cobalt.m, P.saffron.m })[i + 1], 2.2, 0.9, -2.4 + i * 2.4, 3.35, -D / 2 + 0.8, 90)
+		end
+	elseif goods == "fruit" then
+		for i = 0, 3 do
+			s:block(P.wood.l, 1.4, 0.5, 1.2, -3 + i * 2, 3.15, -D / 2 + 0.8)
+			s:ball(({ P.saffron.m, P.madder.m, P.palm.l, P.saffron.l })[i + 1], 0.9, -3 + i * 2, 3.6, -D / 2 + 0.8)
+		end
+	else
+		for i = 0, 3 do
+			s:cylV(({ P.saffron.m, P.madder.m, P.saffron.d, P.adobe.l })[i + 1], 0.5, 1.2, -3 + i * 2, 2.9, -D / 2 + 0.8)
+		end
+	end
+	s:merge(C.crate(math.floor(x * 7 + z)), W / 2 - 1, 0, D / 2 - 1.2, 15)
+	s:merge(C.sack(colA), -W / 2 + 1.2, 0, D / 2 - 1.2)
+	if loot then
+		s:anchor("Loot", 0, 3.2, -D / 2 + 0.6, 0, { Tier = 1 })
+	end
+	for _, p in s.parts do
+		local q = table.clone(p)
+		q.cf = f * p.cf
+		table.insert(k.parts, q)
+	end
+	for _, a in s.anchors do
+		table.insert(k.anchors, { name = a.name, cf = f * a.cf, attrs = a.attrs })
+	end
+end
+
+-- a striped round tent like the concept's start camp: eight wall panels in two colours, a stepped cone roof,
+-- a flag on top, the front panel open as the door
+local function roundTent(k, x, z, colA, colB, dia, seed)
+	dia = dia or 16
+	local h = 6
+	local r = dia / 2
+	local side = dia * 0.4142
+	for i = 0, 7 do
+		local a = i * 45
+		local px, pz = x - sin(rad(a)) * (r - 0.3), z - cos(rad(a)) * (r - 0.3)
+		if i ~= 0 then
+			k:block(i % 2 == 0 and colA or colB, side + 0.1, h, 0.5, px, h / 2, pz, a, { smooth = true })
+		else
+			for _, s in { -1, 1 } do
+				k:block(colB, 1, h, 0.5, px + s * (side / 2 - 0.5) * cos(rad(a)), h / 2, pz, a + s * 20, { smooth = true })
+			end
+		end
+	end
+	local layers = 5
+	for l = 0, layers - 1 do
+		local w = dia + 0.6 - l * (dia / layers)
+		k:octo(l % 2 == 0 and colA or colB, 1.3, w, x, h + l * 1.25, z)
+	end
+	k:cylV(P.wood.d, 3, 0.35, x, h + layers * 1.25, z)
+	k:block(colA, 0.1, 1.1, 1.8, x, h + layers * 1.25 + 2.4, z + 0.9, 0, { smooth = true })
+	k:block(P.madder.m, dia - 3, 0.1, dia - 3, x, 0.05, z, 0, { smooth = true })
+	k:merge(C.cushion(P.saffron.m, P.cream), x - 2, 0.1, z + 2)
+	k:merge(C.cushion(P.cobalt.m, P.cream), x + 2, 0.1, z + 2.6)
+end
+
+-- the glowing loot chest of the houses: only its anchor (the server places the chest itself)
+local function chest(k, x, y, z, yaw)
+	k:anchor("Chest", x, y, z, yaw or 0, {})
+end
+
+-- the camp's gallows-like signpost: a tall post with an arm, a lantern and a board
+local function campSign(k, x, z, text)
+	k:chamfer(P.stone.m, 2, 0.8, 2, x, 0, z, 0.3)
+	k:block(P.wood.d, 0.8, 9, 0.8, x, 5.2, z)
+	k:block(P.wood.d, 4, 0.6, 0.6, x + 1.8, 9.2, z)
+	k:block(P.wood.d, 0.4, 2.6, 0.4, x + 1.2, 8.1, z, 0, { roll = 45 })
+	k:merge(C.lantern(1, 1), x + 3.4, 7.4, z)
+	S.signBoard(k, text, x, 6.2, z - 0.5, math.min(12, #text * 0.7 + 2), 0)
+end
+
+-- stops ------------------------------------------------------------------------------------------------------
+
+-- where the ride starts: two striped round tents, a campfire with a pot, crates, a hitching rail, lanterns.
+-- Front -Z = the direction of travel. The camels wait beside the road ahead of it.
+function B.StartCamp()
+	local k = Kit.prop("StartCamp")
+	roundTent(k, -16, 6, P.madder.m, P.cream, 16, 1)
+	roundTent(k, 15, 9, P.cobalt.m, P.cream, 14, 2)
+	campfire(k, 0, 2, true)
+	for i = 0, 3 do
+		local a = rad(i * 90 + 45)
+		k:cylX(P.wood.m, 3, 0.9, cos(a) * 4.2, 0.45, 2 + sin(a) * 4.2, i * 90 + 135)
+	end
+	k:block(P.madder.m, 10, 0.1, 7, 0, 0.05, 2, 0, { smooth = true })
+	k:block(P.saffron.m, 7, 0.12, 4.4, 0, 0.06, 2, 0, { smooth = true })
+	-- hitching rail and supplies
+	k:block(P.wood.m, 10, 0.5, 0.5, -16, 3.2, -8)
+	for _, x in { -20.5, -11.5 } do
+		k:cylV(P.wood.d, 3.6, 0.6, x, 0, -8)
+	end
+	k:merge(C.crate(41), 9, 0, -3)
+	k:merge(C.crate(42), 10.6, 0, -0.6, 25)
+	k:merge(C.crate(43), 9.8, 2, -1.8, 10)
+	k:merge(C.sack(P.saffron.m), 7.4, 0, -0.5)
+	k:merge(C.barrel(), 12.4, 0, -4)
+	k:merge(C.barrel(), 13.8, 0, -2.2)
+	for _, p in { { -7, -6 }, { 7, -9 } } do
+		k:block(P.wood.d, 0.5, 6, 0.5, p[1], 3, p[2])
+		k:merge(C.lantern(1, 1), p[1], 5.4, p[2] - 0.6)
+	end
+	k:merge(J.palm(16, 43), -30, 0, -2)
+	k:merge(J.palm(13, 44), 30, 0, -1)
+	k:merge(J.bush(45, 1.2), -26, 0, 14)
+	k:merge(J.bush(46, 1), 25, 0, 16)
+	campSign(k, 6, -12, "THE SAND ROAD  20 KM")
+	return k
+end
+
+-- WELL OASIS: a big stone well with a roof in a grassy yard, three adobe houses round it (chests inside),
+-- two stalls, palms and a trough. Open towards the road (-Z).
+function B.WellOasis()
+	local k = Kit.prop("WellOasis")
+	local rng = Rng.new(3101)
+	grass(k, 52, 44, 0, 4, 0)
+	k:octo(P.stone.ml, 0.3, 20, 0, 0.1, 2)
+	-- the well: wider and taller than the small one, a teal tiled ring
+	k:octo(P.stone.m, 3, 9, 0, 0, 2)
+	k:octo(P.teal.m, 0.6, 9.4, 0, 2.2, 2)
+	k:octo(P.stone.l, 0.6, 10, 0, 3, 2)
+	k:octo(P.water, 0.2, 7.4, 0, 2.95, 2)
+	for _, s in { -1, 1 } do
+		k:block(P.wood.d, 0.9, 8.5, 0.9, s * 4.2, 4.25, 2)
+	end
+	k:cylX(P.wood.m, 9.4, 0.7, 0, 7.4, 2, 0)
+	k:block(P.wood.ml, 1.4, 1.6, 1.4, 0.8, 5.8, 2)
+	k:gable(P.madder.m, 11, 6.5, 2.4, 0, 8.4, 2, 90, P.wood.d)
+	trough(k, -9, -6, 90)
+	trough(k, 9, -6, 90)
+	-- houses: back and sides, doors to the well
+	local function house(v, x, z, yaw, seed)
+		local h = Bd.house(v, seed, { w = 16, d = 14 })
+		k:merge(h, x, 0, z, yaw)
+	end
+	house(1, 0, 26, 180, 3111)
+	house(3, -24, 8, 90, 3112)
+	house(1, 24, 10, -90, 3113)
+	chest(k, 0, 0.7, 22, 180)
+	chest(k, -20, 0.7, 8, 90)
+	stall(k, -16, -14, 20, P.saffron.m, P.cream, "fruit", true)
+	stall(k, 16, -14, -20, P.teal.m, P.cream, "pots", true)
+	for _, p in { { -12, 18 }, { 12, 20 }, { -28, -6 }, { 28, -4 }, { -6, 16 } } do
+		k:merge(J.palm(rng:range(13, 18), rng:int(1, 999)), p[1], 0, p[2])
+	end
+	k:merge(C.pot(P.adobe.m, P.teal.m, 0.9), 6, 0, -3)
+	k:merge(C.pot(P.adobe.l, P.madder.m, 0.7), 7.4, 0, -1.6)
+	k:merge(C.sack(P.saffron.m), -6, 0, -3)
+	k:anchor("Loot", 5, 0.5, -4, 0, { Tier = 1 })
+	k:anchor("RestPoint", 0, 0.5, -12, 0, {})
+	return k
+end
+
+-- MARKET OASIS: a round paved plaza with a tiled fountain in the middle and a ring of ten colourful stalls
+-- facing it, palms and lanterns between them; the ring is open on the road side.
+function B.MarketOasis()
+	local k = Kit.prop("MarketOasis")
+	local rng = Rng.new(3201)
+	k:octo(P.stone.ml, 0.3, 64, 0, 0, 0)
+	k:octo(P.stone.l, 0.32, 44, 0, 0, 0)
+	k:octo(P.adobe.l, 0.34, 18, 0, 0, 0)
+	-- fountain: two tiers, teal tiles, water and a spout
+	k:octo(P.teal.m, 1.4, 14, 0, 0.3, 0)
+	k:octo(P.stone.l, 0.4, 14.6, 0, 1.7, 0)
+	k:octo(P.water, 0.2, 12.4, 0, 1.6, 0, 22.5)
+	k:octo(P.cobalt.m, 2.6, 4, 0, 0.3, 0)
+	k:octo(P.stone.l, 0.4, 6, 0, 2.9, 0)
+	k:octo(P.water, 0.2, 5, 0, 3.15, 0, 22.5)
+	k:cylV(P.teal.l, 2.2, 1.2, 0, 3.3, 0)
+	k:ball(P.brass.m, 1.4, 0, 5.8, 0)
+	-- ring of stalls (angle 0 = the road side, left open)
+	local cols = {
+		{ P.madder.m, P.cream },
+		{ P.saffron.m, P.cream },
+		{ P.cobalt.m, P.saffron.l },
+		{ P.teal.m, P.cream },
+		{ P.plum.m, P.cream },
+		{ P.madder.m, P.saffron.m },
+		{ P.palm.m, P.cream },
+		{ P.saffron.d, P.cream },
+		{ P.cobalt.m, P.cream },
+		{ P.teal.d, P.saffron.l },
+	}
+	local goods = { "spice", "pots", "cloth", "fruit" }
+	local n = 10
+	for i = 0, n - 1 do
+		local a = 40 + i * (280 / (n - 1))
+		local rr = 25
+		local x, z = -sin(rad(a)) * rr, -cos(rad(a)) * rr
+		local c = cols[i + 1]
+		stall(k, x, z, a + 180, c[1], c[2], goods[i % 4 + 1], i % 2 == 0)
+	end
+	for i = 0, 5 do
+		local a = 60 + i * 48
+		local rr = 34
+		k:merge(J.palm(rng:range(14, 19), rng:int(1, 999)), -sin(rad(a)) * rr, 0, -cos(rad(a)) * rr)
+	end
+	for _, a in { 25, -25 } do
+		local x, z = -sin(rad(a)) * 30, -cos(rad(a)) * 30
+		k:block(P.wood.d, 0.6, 7, 0.6, x, 3.5, z)
+		k:merge(C.lantern(1, 1), x, 6.6, z - 0.7)
+	end
+	k:merge(C.carpet(P.madder.m, P.saffron.m, P.cobalt.m, 6, 4), 8, 0.3, 8)
+	k:merge(C.crate(31), -9, 0.3, 9)
+	k:merge(C.barrel(), -11, 0.3, 7)
+	chest(k, 0, 0.6, 14, 180)
+	k:anchor("RestPoint", 0, 0.5, -12, 0, {})
+	return k
+end
+
+-- MILL OASIS: a pond with reeds, a canal from it to a mill house with a turquoise dome and a turning wheel,
+-- green crop fields behind a low wall, palms and a footbridge.
+function B.MillOasis()
+	local k = Kit.prop("MillOasis")
+	local rng = Rng.new(3301)
+	grass(k, 70, 56, 0, 6, 0)
+	-- pond with reeds, a canal to the mill and a footbridge over it
+	k:octo(P.stone.ml, 0.5, 24, -12, 0, -2)
+	k:octo(P.water, 0.6, 22, -12, 0.05, -2, 22.5)
+	for i = 1, 6 do
+		local a = rng:range(0, math.pi * 2)
+		k:merge(J.reeds(3300 + i), -12 + cos(a) * 12, 0, -2 + sin(a) * 12)
+	end
+	k:merge(J.canal(22, 4), 8, 0, -2, 90)
+	k:merge(J.bridge(6, 4), 4, 0, -2, 90)
+	-- the mill house: adobe with a teal dome on top
+	local mx, mz = 22, 4
+	local mill = Kit.prop("Mill")
+	Bd.shell(mill, { w = 14, d = 14, h = 11, wall = P.adobe.ml, band = P.teal.m, shutter = P.teal.m, door = 0, windows = 1 })
+	local top = Bd.PLINTH + 11 + 0.8
+	mill:octo(P.adobe.l, 2, 9, 0, top, 0)
+	mill:ball(P.teal.m, 8.6, 0, top + 2, 0)
+	mill:cylV(P.brass.m, 1.6, 0.5, 0, top + 6.2, 0)
+	mill:ball(P.brass.l, 1, 0, top + 7.9, 0)
+	Bd.furnish(mill, 14, 14, Bd.PLINTH, rng, P.teal.m)
+	chest(mill, 0, 0.7, 3, 180)
+	k:merge(mill, mx, 0, mz, -90)
+	-- the wheel on the canal side of the mill
+	local hub = CFrame.new(mx - 8.8, 5.6, -2)
+	k:raw("Cylinder", Vector3.new(1.4, 10.4, 10.4), hub, P.wood.m)
+	k:raw("Cylinder", Vector3.new(1.6, 2, 2), hub, P.wood.d)
+	for i = 0, 7 do
+		local c = hub * CFrame.Angles(rad(i * 45), 0, 0)
+		k:raw("Block", Vector3.new(1.9, 0.5, 11.2), c, P.wood.d)
+		k:raw("Block", Vector3.new(2.2, 1.4, 0.4), c * CFrame.new(0, 0, -5.4), P.wood.l)
+	end
+	-- crop fields behind a low wall
+	for i = 0, 2 do
+		k:merge(J.field(12, 14, nil, 3310 + i), -20 + i * 14, 0, 24)
+	end
+	k:merge(J.wall(46, 2, 3320), -6, 0, 32.5)
+	k:merge(J.wall(14, 2, 3321), -29.5, 0, 25, 90)
+	k:merge(C.sack(P.saffron.m), 12, 0, 16)
+	k:merge(C.sack(P.cream), 13.6, 0, 17)
+	k:merge(C.barrel(), 28, 0, -8)
+	for _, p in { { -28, -14 }, { -2, -18 }, { -30, 6 }, { 6, 14 }, { 32, 18 } } do
+		k:merge(J.palm(rng:range(13, 18), rng:int(1, 999)), p[1], 0, p[2])
+	end
+	k:anchor("Loot", 13, 0.5, 15, 0, { Tier = 1 })
+	k:anchor("Loot", -14, 0.5, 18, 0, { Tier = 1 })
+	k:anchor("RestPoint", 0, 0.5, -14, 0, {})
+	return k
+end
+
+-- the BLUE DOME CITY, the end of the road: a long crenellated wall with a tall gate (glowing inside), corner towers
+-- with turquoise domes, two minarets and a huge dome behind the gate - the tallest thing on the map, seen from far.
+-- Front -Z faces the road coming in.
+function B.City()
+	local k = Kit.prop("City")
+	local W, H, T = 130, 20, 3
+	local gate = 14
+	local fz = -30
+	local wall, trim = P.stone.m, P.stone.l
+	Bd.face(k, CFrame.new(0, 0, fz), W, H, T, { { x = 0, w = gate, y0 = 0, y1 = 15 } }, wall)
+	for _, sx in { -1, 1 } do
+		Bd.face(k, CFrame.new(sx * W / 2, 0, 10) * CFrame.Angles(0, rad(-90 * sx), 0), 80, H, T, {}, wall)
+	end
+	k:block(P.stone.md, W + 2, 1.4, T + 1.4, 0, 0.7, fz)
+	-- merlons, a teal tile band and blind arches in blue along the front
+	for i = 0, 17 do
+		k:block(trim, 4, 2.2, T + 0.4, -W / 2 + 3 + i * (W - 6) / 17, H + 1.1, fz)
+	end
+	k:block(P.teal.m, W + 0.4, 1, 0.3, 0, H - 3, fz - T / 2 - 0.15, 0, { smooth = true })
+	k:block(trim, W + 0.4, 0.8, 0.5, 0, H - 0.4, fz - T / 2 - 0.2, 0)
+	for i = 0, 9 do
+		local x = -W / 2 + 12 + i * ((W - 24) / 9)
+		if math.abs(x) > gate / 2 + 10 then
+			k:block(P.cobalt.d, 4, 8, 0.3, x, 6.5, fz - T / 2 - 0.15, 0, { smooth = true })
+			k:block(P.cobalt.d, 2.8, 1.6, 0.3, x, 11, fz - T / 2 - 0.15, 0, { smooth = true })
+			k:block(P.teal.l, 4.8, 0.5, 0.4, x, 2.3, fz - T / 2 - 0.2, 0, { smooth = true })
+		end
+	end
+	local function tower(x, z, h, w, dome)
+		k:octo(P.stone.md, h, w, x, 0, z)
+		k:octo(trim, 1, w + 1, x, h, z)
+		k:octo(P.teal.m, 0.8, w + 0.2, x, h - 3, z)
+		k:octo(P.cobalt.m, 0.6, w + 0.2, x, h - 5, z)
+		k:octo(wall, 2.5, w - 2, x, h + 1, z)
+		k:ball(dome, w - 1.6, x, h + 3.5, z)
+		k:cylV(P.brass.m, 2.2, 0.5, x, h + 3.5 + (w - 1.6) / 2 - 0.4, z)
+		k:ball(P.brass.l, 1, x, h + 3.5 + (w - 1.6) / 2 + 2, z)
+	end
+	for _, sx in { -1, 1 } do
+		tower(sx * W / 2, fz, H + 8, 12, P.teal.m)
+		tower(sx * (gate / 2 + 5), fz, H + 14, 10, P.teal.l)
+	end
+	-- the gate: a tall frame in blue tiles, a warm glow from the street inside, lanterns
+	for _, sx in { -1, 1 } do
+		k:block(P.cobalt.m, 2, 17, T + 1, sx * (gate / 2 + 1), 8.5, fz - 0.4)
+		k:merge(C.lantern(1.4, 1), sx * (gate / 2 + 3), 10, fz - T / 2 - 1.6)
+	end
+	k:block(P.cobalt.m, gate + 4, 2.4, T + 1, 0, 16.2, fz - 0.4)
+	for i = 0, 5 do
+		k:block(P.teal.l, 1.2, 1.2, 0.3, -5 + i * 2, 16.2, fz - T / 2 - 0.65, 0, { roll = 45 })
+	end
+	k:neon(P.lamp, gate - 2, 0.4, 30, 0, 0.35, fz + 16, 0, { nc = true })
+	-- inside: a street, houses, the great dome on a high drum and two minarets: the tallest thing on the map
+	k:block(P.stone.l, gate, 0.3, 40, 0, 0.15, fz + 20, 0, { smooth = true })
+	for _, sx in { -1, 1 } do
+		for i = 0, 2 do
+			local h = Bd.house(1 + (i % 3), 3400 + i + (sx + 1) * 5, { w = 18, d = 16 })
+			k:merge(h, sx * (gate / 2 + 14 + i * 3), 0, fz + 16 + i * 18, sx * -90)
+		end
+	end
+	local cz = fz + 64
+	k:octo(trim, 24, 46, 0, 0, cz)
+	k:octo(P.teal.m, 1.4, 46.4, 0, 18, cz)
+	k:octo(P.cobalt.m, 1, 46.4, 0, 15.6, cz)
+	k:octo(wall, 8, 38, 0, 24, cz)
+	k:octo(P.teal.l, 1, 38.4, 0, 30, cz)
+	k:ball(P.teal.m, 40, 0, 32, cz)
+	k:ball(P.teal.l, 36, 0, 34.4, cz)
+	k:cylV(P.brass.m, 6, 1.2, 0, 51.6, cz)
+	k:ball(P.brass.l, 2.8, 0, 58.6, cz)
+	for _, sx in { -1, 1 } do
+		local x = sx * 32
+		k:octo(trim, 66, 6, x, 0, cz)
+		for _, y in { 22, 42, 60 } do
+			k:octo(P.teal.m, 1.4, 7.4, x, y, cz)
+		end
+		k:octo(wall, 1.4, 8.4, x, 66, cz)
+		k:octo(trim, 4, 4.4, x, 67.4, cz)
+		k:ball(P.teal.m, 5, x, 71.4, cz)
+		k:ball(P.brass.l, 1.1, x, 74.4, cz)
+	end
+	k:merge(J.palm(18, 3451), -gate / 2 - 8, 0, fz - 8)
+	k:merge(J.palm(16, 3452), gate / 2 + 8, 0, fz - 9)
+	k:merge(C.crate(3453), -14, 0, fz - 6)
+	k:merge(C.barrel(), -12, 0, fz - 4)
+	k:anchor("RegionEnd", 0, 0.5, fz + 8, 0, { RegionEnd = true })
+	return k
+end
+
+-- buildings between the stops (each holds a chest) --------------------------------------------------------------
+
+local function house(v)
+	local k = Bd.house(v, 1500 + v)
+	chest(k, 0, 0.7, 3, 180)
+	return k
+end
+
+local function ruin(v)
+	local k = Bd.ruin(v)
+	chest(k, 3, 0.1, 3, 200)
+	return k
+end
+
+local function tent(v)
+	local k = Kit.prop("Tent")
+	if v == 3 then
+		roundTent(k, 0, 0, P.cobalt.m, P.cream, 14, 7)
+		campfire(k, 0, -11, false)
+		k:merge(C.crate(71), 6, 0, -6)
+		chest(k, 0, 0.1, 2, 180)
+		return k
+	end
+	k = Bd.tent(v)
+	chest(k, 0, 0.1, 3, 180)
+	return k
+end
+
+local function shed(v)
+	return Bd.shed(v)
+end
+
+-- a hamlet, like the concept's ruin clusters: two small cubes of adobe, a striped awning, a well ring, a chest
+local function hamlet(v)
+	local k = Kit.prop("Hamlet")
+	local rng = Rng.new(3500 + v)
+	k:merge(Bd.house(1, 3510 + v, { w = 14, d = 12 }), -9, 0, 4)
+	if v == 1 then
+		k:merge(Bd.ruin(2), 12, 0, 6, 15)
+	else
+		k:merge(Bd.house(3, 3520 + v, { w = 14, d = 14 }), 11, 0, 7, -10)
+	end
+	stall(k, 2, -10, 0, if v == 1 then P.madder.m else P.cobalt.m, P.cream, if v == 1 then "pots" else "cloth", true)
+	k:octo(P.stone.m, 1.6, 5, -14, 0, -10)
+	k:octo(P.stone.l, 0.4, 5.6, -14, 1.6, -10)
+	k:merge(C.barrel(), 16, 0, -6)
+	k:merge(J.palm(rng:range(12, 16), rng:int(1, 999)), -20, 0, 12)
+	chest(k, -9, 0.7, 6, 180)
+	return k
+end
+
+-- roadside ------------------------------------------------------------------------------------------------------
+
+local function bush(v)
+	-- dry desert bush: twiggy, olive and straw (the green balls stay in the oases)
+	local k = Kit.prop("Bush")
+	local rng = Rng.new(100 + v)
+	for _ = 1, 3 + v do
+		local d = rng:range(1.4, 2.4)
+		k:ball(if rng:next() < 0.5 then P.palm.d else P.camel.d, d, rng:range(-1, 1), d * 0.35, rng:range(-1, 1))
+	end
+	for _ = 1, 5 do
+		local h = rng:range(1.2, 2.2)
+		k:block(P.wood.m, 0.18, h, 0.18, rng:range(-1, 1), h / 2, rng:range(-1, 1), rng:range(0, 180), { roll = rng:range(-30, 30), smooth = true })
+	end
+	return k
+end
+
+local function rock(v)
+	return J.rock(200 + v, 0.8 + v * 0.35)
+end
+
+local function cactus(v)
+	local k = Kit.prop("Cactus")
+	local rng = Rng.new(600 + v)
+	local h = 5 + v * 1.6
+	local g, gl = P.palm.m, P.palm.l
+	k:chamfer(g, 1.4, h, 1.4, 0, 0, 0, 0.5, 0, gl)
+	for i, s in { -1, 1 } do
+		if v > 1 or i == 1 then
+			local y = rng:range(h * 0.35, h * 0.6)
+			local arm = rng:range(1.8, 3)
+			k:block(g, 1.6, 1, 1, s * 1.3, y, 0)
+			k:chamfer(g, 1, arm, 1, s * 1.9, y - 0.3, 0, 0.35, 0, gl)
+		end
+	end
+	k:block(P.madder.l, 0.5, 0.4, 0.5, 0, h + 0.1, 0)
+	return k
+end
+
+-- a cow skull and a few bones
+local function skull(v)
+	local k = Kit.prop("Skull")
+	local bone = P.cream
+	k:block(bone, 1.6, 1.2, 2.2, 0, 0.6, 0, v * 30, { smooth = true })
+	k:block(bone, 1.2, 0.8, 1.2, 0, 0.4, -1.5, v * 30, { smooth = true })
+	k:block(P.ink, 0.35, 0.35, 0.2, -0.45, 0.8, -1.05, v * 30, { smooth = true })
+	k:block(P.ink, 0.35, 0.35, 0.2, 0.45, 0.8, -1.05, v * 30, { smooth = true })
+	for _, s in { -1, 1 } do
+		k:block(bone, 1.6, 0.45, 0.45, s * 1.4, 1.1, 0.3, v * 30, { roll = s * -25, smooth = true })
+		k:block(bone, 0.45, 1, 0.45, s * 2.1, 1.7, 0.3, v * 30, { roll = s * 15, smooth = true })
+	end
+	for i = 0, 2 do
+		k:block(bone, 0.4, 0.4, 2.4, 2.5 + i * 0.7, 0.2, 1.5 - i * 0.4, v * 30 + i * 40, { smooth = true })
+	end
+	return k
+end
+
+local function cairn(v)
+	local k = Kit.prop("Cairn")
+	local rng = Rng.new(400 + v)
+	local y = 0
+	for i = 1, 4 + v do
+		local w = 2.6 - i * 0.32
+		local h = rng:range(0.7, 1.0)
+		k:chamfer(i % 2 == 0 and P.stone.m or P.stone.ml, w, h, w * 0.9, rng:range(-0.2, 0.2), y, rng:range(-0.2, 0.2), 0.2, rng:range(0, 90))
+		y += h - 0.05
+	end
+	if v == 2 then
+		k:block(P.madder.m, 0.2, 1.8, 1.2, 0.2, y + 0.6, 0, 0, { smooth = true })
+		k:block(P.wood.d, 0.25, 2.6, 0.25, 0, y + 0.9, 0)
+	end
+	return k
+end
+
+-- a broken cart: tilted bed, one wheel off, spilled crates and a sack (a Loot spot)
+local function wreck(v)
+	local k = Kit.prop("Wreck")
+	k:block(P.wood.m, 4.4, 0.4, 8, 0, 1.1, 0, 0, { roll = 10 })
+	for _, s in { -1, 1 } do
+		k:block(P.wood.d, 0.3, 1.2, 8, s * 2.2, 1.7, 0, 0, { roll = 10 })
+	end
+	k:block(P.wood.d, 0.4, 0.4, 5, 0.4, 0.8, -6, 0, { pitch = -8 })
+	k:raw("Cylinder", Vector3.new(0.5, 3.8, 3.8), CFrame.new(-2.6, 1.5, 2), P.wood.d)
+	k:raw("Cylinder", Vector3.new(0.55, 2, 2), CFrame.new(-2.85, 1.5, 2), P.wood.m)
+	k:raw("Cylinder", Vector3.new(0.5, 3.8, 3.8), CFrame.new(3.6, 0.25, -1.6) * CFrame.Angles(0, rad(30), rad(85)), P.wood.d)
+	k:merge(C.crate(10 + v), 0.6, 1.4, 1.8, 15)
+	k:merge(C.crate(20 + v), 3.8, 0, 3.4, 40)
+	k:merge(C.sack(if v == 1 then P.saffron.m else P.cream), -3.8, 0, -2.6)
+	if v == 2 then
+		k:merge(C.barrel(), 3, 0, -4)
+	end
+	k:anchor("Loot", 0, 1.5, -4.8, 0, { Tier = 1 })
+	return k
+end
+
+-- far out --------------------------------------------------------------------------------------------------------
+
+-- low stepped stud dunes like the concept's: three or four flat terraces, each smaller and lighter
+local function dune(v)
+	local k = Kit.prop("Dune")
+	local rng = Rng.new(700 + v)
+	local L, Dp = 50 + v * 14, 26 + v * 6
+	local steps = 3 + (v % 2)
+	local cols = { P.sand.md, P.sand.m, P.sand.ml, P.sand.l }
+	for i = 0, steps - 1 do
+		local t = 1 - i / steps
+		local w, d = L * t, Dp * (0.35 + 0.65 * t)
+		k:block(cols[i + 1], w, 2.2, d, rng:range(-2, 2) * i, i * 2.2 + 1.1, rng:range(-1.5, 1.5) * i)
+	end
+	return k
+end
+
+local function grove(v)
+	local k = Kit.prop("Grove")
+	local rng = Rng.new(2300 + v)
+	grass(k, 30, 26, 0, 0, rng:range(0, 90))
+	for _ = 1, 4 + v do
+		local a = rng:range(0, math.pi * 2)
+		local d = rng:range(2, 11)
+		k:merge(J.palm(rng:range(13, 19), rng:int(1, 999)), cos(a) * d, 0, sin(a) * d)
+	end
+	return k
+end
+
+-- kit ---------------------------------------------------------------------------------------------------------------
+
+local VARIANT = {
+	House = house,
+	Ruin = ruin,
+	Tent = tent,
+	Shed = shed,
+	Hamlet = hamlet,
+	Wreck = wreck,
+	Bush = bush,
+	Rock = rock,
+	Cactus = cactus,
+	Skull = skull,
+	Cairn = cairn,
+	Dune = dune,
+	Grove = grove,
+}
+local VARIANTS = { House = 3, Ruin = 2, Tent = 3, Shed = 2, Hamlet = 2, Wreck = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3 }
+-- no collisions at all (soft clutter, far dunes)
+local NO_COLLIDE = { Bush = true, Skull = true, Dune = true }
+-- camels walk through these whole (small roadside clutter) and through any low, small part of the others
+local CAMEL_PASS = { Rock = true, Cairn = true, Wreck = true, Cactus = true }
+local PASS = "CamelPass"
+local SIGNS = { WellOasis = "WELL OASIS", MarketOasis = "MARKET OASIS", MillOasis = "MILL OASIS" }
+
+local function finish(model, kind, variant)
+	local origin = Instance.new("Part")
+	origin.Name = "Origin"
+	origin.Anchored = true
+	origin.CanCollide = false
+	origin.CanQuery = false
+	origin.CanTouch = false
+	origin.Transparency = 1
+	origin.Size = Vector3.new(1, 1, 1)
+	origin.CFrame = CFrame.new()
+	origin.Parent = model
+	model.PrimaryPart = origin
+	model:SetAttribute("Kind", kind)
+	model:SetAttribute("Variant", variant or 1)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local top = d.CFrame.Position.Y + d.Size.Y / 2
+			local foot = math.max(d.Size.X, d.Size.Z)
+			if CAMEL_PASS[kind] or (top < 3.2 and foot < 8 and d.Name ~= "Origin") then
+				d.CollisionGroup = PASS
+			end
+			if foot < 3 and d.Size.Y < 3 then
+				d.CastShadow = false
+			end
+		end
+	end
+	if NO_COLLIDE[kind] then
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+			end
+		end
+	end
+	return model
+end
+
+function Region.props()
+	local list = {}
+	for _, kind in { "StartCamp", "WellOasis", "MarketOasis", "MillOasis", "City" } do
+		table.insert(list, { name = kind, kind = kind, k = B[kind]() })
+	end
+	for kind, n in VARIANTS do
+		for v = 1, n do
+			table.insert(list, { name = kind .. "_" .. v, kind = kind, v = v, k = VARIANT[kind](v) })
+		end
+	end
+	for kind, text in SIGNS do
+		local k = Kit.prop("Signpost")
+		k:merge(J.signpost(text, math.min(11, #text * 0.7 + 2)), 0, 0, 0, 180)
+		table.insert(list, { name = "Signpost_" .. kind, kind = "Signpost", k = k })
+	end
+	table.insert(list, { name = "Milestone", kind = "Milestone", k = J.milestone() })
+	table.sort(list, function(a, b)
+		return a.name < b.name
+	end)
+	return list
+end
+
+function Region.build(parent)
+	local folder = Instance.new("Folder")
+	folder.Name = "Region1"
+	folder:SetAttribute("Title", Region.TITLE)
+	local stats = {}
+	for _, e in Region.props() do
+		local m = Kit.build(e.k, folder, nil, nil, e.name)
+		finish(m, e.kind, e.v)
+		table.insert(stats, { id = e.name, parts = #e.k.parts })
+	end
+	folder.Parent = parent
+	return folder, stats
+end
+
+Region.VARIANTS = VARIANTS
+Region.SIGNS = SIGNS
+return Region

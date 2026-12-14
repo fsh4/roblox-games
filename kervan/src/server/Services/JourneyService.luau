@@ -1,7 +1,7 @@
 -- Step 6, the journey (D1-D3, J2), Dusty Trip style: builds this run's world from a seed (an almost straight road on
 -- a flat stud desert, fixed landmarks, random roadside buildings, part dunes, far mesas) and streams floor tiles,
 -- road blocks and sites in and out around the players. Nobody drives the caravan for you: every player rides their
--- own camel. Progress is how far down the road the players are; reaching the caravanserai ends the region.
+-- own camel. Progress is how far down the road the players are; reaching the city ends the region.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -282,7 +282,7 @@ local function onCharacter(player)
 	end)
 end
 
--- D8: at the caravanserai each player can go back to the Han (a public lobby server)
+-- D8: at the city each player can go back to the Han (a public lobby server)
 local lastHome = {}
 function JourneyService.goHome(player)
 	if not S.arrived then

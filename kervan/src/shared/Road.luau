@@ -8,13 +8,16 @@ local Road = {
 	BLOCK = 200, -- studs of road built at a time
 	SEG = 20,
 	FROM = -16, -- road runs from the start camp ...
-	TO_PAST = 30, -- ... to the caravanserai gate
+	TO_PAST = 30, -- ... into the city gate
 	PASS = "CamelPass", -- collision group camels walk over or through (road lips, small clutter); players still collide
 }
 
-local SAND = { 228, 180, 116 }
-local ROAD = { 168, 112, 70 }
-local ROAD_EDGE = { 140, 92, 58 }
+local SAND = { 230, 186, 120 }
+local ROAD = { 150, 96, 60 }
+local ROAD_EDGE = { 118, 74, 46 }
+local POST = { 214, 172, 124 }
+local POST_CAP = { 238, 206, 160 }
+Road.POST_EVERY = 48 -- stone posts line the road on both sides (the concept's milestone row)
 local STONE = { { 222, 178, 130 }, { 200, 156, 112 } }
 
 local function env(lib)
@@ -96,6 +99,21 @@ function Road.build(sp, b, parent, lib)
 		local h = 0.5 + r() * 0.4
 		table.insert(list, part(lib, m, "EdgeStone", V3.new(1.4 + r(), h, 1.2 + r()), CF.new(c.X, h / 2, c.Z) * CF.Angles(0, r() * math.pi, 0), STONE[1 + math.floor(r() * 2)], false, true))
 		s += 6 + r() * 10
+	end
+	-- the posts: one each side every POST_EVERY studs, on a fixed grid of s so blocks join up
+	local first = math.ceil(math.max(s0, 8) / Road.POST_EVERY) * Road.POST_EVERY
+	for ps = first, s1 - 0.01, Road.POST_EVERY do
+		local p, d = Journey.pointAt(sp, ps)
+		local right = V3.new(-d.Z, 0, d.X)
+		for _, sx in { -1, 1 } do
+			local c = p + right * sx * (W / 2 + 3)
+			local yaw = math.atan2(-d.X, -d.Z)
+			local post = part(lib, m, "Post", V3.new(1.4, 3.2, 1.4), CF.new(c.X, 1.6, c.Z) * CF.Angles(0, yaw, 0), POST, false)
+			post.CollisionGroup = Road.PASS
+			local cap = part(lib, m, "PostCap", V3.new(1.8, 0.5, 1.8), CF.new(c.X, 3.45, c.Z) * CF.Angles(0, yaw, 0), POST_CAP, true, true)
+			table.insert(list, post)
+			table.insert(list, cap)
+		end
 	end
 	m.Parent = parent
 	return list, m

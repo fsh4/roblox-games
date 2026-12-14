@@ -151,7 +151,12 @@ check("slot places: one per slot, on the back or flanks", slotOk)
 local loose = Workspace:FindFirstChild("Loose")
 check("loose things folder", loose ~= nil)
 local campLoose, promptsOk, n = 0, true, 0
+local chests = 0
 for _, m in loose:GetChildren() do
+	if m.Name == "Chest" then
+		chests += 1
+		continue
+	end
 	n += 1
 	local pr = m.PrimaryPart and m.PrimaryPart:FindFirstChild("Take")
 	promptsOk = promptsOk and pr ~= nil and pr:IsA("ProximityPrompt") and m:GetAttribute("Item") ~= nil
@@ -161,7 +166,7 @@ for _, m in loose:GetChildren() do
 		campLoose += 1
 	end
 end
-info("loose things at boot: " .. n)
+info("loose things at boot: " .. n .. ", chests " .. chests)
 check("the start camp always has its 6 first finds", campLoose == #CG.CAMP, campLoose)
 check("every loose thing has a Take prompt", n > 0 and promptsOk)
 
@@ -376,6 +381,33 @@ local okU2 = pcall(function()
 end)
 check("detaching a cargo part keeps the look working", okU2 and #look.Parts == #look.Offsets and #look.Parts == #look.BoneOf)
 look:Destroy()
+
+do
+	local chest = CG.spawnChest(CFrame.new(400, 0, 400), { "Lapis", "Spice" }, { site = 9999, key = "c1" })
+	local prompt = chest:FindFirstChild("Open", true)
+	check("a chest glows and has a tiny Open prompt", prompt ~= nil and prompt.Style == Enum.ProximityPromptStyle.Custom and chest:FindFirstChild("Glow") ~= nil and chest.Glow.Transparency < 1)
+	local rel0 = chest.Lid.LidTop.Position - chest.Main.Position
+	CG.openChest(nil, chest, { "Lapis", "Spice" }, function(a)
+		for _, d in chest.Lid:GetChildren() do
+			d:SetAttribute("A", a)
+		end
+	end, function()
+		chest.Glow.Transparency = 1
+		chest:SetAttribute("Opened", true)
+	end)
+	local out = 0
+	for _, d in Workspace:GetDescendants() do
+		if d:GetAttribute("FromChest") == 9999 then
+			out += 1
+			d:Destroy()
+		end
+	end
+	check("opening a chest pops its things out and dims it", out == 2 and chest:GetAttribute("Opened") == true and chest.Glow.Transparency == 1, out)
+	local again = CG.spawnChest(CFrame.new(410, 0, 400), { "Lapis" }, { site = 9999, key = "c1", opened = true })
+	check("an opened chest comes back open, with no prompt", again:GetAttribute("Opened") == true and again:FindFirstChild("Open", true) == nil and ((again.Lid.LidTop.Position - again.Main.Position) - rel0).Magnitude > 0.3)
+	chest:Destroy()
+	again:Destroy()
+end
 
 info(string.format("took %.1f s", os.clock() - t0))
 CS.manual = false
