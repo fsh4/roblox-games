@@ -32,7 +32,7 @@ while not st.tired and t < 60 do
 	Camel.stepFatigue(st, 0.1, "Gallop")
 	t += 0.1
 end
-check("gallop lasts ~30 s", math.abs(t - C.GALLOP_TIME) < 0.3 and C.GALLOP_TIME >= 28, string.format("%.1f s", t))
+check("gallop lasts about a minute", math.abs(t - C.GALLOP_TIME) < 0.3 and C.GALLOP_TIME >= 55, string.format("%.1f s", t))
 check("tired camel can only walk", Camel.maxSpeed(true) == C.WALK and Camel.followSpeed("whistle", 100, true) == C.WALK)
 local r = 0
 while st.tired and r < 120 do
@@ -42,11 +42,11 @@ end
 check("rest clears tiredness", not st.tired and r < 30, string.format("%.1f s", r))
 st = { fatigue = 0, tired = false }
 t = 0
-while not st.tired and t < 400 do
+while not st.tired and t < 900 do
 	Camel.stepFatigue(st, 0.5, "Trot")
 	t += 0.5
 end
-check("trot lasts 3-4 min", t >= 180 and t <= 240, string.format("%.0f s", t))
+check("trot lasts about 10 min", t >= 540 and t <= 660, string.format("%.0f s", t))
 st = { fatigue = 50, tired = false }
 Camel.stepFatigue(st, 10, "Walk")
 check("walking recovers slowly", st.fatigue < 50 and st.fatigue > 30, st.fatigue)

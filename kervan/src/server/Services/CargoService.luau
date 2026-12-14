@@ -32,15 +32,15 @@ CargoService.log = log
 
 -- what lies where: site kind -> weighted list (an anchor stays empty with EMPTY chance)
 CargoService.LOOT = {
-	House = { Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5 },
-	Hamlet = { Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4 },
-	Tent = { Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 0.5 },
+	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5 },
+	Hamlet = { FeedSack = 3, DryGrass = 2, Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4 },
+	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 0.5 },
 	Ruin = { Pottery = 3, Brushwood = 2, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3 },
-	Wreck = { Salt = 3, Firewood = 2, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5 },
+	Wreck = { FeedSack = 2, Salt = 3, Firewood = 2, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5 },
 	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 2, DryGrass = 2, Torch = 1 },
-	WellOasis = { Waterskin = 4, WaterBarrel = 1, Dates = 3, Honey = 1, Pottery = 1 },
-	MarketOasis = { Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
-	MillOasis = { WaterBarrel = 3, Waterskin = 3, FeedSack = 2, Honey = 1, DryGrass = 2 },
+	WellOasis = { FeedSack = 3, Waterskin = 4, WaterBarrel = 1, Dates = 3, Honey = 1, Pottery = 1 },
+	MarketOasis = { FeedSack = 3, Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
+	MillOasis = { WaterBarrel = 3, Waterskin = 3, FeedSack = 4, Honey = 1, DryGrass = 2 },
 	City = { WaterBarrel = 2, Waterskin = 2, FeedSack = 2, FirePot = 1, Medicine = 1 },
 	Forage = { DryGrass = 3, Brushwood = 3 },
 }
@@ -370,6 +370,9 @@ function CargoService.spawnLoose(id, pos, opts)
 		m:SetAttribute("Anchor", opts.anchor)
 	end
 	m.Parent = opts.parent or looseFolder
+	if opts.glow and remotes then
+		remotes.Cargo:FireAllClients("dropped", m, at)
+	end
 	pr.Triggered:Connect(function(player)
 		CargoService.pickUp(player, m)
 	end)
@@ -396,7 +399,11 @@ function CargoService.pickUp(player, m)
 		taken[site] = taken[site] or {}
 		taken[site][anchor] = true
 	end
+	local spot = m.PrimaryPart.Position
 	m:Destroy()
+	if remotes then
+		remotes.Cargo:FireAllClients("taken", spot, id)
+	end
 	table.insert(p[where], id)
 	local info = Items.get(id)
 	if where == "Bag" and info and info.group == "Trade" then
@@ -959,6 +966,51 @@ function CargoService.use(player)
 	return true
 end
 
+-- feed or water your camel with what you hold, standing by it (or from its own bags: from = "Camel", index)
+function CargoService.feedCamel(player, from, index)
+	local p = person(player)
+	local model = CamelService and CamelService.ownedBy(player)
+	if not model or not reaches(player, model) then
+		return false
+	end
+	local list = if from == "Camel" then (camelItems[model] and camelItems[model].items) else p[from]
+	if not list or type(index) ~= "number" then
+		return false
+	end
+	local id = list[index]
+	local f = id and Cargo.CAMEL_FOOD[id]
+	if not f then
+		return false
+	end
+	local v = model:GetAttribute(f.stat) or 100
+	if v >= 97 then
+		tell(player, if f.stat == "Feed" then "Your camel is not hungry" else "Your camel is not thirsty")
+		return false
+	end
+	local feed, water = model:GetAttribute("Feed") or 100, model:GetAttribute("Water") or 100
+	if f.stat == "Feed" then
+		feed += f.amount
+	else
+		water += f.amount
+	end
+	CamelService.setNeeds(model, feed, water)
+	table.remove(list, index)
+	if from == "Bag" and p.held == index then
+		p.held = 0
+	elseif from == "Bag" and p.held > index then
+		p.held -= 1
+	end
+	if from == "Camel" then
+		publishCamel(model)
+	end
+	publishPerson(player)
+	CargoService.say(string.format("%s %s their camel", player.DisplayName, if f.stat == "Feed" then "fed" else "watered"))
+	if remotes and typeof(player) == "Instance" then
+		remotes.Cargo:FireClient(player, "fed", id, f.stat, f.amount)
+	end
+	return true
+end
+
 function CargoService.drop(player, from, index)
 	local src, srcModel = holderOf(player, from)
 	local root = hrp(player)
@@ -1174,6 +1226,8 @@ function CargoService.start()
 			CargoService.stow(player)
 		elseif action == "use" then
 			CargoService.use(player)
+		elseif action == "feed" and VALID[a] then
+			CargoService.feedCamel(player, a, b)
 		elseif action == "using" then
 			CargoService.setUsing(player, a == true)
 		elseif action == "log" then

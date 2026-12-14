@@ -92,15 +92,15 @@ local function fill(kind, list)
 	return items, nil
 end
 local twelve = {}
-for k = 1, 13 do
+for k = 1, 19 do
 	twelve[k] = "Rope"
 end
 local got, stop = fill("Camel", twelve)
-check("one camel: 12 slots", stop == "Rope" and #got == 12, #got)
+check("one camel: 18 slots", stop == "Rope" and #got == 18, #got)
 local r = fill("Camel", { "WaterBarrel", "WaterBarrel", "Salt", "Salt", "Salt", "Salt" })
 check("the camel takes 140 kg (up to 120%)", #r == 6 and Cargo.kg(r) == 140, Cargo.kg(r))
-local four = fill("Camel", { "WaterBarrel", "WaterBarrel", "WaterBarrel", "WaterBarrel" })
-check("4 barrels: over the limit, 30% slower, a 5th is too heavy", #four == 4 and Cargo.speedFactor(Cargo.kg(four), 150) == 0.7 and select(2, Cargo.canAdd("Camel", four, "WaterBarrel")) == "heavy")
+local six = fill("Camel", { "WaterBarrel", "WaterBarrel", "WaterBarrel", "WaterBarrel", "WaterBarrel", "WaterBarrel" })
+check("6 barrels: over the limit, 30% slower, a 7th is too heavy", #six == 6 and Cargo.speedFactor(Cargo.kg(six), 220) == 0.7 and select(2, Cargo.canAdd("Camel", six, "WaterBarrel")) == "heavy")
 check("arms: one heavy thing only", Cargo.canAdd("Carry", {}, "WaterBarrel") and select(2, Cargo.canAdd("Carry", {}, "Rope")) == "light" and select(2, Cargo.canAdd("Carry", { "Salt" }, "Carpet")) == "room")
 check("heavy hands slow you down", Cargo.carrySpeed({ "Rope" }) == nil and Cargo.carrySpeed({ "Salt" }) == 12 and Cargo.carrySpeed({ "WaterBarrel" }) == 9 and Cargo.dragging({ "WaterBarrel" }))
 check("bag: 4 light things (a waterskin fits, salt does not)", Cargo.canAdd("Bag", {}, "Waterskin") and select(2, Cargo.canAdd("Bag", {}, "Salt")) == "heavy" and Cargo.canAdd("Bag", { "Rope", "Torch", "Bandage" }, "Needle") and select(2, Cargo.canAdd("Bag", { "Rope", "Torch", "Bandage", "Dates" }, "Needle")) == "room")
@@ -156,7 +156,7 @@ local slotOk = true
 for kind, list in Cargo.SLOTS do
 	slotOk = slotOk and #list == Cargo.HOLDERS[kind].slots
 	for _, s in list do
-		slotOk = slotOk and math.abs(s[1]) > 0.5 and s[2] > 4 and s[2] < 8 and s[3] > 0.5 and s[3] < 4.5
+		slotOk = slotOk and math.abs(s[1]) > 0.5 and s[2] > 4 and s[2] < 9 and s[3] > 0.5 and s[3] < 4.5
 	end
 end
 check("slot places: one per slot, on the back or flanks", slotOk)
@@ -343,10 +343,10 @@ for _ = 1, 4 do
 end
 check("117 kg on the camel: 10% slower", ride:GetAttribute("CargoKg") == 117 and ride:GetAttribute("LoadSpeed") == 0.9, ride:GetAttribute("CargoKg"))
 local more = 0
-while more < 10 and CG.addToCamel(ride, "Salt") do
+while more < 20 and CG.addToCamel(ride, "Salt") do
 	more += 1
 end
-check("a full camel refuses more (never over 120%)", more < 10 and ride:GetAttribute("CargoKg") <= 180, ride:GetAttribute("CargoKg"))
+check("a full camel refuses more (never over 120%)", more < 20 and ride:GetAttribute("CargoKg") <= 264, ride:GetAttribute("CargoKg"))
 -- the bag
 local smalls = {}
 for k, id in { "Rope", "Torch", "Bandage", "Needle", "Dates" } do
@@ -379,10 +379,10 @@ if okB then
 	local st = { camel = { items = { "Salt", "WaterBarrel" }, reach = true }, bag = { "Rope", "Dates" }, carry = { "Carpet" } }
 	local okF, err = pcall(BagPanel.fill, refs, st)
 	check("camel window fills", okF, err)
-	check("12 camel tiles in a scrolling grid, 4 bag tiles, arms", #refs.camel == 12 and refs.scroll:IsA("ScrollingFrame") and refs.scroll.CanvasSize.Y.Offset > refs.scroll.Size.Y.Offset and #refs.bag == 4 and refs.carry ~= nil)
+	check("18 camel tiles in a scrolling grid, 4 bag tiles, arms", #refs.camel == 18 and refs.scroll:IsA("ScrollingFrame") and refs.scroll.CanvasSize.Y.Offset > refs.scroll.Size.Y.Offset and #refs.bag == 4 and refs.carry ~= nil)
 	check("a 2-slot thing takes two tiles", refs.camel[1].button.Size.X.Offset > BagPanel.TILE + 5 and not refs.camel[2].button.Visible and refs.map[refs.camel[1].button].id == "WaterBarrel")
-	check("weight line", refs.info.Text == "55 / 150 kg  ·  Full speed", refs.info.Text)
-	check("slot count", refs.count.Text == "3 / 12 slots", refs.count.Text)
+	check("weight line", refs.info.Text == "55 / 220 kg  ·  Full speed", refs.info.Text)
+	check("slot count", refs.count.Text == "3 / 18 slots", refs.count.Text)
 	check("tap: camel -> bag, heavy -> arms", BagPanel.target({ kind = "Camel", id = "Spice" }, st) == "Bag" and BagPanel.target({ kind = "Camel", id = "Salt" }, st) == "Carry")
 	check("tap: yours -> camel", BagPanel.target({ kind = "Bag", id = "Dates" }, st) == "Camel" and BagPanel.target({ kind = "Carry", id = "Carpet" }, st) == "Camel")
 	BagPanel.fill(refs, { camel = { items = {}, reach = false }, bag = {}, carry = {} })

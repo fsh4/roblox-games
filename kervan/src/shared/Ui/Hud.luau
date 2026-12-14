@@ -86,6 +86,15 @@ function Hud.build(gui, opts)
 		refs.tempText = W.text(pill, "Degrees", UDim2.new(0, 32, 0, 0), UDim2.new(0, 44, 1, 0), "30\u{00B0}C", { font = T.num, size = 17, z = 6, stroke = false })
 		refs.tempWord = W.text(pill, "Feel", UDim2.new(0, 74, 0, 0), UDim2.new(0, 40, 1, 0), "HOT", { font = T.title, size = 11, color = T.cream, z = 6, stroke = false })
 		refs.temp = pill
+		local cp = W.glass(gui, "CamelNeeds", UDim2.new(0, 16, 1, y - 42), UDim2.new(0, 118, 0, 34), { anchor = V2(0, 1), corner = 17, z = 4, tr = 0.4, rim = 1.5, rimTr = 0.5 })
+		W.image(cp, "Icon", "camel", UDim2.new(0, 17, 0.5, 0), UDim2.new(0, 22, 0, 22), { anchor = V2(0.5, 0.5), z = 6 })
+		refs.camelBars = {}
+		for i, k in { { "Feed", T.food }, { "Water", T.water } } do
+			local track = W.box(cp, k[1], UDim2.new(0, 34, 0, 7 + (i - 1) * 12), UDim2.new(0, 74, 0, 8), T.ink, { corner = 4, z = 5, tr = 0.35 })
+			local fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), k[2], { corner = 4, z = 6 })
+			refs.camelBars[k[1]] = fill
+		end
+		refs.camelNeeds = cp
 	end
 
 	local hintBottom = vitalsY + Hud.VITAL_H + 12
@@ -132,7 +141,7 @@ function Hud.placeTouch(refs, jx, jy, jd)
 end
 
 -- D3/D4 journey route stops (drawn by Ui/TopBar at the very top of the screen)
-Hud.STOPS = { { km = 0, name = "CAMP" }, { km = 5, name = "WELL" }, { km = 10, name = "MARKET" }, { km = 15, name = "MILL" }, { km = 20, name = "CITY" } }
+Hud.STOPS = { { km = 0, name = "CAMP" }, { km = 9, name = "WELL" }, { km = 18, name = "MARKET" }, { km = 27, name = "MILL" }, { km = 36, name = "CITY" } }
 
 -- D8: at the city, everyone can go back to the Han (the route bar itself is Ui/TopBar)
 function Hud.homeButton(gui)

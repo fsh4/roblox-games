@@ -98,6 +98,25 @@ local function applyScale()
 	placeTouch()
 end
 
+local function refreshCamel()
+	if not refs then
+		return
+	end
+	if refs.camelNeeds then
+		local folder = Workspace:FindFirstChild("Camels")
+		local name = player:GetAttribute("CamelName")
+		local camel = folder and name and folder:FindFirstChild(name)
+		refs.camelNeeds.Visible = camel ~= nil and camel:GetAttribute("Feed") ~= nil
+		if camel then
+			for stat, fill in refs.camelBars do
+				local v = (camel:GetAttribute(stat) or 100) / 100
+				fill.Size = UDim2.new(math.clamp(v, 0, 1), 0, 1, 0)
+				fill.BackgroundTransparency = if v < 0.25 then 0.15 + 0.35 * (math.sin(os.clock() * 8) * 0.5 + 0.5) else 0
+			end
+		end
+	end
+end
+
 local TEMP_COLOR = {
 	hot = Color3.fromRGB(240, 72, 40),
 	warm = Color3.fromRGB(255, 150, 40),
@@ -126,6 +145,7 @@ local function refreshAll()
 			refs.tempDot.BackgroundColor3 = TEMP_COLOR[key] or T.gold
 		end
 	end
+	refreshCamel()
 	local exhausted = player:GetAttribute("Exhausted")
 	if refs.bars.Stamina then
 		refs.bars.Stamina.fill.BackgroundTransparency = exhausted and 0.5 or 0
@@ -237,7 +257,7 @@ local function refreshJourney()
 		return
 	end
 	local km = Workspace:GetAttribute("JourneyKm") or 0
-	local total = math.floor((Workspace:GetAttribute("JourneyLength") or 5500) / 275 + 0.5)
+	local total = math.floor((Workspace:GetAttribute("JourneyLength") or 21600) / 600 + 0.5)
 	j.km.Text = string.format("%.1f / %d km", km, total)
 	Hud.routeProgress(j, km, total)
 	local state = Workspace:GetAttribute("CaravanState") or "OnRoad"
@@ -356,6 +376,12 @@ function HudController.start()
 		task.spawn(hookTouchGui, existing)
 	end
 	Workspace:GetAttributeChangedSignal("Mode"):Connect(HudController.build)
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			refreshCamel()
+		end
+	end)
 	for _, a in { "Stamina", "StaminaMax", "Thirst", "Hunger", "Silver", "Merit", "Exhausted", "Temp" } do
 		player:GetAttributeChangedSignal(a):Connect(refreshAll)
 	end

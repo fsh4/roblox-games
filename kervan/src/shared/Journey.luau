@@ -1,6 +1,6 @@
 -- D2 / D3 / J2: the route of one journey, Dusty Trip style. A long, almost straight road (a smooth seeded curve with
 -- gentle bends) across a flat stud desert. A seeded plan places fixed landmarks at set distances, dense random
--- buildings beside the road (they thin out further on), roadside props and a second row of groves and houses. Every player rides
+-- lone buildings far apart beside the road (Dead Rails spacing), roadside props and a far row of dunes and groves. Every player rides
 -- their own camel; the caravan's progress is how far down the road the players are. Lune (map previews, tests) and
 -- the game run the same code, so a seed gives the same world everywhere.
 local ok, lune = pcall(require, "@lune/roblox")
@@ -8,8 +8,8 @@ local CFrame = if ok then lune.CFrame else CFrame
 local Vector3 = if ok then lune.Vector3 else Vector3
 
 local Journey = {
-	KM = 275,
-	REGION_LEN = 5500,
+	KM = 600,
+	REGION_LEN = 21600,
 	REGION_NAME = "The Sand Road",
 	ROAD_W = 16,
 	ROAD_TOP = 0.2,
@@ -139,9 +139,9 @@ end
 
 -- J2 fixed backbone: landmarks at set distances (like Dusty Trip's bridge / canyon / ghost town)
 Journey.LANDMARKS = {
-	{ kind = "WellOasis", title = "WELL OASIS", km = 5, r = 92 },
-	{ kind = "MarketOasis", title = "MARKET OASIS", km = 10, r = 96 },
-	{ kind = "MillOasis", title = "MILL OASIS", km = 15, r = 114 },
+	{ kind = "WellOasis", title = "WELL OASIS", km = 9, r = 92 },
+	{ kind = "MarketOasis", title = "MARKET OASIS", km = 18, r = 96 },
+	{ kind = "MillOasis", title = "MILL OASIS", km = 27, r = 114 },
 }
 Journey.END = { kind = "City", title = "BLUE DOME CITY", r = 70 }
 -- random buildings beside the road (loot places, a chest inside), kind -> { weight, radius, variants }
@@ -154,8 +154,8 @@ Journey.BUILDINGS = {
 	{ "Shed", 10, 11, 2 },
 }
 Journey.ROADSIDE = { { "Bush", 26 }, { "Rock", 22 }, { "Cactus", 18 }, { "Skull", 8 }, { "Cairn", 8 } }
--- the second row, further out: low stepped dunes, palm groves, ruins and hamlets in the middle distance
-Journey.BACKDROP = { { "Dune", 45, 40 }, { "Grove", 20, 16 }, { "Ruin", 20, 16 }, { "Hamlet", 15, 30 } }
+-- the second row, further out: low stepped dunes and now and then a palm grove
+Journey.BACKDROP = { { "Dune", 60, 40 }, { "Grove", 8, 16 } }
 Journey.VARIANTS = {
 	House = 3, Hamlet = 2, Tent = 3, Ruin = 2, Wreck = 2, Shed = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3,
 }
@@ -247,7 +247,7 @@ function Journey.plan(sp, seed)
 			local p = add({ kind = kind, variant = 1 + floor(r() * e[4]), s = s, lat = lat, r = rr, tier = 1, face = "road", layer = "solid" })
 			table.insert(plan.buildings, p)
 		end
-		s += 230 + 170 * (s / len) + r() * 150
+		s += 650 + 450 * (s / len) + r() * 650
 	end
 
 	-- roadside props in small clumps
@@ -266,7 +266,7 @@ function Journey.plan(sp, seed)
 		s += 40 + r() * 60
 	end
 
-	-- second row: groves, houses and ruins 130-220 out, every 220-420 studs a side
+	-- second row: dunes and groves 130-220 out, every 220-420 studs a side
 	for _, side in { -1, 1 } do
 		local bs = 60 + r() * 200
 		while bs < len - 60 do

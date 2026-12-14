@@ -344,9 +344,9 @@ function B.MarketOasis()
 	return k
 end
 
--- MILL OASIS: a wide farm oasis. A big pond with reeds feeds a stream to a two-storey mill with a turquoise
--- dome and a large wheel; a footbridge crosses the stream; a patchwork of crop fields with haystacks, a
--- scarecrow and a farmhouse lies behind; sheep in a pen; palms along the water.
+-- MILL OASIS: a wide oasis. A big pond with reeds feeds a stream to a two-storey mill with a turquoise
+-- dome and a large wheel; a footbridge crosses the stream; date palm gardens, fodder haystacks and a
+-- farmhouse lie behind; palms along the water.
 function B.MillOasis()
 	local k = Kit.prop("MillOasis")
 	local rng = Rng.new(3301)
@@ -386,28 +386,18 @@ function B.MillOasis()
 	k:merge(C.sack(P.saffron.m), mx - 4, 0, mz - 12)
 	k:merge(C.sack(P.cream), mx - 2.4, 0, mz - 12.6)
 	k:merge(C.barrel(), mx + 6, 0, mz - 12)
-	-- the fields: a patchwork with paths between, slightly turned
-	local fields = { { -56, 58, 18, 16 }, { -30, 60, 16, 20 }, { -6, 58, 14, 14 }, { 20, 56, 18, 16 }, { -44, 86, 22, 12 }, { -6, 86, 20, 12 } }
-	for i, fd in fields do
-		local cols = { P.palm.m, P.palm.l, P.saffron.l }
-		k:merge(J.field(fd[3], fd[4], cols[i % 3 + 1], 3320 + i), fd[1], O.H.grass, fd[2], rng:range(-6, 6))
-	end
-	for i, p in { { -18, 40 }, { 34, 40 }, { 42, 76 } } do
+	-- a date palm garden behind the mill (no crop fields), haystacks of camel fodder by the barn
+	O.grove(k, -40, 66, 4, 9, 3320)
+	O.grove(k, 8, 70, 3, 7, 3321)
+	for _, p in { { 34, 40 }, { 42, 50 } } do
 		k:cylV(P.saffron.l, 2.6, 4, p[1], 0, p[2])
 		k:cylV(P.saffron.m, 1.2, 2.6, p[1], 2.6, p[2])
-		if i == 1 then
-			k:merge(J.scarecrow(3330), -18, 0, 72)
-		end
 	end
 	k:merge(J.wall(30, 2, 3340), -44, 0, 98)
 	k:merge(J.wall(24, 2, 3341), 2, 0, 98)
 	O.yard(k, -88, 44, 16, 14, 3351)
 	placeHouse(k, 1, 3350, -88, 44, -40, 44, true, { w = 18, d = 16 })
-	-- sheep in a pen by the farmhouse
-	k:merge(J.pen(16, 12), 78, 0, 46)
-	for i = 1, 3 do
-		k:merge(J.sheep(3360 + i), 74 + i * 3, 0, 44 + (i % 2) * 4)
-	end
+	O.grove(k, 80, 46, 3, 6, 3360)
 	O.grove(k, -84, -34, 4, 8, 3370)
 	O.grove(k, -24, -40, 2, 5, 3371)
 	O.grove(k, -82, 12, 2, 5, 3372)

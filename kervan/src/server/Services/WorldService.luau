@@ -42,7 +42,7 @@ function WorldService.journeyLight()
 	atmo.Density = 0.24
 	atmo.Offset = 0.05
 	atmo.Haze = 0.5
-	atmo.Glare = 0.25
+	atmo.Glare = 0.05
 	atmo.Color = Color3.fromRGB(255, 222, 186)
 	atmo.Decay = Color3.fromRGB(232, 150, 98)
 	local cc = effect("ColorCorrectionEffect", "ColorCorrection")
@@ -55,10 +55,12 @@ function WorldService.journeyLight()
 	bloom.Size = 22
 	bloom.Threshold = 1.3
 	local rays = effect("SunRaysEffect", "SunRays")
-	rays.Intensity = 0.08
-	rays.Spread = 0.55
-	bloom.Threshold = 1.15
-	bloom.Intensity = 0.4
+	rays.Intensity = 0.025
+	rays.Spread = 0.4
+	bloom.Threshold = 1.8
+	bloom.Intensity = 0.15
+	bloom.Size = 18
+	Lighting.ExposureCompensation = -0.15
 	local dof = effect("DepthOfFieldEffect", "DepthOfField")
 	dof.FarIntensity = 0.12
 	dof.FocusDistance = 160

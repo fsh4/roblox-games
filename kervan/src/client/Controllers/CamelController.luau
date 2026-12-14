@@ -18,6 +18,7 @@ local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
 local RiderSync = require(script.Parent.RiderSync)
 local SoundController = require(script.Parent.SoundController)
+local Dust = require(script.Parent.Dust)
 
 local C = Config.CAMEL
 local player = Players.LocalPlayer
@@ -161,6 +162,7 @@ local function stepDrive(model, dt)
 	if tired then
 		full = C.WALK
 	end
+	full = math.min(full, model:GetAttribute("NeedSpeed") or C.GALLOP)
 	local load = (model:GetAttribute("LoadSpeed") or 1) * (workspace:GetAttribute("WeatherSpeed") or 1)
 	drive.yaw = drive.yaw or select(2, root.CFrame:ToEulerAnglesYXZ())
 	local free = gaitAttr ~= "Kneel" and gaitAttr ~= "Rise"
@@ -295,6 +297,46 @@ local function lookAtPlayer(rec, root, pose, clip, dt)
 	return out
 end
 
+local dustRay = RaycastParams.new()
+dustRay.FilterType = Enum.RaycastFilterType.Include
+
+local function kickDust(model, rec, root, speed, dt)
+	local k = math.clamp((speed - C.WALK * 0.8) / (C.GALLOP - C.WALK * 0.8), 0, 1)
+	local d = rec.dust
+	if k <= 0 then
+		if d then
+			d.emit.Rate = 0
+		end
+		return
+	end
+	if not d then
+		local part = Instance.new("Part")
+		part.Name = "CamelDust"
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Transparency = 1
+		part.Size = Vector3.new(3, 0.2, 5)
+		part.Parent = rec.look.Model
+		d = { part = part, emit = Dust.emitter(part, "kick"), y = root.Position.Y - 6, t = 0 }
+		rec.dust = d
+	end
+	d.t -= dt
+	if d.t <= 0 then
+		d.t = 0.3
+		local floor = Workspace:FindFirstChild("Journey") and Workspace.Journey:FindFirstChild("Floor")
+		dustRay.FilterDescendantsInstances = { floor or Workspace.Terrain }
+		local hit = Workspace:Raycast(root.Position, Vector3.new(0, -30, 0), dustRay)
+		if hit then
+			d.y = hit.Position.Y
+		end
+	end
+	local back = root.CFrame * CFrame.new(0, 0, 3)
+	d.part.CFrame = CFrame.new(back.Position.X, d.y + 0.3, back.Position.Z) * root.CFrame.Rotation
+	d.emit.Rate = 10 + 34 * k
+end
+
 local function animate(model, rec, dt, mine)
 	local root = model:FindFirstChild("Root")
 	if not root then
@@ -317,6 +359,7 @@ local function animate(model, rec, dt, mine)
 		gait = Camel.gaitFor(math.abs(drive.speed)) -- no network delay for your own mount
 		speed = math.abs(drive.speed)
 	end
+	kickDust(model, rec, root, speed, dt)
 	local a = rec.anim
 	-- now and then a standing camel chews the cud, looks around, grazes or drinks
 	local clip = gait

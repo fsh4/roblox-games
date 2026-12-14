@@ -20,7 +20,7 @@ local RoadService = {}
 
 RoadService.REWARD = { WellOasis = 20, MarketOasis = 30, MillOasis = 45 }
 RoadService.ARRIVE_BONUS = 50
-RoadService.DAY, RoadService.NIGHT = 480, 240 -- seconds
+RoadService.DAY, RoadService.NIGHT = 840, 360 -- seconds
 RoadService.START_HOUR = 7.5
 RoadService.HURT = 3 -- health a second while out of water (and again for food)
 
@@ -120,6 +120,7 @@ end
 function RoadService.wells(_, model)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d.Name == "WellPoint" then
+			game:GetService("CollectionService"):AddTag(d, "Well")
 			local pr = Instance.new("ProximityPrompt")
 			pr.Name = "Drink"
 			pr.ActionText = "Drink"
@@ -160,10 +161,10 @@ end
 
 -- light keys: day (noon), gold (the warm hours), night (blue moonlight)
 local KEYS = {
-	day = { b = 3.1, amb = Color3.fromRGB(124, 104, 92), out = Color3.fromRGB(164, 140, 120), tint = Color3.fromRGB(255, 244, 228), sat = 0.24, con = 0.17, bri = 0.01, atmo = Color3.fromRGB(240, 222, 196), decay = Color3.fromRGB(220, 168, 112), haze = 0.55, cloud = Color3.fromRGB(255, 248, 238) },
-	gold = { b = 3.2, amb = Color3.fromRGB(124, 90, 76), out = Color3.fromRGB(176, 124, 96), tint = Color3.fromRGB(255, 230, 200), sat = 0.32, con = 0.2, bri = 0.02, atmo = Color3.fromRGB(255, 208, 160), decay = Color3.fromRGB(236, 132, 80), haze = 0.9, cloud = Color3.fromRGB(255, 214, 176) },
-	dusk = { b = 2.2, amb = Color3.fromRGB(112, 72, 78), out = Color3.fromRGB(150, 92, 96), tint = Color3.fromRGB(255, 206, 182), sat = 0.36, con = 0.22, bri = 0.0, atmo = Color3.fromRGB(236, 150, 120), decay = Color3.fromRGB(150, 70, 90), haze = 1.3, cloud = Color3.fromRGB(248, 150, 130) },
-	night = { b = 0.9, amb = Color3.fromRGB(72, 84, 126), out = Color3.fromRGB(96, 110, 160), tint = Color3.fromRGB(196, 212, 255), sat = 0.02, con = 0.14, bri = -0.02, atmo = Color3.fromRGB(80, 94, 140), decay = Color3.fromRGB(34, 42, 80), haze = 0.4, cloud = Color3.fromRGB(70, 80, 112) },
+	day = { b = 2.3, amb = Color3.fromRGB(120, 106, 96), out = Color3.fromRGB(150, 134, 118), tint = Color3.fromRGB(255, 246, 232), sat = 0.1, con = 0.08, bri = -0.02, atmo = Color3.fromRGB(226, 208, 182), decay = Color3.fromRGB(206, 164, 116), haze = 1.1, cloud = Color3.fromRGB(250, 244, 234) },
+	gold = { b = 2.6, amb = Color3.fromRGB(124, 96, 80), out = Color3.fromRGB(166, 126, 98), tint = Color3.fromRGB(255, 232, 204), sat = 0.18, con = 0.12, bri = 0.0, atmo = Color3.fromRGB(246, 206, 160), decay = Color3.fromRGB(222, 140, 84), haze = 1.3, cloud = Color3.fromRGB(255, 216, 176) },
+	dusk = { b = 1.9, amb = Color3.fromRGB(116, 82, 70), out = Color3.fromRGB(150, 100, 82), tint = Color3.fromRGB(255, 216, 176), sat = 0.2, con = 0.14, bri = -0.01, atmo = Color3.fromRGB(232, 164, 112), decay = Color3.fromRGB(168, 92, 62), haze = 1.6, cloud = Color3.fromRGB(242, 168, 120) },
+	night = { b = 0.85, amb = Color3.fromRGB(70, 80, 118), out = Color3.fromRGB(90, 104, 150), tint = Color3.fromRGB(200, 214, 255), sat = 0.0, con = 0.1, bri = -0.02, atmo = Color3.fromRGB(78, 90, 132), decay = Color3.fromRGB(34, 42, 78), haze = 0.6, cloud = Color3.fromRGB(70, 80, 112) },
 }
 
 -- weather on top of the hour (WeatherService): k = brightness factor, the rest pulled toward these at full strength

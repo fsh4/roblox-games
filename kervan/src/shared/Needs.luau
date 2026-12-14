@@ -44,6 +44,38 @@ function Needs.rates(temp: number, running: boolean?, riding: boolean?): (number
 	return water, food
 end
 
+-- the camel: feed and water drain with the road it covers (Dead Rails coal). Empty bars slow it to a crawl.
+Needs.CAMEL_FEED_KM = 9 -- km of trotting on a full feed bar
+Needs.CAMEL_WATER_KM = 7 -- km of trotting on full water at 30 C (cooler air: further)
+Needs.CAMEL_LOW = 25 -- below this: no gallop
+Needs.CAMEL_CRAWL = 0.55 -- empty: this share of walking speed, no trot
+
+function Needs.gaitCost(speed: number, walk: number, gallop: number): number
+	if speed > (walk + gallop) / 2 then
+		return 1.8
+	elseif speed > walk + 1 then
+		return 1
+	end
+	return 0.7
+end
+
+-- points lost for `studs` of road at a gait cost and temperature (km = studs per km)
+function Needs.camelDrain(studs: number, km: number, cost: number, temp: number): (number, number)
+	local feed = studs / (Needs.CAMEL_FEED_KM * km) * 100 * cost
+	local water = studs / (Needs.CAMEL_WATER_KM * km) * 100 * cost * Needs.heatFactor(temp)
+	return feed, water
+end
+
+-- the fastest a camel will go on its bars: "gallop", "trot" or "crawl"
+function Needs.camelCap(feed: number, water: number): string
+	if feed <= 0 or water <= 0 then
+		return "crawl"
+	elseif feed < Needs.CAMEL_LOW or water < Needs.CAMEL_LOW then
+		return "trot"
+	end
+	return "gallop"
+end
+
 -- a word and a colour key for the HUD
 function Needs.feel(temp: number): (string, string)
 	if temp >= 40 then

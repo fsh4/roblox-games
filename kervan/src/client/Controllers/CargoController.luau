@@ -22,6 +22,7 @@ local T = require(Shared.Ui.Theme)
 local HudController = require(script.Parent.HudController)
 local CamelController = require(script.Parent.CamelController)
 local SoundController = require(script.Parent.SoundController)
+local Dust = require(script.Parent.Dust)
 local NotifyController = require(script.Parent.NotifyController)
 
 local player = Players.LocalPlayer
@@ -353,24 +354,50 @@ local function useEnd()
 	end
 end
 
--- LOAD: put what you hold (or carry) on your camel while you stand by it
+-- LOAD / FEED / WATER by your camel: what you hold feeds it if it is hungry for it, else goes on its back; holding
+-- nothing, a hungry or thirsty camel eats from its own bags
+local function needs(camel, stat)
+	return (camel:GetAttribute(stat) or 100) < 97
+end
+
 local function loadable()
 	local st = state()
-	if not st.near then
+	local camel = myCamel()
+	if not st.near or not camel then
 		return nil
 	end
+	local from, i
 	if st.carry[1] then
-		return "Carry", 1
+		from, i = "Carry", 1
+	elseif st.held > 0 and st.bag[st.held] then
+		from, i = "Bag", st.held
 	end
-	if st.held > 0 and st.bag[st.held] then
-		return "Bag", st.held
+	if from then
+		local id = st[string.lower(from)][i]
+		local f = Cargo.CAMEL_FOOD[id]
+		if f and needs(camel, f.stat) then
+			return "feed", from, i, if f.stat == "Feed" then "FEED" else "WATER"
+		end
+		return "move", from, i, "LOAD"
+	end
+	for _, stat in { "Feed", "Water" } do
+		if (camel:GetAttribute(stat) or 100) < 60 then
+			for k, id in st.camel.items do
+				local f = Cargo.CAMEL_FOOD[id]
+				if f and f.stat == stat then
+					return "feed", "Camel", k, if stat == "Feed" then "FEED" else "WATER"
+				end
+			end
+		end
 	end
 	return nil
 end
 
 local function loadHeld()
-	local from, i = loadable()
-	if from then
+	local action, from, i = loadable()
+	if action == "feed" then
+		remotes.Cargo:FireServer("feed", from, i)
+	elseif action == "move" then
 		remotes.Cargo:FireServer("move", from, i, "Camel")
 		SoundController.play("click", 0.4, 1.1)
 	end
@@ -385,7 +412,11 @@ local function wireLoad()
 		l.button:SetAttribute("Bound", true)
 		l.button.Activated:Connect(loadHeld)
 	end
-	l.button.Visible = loadable() ~= nil
+	local action, _, _, label = loadable()
+	l.button.Visible = action ~= nil
+	if label and l.word.Text ~= label then
+		l.word.Text = label
+	end
 end
 
 local function wireHotbar(h)
@@ -682,7 +713,7 @@ function CargoController.start()
 	end
 	remotes = Net.client()
 	feed = buildFeed()
-	remotes.Cargo.OnClientEvent:Connect(function(kind, data, a, b)
+	remotes.Cargo.OnClientEvent:Connect(function(kind: string, data: any, a: any, b: any)
 		if kind == "log" and type(data) == "string" then
 			table.insert(log, data)
 			while #log > 30 do
@@ -700,8 +731,31 @@ function CargoController.start()
 			log = data
 		elseif kind == "moved" and type(data) == "string" then
 			onMoved(data, a, b)
+		elseif kind == "dropped" and typeof(data) == "Instance" and data:IsA("Model") and typeof(a) == "Vector3" then
+			local model = data
+			Dust.fall(model, 3.2, function()
+				Dust.burst(a, 1)
+				if model.PrimaryPart then
+					SoundController.playAt(model.PrimaryPart, "thud", 0.7, 60)
+				end
+			end)
+		elseif kind == "taken" and typeof(data) == "Vector3" then
+			Dust.burst(data, 0.5)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and ((root :: BasePart).Position - data).Magnitude < 16 then
+				SoundController.play("grab", 0.5)
+			end
 		elseif kind == "got" and type(data) == "string" then
 			onGot(data, a)
+		elseif kind == "fed" and type(data) == "string" then
+			SoundController.play(if a == "Feed" then "chew" else "gulp", 0.6, 0.8)
+			local camel = myCamel()
+			local root = camel and camel:FindFirstChild("Root")
+			if root then
+				SoundController.playAt(root, "grunt", 0.45)
+			end
+			toast(if a == "Feed" then "Your camel ate" else "Your camel drank", string.format("+%d %s", b or 0, if a == "Feed" then "feed" else "water"), "good")
+			refresh()
 		elseif kind == "used" and type(data) == "string" then
 			onUsed(data, a)
 		end

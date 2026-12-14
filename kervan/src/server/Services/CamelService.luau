@@ -6,10 +6,14 @@ local RunService = game:GetService("RunService")
 local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Camel = require(ReplicatedStorage.Shared.Creatures.Camel)
+local Needs = require(ReplicatedStorage.Shared.Needs)
+local Journey = require(ReplicatedStorage.Shared.Journey)
+local remotesRef
 local PlayerService = require(script.Parent.PlayerService)
 local JourneyService = require(script.Parent.JourneyService)
 
@@ -202,6 +206,9 @@ function CamelService.spawn(kind, cf, owner, opts)
 		end
 	end
 	model:SetAttribute("OwnerId", owner and owner.UserId or 0)
+	if owner then
+		CamelService.setNeeds(model, 100, 100)
+	end
 	model:SetAttribute("RiderId", 0)
 	model:SetAttribute("LeaderId", 0)
 	local st = {
@@ -330,6 +337,61 @@ function CamelService.steer(root, to)
 end
 
 -- one AI / bookkeeping step for one camel
+-- feed and water (journey camels with an owner): drain with the road covered, refill at a well, cap the speed
+local WARN = { 30, 10, 0 }
+function CamelService.stepNeeds(st, dt, speed)
+	local model = st.model
+	if not st.owner or st.ambient or not Config.isJourney() then
+		return
+	end
+	st.needT = (st.needT or 0) + dt
+	st.needStuds = (st.needStuds or 0) + speed * dt
+	st.needSpeed = math.max(st.needSpeed or 0, speed)
+	if st.needT < 0.5 then
+		return
+	end
+	local temp = Needs.temperature(Workspace:GetAttribute("Hour") or 12, Workspace:GetAttribute("Weather"), Workspace:GetAttribute("WeatherLevel"), false)
+	local cost = Needs.gaitCost(st.needStuds / st.needT, C.WALK, C.GALLOP)
+	local df, dw = Needs.camelDrain(st.needStuds, Journey.KM, cost, temp)
+	st.needT, st.needStuds, st.needSpeed = 0, 0, 0
+	local feed = math.max(0, (model:GetAttribute("Feed") or 100) - df)
+	local water = math.max(0, (model:GetAttribute("Water") or 100) - dw)
+	for _, w in CollectionService:GetTagged("Well") do
+		if w:IsA("BasePart") and (w.Position - model.Root.Position).Magnitude < 26 then
+			if water < 100 and remotesRef and st.owner and (model:GetAttribute("Water") or 100) < 99 and water + 25 >= 100 then
+				remotesRef.Notify:FireClient(st.owner, "good", "Your camel drank", "water full", "check")
+			end
+			water = math.min(100, water + 25)
+			break
+		end
+	end
+	CamelService.setNeeds(model, feed, water)
+	for _, pair in { { "Feed", feed }, { "Water", water } } do
+		local key, v = pair[1], pair[2]
+		local last = st["warned" .. key] or 100
+		for _, lv in WARN do
+			if v <= lv and last > lv and remotesRef and st.owner then
+				local hungry = key == "Feed"
+				local title = if lv == 0 then (if hungry then "Your camel is starving" else "Your camel is parched") else (if hungry then "Your camel is hungry" else "Your camel is thirsty")
+				local text = if lv == 0 then "it can only crawl - " .. (if hungry then "feed it" else "water it") else (if hungry then "feed it a sack or dry grass" else "water it at a well or from a waterskin")
+				remotesRef.Notify:FireClient(st.owner, if lv == 0 then "bad" else "warn", title, text, "warn")
+			end
+		end
+		st["warned" .. key] = v
+	end
+end
+
+function CamelService.setNeeds(model, feed, water)
+	feed, water = math.clamp(feed, 0, 100), math.clamp(water, 0, 100)
+	model:SetAttribute("Feed", math.floor(feed * 10) / 10)
+	model:SetAttribute("Water", math.floor(water * 10) / 10)
+	local capName = Needs.camelCap(feed, water)
+	local cap = if capName == "crawl" then C.WALK * Needs.CAMEL_CRAWL elseif capName == "trot" then C.TROT else C.GALLOP
+	if model:GetAttribute("NeedSpeed") ~= cap then
+		model:SetAttribute("NeedSpeed", cap)
+	end
+end
+
 function CamelService.stepCamel(st, dt)
 	local model = st.model
 	local root = model.Root
@@ -351,13 +413,15 @@ function CamelService.stepCamel(st, dt)
 		model:SetAttribute("Tired", st.fat.tired)
 	end
 
+	CamelService.stepNeeds(st, dt, speed)
+	local cap = model:GetAttribute("NeedSpeed") or C.GALLOP
 	if st.rider then
 		-- rider drives on the client: check the speed only
-		local limit = Camel.maxSpeed(st.fat.tired) * (model:GetAttribute("LoadSpeed") or 1) + C.SPEED_SLACK
+		local limit = math.min(Camel.maxSpeed(st.fat.tired), cap) * (model:GetAttribute("LoadSpeed") or 1) + C.SPEED_SLACK
 		if speed > limit then
 			st.over = (st.over or 0) + dt
 			if st.over > 0.6 then
-				root.AssemblyLinearVelocity = vel.Unit * Camel.maxSpeed(st.fat.tired) + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+				root.AssemblyLinearVelocity = vel.Unit * math.min(Camel.maxSpeed(st.fat.tired), cap) + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
 				st.over = 0
 				model:SetAttribute("SpeedFlags", (model:GetAttribute("SpeedFlags") or 0) + 1)
 			end
@@ -408,7 +472,7 @@ function CamelService.stepCamel(st, dt)
 		else
 			want = Camel.followSpeed(mode, d, st.fat.tired)
 		end
-		want *= (model:GetAttribute("LoadSpeed") or 1) * (Workspace:GetAttribute("WeatherSpeed") or 1)
+		want = math.min(want, cap) * (model:GetAttribute("LoadSpeed") or 1) * (Workspace:GetAttribute("WeatherSpeed") or 1)
 		if mode == "whistle" and want == 0 then
 			st.whistle = nil
 		end
@@ -625,6 +689,7 @@ function CamelService.start()
 	JourneyService.camelPositions = CamelService.positions
 
 	local remotes = Net.server()
+	remotesRef = remotes
 	remotes.Whistle.OnServerEvent:Connect(function(player)
 		CamelService.whistle(player)
 	end)

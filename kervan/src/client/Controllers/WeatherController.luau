@@ -74,6 +74,19 @@ local function makeRig(): (Part, { [string]: ParticleEmitter })
 		EmissionDirection = Enum.NormalId.Bottom,
 		Squash = NumberSequence.new(-2.6),
 	})
+	e.wisps = emitter(p, {
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = ColorSequence.new(SAND:Lerp(Color3.new(1, 1, 1), 0.1)),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 3), NumberSequenceKeypoint.new(1, 9) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.45), NumberSequenceKeypoint.new(1, 1) }),
+		Lifetime = NumberRange.new(1.6, 2.6),
+		Speed = NumberRange.new(45, 65),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-60, 60),
+		SpreadAngle = Vector2.new(4, 2),
+		EmissionDirection = Enum.NormalId.Right,
+		Squash = NumberSequence.new(-0.6),
+	})
 	return p, e
 end
 
@@ -174,6 +187,19 @@ function WeatherController.start()
 	cc.Parent = Lighting
 	flash = cc
 	local rig, e = makeRig()
+	local ground = Instance.new("Part")
+	ground.Name = "WeatherGround"
+	ground.Anchored = true
+	ground.CanCollide = false
+	ground.CanQuery = false
+	ground.CanTouch = false
+	ground.Transparency = 1
+	ground.Size = Vector3.new(4, 1, 90)
+	ground.Parent = Workspace.CurrentCamera
+	e.wisps.Parent = ground
+	local tint = Instance.new("ColorCorrectionEffect")
+	tint.Name = "SandTint"
+	tint.Parent = Lighting
 	local beds: { [string]: { Sound } } = {
 		Sandstorm = Sound.bed(Sounds.WEATHER.storm),
 		Rain = Sound.bed(Sounds.WEATHER.rain),
@@ -186,20 +212,40 @@ function WeatherController.start()
 		end
 	end)
 	local shown = 0
+	local groundY = 0
+	local probe = RaycastParams.new()
+	probe.FilterType = Enum.RaycastFilterType.Include
+	local journey = Workspace:WaitForChild("Journey", 30)
+	local floor = journey and journey:WaitForChild("Floor", 30)
+	probe.FilterDescendantsInstances = if floor then { floor } else { Workspace.Terrain }
 	RunService.PreRender:Connect(function(dt)
 		local cam = Workspace.CurrentCamera
 		local kind: string = tostring(Workspace:GetAttribute("Weather") or "Clear")
 		local lv: number = tonumber(Workspace:GetAttribute("WeatherLevel")) or 0
 		shown += (lv - shown) * math.clamp(dt * 0.8, 0, 1)
+		local wind = Vector3.new(-1, 0, -0.35).Unit
+		local camPos = cam.CFrame.Position
 		local look = cam.CFrame.LookVector
-		local wind = CFrame.lookAt(Vector3.zero, Vector3.new(-1, 0, -0.35))
-		rig.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(look.X, 0, look.Z) * 20 + Vector3.new(30, 4, 10)) * wind.Rotation
+		local mid = camPos + Vector3.new(look.X, 0, look.Z) * 18
+		rig.CFrame = CFrame.fromMatrix(mid - wind * 40 + Vector3.new(0, 4, 0), wind, Vector3.yAxis)
+		local hit = Workspace:Raycast(mid + Vector3.new(0, 60, 0), Vector3.new(0, -200, 0), probe)
+		if hit then
+			groundY = hit.Position.Y
+		end
+		ground.CFrame = CFrame.fromMatrix(Vector3.new(mid.X, groundY + 0.8, mid.Z) - wind * 40, wind, Vector3.yAxis)
 		local storm = if kind == "Sandstorm" then shown else 0
 		local wet = if kind == "Rain" then shown else 0
-		e.grains.Rate = 900 * storm
-		e.sheets.Rate = 26 * storm
+		local t = os.clock()
+		local gust = 0.7 + 0.3 * math.clamp(math.noise(t * 0.35, 3.1) * 2 + 0.5, 0, 1)
+		e.grains.Rate = 1100 * storm * gust
+		e.sheets.Rate = 34 * storm * gust
+		e.wisps.Rate = 90 * storm * gust
 		e.rain.Rate = 1400 * wet
 		e.rain.EmissionDirection = Enum.NormalId.Bottom
+		tint.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 222, 176), storm * 0.8)
+		tint.Saturation = -0.18 * storm
+		tint.Contrast = -0.08 * storm
+		tint.Brightness = 0.03 * storm * gust
 		for name, bed in beds do
 			Sound.fade(bed, if name == kind then shown else 0, dt)
 		end

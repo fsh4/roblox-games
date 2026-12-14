@@ -9,7 +9,7 @@ local Items = require(if script then script.Parent.Items else "./Items")
 local Cargo = {}
 
 Cargo.HOLDERS = {
-	Camel = { slots = 12, limit = 150, label = "CAMEL", camel = true },
+	Camel = { slots = 18, limit = 220, label = "CAMEL", camel = true },
 	Carry = { slots = 1, limit = 60, label = "CARRYING", heavyOnly = true },
 	Bag = { slots = 4, limit = 40, label = "BAG", lightOnly = true },
 }
@@ -192,7 +192,7 @@ function Cargo.layout(kind: string, items)
 end
 
 -- a slot's place on the camel in its rest pose (origin between the feet, front -Z): x, y (bottom), z.
--- Bags hang on each flank behind the saddle, more sits on the rump, stacked once.
+-- Bags hang two high on each flank behind the saddle, more sits on the rump, stacked up to three.
 Cargo.SLOTS = {
 	Camel = {
 		{ -2.15, 4.9, 1.35 },
@@ -207,6 +207,12 @@ Cargo.SLOTS = {
 		{ 0.75, 6.3, 3.8 },
 		{ -0.7, 7.3, 3.8 },
 		{ 0.7, 7.3, 3.8 },
+		{ -2.1, 6.05, 1.35 },
+		{ -2.1, 6.05, 2.65 },
+		{ 2.1, 6.05, 1.35 },
+		{ 2.1, 6.05, 2.65 },
+		{ -0.7, 8.3, 3.15 },
+		{ 0.7, 8.3, 3.15 },
 	},
 }
 Cargo.SCALE = 0.75
@@ -247,6 +253,15 @@ Cargo.USE = {
 	Bandage = { verb = "Bandage", stat = "Health", amount = 35, text = "+35 health" },
 }
 Cargo.USE_TIME = 0.8
+
+-- what your camel eats and drinks: hold it by the camel and press FEED (keep = a barrel waters it and stays)
+Cargo.CAMEL_FOOD = {
+	FeedSack = { stat = "Feed", amount = 45 },
+	DryGrass = { stat = "Feed", amount = 15 },
+	Dates = { stat = "Feed", amount = 8 },
+	Waterskin = { stat = "Water", amount = 35 },
+	WaterBarrel = { stat = "Water", amount = 60 },
+}
 
 -- one line for a held thing: "Hold to drink  +40 water"
 function Cargo.useText(id: string?): string?

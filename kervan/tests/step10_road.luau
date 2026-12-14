@@ -22,6 +22,7 @@ end
 local Shared = ReplicatedStorage.Shared
 local Items = require(Shared.Items)
 local Journey = require(Shared.Journey)
+local C = require(Shared.Config).CAMEL
 local Services = ServerScriptService.Server.Services
 local JS = require(Services.JourneyService)
 local CS = require(Services.CamelService)
@@ -49,7 +50,7 @@ local function rich(t)
 	return r / all
 end
 local early, late = CG.paced(CG.LOOT.House, 0.02), CG.paced(CG.LOOT.House, 0.95)
-check("near the camp houses hold mostly survival things, far off mostly goods", rich(early) < 0.25 and rich(late) > 0.45, string.format("%.2f -> %.2f", rich(early), rich(late)))
+check("near the camp houses hold mostly survival things, far off mostly goods", rich(early) < 0.25 and rich(late) > 0.4, string.format("%.2f -> %.2f", rich(early), rich(late)))
 check("a house near the camp holds at most one thing, far off up to four", CG.maxThings(0) == 1 and CG.maxThings(1) == 4)
 local cE, cL = 0, 0
 for k = 1, 1000 do
@@ -188,7 +189,7 @@ check("oasis rewards grow down the road", RS.REWARD.WellOasis < RS.REWARD.Market
 -- day and night ----------------------------------------------------------------------------------------------
 check("the run starts in the morning", math.abs(RS.hourAt(0) - RS.START_HOUR) < 0.01, RS.hourAt(0))
 local h1 = RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + 1)
-check("after the day comes the night (8 + 4 minutes)", RS.isNight(RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + RS.NIGHT / 2)) and h1 >= 18 and h1 < 18.2, h1)
+check("after the day comes the night (14 + 6 minutes)", RS.isNight(RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + RS.NIGHT / 2)) and h1 >= 18 and h1 < 18.2, h1)
 RS.light(0.5)
 local nightB = Lighting.Brightness
 RS.light(12)
@@ -223,7 +224,7 @@ local gui = Instance.new("ScreenGui")
 local okB, bar = pcall(TopBar.build, gui, f, Hud.STOPS)
 check("route pill sits inside the Roblox row", okB and bar.panel.Position.Y.Offset >= 0 and bar.bottom <= 58 and #bar.pips == 5, bar)
 if okB then
-	Hud.routeProgress(bar, 7.4, 20)
+	Hud.routeProgress(bar, 13.3, 36)
 	local TT = require(Shared.Ui.Theme)
 	check("route marker and pips follow the km", math.abs(bar.marker.Position.X.Scale - 0.37) < 0.01 and bar.pips[2].pip.BackgroundColor3 == TT.gold and bar.pips[3].pip.BackgroundTransparency == 0 and bar.pips[4].pip.BackgroundTransparency > 0.3)
 end
@@ -260,6 +261,7 @@ end
 local pc = Hud.build(gui, { touch = false, journey = true })
 check("PC gets the USE button too (F)", pc.use ~= nil and pc.use.button:FindFirstChild("Key") ~= nil)
 check("a LOAD button (R) for putting what you hold on the camel, hidden until you stand by it", pc.load ~= nil and pc.load.button:FindFirstChild("Key") ~= nil and not pc.load.button.Visible)
+check("the camel's feed and water sit just above it", pc.camelNeeds ~= nil and pc.camelBars.Feed ~= nil and pc.camelBars.Water ~= nil and pc.camelNeeds.Position.Y.Offset < pc.temp.Position.Y.Offset)
 check("a small temperature pill in the bottom-left corner", pc.temp ~= nil and pc.temp.Position.X.Scale == 0 and pc.temp.Position.X.Offset <= 24 and pc.temp.Size.Y.Offset <= 40)
 local hb = pc.hotbar.root
 local vitalsUp = -pc.needs.Position.Y.Offset
@@ -389,6 +391,41 @@ local icon = Items.build("Torch", { icon = true })
 check("a torch icon has no light", icon:FindFirstChildWhichIsA("PointLight", true) == nil)
 torch:Destroy()
 icon:Destroy()
+
+-- the camel runs on feed and water (v15) ----------------------------------------------------------------------
+check("the road is 36 km with oases at 9, 18 and 27", Journey.REGION_LEN == 36 * Journey.KM and Journey.KM == 600)
+local f9 = Needs.camelDrain(9 * Journey.KM, Journey.KM, 1, 25)
+local _, w7 = Needs.camelDrain(7 * Journey.KM, Journey.KM, 1, 30)
+check("a full feed bar lasts 9 km at a trot, water 7 km at 30 C", math.abs(f9 - 100) < 0.5 and math.abs(w7 - 100) < 1, string.format("%.0f / %.0f", f9, w7))
+local fg = Needs.camelDrain(1000, Journey.KM, Needs.gaitCost(C.GALLOP, C.WALK, C.GALLOP), 25)
+local fw = Needs.camelDrain(1000, Journey.KM, Needs.gaitCost(C.WALK, C.WALK, C.GALLOP), 25)
+check("galloping eats more per km than walking", fg > fw * 2, string.format("%.1f vs %.1f", fg, fw))
+local _, wHot = Needs.camelDrain(1000, Journey.KM, 1, 44)
+local _, wMild = Needs.camelDrain(1000, Journey.KM, 1, 25)
+check("midday heat makes the camel drink more", wHot > wMild * 1.2, string.format("%.1f vs %.1f", wHot, wMild))
+check("36 km cannot be done on one bar", Needs.camelDrain(36 * Journey.KM, Journey.KM, 0.7, 25) > 200)
+CS.setNeeds(ride, 100, 100)
+check("fed and watered: it can gallop", ride:GetAttribute("NeedSpeed") == C.GALLOP)
+CS.setNeeds(ride, 20, 100)
+check("low feed: no gallop", ride:GetAttribute("NeedSpeed") == C.TROT)
+CS.setNeeds(ride, 100, 0)
+check("no water: it only crawls", ride:GetAttribute("NeedSpeed") < C.WALK and ride:GetAttribute("NeedSpeed") > 0, ride:GetAttribute("NeedSpeed"))
+char:PivotTo(ride.Root.CFrame * CFrame.new(5, 0, 0))
+CS.setNeeds(ride, 30, 40)
+attrs.Bag = ""
+CG.add(fake, "Bag", "Waterskin")
+check("a waterskin from the bag waters the camel and is used up", CG.feedCamel(fake, "Bag", 1) and ride:GetAttribute("Water") == 75 and attrs.Bag == "", ride:GetAttribute("Water"))
+CG.addToCamel(ride, "FeedSack")
+local idx = table.find(string.split(ride:GetAttribute("Cargo"), ","), "FeedSack")
+check("a feed sack carried on the camel feeds it", idx ~= nil and CG.feedCamel(fake, "Camel", idx) and ride:GetAttribute("Feed") == 75 and not string.find(ride:GetAttribute("Cargo") or "", "FeedSack"), ride:GetAttribute("Feed"))
+CS.setNeeds(ride, 100, 100)
+CG.add(fake, "Bag", "Dates")
+check("a full camel refuses food", not CG.feedCamel(fake, "Bag", 1) and attrs.Bag == "Dates")
+local feedLoot = 0
+for _, w in { CG.LOOT.House, CG.LOOT.MillOasis or {} } do
+	feedLoot += (w.FeedSack or 0) + (w.DryGrass or 0)
+end
+check("houses and the mill oasis hold camel feed", feedLoot > 0, feedLoot)
 
 CS.ownedBy = ownedBy
 CS.manual = false
