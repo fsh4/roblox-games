@@ -283,9 +283,32 @@ end
 check("no rotated-square (diamond) shapes left in the HUD", diamonds == 0, diamonds)
 gui:Destroy()
 local client = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("Client")
-for _, name in { "HudController", "NotifyController", "TutorialController", "CamelGuide", "CargoController", "SettingsController" } do
+for _, name in { "HudController", "NotifyController", "TutorialController", "CamelGuide", "CargoController", "SettingsController", "PoseController", "BirdController" } do
 	local ok, err = pcall(require, client.Controllers[name])
 	check("client module compiles: " .. name, ok, err)
+end
+do
+	local BC = require(client.Controllers.BirdController)
+	local f = Instance.new("Folder")
+	local v = BC.makeBird("Vulture", f, 1.5)
+	local s = BC.makeBird("Sparrow", f)
+	local wings = 0
+	for _, pc in v.pieces do
+		if pc.seg ~= "body" then
+			wings += 1
+		end
+	end
+	local ext = v.model:GetExtentsSize()
+	check("birds: a vulture with two jointed wings, wider than a sparrow", wings >= 8 and v.span > s.span * 4 and #s.pieces >= 6, string.format("%d wing parts, span %.1f", wings, v.span))
+	local solid = 0
+	for _, d in f:GetDescendants() do
+		if d:IsA("BasePart") and (d.CanCollide or d.CanQuery or not d.Anchored) then
+			solid += 1
+		end
+	end
+	check("birds never collide or block rays", solid == 0, solid)
+	f:Destroy()
+	_ = ext
 end
 local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 check("Notify and Tutorial remotes exist", remotes and remotes:FindFirstChild("Notify") ~= nil and remotes:FindFirstChild("Tutorial") ~= nil)

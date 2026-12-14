@@ -146,8 +146,8 @@ Journey.LANDMARKS = {
 Journey.END = { kind = "City", title = "BLUE DOME CITY", r = 70 }
 -- random buildings beside the road (loot places, a chest inside), kind -> { weight, radius, variants }
 Journey.BUILDINGS = {
-	{ "House", 30, 18, 3 },
-	{ "Hamlet", 12, 26, 2 },
+	{ "House", 30, 26, 3 },
+	{ "Hamlet", 12, 30, 2 },
 	{ "Ruin", 16, 16, 2 },
 	{ "Tent", 12, 14, 3 },
 	{ "Wreck", 14, 7, 2 },
@@ -155,7 +155,7 @@ Journey.BUILDINGS = {
 }
 Journey.ROADSIDE = { { "Bush", 26 }, { "Rock", 22 }, { "Cactus", 18 }, { "Skull", 8 }, { "Cairn", 8 } }
 -- the second row, further out: low stepped dunes, palm groves, ruins and hamlets in the middle distance
-Journey.BACKDROP = { { "Dune", 45, 40 }, { "Grove", 20, 16 }, { "Ruin", 20, 16 }, { "Hamlet", 15, 26 } }
+Journey.BACKDROP = { { "Dune", 45, 40 }, { "Grove", 20, 16 }, { "Ruin", 20, 16 }, { "Hamlet", 15, 30 } }
 Journey.VARIANTS = {
 	House = 3, Hamlet = 2, Tent = 3, Ruin = 2, Wreck = 2, Shed = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3,
 }

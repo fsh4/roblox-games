@@ -11,8 +11,9 @@ local CFrame, Vector3 = R.CFrame, R.Vector3
 local rad = math.rad
 
 local Bd = {
-	STOREY = 11,
-	WALL = 1.2,
+	STOREY = 12,
+	WALL = 1.6,
+	CORNER = 3.4,
 	DOOR_W = 4.4,
 	DOOR_H = 8,
 	WIN_W = 3,
@@ -145,7 +146,7 @@ function Bd.furnish(k, w, d, y, rng, accent)
 	k:cylV(accent, 0.2, 1.36, jx, y + 0.9, jz)
 	k:cylV(P.adobe.md, 0.4, 0.7, jx, y + 1.3, jz)
 	-- brass lantern on a chain from the ceiling
-	k:block(P.brass.d, 0.12, 2.2, 0.12, 0, y + 9.8, 0)
+	k:block(P.brass.d, 0.12, 3.8, 0.12, 0, y + 10.6, 0)
 	k:block(P.brass.d, 0.9, 0.25, 0.9, 0, y + 8.7, 0)
 	k:neon(P.lamp, 0.6, 0.9, 0.6, 0, y + 8.1, 0, 45, { nc = true })
 	k:block(P.brass.m, 0.8, 0.2, 0.8, 0, y + 7.55, 0)
@@ -208,7 +209,7 @@ function Bd.shell(k, o)
 						clear = false
 					end
 				end
-				if clear then
+				if clear and (o.corner or Bd.CORNER) >= 3 then
 					k:raw("Block", Vector3.new(1.6 + n * 0.3, 1.2 + n * 0.2, 0.12), s.f * CFrame.new(px, 1.6 + n * 0.5, -T / 2 - 0.05), P.adobe.l, { smooth = true })
 				end
 			end
@@ -222,7 +223,15 @@ function Bd.shell(k, o)
 	-- buttresses at the corners, a little proud and taller than the parapet
 	for _, sx in { -1, 1 } do
 		for _, sz in { -1, 1 } do
-			k:chamfer(wall, 1.8, h + 2.4, 1.8, sx * (w / 2 - 0.5), base, sz * (d / 2 - 0.5), 0.5, 0, P.adobe.l)
+			local c = o.corner or Bd.CORNER
+			local cx, cz = sx * (w / 2 - c / 2 + 0.6), sz * (d / 2 - c / 2 + 0.6)
+			local ch = h + (if c >= 3 then 4.2 else 2.6)
+			k:chamfer(wall, c, ch, c, cx, base - Bd.PLINTH, cz, 0.6, 0, P.adobe.l)
+			if c >= 3 then
+				k:block(P.adobe.d, c + 0.5, 2.2, c + 0.5, cx, base - Bd.PLINTH + 1.1, cz)
+				k:block(P.adobe.d, c + 0.6, 0.9, c + 0.6, cx, base - Bd.PLINTH + ch - 0.2, cz)
+				k:block(o.band or P.teal.m, c + 0.64, 0.4, c + 0.64, cx, base - Bd.PLINTH + ch - 1.3, cz, 0, { smooth = true })
+			end
 		end
 	end
 	if o.roof == false then
@@ -260,47 +269,181 @@ function Bd.stair(k, x, z0, top, col)
 	end
 end
 
--- a player-scale house: v1 single room, v2 with a walled yard and roof stair, v3 two storeys with an upper room
+-- back bedroom: a wide divan against the back wall, a carved trunk at its foot, a rug, a low lamp table and a
+-- hanging. cx, cz: room centre; rw, rd: inner size. Two Loot spots (the bed and the trunk).
+function Bd.bedroom(k, cx, cz, rw, rd, y, accent)
+	local back = cz + rd / 2
+	k:block(accent, rw - 3, 0.1, rd - 3.4, cx, y + 0.05, cz - 0.4, 0, { smooth = true })
+	k:block(P.cream, rw - 5, 0.12, rd - 5.4, cx, y + 0.06, cz - 0.4, 0, { smooth = true })
+	local bw = math.min(7, rw - 4)
+	k:block(P.wood.d, bw, 0.9, 3.6, cx, y + 0.45, back - 2)
+	k:block(P.cream, bw - 0.4, 0.5, 3.3, cx, y + 1.15, back - 2, 0, { smooth = true })
+	k:block(accent, bw - 0.3, 0.22, 1.6, cx, y + 1.45, back - 2.9, 0, { smooth = true })
+	for _, s in { -1, 1 } do
+		k:block(P.white, 1.6, 0.5, 0.9, cx + s * 1.5, y + 1.6, back - 0.8, 0, { smooth = true })
+	end
+	k:block(P.wood.m, bw + 0.4, 2.6, 0.4, cx, y + 1.3, back - 0.2)
+	k:anchor("Loot", cx - 1, y + 1.5, back - 2.4, 0, { Tier = 1 })
+	k:block(P.wood.m, 3, 1.4, 1.7, cx, y + 0.7, back - 5.2)
+	k:block(P.brass.m, 3.1, 0.2, 1.8, cx, y + 1.45, back - 5.2)
+	k:block(P.brass.d, 0.5, 0.5, 0.1, cx, y + 0.9, back - 6.08)
+	k:anchor("Loot", cx, y + 1.6, back - 5.2, 0, { Tier = 1 })
+	local tx = cx + rw / 2 - 1.2
+	k:block(P.wood.m, 1.6, 1.6, 1.6, tx, y + 0.8, back - 1.2)
+	k:cylV(P.adobe.l, 0.8, 0.9, tx, y + 1.6, back - 1.2)
+	k:neon(P.lamp, 0.4, 0.5, 0.4, tx, y + 2.6, back - 1.2, 45, { nc = true })
+	k:block(accent, 0.12, 3.2, 3, cx - rw / 2 + 0.07, y + 4.6, cz, 0, { smooth = true })
+	k:block(P.saffron.m, 0.14, 2.4, 2.2, cx - rw / 2 + 0.08, y + 4.6, cz, 0, { smooth = true })
+end
+
+-- back storeroom: a tall shelf rack on the back wall with jars, stacked crates, barrels, sacks and a chest spot.
+-- Three Loot spots (shelf, crate top, floor by the sacks).
+function Bd.storeroom(k, cx, cz, rw, rd, y, rng)
+	local back = cz + rd / 2
+	local sw = math.min(8, rw - 3)
+	for _, s in { -1, 1 } do
+		k:block(P.wood.d, 0.4, 6, 1.4, cx + s * sw / 2, y + 3, back - 0.8)
+	end
+	for i, sy in { 1.6, 3.4, 5.2 } do
+		k:block(P.wood.m, sw, 0.25, 1.4, cx, y + sy, back - 0.8)
+		for j = 0, 2 do
+			if (i + j) % 3 ~= 0 then
+				local jx = cx - sw / 2 + 1.4 + j * (sw - 2.8) / 2
+				k:cylV(({ P.adobe.l, P.teal.m, P.adobe.m })[j + 1], 1.0, 0.8, jx, y + sy + 0.12, back - 0.8)
+				k:cylV(P.adobe.d, 0.3, 0.45, jx, y + sy + 1.12, back - 0.8)
+			end
+		end
+	end
+	k:anchor("Loot", cx + 0.2, y + 3.7, back - 0.9, 0, { Tier = 1 })
+	local ex = cx - rw / 2 + 1.6
+	k:merge(C.crate(rng:int(1, 99)), ex, y, cz - 1, rng:range(-10, 10))
+	k:merge(C.crate(rng:int(1, 99)), ex, y + 2.2, cz - 1, rng:range(-20, 20))
+	k:merge(C.crate(rng:int(1, 99)), ex, y, cz + 1.4, rng:range(-10, 10))
+	k:anchor("Loot", ex, y + 2.4, cz + 1.4, 0, { Tier = 1 })
+	local bx = cx + rw / 2 - 1.4
+	k:merge(C.barrel(), bx, y, cz - 1.6)
+	k:merge(C.barrel(), bx, y, cz + 0.4)
+	k:merge(C.sack(P.saffron.m), bx - 0.4, y, cz - rd / 2 + 1.4)
+	k:merge(C.sack(P.cream), bx - 2, y, cz - rd / 2 + 1.2)
+	k:anchor("Loot", cx, y + 0.4, cz - rd / 2 + 1.6, 0, { Tier = 1 })
+end
+
+-- a front porch (Dead Rails' town houses): plank deck, posts, a lean-to plank roof over the whole front
+function Bd.porch(k, w, d, depth, accent)
+	local z = -d / 2 - depth / 2
+	k:block(P.wood.m, w - 2, 0.5, depth, 0, 0.6, z)
+	for i = 0, math.floor((w - 2) / 1.2) - 1 do
+		k:block(P.wood.l, 0.1, 0.06, depth - 0.2, -w / 2 + 1.6 + i * 1.2, 0.88, z, 0, { smooth = true, nc = true })
+	end
+	local n = math.max(3, math.floor(w / 7))
+	local hh = Bd.DOOR_H + 2.2
+	for i = 0, n - 1 do
+		local x = -w / 2 + 1.6 + i * (w - 3.2) / (n - 1)
+		k:block(P.wood.d, 0.7, hh, 0.7, x, hh / 2 + 0.85, -d / 2 - depth + 0.5)
+		k:block(P.wood.d, 0.25, 1.6, 0.25, x + 0.6, hh - 0.2, -d / 2 - depth + 1.1, 0, { roll = -45 })
+	end
+	k:block(P.wood.m, w - 1, 0.6, 0.7, 0, hh + 1.1, -d / 2 - depth + 0.5)
+	k:block(P.wood.l, w, 0.35, depth + 1.4, 0, hh + 1.9, z - 0.3, 0, { pitch = -12 })
+	k:block(accent, w + 0.1, 0.6, 0.2, 0, hh + 1.35, -d / 2 - depth - 0.35, 0, { smooth = true })
+	for _, s in { -1, 1 } do
+		k:block(P.wood.l, 0.4, 1.1, depth - 1, s * (w / 2 - 1.2), 1.4, z - 0.3)
+	end
+	k:merge(C.barrel(), w / 2 - 2.4, 0.85, z + 0.8)
+	k:anchor("Loot", -w / 2 + 2.6, 1.2, z + 0.6, 0, { Tier = 1 })
+end
+
+-- a player-scale house (v12, Dead Rails sized): a big hall in front, a bedroom and a storeroom behind an inner wall
+-- with two doorways; v1 with a porch, v2 with a walled yard and roof stair, v3 two storeys with an upper room.
+-- o.w / o.d below 22 give the old one-room house (hamlets).
 function Bd.house(v, seed, o)
 	o = o or {}
 	local rng = Rng.new(seed or (1500 + v))
 	local k = Kit.prop(o.name or "House")
-	local w, d = o.w or (if v == 1 then 20 elseif v == 2 then 22 else 22), o.d or (if v == 3 then 18 else 16)
+	local w = o.w or (if v == 1 then 28 elseif v == 2 then 28 else 30)
+	local d = o.d or (if v == 3 then 26 else 24)
 	local walls = { P.stone.m, P.stone.ml, P.adobe.l, P.sand.ml }
 	local wall = o.wall or walls[rng:int(1, #walls)]
 	local accent = ({ P.teal.m, P.cobalt.m, P.madder.m, P.saffron.m })[rng:int(1, 4)]
-	Bd.shell(k, { w = w, d = d, wall = wall, band = accent, shutter = accent, door = if v == 2 then -w / 4 else 0, backDoor = if v == 3 then nil else nil })
-	if o.inside ~= false then
-		Bd.furnish(k, w, d, Bd.PLINTH, rng, accent)
+	local rooms = w >= 22 and d >= 18
+	local T = Bd.WALL
+	Bd.shell(k, { w = w, d = d, wall = wall, band = accent, shutter = accent, door = if v == 2 then -w / 4 else 0, corner = if rooms then Bd.CORNER else 2.2 })
+	local y = Bd.PLINTH
+	if rooms and o.inside ~= false then
+		local zp = d * 0.06
+		local iw = w - 2 * T
+		local base = y
+		local hall = zp - T / 2 - (-d / 2 + T)
+		local dx = iw / 4
+		Bd.face(k, CFrame.new(0, base, zp), iw, Bd.STOREY, T, { { x = -dx, w = Bd.DOOR_W, y0 = 0, y1 = Bd.DOOR_H }, { x = dx, w = Bd.DOOR_W, y0 = 0, y1 = Bd.DOOR_H } }, wall)
+		for _, x in { -dx, dx } do
+			doorFrame(k, CFrame.new(0, base, zp), x, Bd.DOOR_W, Bd.DOOR_H, T)
+		end
+		local backIn = d / 2 - T
+		local rd = backIn - (zp + T / 2)
+		local rz = (zp + T / 2 + backIn) / 2
+		Bd.face(k, CFrame.new(0, base, rz) * CFrame.Angles(0, rad(90), 0), rd, Bd.STOREY, T, {}, wall)
+		k:raw("Block", Vector3.new(T + 0.2, 0.5, rd), CFrame.new(0, base + Bd.STOREY - 1.4, rz), accent, { smooth = true })
+		local sub = Kit.prop("Hall")
+		Bd.furnish(sub, w, hall + 2 * T, y, rng, accent)
+		k:merge(sub, 0, 0, -d / 2 + T + hall / 2)
+		local rw = iw / 2 - T / 2
+		Bd.bedroom(k, -iw / 4 - T / 4, rz, rw, rd, y, accent)
+		Bd.storeroom(k, iw / 4 + T / 4, rz, rw, rd, y, rng)
+		k.chestAt = { iw / 4 + T / 4, rz + 0.4 }
+		k:anchor("Loot", -w / 2 + T + 2.2, y + 0.4, -d / 2 + T + 1.8, 0, { Tier = 1 })
+	elseif o.inside ~= false then
+		Bd.furnish(k, w, d, y, rng, accent)
+		k:anchor("Loot", 0, 1.2, 2, 0, { Tier = 1 })
+	else
+		k:anchor("Loot", 0, 1.2, 2, 0, { Tier = 1 })
 	end
-	k:anchor("Loot", 0, 1.2, 2, 0, { Tier = 1 })
 	local top = Bd.PLINTH + Bd.STOREY + 0.8
 	if v == 2 or v == 3 then
-		Bd.stair(k, w / 2 + 2, -d / 2 + 1, top, P.adobe.md)
+		Bd.stair(k, w / 2 + 2.2, -d / 2 + 1, top, P.adobe.md)
+		if rooms then
+			local ax, az = w / 2 - 7, d / 2 - 6
+			for _, sx in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					k:block(P.wood.d, 0.5, 6, 0.5, ax + sx * 4, top + 3, az + sz * 3)
+				end
+			end
+			for i = 0, 3 do
+				k:block(i % 2 == 0 and accent or P.cream, 2.2, 0.25, 7, ax - 3.3 + i * 2.2, top + 6.1, az, 0, { smooth = true })
+			end
+			k:block(P.madder.m, 7, 0.1, 5, ax, top + 0.05, az, 0, { smooth = true })
+			k:merge(C.crate(rng:int(1, 99)), w / 2 - 4, top, d / 2 - 4, 20)
+			k:anchor("Loot", w / 2 - 6.5, top + 0.4, d / 2 - 3.5, 0, { Tier = 1 })
+		end
 	end
 	if v == 2 then
-		-- low yard wall on the left with a gap, a trough and a palm
-		local yw = 14
-		k:block(wall, 1.2, 3, d + 6, -w / 2 - yw, 1.5, 3)
-		k:block(wall, yw, 3, 1.2, -w / 2 - yw / 2, 1.5, d / 2 + 6)
-		k:block(wall, yw - 6, 3, 1.2, -w / 2 - yw / 2 - 3, 1.5, -d / 2)
+		local yw = 16
+		k:block(wall, 1.4, 3.2, d + 6, -w / 2 - yw, 1.6, 3)
+		k:block(wall, yw, 3.2, 1.4, -w / 2 - yw / 2, 1.6, d / 2 + 6)
+		k:block(wall, yw - 6, 3.2, 1.4, -w / 2 - yw / 2 - 3, 1.6, -d / 2)
 		for _, z in { -d / 2, d / 2 + 6 } do
-			k:chamfer(P.adobe.l, 1.8, 3.6, 1.8, -w / 2 - yw, 0, z, 0.4)
+			k:chamfer(P.adobe.l, 2.6, 4, 2.6, -w / 2 - yw, 0, z, 0.5)
 		end
 		k:block(P.stone.m, 6, 1.4, 2, -w / 2 - yw / 2, 0.7, d / 2 + 4)
 		k:block(P.water, 5.2, 0.2, 1.3, -w / 2 - yw / 2, 1.32, d / 2 + 4, 0, { smooth = true, name = "Water" })
 		k:merge(Bd.palm(15, rng:int(1, 999)), -w / 2 - yw + 3, 0, -d / 2 + 4)
+		k:merge(C.sack(P.cream), -w / 2 - 4, 0, d / 2 + 2)
+		k:anchor("Loot", -w / 2 - yw / 2, 0.4, 2, 0, { Tier = 1 })
 	end
 	if v == 3 then
-		local uw, ud = even(w * 0.55), even(d * 0.6)
+		local uw, ud = even(w * 0.5), even(d * 0.55)
 		k:merge((function()
 			local u = Kit.prop("Upper")
-			Bd.shell(u, { w = uw, d = ud, y = top - Bd.PLINTH, h = 9, wall = wall, band = accent, shutter = accent, door = 0, windows = 1 })
+			Bd.shell(u, { w = uw, d = ud, y = top - Bd.PLINTH, h = 10, wall = wall, band = accent, shutter = accent, door = 0, windows = 1, corner = 2.4 })
+			u:block(P.madder.m, uw - 6, 0.1, ud - 6, 0, top + 0.25, 0, 0, { smooth = true })
+			u:merge(C.crate(rng:int(1, 99)), uw / 2 - 3, top + 0.2, ud / 2 - 3)
+			u:anchor("Loot", 0, top + 0.6, 1, 0, { Tier = 1 })
 			return u
 		end)(), -w / 2 + uw / 2 + 1, 0, d / 2 - ud / 2 - 1)
 	end
-	-- awning over the door, striped cloth on two poles
-	if v ~= 2 or rng:next() < 0.5 then
+	local porch = rooms and v ~= 2
+	if porch then
+		Bd.porch(k, w, d, 6, accent)
+	else
 		local ax = if v == 2 then -w / 4 else 0
 		for i = 0, 3 do
 			k:block(i % 2 == 0 and accent or P.cream, 2.2, 0.25, 4, ax - 3.3 + i * 2.2, Bd.DOOR_H + 1.6, -d / 2 - 2, 0, { pitch = 14, smooth = true })
@@ -309,9 +452,16 @@ function Bd.house(v, seed, o)
 			k:cylV(P.wood.m, Bd.DOOR_H + 1.4, 0.4, ax + s * 4.2, 0, -d / 2 - 3.8)
 		end
 	end
-	k:merge(C.pot(P.adobe.l, accent, 0.9), w / 2 - 1.6, 0, -d / 2 - 1.6)
-	k:merge(C.pot(P.adobe.m, P.saffron.m, 0.7), w / 2 - 3, 0, -d / 2 - 1.3)
-	k:merge(C.crate(rng:int(1, 99)), -w / 2 + 1.6, 0, -d / 2 - 2, rng:range(-15, 15))
+	if rooms then
+		local dx = if v == 2 then -w / 4 else 0
+		for _, s in { -1, 1 } do
+			k:merge(C.lantern(1, 1), dx + s * (Bd.DOOR_W / 2 + 1.4), Bd.DOOR_H - 0.6, -d / 2 - 0.5)
+		end
+	end
+	local front = if porch then -d / 2 - 7.4 else -d / 2 - 1.6
+	k:merge(C.pot(P.adobe.l, accent, 0.9), w / 2 - 1.6, 0, front)
+	k:merge(C.pot(P.adobe.m, P.saffron.m, 0.7), w / 2 - 3, 0, front + 0.3)
+	k:merge(C.crate(rng:int(1, 99)), -w / 2 + 1.6, 0, front - 0.4, rng:range(-15, 15))
 	return k
 end
 

@@ -477,7 +477,7 @@ function B.City()
 	for _, sx in { -1, 1 } do
 		for i = 0, 2 do
 			-- the far pair stays unfurnished: the city is the heaviest kit model
-			local h = Bd.house(1 + (i % 3), 3400 + i + (sx + 1) * 5, { w = 18, d = 16, inside = i < 2 })
+			local h = Bd.house(1 + (i % 3), 3400 + i + (sx + 1) * 5, { w = 18, d = 16, inside = i < 1 })
 			k:merge(h, sx * (gate / 2 + 14 + i * 3), 0, fz + 16 + i * 18, sx * -90)
 		end
 	end
@@ -515,7 +515,8 @@ end
 
 local function house(v)
 	local k = Bd.house(v, 1500 + v)
-	chest(k, 0, 0.7, 3, 180)
+	local c = k.chestAt or { 0, 3 }
+	chest(k, c[1], 0.7, c[2], 180)
 	return k
 end
 
@@ -583,21 +584,56 @@ local function rock(v)
 	return J.rock(200 + v, 0.8 + v * 0.35)
 end
 
+local function saguaroArm(k, g, gl, s, y, out, up, d)
+	k:cylX(g, out, d * 0.9, s * (d / 2 + out / 2 - 0.2), y, 0, 0)
+	k:ball(g, d * 0.9, s * (d / 2 + out - 0.2), y, 0)
+	k:cylV(g, up, d * 0.9, s * (d / 2 + out - 0.2), y, 0)
+	k:ball(gl, d * 0.9, s * (d / 2 + out - 0.2), y + up, 0)
+end
+
 local function cactus(v)
 	local k = Kit.prop("Cactus")
 	local rng = Rng.new(600 + v)
-	local h = 5 + v * 1.6
-	local g, gl = P.palm.m, P.palm.l
-	k:chamfer(g, 1.4, h, 1.4, 0, 0, 0, 0.5, 0, gl)
-	for i, s in { -1, 1 } do
-		if v > 1 or i == 1 then
-			local y = rng:range(h * 0.35, h * 0.6)
-			local arm = rng:range(1.8, 3)
-			k:block(g, 1.6, 1, 1, s * 1.3, y, 0)
-			k:chamfer(g, 1, arm, 1, s * 1.9, y - 0.3, 0, 0.35, 0, gl)
+	local g, gl, gd = P.palm.m, P.palm.l, P.palm.d
+	if v == 3 then
+		-- prickly pear: flat paddles stacked at angles, pink fruit on the rims; a barrel cactus beside it
+		local pads = { { 0, 1.1, 0, 0, 0 }, { -0.9, 2.6, 0.1, 25, -30 }, { 0.9, 2.5, -0.1, -20, 30 }, { -1.6, 3.9, 0.2, 10, -50 }, { 0.3, 4.0, 0, -15, 10 }, { 1.7, 3.7, -0.2, 40, 55 } }
+		for i, pd in pads do
+			k:block(if i % 2 == 0 then gl else g, 1.8, 2.2, 0.45, pd[1], pd[2], pd[3], pd[4], { roll = pd[5], smooth = true })
 		end
+		for _, f in { { -2.1, 4.9 }, { 0.3, 5.1 }, { 2.4, 4.6 } } do
+			k:ball(P.madder.l, 0.5, f[1], f[2], 0)
+		end
+		k:cylV(g, 1.6, 2.2, 3.4, 0, 1.4)
+		k:ball(g, 2.2, 3.4, 1.6, 1.4)
+		k:ball(P.saffron.l, 0.6, 3.4, 2.7, 1.4)
+		for i = 0, 7 do
+			local a = rad(i * 45)
+			k:block(gd, 0.12, 1.8, 0.12, 3.4 + sin(a) * 1.1, 1.1, 1.4 + cos(a) * 1.1, 0, { smooth = true })
+		end
+		k:merge(J.rock(611, 0.6), -2.6, 0, 1.6)
+		return k
 	end
-	k:block(P.madder.l, 0.5, 0.4, 0.5, 0, h + 0.1, 0)
+	-- saguaro: a round ribbed trunk, arms that bend up, a domed top with flowers
+	local h = if v == 1 then 9 else 13
+	local d = if v == 1 then 1.7 else 2.1
+	k:cylV(g, h, d, 0, 0, 0)
+	k:ball(gl, d, 0, h, 0)
+	for i = 0, 5 do
+		local a = rad(i * 60)
+		k:block(gd, 0.18, h - 0.6, 0.18, sin(a) * d / 2, h / 2 - 0.2, cos(a) * d / 2, 0, { smooth = true, nc = true })
+	end
+	saguaroArm(k, g, gl, 1, h * 0.42, 1.4, h * 0.3, d)
+	saguaroArm(k, g, gl, -1, h * (if v == 1 then 0.55 else 0.35), 1.2, h * 0.24, d)
+	if v == 2 then
+		local f = Kit.prop("Arm")
+		saguaroArm(f, g, gl, 1, h * 0.6, 1.1, h * 0.18, d)
+		k:merge(f, 0, 0, 0, 90)
+	end
+	for _, o in { { 0.4, 0.3 }, { -0.4, 0.2 }, { 0, -0.45 } } do
+		k:ball(P.cream, 0.45, o[1], h + d * 0.4, o[2])
+	end
+	k:merge(J.rock(620 + v, 0.5), d + 1.2, 0, -1, rng:range(0, 90))
 	return k
 end
 

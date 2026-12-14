@@ -437,6 +437,23 @@ do
 	local hit = Workspace:Raycast(Vector3.new(0, 4, 4000 - 20), Vector3.new(0, 0, 18), rp)
 	check("houses have a roof and an open doorway you can walk into", roofOk and (hit == nil or hit.Position.Z > 4000 - 6), hit and hit.Instance.Name)
 	probe:Destroy()
+	local loots, corner, tall = 0, 0, 0
+	for _, d in house:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.Name == "Loot" then
+				loots += 1
+			end
+			if d.Size.Y > 14 and d.Size.X >= 3 and d.Size.Z >= 3 and d.Size.X < 5 then
+				corner += 1
+			end
+		end
+	end
+	check("houses are Dead Rails sized: >= 28 wide, a hall and two back rooms with 6+ loot spots", ext.X >= 28 and ext.Z >= 24 and loots >= 6, string.format("%.0fx%.0f, %d loot", ext.X, ext.Z, loots))
+	check("houses have thick corner towers above the roof", corner >= 4, corner)
+	for _, n in { "Cactus_1", "Cactus_2", "Cactus_3" } do
+		local cm = kit:FindFirstChild(n)
+		check(n .. " is built and camels pass it", cm ~= nil and #cm:GetDescendants() > 8)
+	end
 	-- steering: a wall straight ahead of a following camel
 	local wall = Instance.new("Part")
 	wall.Anchored = true
