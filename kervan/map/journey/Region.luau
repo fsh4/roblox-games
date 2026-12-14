@@ -473,7 +473,8 @@ function B.City()
 	k:block(P.stone.l, gate, 0.3, 40, 0, 0.15, fz + 20, 0, { smooth = true })
 	for _, sx in { -1, 1 } do
 		for i = 0, 2 do
-			local h = Bd.house(1 + (i % 3), 3400 + i + (sx + 1) * 5, { w = 18, d = 16 })
+			-- the far pair stays unfurnished: the city is the heaviest kit model
+			local h = Bd.house(1 + (i % 3), 3400 + i + (sx + 1) * 5, { w = 18, d = 16, inside = i < 2 })
 			k:merge(h, sx * (gate / 2 + 14 + i * 3), 0, fz + 16 + i * 18, sx * -90)
 		end
 	end

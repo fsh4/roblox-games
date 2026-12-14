@@ -71,7 +71,7 @@ for _, it in Items.LIST do
 	end
 end
 check("every item builds a look (Main part, bottom on the ground, small things light)", #badLook == 0, table.concat(badLook, ","))
-check("item looks are cheap (<= 6 parts) and hand-sized (<= 3.2 studs)", maxParts <= 6 and maxSize <= 3.2, maxParts .. " parts, " .. string.format("%.2f", maxSize))
+check("item looks are cheap (<= 16 parts) and hand-sized (<= 3.2 studs)", maxParts <= 16 and maxSize <= 3.2, maxParts .. " parts, " .. string.format("%.2f", maxSize))
 local shopOk = true
 for sid, id in Items.FROM_SHOP do
 	shopOk = shopOk and Items.BY_ID[id] ~= nil

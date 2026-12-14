@@ -36,9 +36,9 @@ local function put(kind, cf, items)
 		end
 	end
 	model.Parent = world
-	local slots = Cargo.layout(kind, items)
+	local slots = Cargo.layout("Camel", items)
 	for i, id in items do
-		local x, y, z = Cargo.slotPlace(kind, slots[i], Cargo.size(kind, id))
+		local x, y, z = Cargo.slotPlace("Camel", slots[i], Cargo.size("Camel", id))
 		local m = Items.build(id, { anchored = true })
 		local at = cf * CF.new(x, y, z) * CF.Angles(0, math.rad(90), 0)
 		for _, p in m:GetChildren() do
@@ -51,18 +51,17 @@ local function put(kind, cf, items)
 		end
 	end
 end
-put("Pack", CF.new(0, 0, 0), { "Waterskin", "Waterskin", "FeedSack", "WaterBarrel", "Carpet", "Silk" })
+put("Ride", CF.new(0, 0, 0), { "Waterskin", "Waterskin", "FeedSack", "WaterBarrel", "Carpet", "Silk", "Dates", "Rope", "Spice", "Pottery" })
 put("Ride", CF.new(12, 0, 0), { "Waterskin", "Dates", "Salt", "Rope" })
--- all items on the ground in a row
-local x = -20
-for _, it in Items.LIST do
+-- all items on the ground, 12 a row
+for i, it in Items.LIST do
 	local m = Items.build(it.id, { anchored = true })
+	local col, row = (i - 1) % 12, (i - 1) // 12
 	for _, p in m:GetChildren() do
 		if p:IsA("BasePart") then
-			p.CFrame = CF.new(x, 0, 12) * p.CFrame
+			p.CFrame = CF.new(-6 + col * 3.2, 0, 12 + row * 4) * p.CFrame
 			p.Parent = world
 		end
 	end
-	x += 2.4
 end
 fs.writeFile(process.args[1], serde.encode("json", { world = Scene.of(world) }))

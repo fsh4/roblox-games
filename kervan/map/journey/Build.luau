@@ -66,6 +66,13 @@ local function doorFrame(k, f, x, w, h, T)
 	end
 	k:raw("Block", Vector3.new(w + 2.4, 0.9, T + 0.6), f * CFrame.new(x, h + 0.45, -0.1), P.wood.m)
 	k:raw("Block", Vector3.new(w + 0.2, 0.25, T + 0.2), f * CFrame.new(x, 0.12, 0), P.stone.l, { smooth = true })
+	-- a stepped arch over the lintel and a plank door standing open inward
+	k:raw("Block", Vector3.new(w * 0.7, 0.6, T + 0.3), f * CFrame.new(x, h + 1.2, -0.05), P.stone.l, { smooth = true })
+	k:raw("Block", Vector3.new(w * 0.36, 0.5, T + 0.3), f * CFrame.new(x, h + 1.75, -0.05), P.stone.l, { smooth = true })
+	local lw = w - 0.4
+	local hinge = f * CFrame.new(x - w / 2 + 0.15, h / 2, T / 2 + 0.15) * CFrame.Angles(0, rad(-80), 0)
+	k:raw("Block", Vector3.new(lw, h - 0.3, 0.25), hinge * CFrame.new(lw / 2, 0, 0), P.wood.m, { nc = true })
+	k:raw("Block", Vector3.new(0.3, 0.3, 0.4), hinge * CFrame.new(lw - 0.5, -0.4, 0), P.brass.m, { nc = true })
 end
 
 -- window: sill, lintel and a pair of open shutters on the outside (front = -Z of the face)
@@ -77,26 +84,71 @@ local function windowDress(k, f, x, w, y0, y1, T, col)
 	end
 end
 
--- furnished room: rug, low table, crates and pots along the walls, a bed mat, a hanging lamp (all low clutter)
+-- furnished room (v8): a layered rug with a low table (tea tray, teapot, cups) and two floor cushions, a divan bed
+-- along the right wall, a corner hearth with logs and embers, a kilim hanging, a wall shelf with jars, a water jar
+-- and a brass lantern on a chain. About the same part count as the old room, every piece reads as what it is.
 function Bd.furnish(k, w, d, y, rng, accent)
+	local T = Bd.WALL
 	local rw, rd = math.min(w - 6, 10), math.min(d - 6, 7)
+	-- rug
 	k:block(accent, rw, 0.1, rd, 0, y + 0.05, 0, 0, { smooth = true })
 	k:block(P.saffron.m, rw - 1.4, 0.12, rd - 1.4, 0, y + 0.06, 0, 0, { smooth = true })
 	k:block(P.cobalt.m, rw - 3.4, 0.14, rd - 3.4, 0, y + 0.07, 0, 0, { smooth = true })
-	k:block(P.wood.m, 3.2, 0.3, 2, 0, y + 1.3, 0)
-	k:anchor("Loot", 0, y + 1.6, 0, 0, { Tier = 1 })
+	-- low table with a tea tray (the loot sits on its left half)
+	k:block(P.wood.m, 3.4, 0.3, 2.0, 0, y + 1.25, 0)
 	for _, s in { -1, 1 } do
-		k:block(P.wood.d, 0.3, 1.2, 1.6, s * 1.3, y + 0.6, 0)
+		k:block(P.wood.d, 0.3, 1.1, 1.6, s * 1.35, y + 0.55, 0)
 	end
-	k:merge(C.crate(rng:int(1, 99)), -w / 2 + 2.6, y, d / 2 - 2.6, rng:range(-10, 10))
-	k:merge(C.sack(P.cream), -w / 2 + 2.4, y, d / 2 - 5)
-	k:merge(C.pot(P.adobe.l, accent, 0.8), w / 2 - 2.2, y, d / 2 - 2.2)
-	k:block(P.cream, 3, 0.5, 6, w / 2 - 2.6, y + 0.25, -d / 2 + 5)
-	k:block(accent, 3, 0.3, 1.4, w / 2 - 2.6, y + 0.6, -d / 2 + 2.6)
-	k:block(P.wood.m, math.min(w - 6, 8), 0.4, 1.2, 0, y + 5, d / 2 - 1.4)
-	k:merge(C.pot(P.adobe.m, P.teal.m, 0.5), -1.5, y + 5.2, d / 2 - 1.4)
-	k:merge(C.pot(P.adobe.l, P.madder.m, 0.6), 1.5, y + 5.2, d / 2 - 1.4)
-	k:neon(P.lamp, 0.8, 0.8, 0.8, 0, y + 8.6, 0, 45, { nc = true })
+	k:anchor("Loot", -0.8, y + 1.45, 0, 0, { Tier = 1 })
+	k:cylV(P.brass.m, 0.08, 1.5, 0.85, y + 1.4, 0)
+	k:cylV(P.bronze, 0.5, 0.6, 0.85, y + 1.48, 0)
+	k:ball(P.bronze, 0.3, 0.85, y + 2.02, 0)
+	k:block(P.bronze, 0.12, 0.12, 0.45, 0.85, y + 1.8, -0.38, 0, { pitch = 30 })
+	for _, z in { -0.45, 0.45 } do
+		k:cylV(P.white, 0.22, 0.22, 1.35, y + 1.48, z)
+	end
+	-- floor cushions either side of the table
+	for _, s in { -1, 1 } do
+		k:block(if s < 0 then P.madder.m else P.teal.m, 1.7, 0.5, 1.7, s * 2.6, y + 0.32, 0, 0, { smooth = true })
+		k:block(P.saffron.m, 1.76, 0.1, 1.76, s * 2.6, y + 0.4, 0, 0, { smooth = true })
+	end
+	-- divan along the +X wall: wooden base, mattress, folded blanket, pillow, low back board
+	local bl = math.min(6, d - 8)
+	local bx, bz = w / 2 - T - 1.7, -0.5
+	k:block(P.wood.d, 3.2, 0.7, bl, bx, y + 0.35, bz)
+	k:block(P.cream, 2.9, 0.45, bl - 0.3, bx, y + 0.92, bz, 0, { smooth = true })
+	k:block(accent, 2.95, 0.2, bl * 0.4, bx, y + 1.18, bz - bl * 0.22, 0, { smooth = true })
+	k:block(P.white, 1.9, 0.4, 1.0, bx, y + 1.3, bz + bl / 2 - 0.75, 0, { smooth = true })
+	k:block(P.wood.m, 0.35, 1.4, bl, bx + 1.45, y + 1.1, bz)
+	-- corner hearth at the back left: stone ring, two logs and embers (lit)
+	local hx, hz = -w / 2 + T + 1.6, d / 2 - T - 1.6
+	k:cylV(P.stone.md, 0.35, 2.6, hx, y, hz)
+	k:cylV(P.stone.l, 0.25, 2.2, hx, y + 0.35, hz)
+	k:cylX(P.wood.d, 1.5, 0.35, hx, y + 0.72, hz, 40)
+	k:cylX(P.wood.m, 1.5, 0.35, hx, y + 0.8, hz, -40)
+	k:neon(P.flame, 0.8, 0.3, 0.8, hx, y + 0.75, hz, 20, { nc = true })
+	-- kilim hanging on the left wall, beside its window
+	local tz = math.max(d / 2 - T - 2.8, 2.6)
+	k:block(accent, 0.12, 3.4, 2.6, -w / 2 + T + 0.07, y + 4.4, tz, 0, { smooth = true })
+	k:block(P.saffron.m, 0.14, 2.6, 1.8, -w / 2 + T + 0.08, y + 4.4, tz, 0, { smooth = true })
+	k:block(P.madder.d, 0.16, 1.0, 1.0, -w / 2 + T + 0.09, y + 4.4, tz, 0, { smooth = true, pitch = 45 })
+	-- shelf on the back wall with two jars
+	local sx = w / 2 - 3.2
+	k:block(P.wood.m, 3.0, 0.3, 1.0, sx, y + 4.6, d / 2 - T - 0.5)
+	for n, off in { -0.8, 0.7 } do
+		k:cylV(if n == 1 then P.adobe.l else P.teal.m, 0.8, 0.7, sx + off, y + 4.75, d / 2 - T - 0.5)
+		k:cylV(P.adobe.d, 0.25, 0.4, sx + off, y + 5.55, d / 2 - T - 0.5)
+	end
+	-- water jar in the back right corner
+	local jx, jz = w / 2 - T - 1.2, d / 2 - T - 1.2
+	k:cylV(P.adobe.l, 1.3, 1.3, jx, y, jz)
+	k:cylV(accent, 0.2, 1.36, jx, y + 0.9, jz)
+	k:cylV(P.adobe.md, 0.4, 0.7, jx, y + 1.3, jz)
+	-- brass lantern on a chain from the ceiling
+	k:block(P.brass.d, 0.12, 2.2, 0.12, 0, y + 9.8, 0)
+	k:block(P.brass.d, 0.9, 0.25, 0.9, 0, y + 8.7, 0)
+	k:neon(P.lamp, 0.6, 0.9, 0.6, 0, y + 8.1, 0, 45, { nc = true })
+	k:block(P.brass.m, 0.8, 0.2, 0.8, 0, y + 7.55, 0)
 end
 
 -- the shell: walls with openings, floor, roof slab with parapet and corner merlons, beam ends, painted band, buttresses.
@@ -146,6 +198,18 @@ function Bd.shell(k, o)
 					windowDress(k, s.f, op.x, op.w, op.y0, op.y1, T, shutter)
 				else
 					doorFrame(k, s.f, op.x, op.w, op.y1, T)
+				end
+			end
+			-- two worn plaster patches low on the wall, away from the openings
+			for n, px in { -s.L / 2 + 3.2, s.L / 2 - 3.6 } do
+				local clear = true
+				for _, op in opens do
+					if math.abs(px - op.x) < op.w / 2 + 1.4 then
+						clear = false
+					end
+				end
+				if clear then
+					k:raw("Block", Vector3.new(1.6 + n * 0.3, 1.2 + n * 0.2, 0.12), s.f * CFrame.new(px, 1.6 + n * 0.5, -T / 2 - 0.05), P.adobe.l, { smooth = true })
 				end
 			end
 			-- painted band under the roof
@@ -206,7 +270,9 @@ function Bd.house(v, seed, o)
 	local wall = o.wall or walls[rng:int(1, #walls)]
 	local accent = ({ P.teal.m, P.cobalt.m, P.madder.m, P.saffron.m })[rng:int(1, 4)]
 	Bd.shell(k, { w = w, d = d, wall = wall, band = accent, shutter = accent, door = if v == 2 then -w / 4 else 0, backDoor = if v == 3 then nil else nil })
-	Bd.furnish(k, w, d, Bd.PLINTH, rng, accent)
+	if o.inside ~= false then
+		Bd.furnish(k, w, d, Bd.PLINTH, rng, accent)
+	end
 	k:anchor("Loot", 0, 1.2, 2, 0, { Tier = 1 })
 	local top = Bd.PLINTH + Bd.STOREY + 0.8
 	if v == 2 or v == 3 then

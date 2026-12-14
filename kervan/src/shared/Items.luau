@@ -111,137 +111,332 @@ local INK = { 60, 38, 24 }
 local ROPE = { 206, 176, 120 }
 local WOOD = { 118, 80, 48 }
 
+-- v8 looks (LihFolk style): chunky round forms built from many small parts: a body, rims and bands in a darker
+-- or lighter tone, stitches, ties and a highlight. Every look stays under 3.2 studs and its bottom at y = 0.
+local GOLD = { 224, 166, 58 }
+local LEATHER = { 92, 58, 34 }
+local CLOTH = { 214, 196, 150 }
+local RED = { 168, 50, 42 }
+local BLUE = { 44, 79, 138 }
+local IRON = { 70, 66, 64 }
+
 local function shapes(add, it)
 	local col = it.color
 	local s = it.shape
+	local R90 = math.rad(90)
+	-- vertical cylinder (axis Y), centre y
+	local function cy(name, h, d, x, y, z, c, k, m)
+		return add(name, "Cylinder", V3(h, d, d), CF.new(x, y, z) * CF.Angles(0, 0, R90), c, k, m)
+	end
+	-- cylinder along X
+	local function cx(name, len, d, x, y, z, c, k, m)
+		return add(name, "Cylinder", V3(len, d, d), CF.new(x, y, z), c, k, m)
+	end
+	-- cylinder along Z
+	local function cz(name, len, d, x, y, z, c, k, m)
+		return add(name, "Cylinder", V3(len, d, d), CF.new(x, y, z) * CF.Angles(0, R90, 0), c, k, m)
+	end
+	local function bx(name, sx, sy, sz, x, y, z, c, k, m, rot)
+		return add(name, "Block", V3(sx, sy, sz), CF.new(x, y, z) * (rot or CF.new()), c, k, m)
+	end
+	local function ball(name, d, x, y, z, c, k, m)
+		return add(name, "Ball", V3(d, d, d), CF.new(x, y, z), c, k, m)
+	end
 	if s == "skin" then
-		add("Main", "Block", V3(1.3, 1.5, 0.8), CF.new(0, 0.85, 0), col)
-		add("Belly", "Block", V3(1.1, 0.5, 0.9), CF.new(0, 0.35, 0), col, 0.9)
-		add("Neck", "Cylinder", V3(0.45, 0.4, 0.4), CF.new(0, 1.8, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.8)
-		add("Cord", "Block", V3(1.34, 0.14, 0.84), CF.new(0, 1.35, 0), ROPE)
+		-- a fat leather waterskin: round belly, shoulder, stitched seam, neck with a wooden stopper, a strap
+		bx("Main", 1.15, 1.0, 0.8, 0, 0.85, 0, col)
+		cz("Belly", 0.8, 1.2, 0, 0.6, 0, col, 0.95)
+		cz("Shoulder", 0.78, 0.9, 0, 1.3, 0, col, 1.05)
+		bx("Seam", 1.2, 0.07, 0.84, 0, 0.95, 0, col, 0.7)
+		cy("Neck", 0.4, 0.42, 0, 1.85, 0, col, 0.85)
+		cy("Tie", 0.1, 0.52, 0, 1.72, 0, ROPE)
+		cy("Stopper", 0.2, 0.34, 0, 2.12, 0, WOOD)
+		cy("Knob", 0.1, 0.2, 0, 2.26, 0, WOOD, 0.8)
+		bx("Strap", 0.14, 1.75, 0.12, 0.1, 1.05, -0.42, ROPE, 0.9, nil, CF.Angles(0, 0, math.rad(32)))
+		bx("Shine", 0.5, 0.1, 0.05, -0.25, 1.15, -0.42, col, 1.45)
 	elseif s == "barrel" then
-		add("Main", "Cylinder", V3(2.2, 1.9, 1.9), CF.new(0, 1.1, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("Hoop1", "Cylinder", V3(0.18, 1.98, 1.98), CF.new(0, 0.45, 0) * CF.Angles(0, 0, math.rad(90)), INK)
-		add("Hoop2", "Cylinder", V3(0.18, 1.98, 1.98), CF.new(0, 1.75, 0) * CF.Angles(0, 0, math.rad(90)), INK)
-		add("Plug", "Cylinder", V3(0.2, 0.4, 0.4), CF.new(0, 2.25, 0) * CF.Angles(0, 0, math.rad(90)), WOOD)
+		-- staves (a 12-sided body), two iron hoops, a bung and a tap
+		cy("Main", 2.1, 1.75, 0, 1.05, 0, col)
+		cy("Belly", 1.1, 1.9, 0, 1.05, 0, col, 1.05)
+		for k, y in { 0.28, 1.82 } do
+			cy("Hoop" .. k, 0.16, 1.86, 0, y, 0, IRON)
+		end
+		cy("Hoop3", 0.12, 1.96, 0, 1.05, 0, IRON, 1.1)
+		cy("Lid", 0.06, 1.55, 0, 2.02, 0, col, 0.8)
+		cy("Bung", 0.16, 0.36, 0.4, 2.1, 0, WOOD, 0.8)
+		cz("Tap", 0.4, 0.18, 0, 0.45, -1.02, WOOD, 0.7)
+		bx("Stave", 0.08, 1.7, 0.05, -0.5, 1.05, -0.86, col, 0.75)
+		bx("Stave2", 0.08, 1.7, 0.05, 0.5, 1.05, -0.86, col, 0.75)
 	elseif s == "sack" then
-		add("Main", "Block", V3(1.3, 1.4, 1.0), CF.new(0, 0.7, 0), col)
-		add("Top", "Block", V3(0.9, 0.3, 0.7), CF.new(0, 1.55, 0), col, 0.9)
-		add("Tie", "Block", V3(0.5, 0.2, 0.5), CF.new(0, 1.78, 0), ROPE, 0.8)
-		add("Mark", "Block", V3(0.6, 0.6, 0.06), CF.new(0, 0.75, -0.52), { 168, 50, 42 })
+		-- a burlap sack: soft body, gathered neck, rope tie with tails, a red stamp
+		bx("Main", 1.2, 1.1, 0.95, 0, 0.62, 0, col)
+		cz("Round", 0.95, 1.2, 0, 0.6, 0, col, 0.95)
+		bx("Fold", 1.0, 0.35, 0.8, 0, 1.3, 0, col, 1.05)
+		bx("Neck", 0.5, 0.35, 0.45, 0, 1.62, 0, col, 0.9)
+		cy("Tie", 0.12, 0.58, 0, 1.55, 0, ROPE, 0.85)
+		bx("Tail", 0.1, 0.4, 0.06, 0.22, 1.35, -0.3, ROPE, 0.85, nil, CF.Angles(0, 0, math.rad(-20)))
+		cy("Puff", 0.2, 0.62, 0, 1.88, 0, col, 1.1)
+		bx("Stamp", 0.55, 0.45, 0.05, 0, 0.72, -0.5, RED)
+		bx("StampIn", 0.3, 0.22, 0.06, 0, 0.72, -0.5, CLOTH)
+		bx("Patch", 0.3, 0.3, 0.05, 0.38, 0.3, 0.49, col, 0.8)
 	elseif s == "bundle" then
-		add("Main", "Cylinder", V3(1.6, 0.9, 0.9), CF.new(0, 0.45, 0), col)
-		add("Band", "Cylinder", V3(0.2, 0.96, 0.96), CF.new(0, 0.45, 0), ROPE, 0.8)
+		cx("Main", 1.7, 0.85, 0, 0.43, 0, col)
+		for k, x in { -0.5, 0.5 } do
+			cx("Band" .. k, 0.14, 0.9, x, 0.43, 0, ROPE, 0.8)
+		end
+		for k = 1, 4 do
+			bx("Straw" .. k, 0.5, 0.08, 0.08, (k % 2 == 0) and 0.98 or -0.98, 0.3 + k * 0.08, -0.2 + k * 0.1, col, 1.1, nil, CF.Angles(0, 0, math.rad(k * 9 - 20)))
+		end
 	elseif s == "sticks" then
-		add("Main", "Block", V3(1.6, 0.3, 0.3), CF.new(0, 0.15, 0), col)
-		add("S2", "Block", V3(1.5, 0.28, 0.28), CF.new(0.05, 0.42, 0.12) * CF.Angles(0, math.rad(8), 0), col, 0.85)
-		add("S3", "Block", V3(1.5, 0.28, 0.28), CF.new(-0.05, 0.3, -0.25) * CF.Angles(0, math.rad(-10), 0), col, 1.1)
-		add("Band", "Block", V3(0.18, 0.7, 0.8), CF.new(0, 0.3, 0), ROPE)
+		for k = 1, 5 do
+			local a = (k - 3) * 8
+			cx(if k == 1 then "Main" else "S" .. k, 1.6 - (k % 2) * 0.15, 0.22, (k % 3 - 1) * 0.06, 0.12 + (k > 3 and 0.2 or 0), -0.32 + (k - 1) * 0.16, col, 0.85 + k * 0.05).CFrame *= CF.Angles(0, math.rad(a), 0)
+		end
+		cx("Band", 0.14, 0.62, 0, 0.25, 0, ROPE)
+		bx("Twig", 0.4, 0.06, 0.06, 0.6, 0.38, 0.1, col, 1.2, nil, CF.Angles(0, 0, math.rad(35)))
 	elseif s == "logs" then
-		add("Main", "Cylinder", V3(1.8, 0.6, 0.6), CF.new(0, 0.3, -0.32), col)
-		add("L2", "Cylinder", V3(1.8, 0.6, 0.6), CF.new(0, 0.3, 0.32), col, 0.9)
-		add("L3", "Cylinder", V3(1.8, 0.6, 0.6), CF.new(0, 0.82, 0), col, 1.1)
-		add("Band", "Cylinder", V3(0.2, 1.3, 1.3), CF.new(0, 0.5, 0), ROPE)
+		local spots = { { 0, 0.3, -0.33 }, { 0, 0.3, 0.33 }, { 0, 0.82, 0 } }
+		for k, p in spots do
+			cx(if k == 1 then "Main" else "L" .. k, 1.7, 0.6, p[1], p[2], p[3], col, 0.9 + k * 0.06)
+			cx("Ring" .. k, 0.04, 0.44, 0.86, p[2], p[3], { 214, 176, 120 })
+			cx("RingB" .. k, 0.04, 0.44, -0.86, p[2], p[3], { 214, 176, 120 })
+		end
+		cx("Band", 0.16, 1.3, 0.3, 0.6, 0, ROPE)
 	elseif s == "basket" then
-		add("Main", "Cylinder", V3(0.7, 1.2, 1.2), CF.new(0, 0.35, 0) * CF.Angles(0, 0, math.rad(90)), { 196, 150, 86 })
-		add("Fruit", "Cylinder", V3(0.3, 1.0, 1.0), CF.new(0, 0.75, 0) * CF.Angles(0, 0, math.rad(90)), col)
+		-- a woven date basket heaped with fruit
+		cy("Main", 0.55, 1.2, 0, 0.28, 0, { 196, 150, 86 })
+		cy("Weave", 0.1, 1.26, 0, 0.18, 0, { 170, 124, 64 })
+		cy("Rim", 0.12, 1.3, 0, 0.56, 0, { 170, 124, 64 })
+		local fruit = { { 0, 0.7, 0 }, { 0.3, 0.66, 0.2 }, { -0.3, 0.66, 0.15 }, { 0.15, 0.68, -0.3 }, { -0.2, 0.68, -0.25 }, { 0.05, 0.9, 0.05 } }
+		for k, p in fruit do
+			ball("Date" .. k, 0.36, p[1], p[2], p[3], col, 0.9 + (k % 3) * 0.1)
+		end
 	elseif s == "wrap" then
-		add("Main", "Block", V3(1.1, 0.6, 0.8), CF.new(0, 0.3, 0), col)
-		add("Paper", "Block", V3(0.5, 0.64, 0.84), CF.new(0, 0.3, 0), { 214, 190, 140 })
+		bx("Main", 1.1, 0.55, 0.75, 0, 0.28, 0, col)
+		bx("Fat", 0.9, 0.12, 0.6, 0, 0.58, 0, { 236, 200, 170 })
+		bx("Paper", 0.45, 0.6, 0.8, 0.1, 0.3, 0, { 214, 190, 140 })
+		bx("String", 0.08, 0.62, 0.82, -0.2, 0.31, 0, ROPE, 0.9)
+		bx("String2", 1.14, 0.08, 0.08, 0, 0.58, -0.3, ROPE, 0.9)
 	elseif s == "pouch" then
-		add("Main", "Block", V3(0.9, 0.9, 0.9), CF.new(0, 0.45, 0), col)
-		add("Neck", "Block", V3(0.5, 0.3, 0.5), CF.new(0, 1.0, 0), col, 0.85)
-		add("Tie", "Block", V3(0.56, 0.12, 0.56), CF.new(0, 0.92, 0), ROPE)
+		-- a drawstring pouch: round bottom, gathered neck with a ruffle, a contrasting band
+		cy("Main", 0.6, 0.95, 0, 0.42, 0, col)
+		ball("Bottom", 0.95, 0, 0.42, 0, col, 0.95)
+		cy("Band", 0.12, 0.98, 0, 0.6, 0, col, 0.75)
+		cy("Neck", 0.22, 0.5, 0, 0.88, 0, col, 0.9)
+		cy("Tie", 0.08, 0.56, 0, 0.86, 0, ROPE)
+		cy("Ruffle", 0.14, 0.66, 0, 1.03, 0, col, 1.08)
+		bx("Cord", 0.06, 0.35, 0.06, 0.24, 0.72, -0.22, ROPE, 1, nil, CF.Angles(0, 0, math.rad(-25)))
+		ball("Bead", 0.12, 0.31, 0.55, -0.24, GOLD)
 	elseif s == "shovel" then
-		add("Main", "Block", V3(0.22, 2.2, 0.22), CF.new(0, 1.3, 0), WOOD)
-		add("Blade", "Block", V3(0.9, 0.9, 0.12), CF.new(0, 0.45, 0), col)
-		add("Grip", "Block", V3(0.6, 0.18, 0.18), CF.new(0, 2.4, 0), WOOD, 0.8)
+		cy("Main", 1.9, 0.18, 0, 1.45, 0, WOOD)
+		bx("Blade", 0.85, 0.75, 0.1, 0, 0.42, 0, col)
+		bx("Tip", 0.55, 0.18, 0.1, 0, 0.0 + 0.09, 0, col, 0.9)
+		bx("Socket", 0.26, 0.4, 0.16, 0, 0.88, 0, col, 0.75)
+		bx("Rivet", 0.08, 0.08, 0.2, 0, 0.9, 0, IRON)
+		bx("Grip", 0.55, 0.14, 0.16, 0, 2.42, 0, WOOD, 0.8)
+		bx("GripL", 0.1, 0.3, 0.14, -0.24, 2.3, 0, WOOD, 0.8)
+		bx("GripR", 0.1, 0.3, 0.14, 0.24, 2.3, 0, WOOD, 0.8)
+		bx("Edge", 0.85, 0.06, 0.12, 0, 0.78, 0, col, 1.25)
 	elseif s == "coil" then
-		add("Main", "Cylinder", V3(0.4, 1.3, 1.3), CF.new(0, 0.2, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("C2", "Cylinder", V3(0.36, 1.1, 1.1), CF.new(0, 0.5, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.9)
-		add("Hole", "Cylinder", V3(0.42, 0.5, 0.5), CF.new(0, 0.5, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.6)
+		for k = 1, 4 do
+			cy(if k == 1 then "Main" else "C" .. k, 0.18, 1.3 - k * 0.08, 0, 0.1 + (k - 1) * 0.17, 0, col, 0.9 + (k % 2) * 0.12)
+		end
+		cy("Hole", 0.72, 0.42, 0, 0.36, 0, col, 0.55)
+		bx("End", 0.14, 0.14, 0.5, 0.55, 0.62, -0.3, col, 1.05, nil, CF.Angles(math.rad(-30), 0, 0))
+		bx("Whip", 0.6, 0.1, 0.1, 0, 0.72, 0, ROPE, 0.8)
 	elseif s == "torch" then
-		add("Main", "Cylinder", V3(1.5, 0.28, 0.28), CF.new(0, 0.75, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("Wrap", "Cylinder", V3(0.4, 0.42, 0.42), CF.new(0, 1.5, 0) * CF.Angles(0, 0, math.rad(90)), { 70, 48, 32 })
-		add("Flame", "Block", V3(0.3, 0.4, 0.3), CF.new(0, 1.85, 0), { 255, 170, 60 }, 1, "Neon")
+		cy("Main", 1.4, 0.24, 0, 0.7, 0, col)
+		cy("Wrap", 0.45, 0.4, 0, 1.45, 0, { 70, 48, 32 })
+		cy("Wrap2", 0.08, 0.44, 0, 1.3, 0, ROPE)
+		cy("Base", 0.1, 0.3, 0, 0.05, 0, col, 0.8)
+		ball("Flame", 0.45, 0, 1.85, 0, { 255, 150, 40 }, 1, "Neon")
+		ball("Core", 0.28, 0, 2.05, 0, { 255, 220, 120 }, 1, "Neon")
+		ball("Tip", 0.16, 0.02, 2.22, 0, { 255, 240, 180 }, 1, "Neon")
 	elseif s == "roll" then
-		add("Main", "Cylinder", V3(0.7, 0.8, 0.8), CF.new(0, 0.4, 0), col)
-		add("End", "Block", V3(0.5, 0.1, 0.06), CF.new(0.2, 0.06, -0.38), col, 0.9)
+		cx("Main", 0.7, 0.75, 0, 0.38, 0, col)
+		cx("Core", 0.72, 0.25, 0, 0.38, 0, { 200, 190, 170 })
+		cx("Edge", 0.06, 0.77, 0.32, 0.38, 0, col, 0.9)
+		bx("Tail", 0.5, 0.06, 0.5, 0.1, 0.03, -0.45, col, 0.97)
+		bx("Cross", 0.12, 0.3, 0.06, -0.15, 0.4, -0.39, RED)
+		bx("Cross2", 0.3, 0.12, 0.06, -0.15, 0.4, -0.39, RED)
 	elseif s == "flask" then
-		add("Main", "Block", V3(0.7, 0.8, 0.5), CF.new(0, 0.4, 0), col)
-		add("Neck", "Cylinder", V3(0.3, 0.22, 0.22), CF.new(0, 0.95, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.8)
-		add("Cork", "Cylinder", V3(0.14, 0.26, 0.26), CF.new(0, 1.15, 0) * CF.Angles(0, 0, math.rad(90)), WOOD)
+		ball("Main", 0.85, 0, 0.45, 0, col)
+		cy("Base", 0.1, 0.6, 0, 0.05, 0, col, 0.8)
+		cy("Neck", 0.35, 0.24, 0, 0.98, 0, col, 0.85)
+		cy("Lip", 0.08, 0.3, 0, 1.17, 0, col, 0.7)
+		cy("Cork", 0.18, 0.22, 0, 1.28, 0, WOOD)
+		bx("Label", 0.45, 0.3, 0.05, 0, 0.45, -0.42, CLOTH)
+		bx("LabelMark", 0.18, 0.1, 0.06, 0, 0.45, -0.42, RED)
+		ball("Shine", 0.2, -0.18, 0.62, -0.3, col, 1.5)
 	elseif s == "spool" then
-		add("Main", "Cylinder", V3(0.7, 0.6, 0.6), CF.new(0, 0.35, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("Top", "Cylinder", V3(0.1, 0.8, 0.8), CF.new(0, 0.72, 0) * CF.Angles(0, 0, math.rad(90)), WOOD)
-		add("Bottom", "Cylinder", V3(0.1, 0.8, 0.8), CF.new(0, 0.05, 0) * CF.Angles(0, 0, math.rad(90)), WOOD)
+		cy("Main", 0.55, 0.6, 0, 0.35, 0, col)
+		cy("Wind", 0.04, 0.62, 0, 0.45, 0, col, 1.15)
+		cy("Top", 0.1, 0.8, 0, 0.67, 0, WOOD)
+		cy("Bottom", 0.1, 0.8, 0, 0.05, 0, WOOD)
+		bx("Needle", 0.04, 0.9, 0.04, 0.3, 0.95, -0.2, { 200, 200, 210 }, 1, nil, CF.Angles(0, 0, math.rad(-25)))
+		bx("Thread", 0.4, 0.03, 0.03, 0.25, 0.5, -0.3, col, 1.1, nil, CF.Angles(0, 0, math.rad(-40)))
 	elseif s == "lock" then
-		add("Main", "Block", V3(0.8, 0.7, 0.35), CF.new(0, 0.35, 0), col)
-		add("Shackle", "Block", V3(0.5, 0.45, 0.14), CF.new(0, 0.9, 0), { 160, 160, 166 })
-		add("Hole", "Block", V3(0.14, 0.24, 0.06), CF.new(0, 0.32, -0.19), INK)
+		bx("Main", 0.75, 0.65, 0.35, 0, 0.33, 0, col)
+		cz("Round", 0.35, 0.75, 0, 0.38, 0, col, 0.95)
+		for k, x in { -0.2, 0.2 } do
+			cy("Leg" .. k, 0.35, 0.12, x, 0.82, 0, { 160, 160, 166 })
+		end
+		cx("Arc", 0.52, 0.12, 0, 1.02, 0, { 160, 160, 166 })
+		bx("Plate", 0.3, 0.35, 0.06, 0, 0.35, -0.19, col, 1.2)
+		bx("Hole", 0.08, 0.18, 0.07, 0, 0.33, -0.2, INK)
+		bx("Rivet", 0.6, 0.06, 0.37, 0, 0.62, 0, col, 0.75)
 	elseif s == "bell" then
-		add("Main", "Cylinder", V3(0.8, 0.8, 0.8), CF.new(0, 0.4, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("Lip", "Cylinder", V3(0.14, 1.0, 1.0), CF.new(0, 0.07, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.85)
-		add("Loop", "Block", V3(0.3, 0.3, 0.12), CF.new(0, 0.95, 0), INK)
+		cy("Main", 0.6, 0.7, 0, 0.55, 0, col)
+		cy("Flare", 0.2, 0.95, 0, 0.2, 0, col, 0.95)
+		cy("Lip", 0.08, 1.02, 0, 0.05, 0, col, 0.8)
+		ball("Crown", 0.7, 0, 0.82, 0, col, 1.05)
+		cy("Band", 0.08, 0.74, 0, 0.62, 0, col, 1.3)
+		bx("Loop", 0.12, 0.3, 0.3, 0, 1.22, 0, INK)
+		ball("Clapper", 0.22, 0, 0.02 + 0.11, 0, INK)
+		bx("Cord", 0.1, 0.25, 0.1, 0, 1.45, 0, RED)
 	elseif s == "folded" then
-		add("Main", "Block", V3(1.5, 0.6, 1.1), CF.new(0, 0.3, 0), col)
-		add("Stripe", "Block", V3(1.54, 0.16, 1.14), CF.new(0, 0.3, 0), { 224, 166, 58 })
+		-- a folded cloth stack: three layers, a woven border and tassels
+		bx("Main", 1.5, 0.22, 1.05, 0, 0.11, 0, col)
+		bx("Layer2", 1.46, 0.2, 1.0, 0.02, 0.32, 0.01, col, 0.9)
+		bx("Layer3", 1.42, 0.2, 0.98, -0.02, 0.52, 0, col, 1.05)
+		bx("Border", 1.52, 0.06, 1.07, 0, 0.42, 0, GOLD)
+		bx("Border2", 1.48, 0.06, 1.02, 0, 0.62, 0, GOLD)
+		bx("Motif", 0.4, 0.03, 0.4, 0, 0.63, 0, RED, nil, nil, CF.Angles(0, math.rad(45), 0))
+		for k, x in { -0.6, 0, 0.6 } do
+			bx("Tassel" .. k, 0.08, 0.28, 0.08, x, 0.25, -0.56, GOLD, 0.9)
+		end
 	elseif s == "bigroll" then
-		add("Main", "Cylinder", V3(2.6, 1.1, 1.1), CF.new(0, 0.55, 0), col)
-		add("Band1", "Cylinder", V3(0.2, 1.16, 1.16), CF.new(-0.8, 0.55, 0), ROPE, 0.8)
-		add("Band2", "Cylinder", V3(0.2, 1.16, 1.16), CF.new(0.8, 0.55, 0), ROPE, 0.8)
-		add("Pole", "Cylinder", V3(3.0, 0.2, 0.2), CF.new(0, 1.2, 0), WOOD)
+		cx("Main", 2.4, 1.0, 0, 0.5, 0, col)
+		cx("Fold", 0.06, 1.02, 0.6, 0.5, 0, col, 0.85)
+		cx("Fold2", 0.06, 1.02, -0.2, 0.5, 0, col, 0.85)
+		for k, x in { -0.85, 0.85 } do
+			cx("Band" .. k, 0.16, 1.06, x, 0.5, 0, ROPE, 0.8)
+		end
+		cx("Pole", 2.9, 0.16, 0, 1.1, 0.15, WOOD)
+		cx("Pole2", 2.9, 0.16, 0, 1.08, -0.15, WOOD, 0.9)
+		cx("Stripe", 2.42, 1.02, 0, 0.5, 0, BLUE).Size = V3(0.12, 1.02, 1.02)
 	elseif s == "firepot" then
-		add("Main", "Cylinder", V3(0.7, 0.9, 0.9), CF.new(0, 0.35, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("Ember", "Cylinder", V3(0.1, 0.7, 0.7), CF.new(0, 0.72, 0) * CF.Angles(0, 0, math.rad(90)), { 255, 120, 40 }, 1, "Neon")
-		add("Handle", "Block", V3(1.0, 0.12, 0.12), CF.new(0, 0.95, 0), INK)
+		cy("Main", 0.6, 0.9, 0, 0.35, 0, col)
+		cy("Belly", 0.3, 1.0, 0, 0.35, 0, col, 1.05)
+		cy("Rim", 0.1, 0.8, 0, 0.68, 0, col, 0.8)
+		cy("Foot", 0.08, 0.6, 0, 0.04, 0, col, 0.7)
+		ball("Ember", 0.55, 0, 0.7, 0, { 255, 110, 40 }, 1, "Neon")
+		ball("Ember2", 0.3, 0.12, 0.82, 0.05, { 255, 200, 90 }, 1, "Neon")
+		cx("Handle", 1.05, 0.08, 0, 1.0, 0, INK)
+		bx("HL", 0.06, 0.4, 0.06, -0.5, 0.82, 0, INK)
+		bx("HR", 0.06, 0.4, 0.06, 0.5, 0.82, 0, INK)
 	elseif s == "block" then
-		add("Main", "Block", V3(1.4, 0.9, 1.0), CF.new(0, 0.45, 0), col)
-		add("Rope", "Block", V3(1.44, 0.94, 0.16), CF.new(0, 0.45, 0), ROPE)
+		-- a salt slab, chipped corners, tied with rope
+		bx("Main", 1.4, 0.8, 1.0, 0, 0.4, 0, col)
+		bx("Chip", 0.3, 0.2, 0.3, 0.62, 0.78, -0.42, col, 0.92, nil, CF.Angles(0, math.rad(30), math.rad(20)))
+		bx("Top", 1.2, 0.08, 0.84, 0, 0.82, 0, col, 1.04)
+		bx("Rope", 0.12, 0.84, 1.04, -0.35, 0.42, 0, ROPE)
+		bx("Rope2", 0.12, 0.84, 1.04, 0.35, 0.42, 0, ROPE)
+		bx("Knot", 0.22, 0.14, 0.2, 0, 0.88, 0, ROPE, 0.85)
+		bx("Vein", 0.8, 0.04, 0.05, 0, 0.5, -0.5, { 210, 196, 180 })
 	elseif s == "bolt" then
-		add("Main", "Cylinder", V3(1.6, 0.8, 0.8), CF.new(0, 0.4, 0), col)
-		add("Core", "Cylinder", V3(1.8, 0.3, 0.3), CF.new(0, 0.4, 0), WOOD)
-		add("Shine", "Block", V3(1.2, 0.1, 0.3), CF.new(0, 0.79, 0), col, 1.3)
+		cx("Main", 1.5, 0.75, 0, 0.38, 0, col)
+		cx("Core", 1.7, 0.3, 0, 0.38, 0, WOOD)
+		cx("Edge1", 0.06, 0.78, -0.72, 0.38, 0, GOLD)
+		cx("Edge2", 0.06, 0.78, 0.72, 0.38, 0, GOLD)
+		bx("Shine", 1.1, 0.06, 0.25, 0, 0.74, -0.08, col, 1.35)
+		bx("Flap", 0.9, 0.04, 0.5, 0.1, 0.02, -0.4, col, 0.95)
+		cx("Tie", 0.1, 0.8, 0.3, 0.38, 0, GOLD, 0.85)
 	elseif s == "carpet" then
-		add("Main", "Cylinder", V3(2.0, 0.85, 0.85), CF.new(0, 0.43, 0), col)
-		add("Edge1", "Cylinder", V3(0.16, 0.88, 0.88), CF.new(-0.85, 0.43, 0), { 224, 166, 58 })
-		add("Edge2", "Cylinder", V3(0.16, 0.88, 0.88), CF.new(0.85, 0.43, 0), { 224, 166, 58 })
-		add("Fringe", "Block", V3(0.14, 0.5, 0.5), CF.new(1.06, 0.43, 0), { 240, 230, 200 })
+		-- a rolled rug: rolled body, a spiral end, patterned bands and fringe
+		cx("Main", 2.0, 0.8, 0, 0.4, 0, col)
+		cx("Spiral", 0.04, 0.55, 1.0, 0.4, 0, col, 0.7)
+		cx("SpiralB", 0.04, 0.55, -1.0, 0.4, 0, col, 0.7)
+		for k, x in { -0.55, 0, 0.55 } do
+			cx("Band" .. k, 0.12, 0.83, x, 0.4, 0, if k == 2 then BLUE else GOLD)
+		end
+		bx("Fringe", 0.16, 0.5, 0.5, 1.08, 0.4, 0, CLOTH)
+		bx("FringeB", 0.16, 0.5, 0.5, -1.08, 0.4, 0, CLOTH)
+		cx("Tie", 0.08, 0.86, 0.8, 0.4, 0, ROPE)
+		cx("Tie2", 0.08, 0.86, -0.8, 0.4, 0, ROPE)
 	elseif s == "jar" then
-		add("Main", "Cylinder", V3(1.1, 1.0, 1.0), CF.new(0, 0.55, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("Neck", "Cylinder", V3(0.3, 0.6, 0.6), CF.new(0, 1.2, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.85)
-		add("Lid", "Cylinder", V3(0.12, 0.7, 0.7), CF.new(0, 1.38, 0) * CF.Angles(0, 0, math.rad(90)), WOOD)
-		add("Band", "Cylinder", V3(0.14, 1.04, 1.04), CF.new(0, 0.8, 0) * CF.Angles(0, 0, math.rad(90)), { 44, 79, 138 })
+		cy("Main", 0.9, 1.0, 0, 0.55, 0, col)
+		ball("Belly", 1.1, 0, 0.6, 0, col, 0.97)
+		cy("Foot", 0.12, 0.7, 0, 0.06, 0, col, 0.85)
+		cy("Neck", 0.3, 0.5, 0, 1.2, 0, col, 0.88)
+		cy("Lip", 0.1, 0.66, 0, 1.38, 0, col, 0.78)
+		cy("Lid", 0.1, 0.56, 0, 1.47, 0, WOOD)
+		cy("Band", 0.1, 1.1, 0, 0.82, 0, BLUE)
+		cy("Band2", 0.06, 1.0, 0, 0.42, 0, BLUE, 1.2)
+		for k, a in { 0, 180 } do
+			local r = math.rad(a)
+			bx("Ear" .. k, 0.12, 0.3, 0.12, math.cos(r) * 0.42, 1.18, math.sin(r) * 0.42, col, 0.85)
+		end
 	elseif s == "kettle" then
-		add("Main", "Cylinder", V3(0.9, 1.2, 1.2), CF.new(0, 0.45, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("Lid", "Cylinder", V3(0.16, 0.9, 0.9), CF.new(0, 0.98, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.8)
-		add("Spout", "Block", V3(0.2, 0.2, 0.6), CF.new(0, 0.7, -0.75) * CF.Angles(math.rad(30), 0, 0), col, 0.9)
-		add("Handle", "Block", V3(0.14, 0.5, 0.14), CF.new(0, 1.3, 0), INK)
+		-- a hammered copper pot: round body, lid with knob, curved spout, bail handle
+		cy("Main", 0.7, 1.05, 0, 0.45, 0, col)
+		ball("Belly", 1.15, 0, 0.5, 0, col, 1.05)
+		cy("Base", 0.1, 0.8, 0, 0.05, 0, col, 0.8)
+		cy("Shoulder", 0.12, 0.85, 0, 0.98, 0, col, 0.85)
+		cy("Lid", 0.12, 0.62, 0, 1.07, 0, col, 0.95)
+		ball("Knob", 0.2, 0, 1.18, 0, INK)
+		bx("Spout", 0.16, 0.16, 0.5, 0, 0.75, -0.65, col, 0.9, nil, CF.Angles(math.rad(35), 0, 0))
+		bx("SpoutTip", 0.14, 0.14, 0.18, 0, 0.94, -0.86, col, 0.8)
+		cx("Bail", 1.2, 0.07, 0, 1.45, 0, INK)
+		bx("BailL", 0.07, 0.5, 0.07, -0.58, 1.2, 0, INK)
+		bx("BailR", 0.07, 0.5, 0.07, 0.58, 1.2, 0, INK)
+		ball("Shine", 0.25, -0.3, 0.75, -0.4, col, 1.45)
 	elseif s == "plate" then
-		add("Main", "Cylinder", V3(0.14, 1.2, 1.2), CF.new(0, 0.07, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("Rim", "Cylinder", V3(0.08, 1.3, 1.3), CF.new(0, 0.16, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.85)
+		cy("Main", 0.1, 1.2, 0, 0.1, 0, col)
+		cy("Rim", 0.08, 1.32, 0, 0.18, 0, col, 0.85)
+		cy("Well", 0.04, 0.8, 0, 0.17, 0, col, 1.12)
+		cy("Foot", 0.06, 0.7, 0, 0.03, 0, col, 0.8)
+		cy("Motif", 0.02, 0.35, 0, 0.2, 0, GOLD)
+		for k = 1, 6 do
+			local r = math.rad(k * 60)
+			ball("Bead" .. k, 0.1, math.cos(r) * 0.58, 0.22, math.sin(r) * 0.58, GOLD)
+		end
 	elseif s == "gem" then
-		add("Main", "Block", V3(0.7, 0.6, 0.6), CF.new(0, 0.32, 0) * CF.Angles(0, math.rad(30), math.rad(12)), col)
-		add("Fleck", "Block", V3(0.2, 0.2, 0.2), CF.new(0.12, 0.58, 0), { 240, 200, 80 }, 1, "Neon")
+		bx("Main", 0.6, 0.55, 0.55, 0, 0.32, 0, col, 1, nil, CF.Angles(0, math.rad(30), math.rad(12)))
+		bx("Facet", 0.45, 0.4, 0.45, 0.15, 0.55, 0.05, col, 1.2, nil, CF.Angles(math.rad(20), math.rad(45), 0))
+		bx("Facet2", 0.35, 0.3, 0.35, -0.2, 0.2, -0.15, col, 0.85, nil, CF.Angles(0, math.rad(15), math.rad(30)))
+		ball("Fleck", 0.12, 0.12, 0.62, -0.15, { 240, 200, 80 }, 1, "Neon")
+		ball("Fleck2", 0.08, -0.15, 0.4, -0.25, { 240, 200, 80 }, 1, "Neon")
 	elseif s == "cup" then
-		add("Main", "Cylinder", V3(0.8, 0.9, 0.9), CF.new(0, 1.0, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("Stem", "Cylinder", V3(0.6, 0.3, 0.3), CF.new(0, 0.4, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.9)
-		add("Foot", "Cylinder", V3(0.14, 0.8, 0.8), CF.new(0, 0.07, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.85)
-		add("Gem", "Block", V3(0.2, 0.2, 0.1), CF.new(0, 1.0, -0.46), { 200, 40, 50 }, 1, "Neon")
+		cy("Main", 0.6, 0.85, 0, 1.05, 0, col)
+		ball("Bowl", 0.9, 0, 0.85, 0, col, 0.97)
+		cy("Lip", 0.08, 0.92, 0, 1.36, 0, col, 1.12)
+		cy("Stem", 0.4, 0.22, 0, 0.35, 0, col, 0.9)
+		ball("Knot", 0.32, 0, 0.5, 0, col, 1.05)
+		cy("Foot", 0.12, 0.75, 0, 0.06, 0, col, 0.85)
+		for k, a in { 0, 120, 240 } do
+			local r = math.rad(a + 90)
+			bx("Gem" .. k, 0.16, 0.16, 0.08, math.cos(r) * 0.44, 1.05, -math.sin(r) * 0.44, if k == 2 then BLUE else RED, 1, "Neon", CF.Angles(0, r - math.rad(90), 0))
+		end
 	elseif s == "sword" then
-		add("Main", "Block", V3(0.24, 2.2, 0.1), CF.new(0, 1.5, 0), col)
-		add("Guard", "Block", V3(0.9, 0.16, 0.2), CF.new(0, 0.38, 0), { 214, 162, 58 })
-		add("Grip", "Block", V3(0.18, 0.4, 0.18), CF.new(0, 0.18, 0), INK)
+		bx("Main", 0.22, 1.9, 0.08, 0, 1.55, 0, col)
+		bx("Fuller", 0.06, 1.6, 0.09, 0, 1.45, 0, col, 0.8)
+		bx("Point", 0.15, 0.25, 0.08, 0, 2.6, 0, col, 1.05, nil, CF.Angles(0, 0, math.rad(45)))
+		bx("Guard", 0.85, 0.14, 0.2, 0, 0.58, 0, GOLD)
+		ball("GuardL", 0.18, -0.45, 0.58, 0, GOLD, 0.9)
+		ball("GuardR", 0.18, 0.45, 0.58, 0, GOLD, 0.9)
+		cy("Grip", 0.4, 0.16, 0, 0.32, 0, LEATHER)
+		cy("Wrap", 0.06, 0.18, 0, 0.32, 0, GOLD, 0.8)
+		ball("Pommel", 0.24, 0, 0.1, 0, GOLD)
 	elseif s == "scroll" then
-		add("Main", "Cylinder", V3(1.2, 0.36, 0.36), CF.new(0, 0.18, 0), col)
-		add("Seal", "Cylinder", V3(0.08, 0.3, 0.3), CF.new(0, 0.18, -0.2) * CF.Angles(0, math.rad(90), 0), { 168, 40, 36 })
-		add("Ribbon", "Cylinder", V3(0.12, 0.4, 0.4), CF.new(0, 0.18, 0), { 168, 40, 36 })
+		cx("Main", 1.1, 0.34, 0, 0.18, 0, col)
+		cx("Rod", 1.36, 0.12, 0, 0.18, 0, WOOD)
+		ball("KnobL", 0.16, -0.7, 0.18, 0, WOOD, 0.8)
+		ball("KnobR", 0.16, 0.7, 0.18, 0, WOOD, 0.8)
+		cx("Ribbon", 0.1, 0.38, 0, 0.18, 0, RED)
+		cz("Seal", 0.06, 0.26, 0, 0.18, -0.2, RED, 0.85)
+		bx("Tail", 0.06, 0.25, 0.04, 0.05, 0.02 + 0.06, -0.19, RED, nil, nil, CF.Angles(0, 0, math.rad(15)))
+		bx("Text", 0.7, 0.02, 0.1, 0, 0.35, -0.05, INK, 1.4)
 	elseif s == "seal" then
-		add("Main", "Cylinder", V3(0.5, 1.0, 1.0), CF.new(0, 0.25, 0) * CF.Angles(0, 0, math.rad(90)), col)
-		add("Knob", "Cylinder", V3(0.5, 0.4, 0.4), CF.new(0, 0.7, 0) * CF.Angles(0, 0, math.rad(90)), col, 0.85)
-		add("Face", "Cylinder", V3(0.06, 0.7, 0.7), CF.new(0, 0.01, 0) * CF.Angles(0, 0, math.rad(90)), INK)
+		cy("Main", 0.3, 1.0, 0, 0.18, 0, col)
+		cy("Rim", 0.06, 1.06, 0, 0.32, 0, col, 0.8)
+		cy("Neck", 0.4, 0.4, 0, 0.55, 0, col, 0.9)
+		ball("Knob", 0.5, 0, 0.88, 0, col, 1.05)
+		cy("Face", 0.04, 0.7, 0, 0.02, 0, INK)
+		bx("Mark", 0.5, 0.05, 0.12, 0, 0.35, -0.38, GOLD, 1.15)
+		ball("Gem", 0.16, 0, 1.13, 0, RED, 1, "Neon")
 	else
-		add("Main", "Block", V3(1, 1, 1), CF.new(0, 0.5, 0), col)
+		bx("Main", 1, 1, 1, 0, 0.5, 0, col)
 	end
 end
 
@@ -255,11 +450,12 @@ function Items.build(id: string, opts)
 	local function add(name, shape, size, cf, col, k, material)
 		local p = R.Instance.new("Part")
 		p.Name = name
-		p.Shape = if shape == "Cylinder" then R.Enum.PartType.Cylinder else R.Enum.PartType.Block
+		p.Shape = if shape == "Cylinder" then R.Enum.PartType.Cylinder elseif shape == "Ball" then R.Enum.PartType.Ball else R.Enum.PartType.Block
 		p.Size = size
 		p.CFrame = cf
 		p.Color = c3(col, k)
 		p.Material = if material == "Neon" then R.Enum.Material.Neon else R.Enum.Material.SmoothPlastic
+		p.CastShadow = name == "Main"
 		p.TopSurface = R.Enum.SurfaceType.Smooth
 		p.BottomSurface = R.Enum.SurfaceType.Smooth
 		p.Anchored = opts.anchored == true

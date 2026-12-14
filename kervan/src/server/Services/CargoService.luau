@@ -460,13 +460,19 @@ function CargoService.fillSite(i, model, place)
 	end
 end
 
--- a wooden chest with brass bands and a warm glow at the seam (Dead Rails style). Hold E / tap to open: the lid
--- swings up, the glow goes out and what is inside pops out in front of it as loose things.
+-- a treasure chest (v8, LihFolk style): plank body on little feet, brass corners and bands, ring handles, a lock
+-- plate, a round barrel lid with studs and a warm glow at the seam. Hold E / tap to open: the lid swings up with an
+-- overshoot, sparkles and a flash burst out and what is inside arcs out onto the sand in front of it.
+local WOODC = Color3.fromRGB(122, 76, 42)
+local WOODD = Color3.fromRGB(92, 56, 30)
+local BRASS = Color3.fromRGB(214, 162, 58)
+local BRASSL = Color3.fromRGB(240, 196, 80)
+
 function CargoService.spawnChest(cf, contents, opts)
 	opts = opts or {}
 	local m = Instance.new("Model")
 	m.Name = "Chest"
-	local function part(name, size, at, color, mat)
+	local function part(name, size, at, color, mat, shape)
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Anchored = true
@@ -477,37 +483,88 @@ function CargoService.spawnChest(cf, contents, opts)
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.CollisionGroup = "CamelPass"
+		p.CastShadow = name == "Main"
+		if shape then
+			p.Shape = shape
+		end
 		p.Parent = m
 		return p
 	end
-	local base = cf * CFrame.new(0, 0.9, 0)
-	local body = part("Main", Vector3.new(3.2, 1.8, 2.1), base, Color3.fromRGB(122, 76, 42))
-	for _, x in { -1.1, 1.1 } do
-		part("Band", Vector3.new(0.3, 1.85, 2.15), base * CFrame.new(x, 0, 0), Color3.fromRGB(214, 162, 58))
+	local CYL = Enum.PartType.Cylinder
+	local base = cf * CFrame.new(0, 0.95, 0)
+	local body = part("Main", Vector3.new(3.0, 1.6, 2.0), base, WOODC)
+	-- planks: dark gaps along the front and back
+	for _, y in { -0.27, 0.27 } do
+		part("Gap", Vector3.new(3.02, 0.06, 2.02), base * CFrame.new(0, y, 0), WOODD)
 	end
-	local hinge = base * CFrame.new(0, 0.9, 1.05)
+	-- feet and brass corners
+	for _, x in { -1.3, 1.3 } do
+		for _, z in { -0.82, 0.82 } do
+			part("Foot", Vector3.new(0.4, 0.22, 0.4), base * CFrame.new(x, -0.88, z), WOODD)
+			part("Corner", Vector3.new(0.46, 1.64, 0.46), base * CFrame.new(x * 1.02, 0, z * 1.02), BRASS)
+		end
+	end
+	for _, x in { -0.75, 0.75 } do
+		part("Band", Vector3.new(0.26, 1.64, 2.06), base * CFrame.new(x, 0, 0), BRASS)
+	end
+	-- ring handles on the sides
+	for _, x in { -1.56, 1.56 } do
+		part("Handle", Vector3.new(0.12, 0.5, 0.5), base * CFrame.new(x, 0.25, 0), WOODD, nil, nil)
+		part("Ring", Vector3.new(0.08, 0.46, 0.46), base * CFrame.new(x + (x > 0 and 0.06 or -0.06), 0.15, 0) * CFrame.Angles(0, 0, 0), BRASSL, nil, CYL)
+	end
+	-- the lock plate on the front (-Z)
+	part("LockPlate", Vector3.new(0.6, 0.7, 0.1), base * CFrame.new(0, 0.42, -1.04), BRASSL)
+	part("Keyhole", Vector3.new(0.12, 0.24, 0.12), base * CFrame.new(0, 0.38, -1.06), Color3.fromRGB(40, 24, 12))
+
+	local hinge = base * CFrame.new(0, 0.8, 1.0)
 	local lid = Instance.new("Model")
 	lid.Name = "Lid"
 	lid.Parent = m
 	local lidParts = {}
-	local function lp(name, size, off, color, mat)
-		local p = part(name, size, hinge * off, color, mat)
+	local function lp(name, size, off, color, mat, shape)
+		local p = part(name, size, hinge * off, color, mat, shape)
 		p.Parent = lid
 		table.insert(lidParts, { p = p, off = off })
 		return p
 	end
-	lp("LidTop", Vector3.new(3.3, 0.7, 2.2), CFrame.new(0, 0.35, -1.1), Color3.fromRGB(140, 88, 50))
-	for _, x in { -1.1, 1.1 } do
-		lp("LidBand", Vector3.new(0.32, 0.75, 2.25), CFrame.new(x, 0.35, -1.1), Color3.fromRGB(214, 162, 58))
+	-- a round-topped lid built in three steps (LihFolk brick arch), brass bands following the same steps
+	local STEPS = { { 0.36, 2.04, 0.18 }, { 0.26, 1.6, 0.49 }, { 0.2, 1.0, 0.71 } }
+	local function arch(name, w, x, color, grow)
+		for k, st in STEPS do
+			lp(if k == 1 then name else name .. k, Vector3.new(w, st[1] + grow, st[2] + grow), CFrame.new(x, st[3], -1.0), color)
+		end
 	end
-	lp("Lock", Vector3.new(0.6, 0.7, 0.2), CFrame.new(0, -0.1, -2.25), Color3.fromRGB(240, 196, 80))
-	local seam = part("Glow", Vector3.new(3.0, 0.14, 1.9), base * CFrame.new(0, 0.86, 0), Color3.fromRGB(255, 214, 110), Enum.Material.Neon)
+	arch("LidTop", 3.04, 0, WOODC, 0)
+	for _, x in { -0.75, 0.75 } do
+		arch("LidBand", 0.28, x, BRASS, 0.06)
+	end
+	for _, x in { -1.4, 1.4 } do
+		arch("LidCap", 0.26, x, BRASS, 0.06)
+	end
+	for k = -2, 2 do
+		lp("Stud", Vector3.new(0.16, 0.16, 0.16), CFrame.new(k * 0.32, 0.83, -1.0), BRASSL, nil, Enum.PartType.Ball)
+	end
+	lp("Lock", Vector3.new(0.5, 0.45, 0.14), CFrame.new(0, 0.12, -2.07), BRASSL)
+	local seam = part("Glow", Vector3.new(2.8, 0.12, 1.8), base * CFrame.new(0, 0.78, 0), Color3.fromRGB(255, 214, 110), Enum.Material.Neon)
 	seam.CanCollide = false
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 196, 110)
 	light.Range = 12
 	light.Brightness = 1.6
 	light.Parent = seam
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Name = "Sparks"
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 226, 140), Color3.fromRGB(255, 170, 60))
+	sparks.LightEmission = 1
+	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	sparks.Lifetime = NumberRange.new(0.6, 1.2)
+	sparks.Speed = NumberRange.new(6, 12)
+	sparks.SpreadAngle = Vector2.new(35, 35)
+	sparks.EmissionDirection = Enum.NormalId.Top
+	sparks.Acceleration = Vector3.new(0, -12, 0)
+	sparks.Rate = 2
+	sparks.Parent = seam
 	m.PrimaryPart = body
 	if opts.site then
 		m:SetAttribute("Site", opts.site)
@@ -521,10 +578,11 @@ function CargoService.spawnChest(cf, contents, opts)
 	local function opened()
 		seam.Transparency = 1
 		light.Enabled = false
+		sparks.Rate = 0
 		m:SetAttribute("Opened", true)
 	end
 	if opts.opened then
-		setOpen(70)
+		setOpen(105)
 		opened()
 	else
 		local pr = Instance.new("ProximityPrompt")
@@ -551,25 +609,68 @@ function CargoService.spawnChest(cf, contents, opts)
 	return m
 end
 
+-- back-out easing: past the end, then settle (the lid swings up and bounces a little)
+local function backOut(t)
+	local c = 1.9
+	t -= 1
+	return 1 + (c + 1) * t * t * t + c * t * t
+end
+
 function CargoService.openChest(player, m, contents, setOpen, opened)
 	local site, key = m:GetAttribute("Site"), m:GetAttribute("Key")
 	if site and key then
 		taken[site] = taken[site] or {}
 		taken[site][key] = true
 	end
+	local glow = m:FindFirstChild("Glow")
+	local sparks = glow and glow:FindFirstChild("Sparks")
+	local light = glow and glow:FindFirstChildOfClass("PointLight")
+	if sparks then
+		sparks:Emit(40)
+	end
+	if light then
+		light.Brightness = 5
+		light.Range = 18
+	end
 	opened()
+	if light then
+		-- the flash fades with the glow
+		light.Enabled = true
+		task.delay(0.5, function()
+			light.Enabled = false
+		end)
+	end
 	task.spawn(function()
-		for a = 10, 70, 10 do
-			setOpen(a)
-			task.wait(0.03)
+		local n = 14
+		for k = 1, n do
+			setOpen(105 * backOut(k / n))
+			task.wait(1 / 30)
 		end
 	end)
 	local base = m.PrimaryPart.CFrame
 	for n, id in contents do
 		local off = (n - (#contents + 1) / 2) * 2.6
-		local at = (base * CFrame.new(off, 0, -3.2)).Position
+		local at = (base * CFrame.new(off, 0, -3.4)).Position
 		local loose = CargoService.spawnLoose(id, at, { glow = Items.BY_ID[id].group == "Relic", yaw = math.random() * math.pi * 2 })
 		loose:SetAttribute("FromChest", site or 0)
+		-- arc out of the chest onto the sand
+		local final = loose:GetPivot()
+		local from = base * CFrame.new(0, 1.2, 0)
+		task.spawn(function()
+			local steps = 12
+			for k = 0, steps do
+				if not loose.Parent then
+					return
+				end
+				local t = k / steps
+				local p = from.Position:Lerp(final.Position, t) + Vector3.new(0, math.sin(t * math.pi) * 3, 0)
+				loose:PivotTo(CFrame.new(p) * final.Rotation * CFrame.Angles(0, (1 - t) * 4, 0))
+				task.wait(1 / 30)
+			end
+			if loose.Parent then
+				loose:PivotTo(final)
+			end
+		end)
 	end
 	local who = if typeof(player) == "Instance" then player.DisplayName else "Someone"
 	CargoService.say(who .. " opened a chest")
