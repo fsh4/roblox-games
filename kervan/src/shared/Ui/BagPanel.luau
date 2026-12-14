@@ -87,6 +87,8 @@ end
 local function show(t, id, icons)
 	local it = Items.BY_ID[id]
 	W.slotPaint(t.button, t.strip, it.group)
+	t.ring.Color = T.GROUP[it.group] and T.GROUP[it.group]:Lerp(E.Color3.new(1, 1, 1), 0.35) or T.brass
+	t.ring.Thickness = 3
 	t.label.Text = shortName(id)
 	t.kg.Text = tostring(it.kg) .. "kg"
 	if it.group == "Relic" then

@@ -183,7 +183,7 @@ local function siteItems(i)
 	local out = {}
 	for _, m in loose:GetChildren() do
 		if m:GetAttribute("Site") == i then
-			table.insert(out, m:GetAttribute("Anchor") .. m:GetAttribute("Item"))
+			table.insert(out, if m.Name == "Chest" then "chest" .. tostring(m:GetAttribute("Key")) else tostring(m:GetAttribute("Anchor")) .. tostring(m:GetAttribute("Item")))
 		end
 	end
 	table.sort(out)

@@ -33,8 +33,8 @@ function O.blob(k, col, cx, cz, rx, rz, h, seed, o)
 	local m = o.ring or 11
 	for i = 0, m - 1 do
 		local a = rad(i * 360 / m + rng:range(-12, 12))
-		local f = rng:range(0.62, 0.8)
-		local d = small * rng:range(0.5, 0.78)
+		local f = if o.soft then rng:range(0.42, 0.55) else rng:range(0.62, 0.8)
+		local d = small * (if o.soft then rng:range(0.85, 1.05) else rng:range(0.5, 0.78))
 		k:cylV(col, h, d, cx + cos(a) * rx * f, 0, cz + sin(a) * rz * f, o)
 	end
 end
@@ -51,6 +51,19 @@ function O.lawn(k, cx, cz, rx, rz, seed)
 		local f = rng:range(0.25, 0.6)
 		O.blob(k, O.LUSH, cx + cos(a) * rx * f, cz + sin(a) * rz * f, rx * 0.2, rz * 0.16, H.lush, rng:int(1, 9999), { ring = 6 })
 	end
+end
+
+-- a packed-sand yard under a house or a stall row: lighter sand, irregular
+O.YARD = R.Color3.fromRGB(236, 204, 150)
+function O.yard(k, cx, cz, rx, rz, seed)
+	O.blob(k, O.YARD, cx, cz, rx, rz, O.H.wet, seed, { ring = 5, soft = true })
+end
+
+-- grass only round water: a green rim a little wider than the pond, then the pond on top
+function O.waterGarden(k, cx, cz, rx, rz, seed)
+	O.blob(k, O.DRY, cx, cz, rx + 12, rz + 9, O.H.dry, seed + 50)
+	O.blob(k, O.GRASS, cx, cz, rx + 8, rz + 6, O.H.grass, seed + 51)
+	O.pond(k, cx, cz, rx, rz, seed)
 end
 
 -- a dirt path through points {x, z}, w wide, round at every joint

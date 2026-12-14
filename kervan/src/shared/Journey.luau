@@ -139,9 +139,9 @@ end
 
 -- J2 fixed backbone: landmarks at set distances (like Dusty Trip's bridge / canyon / ghost town)
 Journey.LANDMARKS = {
-	{ kind = "WellOasis", title = "WELL OASIS", km = 5, r = 70 },
-	{ kind = "MarketOasis", title = "MARKET OASIS", km = 10, r = 74 },
-	{ kind = "MillOasis", title = "MILL OASIS", km = 15, r = 90 },
+	{ kind = "WellOasis", title = "WELL OASIS", km = 5, r = 92 },
+	{ kind = "MarketOasis", title = "MARKET OASIS", km = 10, r = 96 },
+	{ kind = "MillOasis", title = "MILL OASIS", km = 15, r = 114 },
 }
 Journey.END = { kind = "City", title = "BLUE DOME CITY", r = 70 }
 -- random buildings beside the road (loot places, a chest inside), kind -> { weight, radius, variants }
@@ -217,7 +217,7 @@ function Journey.plan(sp, seed)
 	end
 
 	-- a caravan camp behind the start (D1), the Blue Dome City at the end (D8)
-	add({ kind = "StartCamp", s = -40, lat = 0, r = 50, tier = 3, face = "travel", title = "CARAVAN CAMP", layer = "solid" })
+	add({ kind = "StartCamp", s = -40, lat = 0, r = 64, tier = 3, face = "travel", title = "CARAVAN CAMP", layer = "solid" })
 	add({ kind = Journey.END.kind, s = len + 50, lat = 0, r = Journey.END.r, tier = 3, face = "back", title = Journey.END.title, layer = "solid" })
 
 	-- fixed landmarks, side random, a signpost at the turn-off

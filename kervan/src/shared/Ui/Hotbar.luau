@@ -36,8 +36,10 @@ function Hotbar.build(parent, touch, bottom)
 	local width = H.HAND + H.GAP * 2 + 4 * H.POCKET + 3 * H.GAP + H.GAP * 2 + H.HAND
 	local root = W.box(parent, "Hotbar", UDim2.new(0.5, 0, 1, -bottom), UDim2.new(0, width, 0, H.H), T.ink, { anchor = V2(0.5, 1), tr = 1, z = 3 })
 	refs.root = root
+	-- one wooden tray under every slot (ForgeGUI reference): the bar reads as one thing, not loose boxes
+	refs.tray = W.wood(root, "Tray", UDim2.new(0, -10, 0, -10), UDim2.new(1, 20, 1, 20), { corner = 16, z = 2 })
 	refs.hand = slot(root, "HandSlot", 0, H.HAND, nil)
-	W.text(refs.hand.button, "HandTag", UDim2.new(0.5, 0, 0, -2), UDim2.new(1, 0, 0, 16), "HAND", { font = T.label, size = 12, color = T.gold, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 1), z = 9, strokeThick = 2 })
+	W.text(refs.hand.button, "HandTag", UDim2.new(0.5, 0, 0, -12), UDim2.new(1, 0, 0, 16), "HAND", { font = T.label, size = 12, color = T.gold, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 1), z = 9, strokeThick = 2 })
 	local x = H.HAND + H.GAP * 2
 	for s = 1, 4 do
 		refs.pocket[s] = slot(root, "Pocket" .. s, x, H.POCKET, if touch then nil else tostring(s))
@@ -77,8 +79,9 @@ local function paint(t, id, icons, held)
 	local it = id and Items.BY_ID[id]
 	W.slotPaint(t.button, t.strip, it and it.group, T.ink)
 	t.button.BackgroundTransparency = if id then 0.05 else 0.4
-	t.ring.Color = if held then T.gold else T.brass
-	t.ring.Thickness = if held then 3.5 else 2
+	local kind = it and T.GROUP[it.group]
+	t.ring.Color = if held then T.gold elseif kind then kind:Lerp(E.Color3.new(1, 1, 1), 0.35) else T.brass
+	t.ring.Thickness = if held then 3.5 elseif kind then 3 else 2
 end
 
 -- state: hand = { id }, pocket = { ids }, near = by your camel, icons = the client draws item icons

@@ -41,11 +41,11 @@ function Hud.build(gui, opts)
 	local merit, meritText = W.plaque(gui, "Merit", at(178) + UDim2.new(0, 14, 0, 0), 170, "merit", "0", T.gold, false, 3)
 	refs.silver, refs.silverText, refs.merit, refs.meritText = silver, silverText, merit, meritText
 
-	-- vitals plate, bottom centre, journey only: 2x2 bars
+	-- vitals plate, bottom centre, journey only: one slim row on PC, 2x2 on phones (the RUN button sits beside it)
 	local n = opts.journey and 4 or 0
-	local barW = touch and 150 or 216
+	local barW = touch and 150 or 150
 	local colW = barW + 54
-	local cols = 2
+	local cols = if touch then 2 else 4
 	local rowsN = math.ceil(n / cols)
 	local plateW = cols * colW + 30
 	local plateH = if n > 0 then rowsN * 48 + 24 else 0
