@@ -18,6 +18,8 @@ HoldPose.POSES = {
 	-- food to the mouth, chewing (the elbow bobs)
 	Eat = { RightShoulder = { 70, 0, -36 }, RightElbow = { 118, 0, 0 }, Neck = { -4, 0, 0 } },
 	-- wrapping a bandage round the left forearm
+	-- hopping down off the camel: arms out for balance, eyes on the ground
+	Hop = { RightShoulder = { 34, 0, -64 }, LeftShoulder = { 34, 0, 64 }, RightElbow = { 24, 0, 0 }, LeftElbow = { 24, 0, 0 }, Neck = { -16, 0, 0 } },
 	Bandage = { LeftShoulder = { 55, 0, 14 }, LeftElbow = { 40, 0, 0 }, RightShoulder = { 58, 0, -42 }, RightElbow = { 62, 0, 0 }, Neck = { -18, 0, 0 } },
 }
 

@@ -160,18 +160,19 @@ end
 
 -- light keys: day (noon), gold (the warm hours), night (blue moonlight)
 local KEYS = {
-	day = { b = 2.6, amb = Color3.fromRGB(118, 100, 92), out = Color3.fromRGB(150, 132, 118), tint = Color3.fromRGB(255, 246, 234), sat = 0.12, con = 0.12, bri = 0.0, atmo = Color3.fromRGB(236, 224, 204), decay = Color3.fromRGB(214, 170, 120), haze = 0.4 },
-	gold = { b = 3, amb = Color3.fromRGB(116, 88, 78), out = Color3.fromRGB(158, 120, 100), tint = Color3.fromRGB(255, 236, 214), sat = 0.24, con = 0.16, bri = 0.02, atmo = Color3.fromRGB(255, 214, 176), decay = Color3.fromRGB(232, 140, 92), haze = 0.6 },
-	night = { b = 0.6, amb = Color3.fromRGB(70, 80, 118), out = Color3.fromRGB(92, 104, 150), tint = Color3.fromRGB(200, 214, 255), sat = 0.0, con = 0.1, bri = -0.03, atmo = Color3.fromRGB(86, 98, 140), decay = Color3.fromRGB(40, 48, 84), haze = 0.3 },
+	day = { b = 3.1, amb = Color3.fromRGB(124, 104, 92), out = Color3.fromRGB(164, 140, 120), tint = Color3.fromRGB(255, 244, 228), sat = 0.24, con = 0.17, bri = 0.01, atmo = Color3.fromRGB(240, 222, 196), decay = Color3.fromRGB(220, 168, 112), haze = 0.55, cloud = Color3.fromRGB(255, 248, 238) },
+	gold = { b = 3.2, amb = Color3.fromRGB(124, 90, 76), out = Color3.fromRGB(176, 124, 96), tint = Color3.fromRGB(255, 230, 200), sat = 0.32, con = 0.2, bri = 0.02, atmo = Color3.fromRGB(255, 208, 160), decay = Color3.fromRGB(236, 132, 80), haze = 0.9, cloud = Color3.fromRGB(255, 214, 176) },
+	dusk = { b = 2.2, amb = Color3.fromRGB(112, 72, 78), out = Color3.fromRGB(150, 92, 96), tint = Color3.fromRGB(255, 206, 182), sat = 0.36, con = 0.22, bri = 0.0, atmo = Color3.fromRGB(236, 150, 120), decay = Color3.fromRGB(150, 70, 90), haze = 1.3, cloud = Color3.fromRGB(248, 150, 130) },
+	night = { b = 0.9, amb = Color3.fromRGB(72, 84, 126), out = Color3.fromRGB(96, 110, 160), tint = Color3.fromRGB(196, 212, 255), sat = 0.02, con = 0.14, bri = -0.02, atmo = Color3.fromRGB(80, 94, 140), decay = Color3.fromRGB(34, 42, 80), haze = 0.4, cloud = Color3.fromRGB(70, 80, 112) },
 }
 
 -- weather on top of the hour (WeatherService): k = brightness factor, the rest pulled toward these at full strength
 local BASE_DENSITY = 0.24
 local WEATHER_LOOK = {
-	Heat = { b = 1.12, tint = Color3.fromRGB(255, 232, 196), sat = 0.26, con = 0.2, atmo = Color3.fromRGB(255, 226, 180), decay = Color3.fromRGB(240, 170, 100), haze = 1.8, density = 0.36 },
-	Sandstorm = { b = 0.62, tint = Color3.fromRGB(255, 214, 160), sat = -0.12, con = 0.05, atmo = Color3.fromRGB(214, 168, 108), decay = Color3.fromRGB(178, 118, 66), haze = 3, density = 0.66 },
-	Storm = { b = 0.45, tint = Color3.fromRGB(190, 200, 226), sat = -0.25, con = 0.18, atmo = Color3.fromRGB(112, 116, 134), decay = Color3.fromRGB(64, 66, 86), haze = 1.6, density = 0.46 },
-	Rain = { b = 0.5, tint = Color3.fromRGB(200, 212, 232), sat = -0.2, con = 0.1, atmo = Color3.fromRGB(130, 138, 156), decay = Color3.fromRGB(80, 86, 104), haze = 2, density = 0.52 },
+	Heat = { cover = 0.12, b = 1.12, tint = Color3.fromRGB(255, 232, 196), sat = 0.26, con = 0.2, atmo = Color3.fromRGB(255, 226, 180), decay = Color3.fromRGB(240, 170, 100), haze = 1.8, density = 0.36 },
+	Sandstorm = { cover = 0.7, b = 0.62, tint = Color3.fromRGB(255, 214, 160), sat = -0.12, con = 0.05, atmo = Color3.fromRGB(214, 168, 108), decay = Color3.fromRGB(178, 118, 66), haze = 3, density = 0.66 },
+	Storm = { cover = 0.9, b = 0.45, tint = Color3.fromRGB(190, 200, 226), sat = -0.25, con = 0.18, atmo = Color3.fromRGB(112, 116, 134), decay = Color3.fromRGB(64, 66, 86), haze = 1.6, density = 0.46 },
+	Rain = { cover = 0.88, b = 0.5, tint = Color3.fromRGB(200, 212, 232), sat = -0.2, con = 0.1, atmo = Color3.fromRGB(130, 138, 156), decay = Color3.fromRGB(80, 86, 104), haze = 2, density = 0.52 },
 }
 
 -- 0..1 weights for the hour: noon is day, morning/evening gold, the night night
@@ -179,19 +180,25 @@ function RoadService.mix(h)
 	if RoadService.isNight(h) then
 		return "night", "night", 0
 	end
-	if h < 7 then
-		return "night", "gold", (h - 5.5) / 1.5
+	if h < 6.3 then
+		return "night", "dusk", (h - 5.5) / 0.8
+	end
+	if h < 7.5 then
+		return "dusk", "gold", (h - 6.3) / 1.2
 	end
 	if h < 10 then
-		return "gold", "day", (h - 7) / 3
+		return "gold", "day", (h - 7.5) / 2.5
 	end
 	if h < 15 then
 		return "day", "day", 0
 	end
-	if h < 17.5 then
-		return "day", "gold", (h - 15) / 2.5
+	if h < 17 then
+		return "day", "gold", (h - 15) / 2
 	end
-	return "gold", "night", (h - 17.5) / 1.5
+	if h < 18.3 then
+		return "gold", "dusk", (h - 17) / 1.3
+	end
+	return "dusk", "night", math.clamp((h - 18.3) / 0.7, 0, 1)
 end
 
 function RoadService.light(h)
@@ -231,6 +238,13 @@ function RoadService.light(h)
 	end
 	if atmo then
 		atmo.Density = lerp(BASE_DENSITY, if wk then wk.density else BASE_DENSITY, lv)
+	end
+	local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if clouds then
+		clouds.Color = A.cloud:Lerp(B.cloud, t)
+		local cover = if wk and lv > 0 then lerp(0.42, wk.cover or 0.42, lv) else 0.42
+		clouds.Cover = cover
+		clouds.Density = if wk and lv > 0 then lerp(0.55, 0.95, lv * (if (wk.cover or 0) > 0.7 then 1 else 0.3)) else 0.55
 	end
 	Workspace:SetAttribute("Hour", math.floor(h * 10) / 10)
 end

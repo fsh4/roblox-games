@@ -140,7 +140,7 @@ do
 				noModel[Journey.modelName(p)] = true
 			end
 			if p.tier == 1 then
-				if alat < 22 or alat > 70 then
+				if alat - p.r < 28 or alat - p.r > 68 then
 					table.insert(bad, p.kind .. " building lat " .. alat)
 				end
 				total += 1
@@ -155,7 +155,7 @@ do
 					table.insert(bad, p.kind .. " roadside lat " .. alat)
 				end
 			elseif p.backdrop then
-				if alat < 95 or alat > 180 then
+				if alat < 130 or alat > 220 then
 					table.insert(bad, p.kind .. " backdrop lat " .. alat)
 				end
 			end
@@ -193,7 +193,7 @@ do
 	for k in noModel do
 		table.insert(nm, k)
 	end
-	check("30 seeds: landmarks at their set km, buildings 22-70, roadside 12-40, second row 95-180, no Han / dunes / mesas, nothing solid overlaps or blocks the road", #bad == 0, #bad .. " " .. (bad[1] or ""))
+	check("30 seeds: landmarks at their set km, buildings set back 28-68, roadside 12-40, second row 130-220, no Han / dunes / mesas, nothing solid overlaps or blocks the road", #bad == 0, #bad .. " " .. (bad[1] or ""))
 	check("every planned place has a kit model", #nm == 0, table.concat(nm, ","))
 	check("buildings spread out (Dead Rails): 10-22 a run", total / 30 >= 10 and total / 30 <= 22, string.format("%.1f", total / 30))
 	check("buildings thin out further on", early > late * 1.15, early .. " vs " .. late)

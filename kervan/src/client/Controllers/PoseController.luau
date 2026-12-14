@@ -39,6 +39,9 @@ local function stateOf(ch)
 end
 
 local function wanted(p)
+	if p:GetAttribute("Dismounting") then
+		return "Hop"
+	end
 	local using = p:GetAttribute("Using")
 	if p == me then
 		local mine = p:GetAttribute("UsingLocal")

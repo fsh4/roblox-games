@@ -16,15 +16,15 @@ type Bird = {
 	span: number,
 	sc: number,
 }
-type Vulture = Bird & { ang: number, r: number, h: number, speed: number, dir: number, glide: number }
+type Vulture = Bird & { ang: number, r: number, h: number, speed: number, dir: number, glide: number, at: Vector3? }
 type Flock = { birds: { Bird & { lead: Vector3 } }, origin: Vector3, vel: Vector3, t: number, life: number }
 
-local VULTURES = 3
+local VULTURES = 4
+local NEAR, FAR = 170, 520
 local rng = Random.new()
 local folder: Folder? = nil
 local vultures: { Vulture } = {}
 local flocks: { Flock } = {}
-local centre = Vector3.zero
 local nextFlock = 8
 local nextCall = 12
 local Sound = require(script.Parent:WaitForChild("SoundController"))
@@ -55,20 +55,27 @@ local function makeBird(kind: string, parent: Instance, scale: number?): Bird
 	end
 	local span
 	if kind == "Vulture" then
-		local dark, mid, pale = Color3.fromRGB(46, 36, 32), Color3.fromRGB(78, 62, 52), Color3.fromRGB(226, 214, 196)
-		local skin = Color3.fromRGB(196, 92, 82)
-		add("body", Vector3.new(1.6, 1.1, 3.4), CFrame.new(), mid)
-		add("body", Vector3.new(1.2, 0.9, 0.9), CFrame.new(0, 0.25, -1.9), pale)
-		add("body", Vector3.new(0.7, 0.7, 0.9), CFrame.new(0, 0.45, -2.6), skin)
-		add("body", Vector3.new(0.3, 0.3, 0.5), CFrame.new(0, 0.35, -3.2), Color3.fromRGB(232, 206, 150))
-		add("body", Vector3.new(1.8, 0.2, 1.6), CFrame.new(0, 0, 2.2), dark)
-		span = 4.2
+		local dark, mid, pale = Color3.fromRGB(38, 30, 27), Color3.fromRGB(70, 56, 47), Color3.fromRGB(214, 200, 182)
+		local skin, beak = Color3.fromRGB(184, 96, 84), Color3.fromRGB(224, 200, 150)
+		add("body", Vector3.new(1.7, 1.15, 3.2), CFrame.new(), mid)
+		add("body", Vector3.new(1.3, 0.8, 1.6), CFrame.new(0, -0.25, -0.6), dark)
+		add("body", Vector3.new(1.5, 0.75, 0.8), CFrame.new(0, 0.3, -1.7), pale)
+		add("body", Vector3.new(0.5, 0.5, 1.0), CFrame.new(0, 0.45, -2.4) * CFrame.Angles(math.rad(-12), 0, 0), skin)
+		add("body", Vector3.new(0.6, 0.55, 0.6), CFrame.new(0, 0.6, -3.0), skin)
+		add("body", Vector3.new(0.26, 0.3, 0.45), CFrame.new(0, 0.5, -3.45) * CFrame.Angles(math.rad(18), 0, 0), beak)
+		add("body", Vector3.new(0.55, 0.25, 0.5), CFrame.new(0, -0.6, 0.7), skin)
+		add("body", Vector3.new(1.4, 0.16, 1.2), CFrame.new(0, 0.05, 2.0), dark)
+		add("body", Vector3.new(1.9, 0.12, 0.9), CFrame.new(0, 0.05, 2.7), dark)
+		span = 4.6
 		for _, s in { -1, 1 } do
 			local side = if s < 0 then "L" else "R"
-			add("in" .. side, Vector3.new(span, 0.25, 2.2), CFrame.new(s * span / 2, 0, 0), mid)
-			add("out" .. side, Vector3.new(span * 0.9, 0.2, 1.7), CFrame.new(s * span * 0.45, 0, 0.1), dark)
-			for f = 0, 2 do
-				add("out" .. side, Vector3.new(0.5, 0.12, 1.1), CFrame.new(s * (span * 0.9 + 0.15), 0, -0.4 + f * 0.6), dark)
+			add("in" .. side, Vector3.new(span, 0.28, 2.4), CFrame.new(s * span / 2, 0, 0.05), mid)
+			add("in" .. side, Vector3.new(span * 0.95, 0.3, 0.7), CFrame.new(s * span / 2, 0.05, -0.85), dark)
+			add("out" .. side, Vector3.new(span * 0.85, 0.22, 2.0), CFrame.new(s * span * 0.42, 0, 0.15), dark)
+			add("out" .. side, Vector3.new(span * 0.7, 0.24, 0.55), CFrame.new(s * span * 0.36, 0.04, -0.75), mid)
+			for f = 0, 4 do
+				local len = 1.4 - math.abs(f - 2) * 0.12
+				add("out" .. side, Vector3.new(len, 0.1, 0.32), CFrame.new(s * (span * 0.85 + len / 2 - 0.1), 0, -0.6 + f * 0.42) * CFrame.Angles(0, s * math.rad((f - 2) * 7), 0), dark)
 			end
 		end
 	else
@@ -127,8 +134,9 @@ local function spawnFlock(at: Vector3)
 	local ang = rng:NextNumber(0, math.pi * 2)
 	local dir = Vector3.new(math.cos(ang), 0, math.sin(ang))
 	local speed = rng:NextNumber(22, 30)
-	local origin = at - dir * 160 + Vector3.new(0, rng:NextNumber(22, 38), 0) + Vector3.new(-dir.Z, 0, dir.X) * rng:NextNumber(-40, 40)
-	local flock: Flock = { birds = {}, origin = origin, vel = dir * speed, t = 0, life = 320 / speed }
+	local off = rng:NextNumber(90, 220) * (if rng:NextNumber() < 0.5 then -1 else 1)
+	local origin = at - dir * 260 + Vector3.new(0, rng:NextNumber(40, 70), 0) + Vector3.new(-dir.Z, 0, dir.X) * off
+	local flock: Flock = { birds = {}, origin = origin, vel = dir * speed, t = 0, life = 520 / speed }
 	for i = 1, rng:NextInteger(5, 9) do
 		local b = makeBird("Sparrow", f) :: any
 		b.lead = Vector3.new(rng:NextNumber(-6, 6), rng:NextNumber(-2.5, 2.5), i * 1.8 + rng:NextNumber(-1, 1))
@@ -144,30 +152,36 @@ local function step(dt: number)
 		return
 	end
 	local p = root.Position
-	local want = Vector3.new(p.X, 0, p.Z) + root.AssemblyLinearVelocity * Vector3.new(1, 0, 1) * 2
-	centre = centre:Lerp(want, math.clamp(dt * 0.25, 0, 1))
-	if (centre - want).Magnitude > 400 then
-		centre = want
-	end
+	local vel = root.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
+	local ahead = if vel.Magnitude > 3 then vel.Unit else (Workspace.CurrentCamera.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
 	table.clear(parts)
 	table.clear(cframes)
 	local day = daytime()
 	for _, v in vultures do
+		local at = v.at
+		local flat = if at then Vector3.new(at.X - p.X, 0, at.Z - p.Z).Magnitude else math.huge
+		if not at or flat > FAR * 1.6 or flat < 60 then
+			local side = Vector3.new(-ahead.Z, 0, ahead.X) * rng:NextNumber(-1, 1)
+			local dir = (ahead + side).Unit
+			at = Vector3.new(p.X, 0, p.Z) + dir * rng:NextNumber(NEAR, FAR)
+			v.at = at
+		end
+		local c = at :: Vector3
 		v.ang += v.dir * v.speed / v.r * dt
 		v.glide -= dt
 		local beat = 0
 		if v.glide < 0 then
 			v.flap += dt * v.rate * math.pi * 2
-			beat = math.sin(v.flap) * 26
-			if v.glide < -2.2 then
-				v.glide = rng:NextNumber(5, 11)
+			beat = math.sin(v.flap) * 24
+			if v.glide < -2.4 then
+				v.glide = rng:NextNumber(7, 14)
 			end
 		end
-		local h = v.h + math.sin(v.ang * 0.7) * 6 + (if day then 0 else 400)
-		local pos = Vector3.new(centre.X + math.cos(v.ang) * v.r, p.Y + h, centre.Z + math.sin(v.ang) * v.r)
+		local h = v.h + math.sin(v.ang * 0.7) * 8 + (if day then 0 else 600)
+		local pos = Vector3.new(c.X + math.cos(v.ang) * v.r, p.Y + h, c.Z + math.sin(v.ang) * v.r)
 		local tangent = Vector3.new(-math.sin(v.ang), 0, math.cos(v.ang)) * v.dir
-		local cf = CFrame.lookAt(pos, pos + tangent) * CFrame.Angles(0, 0, math.rad(-22 * v.dir))
-		pose(v, cf, 6 + beat)
+		local cf = CFrame.lookAt(pos, pos + tangent) * CFrame.Angles(0, 0, math.rad(-20 * v.dir))
+		pose(v, cf, 5 + beat)
 	end
 	for i = #flocks, 1, -1 do
 		local f = flocks[i]
@@ -195,15 +209,15 @@ local function step(dt: number)
 	end
 	nextCall -= dt
 	if nextCall <= 0 then
-		nextCall = rng:NextNumber(14, 34)
+		nextCall = rng:NextNumber(55, 120)
 		local v = vultures[rng:NextInteger(1, math.max(1, #vultures))]
-		if v and day then
-			Sound.playAt(v.pieces[1].part, "screech", 0.5, 260)
+		if v and day and v.at and (v.pieces[1].part.Position - p).Magnitude < 380 then
+			Sound.playAt(v.pieces[1].part, "screech", 0.28, 420)
 		end
 	end
 	nextFlock -= dt
 	if nextFlock <= 0 then
-		nextFlock = rng:NextNumber(25, 55)
+		nextFlock = rng:NextNumber(45, 90)
 		if day and #flocks < 2 then
 			spawnFlock(p)
 		end
@@ -219,11 +233,11 @@ function BirdController.start()
 	f.Parent = Workspace
 	folder = f
 	for i = 1, VULTURES do
-		local v = makeBird("Vulture", f, 1.5) :: any
+		local v = makeBird("Vulture", f, 2.2) :: any
 		v.ang = i * math.pi * 2 / VULTURES
-		v.r = rng:NextNumber(34, 60)
-		v.h = rng:NextNumber(52, 80)
-		v.speed = rng:NextNumber(13, 17)
+		v.r = rng:NextNumber(45, 85)
+		v.h = rng:NextNumber(90, 150)
+		v.speed = rng:NextNumber(15, 20)
 		v.dir = if i % 2 == 0 then -1 else 1
 		v.glide = rng:NextNumber(2, 8)
 		table.insert(vultures, v)

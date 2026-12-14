@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Needs = require(ReplicatedStorage.Shared.Needs)
 local DataService = require(script.Parent.DataService)
 
 local PlayerService = {}
@@ -140,13 +141,27 @@ local function step(dt)
 				hum.WalkSpeed = speed
 			end
 			if Config.isJourney() then
-				-- the desert dries you out: water ~15 min, food ~25 min from full (twice as fast running)
-				local k = if st.running then 2 else 1
 				local hour = workspace:GetAttribute("Hour") or 12
-				local cool = if hour >= 19 or hour < 5.5 then 0.6 else 1 -- the night air dries you out slower
-				local heat = if player:GetAttribute("Sheltered") then math.min(1, workspace:GetAttribute("WeatherThirst") or 1) else workspace:GetAttribute("WeatherThirst") or 1
-				rec.thirst = (rec.thirst or 0) + dt * k * cool * heat / 9
-				rec.hunger = (rec.hunger or 0) + dt * k / 15
+				local cover = player:GetAttribute("Sheltered") == true
+				local temp = Needs.temperature(hour, workspace:GetAttribute("Weather"), workspace:GetAttribute("WeatherLevel"), cover)
+				setAttr(player, "Temp", math.floor(temp + 0.5))
+				local word, key = Needs.feel(temp)
+				if rec.feel ~= key then
+					local before = rec.feel
+					rec.feel = key
+					if before and remotes and (key == "hot" or key == "cold") then
+						local text = if key == "hot"
+							then string.format("%d\u{00B0}C - water drains %.1fx faster, find shade", math.floor(temp), Needs.heatFactor(temp))
+							else string.format("%d\u{00B0}C - you get hungry faster in the cold", math.floor(temp))
+						remotes.Notify:FireClient(player, "warn", word, text, "warn")
+					end
+				end
+				local water, food = Needs.rates(temp, st.running, hum.Sit)
+				if workspace:GetAttribute("Weather") == "Rain" and not cover then
+					water *= 1 - (workspace:GetAttribute("WeatherLevel") or 0)
+				end
+				rec.thirst = (rec.thirst or 0) + dt * water
+				rec.hunger = (rec.hunger or 0) + dt * food
 				for _, pair in { { "thirst", "Thirst" }, { "hunger", "Hunger" } } do
 					local acc = rec[pair[1]]
 					if acc >= 1 then

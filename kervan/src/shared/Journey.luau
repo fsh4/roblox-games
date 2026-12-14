@@ -159,7 +159,7 @@ Journey.BACKDROP = { { "Dune", 45, 40 }, { "Grove", 20, 16 }, { "Ruin", 20, 16 }
 Journey.VARIANTS = {
 	House = 3, Hamlet = 2, Tent = 3, Ruin = 2, Wreck = 2, Shed = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3,
 }
-Journey.BANDS = { building = { 22, 70 }, landmark = { 50, 90 }, roadside = { 12, 40 }, backdrop = { 95, 180 } }
+Journey.BANDS = { building = { 22, 70 }, landmark = { 50, 90 }, roadside = { 12, 40 }, backdrop = { 130, 220 } }
 
 local function pick(r, list)
 	local total = 0
@@ -235,13 +235,13 @@ function Journey.plan(sp, seed)
 		add({ kind = "Milestone", s = km * Journey.KM, lat = 11.5, r = 1.5, tier = 0, face = "road", km = km, layer = "small" })
 	end
 
-	-- Dusty Trip density: a building every 90-160 studs early, sparser further on, either side, 22-70 from the road
+	-- Dead Rails spacing: a building every 230-550 studs, sparser further on, either side, set back from the road (its wall 28-68 out)
 	local s = 140 + r() * 60
 	while s < len - 120 do
 		local e = pick(r, Journey.BUILDINGS)
 		local kind, rr = e[1], e[3]
 		local side = if r() < 0.5 then -1 else 1
-		local lat = side * (22 + rr * 0.6 + r() * (48 - rr * 0.6))
+		local lat = side * (rr + 28 + r() * 40)
 		local pos = Journey.at(sp, s, lat)
 		if free(pos.X, pos.Z, rr, "solid") then
 			local p = add({ kind = kind, variant = 1 + floor(r() * e[4]), s = s, lat = lat, r = rr, tier = 1, face = "road", layer = "solid" })
@@ -266,13 +266,13 @@ function Journey.plan(sp, seed)
 		s += 40 + r() * 60
 	end
 
-	-- second row: groves, houses and ruins 95-180 out, every 220-420 studs a side
+	-- second row: groves, houses and ruins 130-220 out, every 220-420 studs a side
 	for _, side in { -1, 1 } do
 		local bs = 60 + r() * 200
 		while bs < len - 60 do
 			local e = pick(r, Journey.BACKDROP)
 			local kind, rr = e[1], e[3]
-			local lat = side * (95 + r() * 85)
+			local lat = side * (130 + r() * 90)
 			local pos = Journey.at(sp, bs, lat)
 			if free(pos.X, pos.Z, rr, "solid") then
 				add({ kind = kind, variant = 1 + floor(r() * Journey.VARIANTS[kind]), s = bs, lat = lat, r = rr, tier = 0, face = "road", layer = "solid", backdrop = true })

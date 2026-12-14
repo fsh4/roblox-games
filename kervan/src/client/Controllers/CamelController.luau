@@ -508,9 +508,30 @@ function CamelController.stepOff(model)
 		if not hrp.Parent then
 			return
 		end
-		hrp.AssemblyLinearVelocity = Vector3.zero
-		ch:PivotTo(CFrame.new(spot + Vector3.new(0, lift, 0)) * CFrame.Angles(0, yaw, 0))
-		hum:ChangeState(Enum.HumanoidStateType.Landed)
+		local from = hrp.CFrame
+		local goal = CFrame.new(spot + Vector3.new(0, lift, 0)) * CFrame.Angles(0, yaw, 0)
+		local T = 0.55
+		local t = 0
+		hrp.Anchored = true
+		player:SetAttribute("Dismounting", true)
+		while t < T and hrp.Parent do
+			t += RunService.PreRender:Wait()
+			local e = math.clamp(t / T, 0, 1)
+			local s = e * e * (3 - 2 * e)
+			local arc = math.sin(e * math.pi) * 1.6
+			local cf = from:Lerp(goal, s)
+			hrp.CFrame = CFrame.new(cf.Position + Vector3.new(0, arc, 0)) * goal.Rotation
+		end
+		if hrp.Parent then
+			hrp.CFrame = goal
+			hrp.Anchored = false
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hum:ChangeState(Enum.HumanoidStateType.Landed)
+		end
+		task.delay(0.35, function()
+			player:SetAttribute("Dismounting", nil)
+		end)
+		SoundController.play("land", 0.5)
 	end)
 end
 

@@ -55,8 +55,22 @@ function WorldService.journeyLight()
 	bloom.Size = 22
 	bloom.Threshold = 1.3
 	local rays = effect("SunRaysEffect", "SunRays")
-	rays.Intensity = 0.05
-	rays.Spread = 0.6
+	rays.Intensity = 0.08
+	rays.Spread = 0.55
+	bloom.Threshold = 1.15
+	bloom.Intensity = 0.4
+	local dof = effect("DepthOfFieldEffect", "DepthOfField")
+	dof.FarIntensity = 0.12
+	dof.FocusDistance = 160
+	dof.InFocusRadius = 140
+	dof.NearIntensity = 0
+	local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
+	if not clouds then
+		clouds = Instance.new("Clouds")
+		clouds.Parent = Workspace.Terrain
+	end
+	clouds.Cover = 0.42
+	clouds.Density = 0.55
 end
 
 -- camels ignore low clutter (road lips, pots, rocks, bushes) so they never snag on it; walls still stop them

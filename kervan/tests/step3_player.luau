@@ -125,7 +125,7 @@ for _, mode in { { touch = false, journey = false }, { touch = true, journey = f
 	check("Settings panel builds", ok2 and p.controls.VolumeMusic ~= nil, not ok2 and p or nil)
 	local count = 0
 	for _, d in g:GetDescendants() do
-		if d:IsA("TextLabel") and string.find(d.Text, "[\128-\255]") then
+		if d:IsA("TextLabel") and string.find((string.gsub(d.Text, "\194\176", "")), "[\128-\255]") then
 			count += 1
 		end
 	end

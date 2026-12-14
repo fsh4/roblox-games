@@ -193,9 +193,13 @@ RS.light(0.5)
 local nightB = Lighting.Brightness
 RS.light(12)
 local dayB = Lighting.Brightness
+local daySat = Lighting:FindFirstChild("ColorCorrection").Saturation
 check("the night is darker and bluer than the day", nightB < dayB * 0.5 and Lighting.ClockTime == 12, nightB .. " / " .. dayB)
 RS.light(16.5)
-check("the afternoon turns golden", Lighting:FindFirstChild("ColorCorrection").Saturation > 0.12)
+check("the afternoon turns golden", Lighting:FindFirstChild("ColorCorrection").Saturation > daySat)
+RS.light(18.4)
+local cc = Lighting:FindFirstChild("ColorCorrection")
+check("sunset is red-orange and still lit", cc.TintColor.R > cc.TintColor.B and Lighting.Brightness > 1.5, Lighting.Brightness)
 
 -- needs ------------------------------------------------------------------------------------------------------
 check("out of water hurts", RS.HURT > 1.2)
@@ -255,6 +259,8 @@ if hudOk then
 end
 local pc = Hud.build(gui, { touch = false, journey = true })
 check("PC gets the USE button too (F)", pc.use ~= nil and pc.use.button:FindFirstChild("Key") ~= nil)
+check("a LOAD button (R) for putting what you hold on the camel, hidden until you stand by it", pc.load ~= nil and pc.load.button:FindFirstChild("Key") ~= nil and not pc.load.button.Visible)
+check("a small temperature pill in the bottom-left corner", pc.temp ~= nil and pc.temp.Position.X.Scale == 0 and pc.temp.Position.X.Offset <= 24 and pc.temp.Size.Y.Offset <= 40)
 local hb = pc.hotbar.root
 local vitalsUp = -pc.needs.Position.Y.Offset
 local hotbarTop = -hb.Position.Y.Offset + hb.Size.Y.Offset
@@ -312,6 +318,19 @@ do
 end
 local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 check("Notify and Tutorial remotes exist", remotes and remotes:FindFirstChild("Notify") ~= nil and remotes:FindFirstChild("Tutorial") ~= nil)
+
+-- needs and the sun ------------------------------------------------------------------------------------------
+local Needs = require(Shared.Needs)
+check("the sun: cold before dawn, hottest after noon", math.abs(Needs.sunTemp(2) - 8) < 0.5 and math.abs(Needs.sunTemp(14) - 44) < 0.5, string.format("%.0f / %.0f", Needs.sunTemp(2), Needs.sunTemp(14)))
+check("heat dries you out faster, the night air slower", Needs.heatFactor(44) > 1.5 and Needs.heatFactor(10) < 0.6)
+check("the cold makes you hungry faster", Needs.coldFactor(5) > 1.4 and Needs.coldFactor(30) == 1)
+local wWalk, fWalk = Needs.rates(25)
+local wRun, fRun = Needs.rates(25, true)
+local wRide = Needs.rates(25, false, true)
+check("running doubles water, riding saves some", math.abs(wRun / wWalk - 2) < 0.01 and fRun > fWalk and wRide < wWalk)
+check("full water lasts about 14 min walking at 25 C, food about 22", math.abs(100 / wWalk / 60 - Needs.WATER_MIN / Needs.heatFactor(25)) < 0.01 and math.abs(100 / fWalk / 60 - 22) < 0.01)
+check("shade cools the noon heat, a heat wave adds to it", Needs.temperature(14, nil, 0, true) < 36 and Needs.temperature(14, "Heat", 1, false) > 50)
+check("rain cools the air", Needs.temperature(14, "Rain", 1) < Needs.temperature(14))
 
 -- weather -----------------------------------------------------------------------------------------------------
 local Weather = require(Shared.Weather)

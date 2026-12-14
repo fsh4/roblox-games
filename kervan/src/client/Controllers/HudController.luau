@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Ui = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ui")
+local Needs = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Needs"))
 local Hud = require(Ui.Hud)
 local TopBar = require(Ui.TopBar)
 local ActionButton = require(Ui.ActionButton)
@@ -97,6 +98,14 @@ local function applyScale()
 	placeTouch()
 end
 
+local TEMP_COLOR = {
+	hot = Color3.fromRGB(240, 72, 40),
+	warm = Color3.fromRGB(255, 150, 40),
+	mild = Color3.fromRGB(255, 214, 90),
+	cool = Color3.fromRGB(120, 196, 255),
+	cold = Color3.fromRGB(70, 130, 255),
+}
+
 local function refreshAll()
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
@@ -107,6 +116,16 @@ local function refreshAll()
 	tweenBar("Food", (player:GetAttribute("Hunger") or 100) / 100)
 	refs.silverText.Text = Hud.formatNumber(player:GetAttribute("Silver") or 0)
 	refs.meritText.Text = Hud.formatNumber(player:GetAttribute("Merit") or 0)
+	if refs.temp then
+		local t = player:GetAttribute("Temp")
+		refs.temp.Visible = t ~= nil
+		if t then
+			local word, key = Needs.feel(t)
+			refs.tempText.Text = string.format("%d\u{00B0}C", t)
+			refs.tempWord.Text = word
+			refs.tempDot.BackgroundColor3 = TEMP_COLOR[key] or T.gold
+		end
+	end
 	local exhausted = player:GetAttribute("Exhausted")
 	if refs.bars.Stamina then
 		refs.bars.Stamina.fill.BackgroundTransparency = exhausted and 0.5 or 0
@@ -337,7 +356,7 @@ function HudController.start()
 		task.spawn(hookTouchGui, existing)
 	end
 	Workspace:GetAttributeChangedSignal("Mode"):Connect(HudController.build)
-	for _, a in { "Stamina", "StaminaMax", "Thirst", "Hunger", "Silver", "Merit", "Exhausted" } do
+	for _, a in { "Stamina", "StaminaMax", "Thirst", "Hunger", "Silver", "Merit", "Exhausted", "Temp" } do
 		player:GetAttributeChangedSignal(a):Connect(refreshAll)
 	end
 	player:GetAttributeChangedSignal("Running"):Connect(function()

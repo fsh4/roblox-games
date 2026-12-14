@@ -113,31 +113,48 @@ local function nightness(): number
 	return (7 - t) / 1.5
 end
 
--- hooves: every camel near you thumps the sand at a rate from its speed
+-- hooves: every camel near you thumps the sand in a four-beat walk, a two-beat trot or a three-beat gallop. The
+-- speed is smoothed (positions reach the client in steps, so a frame-by-frame delta is mostly zero)
 local function hooves()
-	local last = {}
-	local acc = {}
+	local last, speed, acc, beat = {}, {}, {}, {}
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
 		local folder = Workspace:FindFirstChild("Camels")
 		local me = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-		if not folder or not me then
+		local cam = Workspace.CurrentCamera
+		if not folder or not (me or cam) then
 			return
 		end
+		local ear = if cam then cam.CFrame.Position else me.Position
 		for _, m in folder:GetChildren() do
 			local root = m:FindFirstChild("Root")
 			if root and root:IsA("BasePart") then
 				local p = root.Position
 				local prev = last[m] or p
 				last[m] = p
-				local d = (p - me.Position).Magnitude
-				local v = Vector3.new(p.X - prev.X, 0, p.Z - prev.Z).Magnitude / math.max(dt, 1e-3)
-				if d < 70 and v > 2 and v < 60 then
+				local vel = root.AssemblyLinearVelocity
+				local v1 = Vector3.new(vel.X, 0, vel.Z).Magnitude
+				local v2 = Vector3.new(p.X - prev.X, 0, p.Z - prev.Z).Magnitude / math.max(dt, 1e-3)
+				local raw = math.max(v1, if v2 < 80 then v2 else 0)
+				local sv = speed[m] or 0
+				sv += (raw - sv) * math.clamp(dt * (if raw > sv then 6 else 2), 0, 1)
+				speed[m] = sv
+				local d = (p - ear).Magnitude
+				if d < 110 and sv > 1.5 then
 					acc[m] = (acc[m] or 0) + dt
-					local every = math.clamp(6.5 / v, 0.18, 0.6)
+					local gait = if sv > 24 then 3 elseif sv > 17 then 2 else 4
+					local cycle = math.clamp(11 / sv, 0.36, 1.6)
+					local every = cycle / gait
+					if gait == 3 then
+						every = cycle * (if (beat[m] or 0) % 3 == 2 then 0.5 else 0.25)
+					end
 					if acc[m] >= every then
 						acc[m] = 0
-						local vol = math.clamp(0.25 + v / 60, 0.3, 0.75)
-						SoundController.playAt(root, "hoof", vol, 60, if v > 24 then 1.1 else 0.95)
+						beat[m] = (beat[m] or 0) + 1
+						local loud = math.clamp(0.45 + sv / 40, 0.5, 1.1)
+						if (beat[m] % gait) == 0 then
+							loud *= 1.15
+						end
+						SoundController.playAt(root, "hoof", loud, 95, if sv > 24 then 1.08 elseif sv > 17 then 1 else 0.92)
 					end
 				else
 					acc[m] = 0
@@ -146,8 +163,7 @@ local function hooves()
 		end
 		for m in last do
 			if not m.Parent then
-				last[m] = nil
-				acc[m] = nil
+				last[m], speed[m], acc[m], beat[m] = nil, nil, nil, nil
 			end
 		end
 	end)
@@ -197,16 +213,30 @@ function SoundController.start()
 	useSounds()
 	if Config.isJourney() then
 		-- the open desert (Dead Rails style): no music, a wind bed by day, crickets and cold gusts by night, hooves
-		local day, night = {}, {}
+		local day, dusk, night = {}, {}, {}
 		for _, a in Sounds.JOURNEY_AMBIENCE do
-			table.insert(if a.night then night else day, a)
+			table.insert(if a.night then night elseif a.dusk then dusk else day, a)
 		end
-		local dayBed, nightBed = SoundController.bed(day), SoundController.bed(night)
+		local dayBed, duskBed, nightBed = SoundController.bed(day), SoundController.bed(dusk), SoundController.bed(night)
 		game:GetService("RunService").Heartbeat:Connect(function(dt)
 			local n = nightness()
-			local calm = 1 - (Workspace:GetAttribute("StormLevel") or 0) * 0.8
-			SoundController.fade(dayBed, (1 - n * 0.7) * calm, dt)
+			local t = game:GetService("Lighting").ClockTime
+			local dd = math.min(math.abs(t - 6), math.abs(t - 18.4))
+			local duskK = math.clamp(1 - dd / 1.6, 0, 1)
+			local calm = 1 - (Workspace:GetAttribute("StormLevel") or 0) * 0.85
+			SoundController.fade(dayBed, (1 - n * 0.75) * calm, dt)
+			SoundController.fade(duskBed, duskK * calm, dt)
 			SoundController.fade(nightBed, n * calm, dt)
+		end)
+		task.spawn(function()
+			while true do
+				task.wait(28 + math.random() * 40)
+				if (Workspace:GetAttribute("StormLevel") or 0) < 0.3 then
+					local list = if nightness() > 0.5 then Sounds.ACCENTS.night else Sounds.ACCENTS.day
+					local a = list[math.random(1, #list)]
+					SoundController.play(a.name, a.volume, 0.9 + math.random() * 0.2)
+				end
+			end
 		end)
 		hooves()
 		return

@@ -353,6 +353,41 @@ local function useEnd()
 	end
 end
 
+-- LOAD: put what you hold (or carry) on your camel while you stand by it
+local function loadable()
+	local st = state()
+	if not st.near then
+		return nil
+	end
+	if st.carry[1] then
+		return "Carry", 1
+	end
+	if st.held > 0 and st.bag[st.held] then
+		return "Bag", st.held
+	end
+	return nil
+end
+
+local function loadHeld()
+	local from, i = loadable()
+	if from then
+		remotes.Cargo:FireServer("move", from, i, "Camel")
+		SoundController.play("click", 0.4, 1.1)
+	end
+end
+
+local function wireLoad()
+	local l = HudController.refs and HudController.refs.load
+	if not l then
+		return
+	end
+	if not l.button:GetAttribute("Bound") then
+		l.button:SetAttribute("Bound", true)
+		l.button.Activated:Connect(loadHeld)
+	end
+	l.button.Visible = loadable() ~= nil
+end
+
 local function wireHotbar(h)
 	if h.root:GetAttribute("Bound") then
 		return
@@ -398,6 +433,7 @@ local function refresh()
 		end
 	end
 	wireUse()
+	wireLoad()
 	HudController.setUse(st.carry[1] or (st.held > 0 and st.bag[st.held]) or nil)
 	refreshBags(st)
 end
@@ -695,6 +731,13 @@ function CargoController.start()
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.F, Enum.KeyCode.ButtonR2)
+	ContextActionService:BindAction("KervanLoad", function(_, inputState)
+		if inputState == Enum.UserInputState.Begin and loadable() then
+			loadHeld()
+			return Enum.ContextActionResult.Sink
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonL1)
 	local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then

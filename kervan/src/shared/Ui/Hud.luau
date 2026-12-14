@@ -73,8 +73,19 @@ function Hud.build(gui, opts)
 		refs.callLabel = W.text(call, "Label", UDim2.new(0, 0, 0.8, 0), UDim2.new(1, 0, 0, 20), "CALL", { anchor = V2(0, 0.5), font = T.title, size = 17, alignX = E.Enum.TextXAlignment.Center, z = 9, stroke = false })
 		refs.call = call
 		refs.use = ActionButton.build(gui, UDim2.new(1, -250, 1, -250), 110, true)
+		refs.load = ActionButton.buildLoad(gui, UDim2.new(1, -370, 1, -250), 90, true)
 	elseif opts.journey then
 		refs.use = ActionButton.build(gui, UDim2.new(1, -96, 1, -110), 104, false)
+		refs.load = ActionButton.buildLoad(gui, UDim2.new(1, -96, 1, -240), 86, false)
+	end
+
+	if opts.journey then
+		local y = if touch then -250 else -16
+		local pill = W.glass(gui, "Temperature", UDim2.new(0, 16, 1, y), UDim2.new(0, 118, 0, 34), { anchor = V2(0, 1), corner = 17, z = 4, tr = 0.4, rim = 1.5, rimTr = 0.5 })
+		refs.tempDot = W.box(pill, "Sun", UDim2.new(0, 17, 0.5, 0), UDim2.new(0, 16, 0, 16), T.gold, { anchor = V2(0.5, 0.5), corner = 8, z = 6 })
+		refs.tempText = W.text(pill, "Degrees", UDim2.new(0, 32, 0, 0), UDim2.new(0, 44, 1, 0), "30\u{00B0}C", { font = T.num, size = 17, z = 6, stroke = false })
+		refs.tempWord = W.text(pill, "Feel", UDim2.new(0, 74, 0, 0), UDim2.new(0, 40, 1, 0), "HOT", { font = T.title, size = 11, color = T.cream, z = 6, stroke = false })
+		refs.temp = pill
 	end
 
 	local hintBottom = vitalsY + Hud.VITAL_H + 12
@@ -111,6 +122,12 @@ function Hud.placeTouch(refs, jx, jy, jd)
 	refs.callLabel.Size = UDim2.new(1, 0, 0, math.floor(jd * 0.2))
 	if refs.use then
 		put(refs.use.button, 135, jd * 0.92)
+	end
+	if refs.load then
+		local a = math.rad(118)
+		local d = jd * 0.8
+		refs.load.button.Position = UDim2.new(1, jx + math.cos(a) * R * 2.05, 1, jy - math.sin(a) * R * 2.05)
+		refs.load.button.Size = UDim2.new(0, d, 0, d)
 	end
 end
 
