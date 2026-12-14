@@ -228,9 +228,37 @@ function SoundController.start()
 			SoundController.fade(duskBed, duskK * calm, dt)
 			SoundController.fade(nightBed, n * calm, dt)
 		end)
+		local ride = {}
+		for key, a in Sounds.RIDE do
+			local snd = make(a.id, 0, SoundService, "KervanSfx", true)
+			snd.TimePosition = math.random() * 5
+			snd:Play()
+			ride[key] = { sound = snd, volume = a.volume }
+		end
+		local rideSpeed = 0
+		game:GetService("RunService").Heartbeat:Connect(function(dt)
+			local name = Players.LocalPlayer:GetAttribute("CamelName")
+			local folder = Workspace:FindFirstChild("Camels")
+			local camel = folder and name and folder:FindFirstChild(name)
+			local root = camel and camel:FindFirstChild("Root")
+			local me = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+			local v = 0
+			if root and me and (root.Position - me.Position).Magnitude < 40 then
+				local vel = root.AssemblyLinearVelocity
+				v = Vector3.new(vel.X, 0, vel.Z).Magnitude
+			end
+			rideSpeed += (v - rideSpeed) * math.clamp(dt * 3, 0, 1)
+			local k = math.clamp(rideSpeed / Config.CAMEL.GALLOP, 0, 1)
+			local moving = math.clamp(rideSpeed / Config.CAMEL.WALK, 0, 1)
+			ride.air.sound.Volume = ride.air.volume * k * k
+			ride.air.sound.PlaybackSpeed = 0.85 + 0.3 * k
+			ride.bells.sound.Volume = ride.bells.volume * moving
+			ride.bells.sound.PlaybackSpeed = 0.8 + 0.45 * k
+			ride.ropes.sound.Volume = ride.ropes.volume * moving
+		end)
 		task.spawn(function()
 			while true do
-				task.wait(28 + math.random() * 40)
+				task.wait(22 + math.random() * 30)
 				if (Workspace:GetAttribute("StormLevel") or 0) < 0.3 then
 					local list = if nightness() > 0.5 then Sounds.ACCENTS.night else Sounds.ACCENTS.day
 					local a = list[math.random(1, #list)]

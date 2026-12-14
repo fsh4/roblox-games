@@ -20,7 +20,7 @@ local RoadService = {}
 
 RoadService.REWARD = { WellOasis = 20, MarketOasis = 30, MillOasis = 45 }
 RoadService.ARRIVE_BONUS = 50
-RoadService.DAY, RoadService.NIGHT = 840, 360 -- seconds
+RoadService.DAY, RoadService.NIGHT = 360, 240 -- seconds (Dead Rails runs a ~8-10 min cycle with a long night)
 RoadService.START_HOUR = 7.5
 RoadService.HURT = 3 -- health a second while out of water (and again for food)
 

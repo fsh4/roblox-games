@@ -48,7 +48,10 @@ end
 Needs.CAMEL_FEED_KM = 9 -- km of trotting on a full feed bar
 Needs.CAMEL_WATER_KM = 7 -- km of trotting on full water at 30 C (cooler air: further)
 Needs.CAMEL_LOW = 25 -- below this: no gallop
-Needs.CAMEL_CRAWL = 0.55 -- empty: this share of walking speed, no trot
+Needs.CAMEL_CRAWL = 0.55 -- nearly empty: this share of walking speed, no trot
+Needs.CAMEL_WEAK = 8 -- below this: crawl
+Needs.CAMEL_UP = 15 -- a camel that went down gets up once both bars are back over this
+Needs.CAMEL_PROMISE = 20 -- below this the next houses are sure to hold what it needs
 
 function Needs.gaitCost(speed: number, walk: number, gallop: number): number
 	if speed > (walk + gallop) / 2 then
@@ -66,9 +69,12 @@ function Needs.camelDrain(studs: number, km: number, cost: number, temp: number)
 	return feed, water
 end
 
--- the fastest a camel will go on its bars: "gallop", "trot" or "crawl"
-function Needs.camelCap(feed: number, water: number): string
-	if feed <= 0 or water <= 0 then
+-- the fastest a camel will go on its bars: "gallop", "trot", "crawl" or "down" (empty: it lies down
+-- and will not get up until fed and watered past CAMEL_UP; wasDown keeps it down until then)
+function Needs.camelCap(feed: number, water: number, wasDown: boolean?): string
+	if feed <= 0 or water <= 0 or (wasDown and (feed < Needs.CAMEL_UP or water < Needs.CAMEL_UP)) then
+		return "down"
+	elseif feed < Needs.CAMEL_WEAK or water < Needs.CAMEL_WEAK then
 		return "crawl"
 	elseif feed < Needs.CAMEL_LOW or water < Needs.CAMEL_LOW then
 		return "trot"

@@ -112,6 +112,26 @@ function CamelService.lead(st, player)
 end
 
 -- kneel (if standing), then run fn, then rise
+local function notify(player, tone, title, text)
+	if remotesRef and typeof(player) == "Instance" then
+		remotesRef.Notify:FireClient(player, tone, title, text, "warn")
+	end
+end
+
+local function lieDown(st)
+	if st.busy or st.gait == "Rest" or st.gait == "Kneel" then
+		return
+	end
+	st.busy = true
+	setGait(st, "Kneel", C.KNEEL_TIME)
+	task.delay(C.KNEEL_TIME, function()
+		if st.gait == "Kneel" then
+			setGait(st, "Rest")
+		end
+		st.busy = false
+	end)
+end
+
 local function couchThen(st, fn)
 	if st.busy then
 		return
@@ -136,6 +156,10 @@ function CamelService.mount(st, player)
 		return false
 	end
 	if (root.Position - st.model.Root.Position).Magnitude > 16 then
+		return false
+	end
+	if st.model:GetAttribute("Down") then
+		notify(player, "bad", "Your camel is too weak to carry you", "feed and water it first")
 		return false
 	end
 	CamelService.release(st)
@@ -287,23 +311,27 @@ function CamelService.whistle(player)
 	if lastWhistle[player] and now - lastWhistle[player] < Config.WHISTLE_COOLDOWN then
 		return false
 	end
-	local model = owned[player]
+	local model = CamelService.ownedBy(player)
 	local st = model and camels[model]
 	local root = hrp(player)
 	if not st or not root or st.rider then
 		return false
 	end
+	local d = flat(root.Position - st.model.Root.Position).Magnitude
 	lastWhistle[player] = now
+	if st.model:GetAttribute("Down") then
+		notify(player, "bad", "Your camel is down", "feed and water it where it lies")
+		return false
+	end
+	if d > C.WHISTLE_RANGE then
+		notify(player, "warn", "Your camel cannot hear you", string.format("it is %d m away - walk back to it", math.floor(d / 0.6 / 10 + 0.5) * 10))
+		return false
+	end
 	if st.leader and st.leader ~= player then
 		CamelService.release(st)
 	end
-	st.whistle = { player = player, t = 0 }
+	st.whistle = { player = player, t = 0, limit = C.WHISTLE_TIME + d / C.TROT }
 	player:SetAttribute("Whistled", now)
-	local d = flat(root.Position - st.model.Root.Position).Magnitude
-	if d > C.WHISTLE_TELEPORT then
-		local back = root.CFrame * CFrame.new(0, 0, 40)
-		place(st, CFrame.lookAt(back.Position, root.Position * Vector3.new(1, 0, 1) + Vector3.new(0, back.Position.Y, 0)))
-	end
 	if st.gait == "Rest" and not st.busy then
 		couchThen(st, function() end)
 	end
@@ -378,6 +406,14 @@ function CamelService.stepNeeds(st, dt, speed)
 			end
 		end
 		st["warned" .. key] = v
+		if v < Needs.CAMEL_PROMISE and not st["promised" .. key] then
+			st["promised" .. key] = true
+			if CamelService.onLow then
+				task.spawn(CamelService.onLow, st.owner, key, model.Root.Position)
+			end
+		elseif v > 45 then
+			st["promised" .. key] = nil
+		end
 	end
 end
 
@@ -385,10 +421,29 @@ function CamelService.setNeeds(model, feed, water)
 	feed, water = math.clamp(feed, 0, 100), math.clamp(water, 0, 100)
 	model:SetAttribute("Feed", math.floor(feed * 10) / 10)
 	model:SetAttribute("Water", math.floor(water * 10) / 10)
-	local capName = Needs.camelCap(feed, water)
-	local cap = if capName == "crawl" then C.WALK * Needs.CAMEL_CRAWL elseif capName == "trot" then C.TROT else C.GALLOP
+	local wasDown = model:GetAttribute("Down") == true
+	local capName = Needs.camelCap(feed, water, wasDown)
+	local down = capName == "down"
+	local cap = if down then 0 elseif capName == "crawl" then C.WALK * Needs.CAMEL_CRAWL elseif capName == "trot" then C.TROT else C.GALLOP
 	if model:GetAttribute("NeedSpeed") ~= cap then
 		model:SetAttribute("NeedSpeed", cap)
+	end
+	if down ~= wasDown then
+		model:SetAttribute("Down", down)
+		local st = camels[model]
+		if st then
+			if down then
+				st.whistle = nil
+				CamelService.release(st)
+				lieDown(st)
+				notify(st.owner, "bad", "Your camel lay down", "it will not get up until it eats and drinks")
+			else
+				if st.gait == "Rest" and not st.busy and not st.rider then
+					couchThen(st, function() end)
+				end
+				notify(st.owner, "good", "Your camel is back on its feet", "ride on")
+			end
+		end
 	end
 end
 
@@ -441,7 +496,7 @@ function CamelService.stepCamel(st, dt)
 		st.whistle.t += dt
 		target = hrp(st.whistle.player)
 		mode = "whistle"
-		if not target or st.whistle.t > C.WHISTLE_TIME then
+		if not target or st.whistle.t > (st.whistle.limit or C.WHISTLE_TIME) then
 			st.whistle = nil
 			target = nil
 		end
@@ -453,6 +508,9 @@ function CamelService.stepCamel(st, dt)
 			CamelService.release(st)
 			target = nil
 		end
+	end
+	if model:GetAttribute("Down") then
+		target = nil
 	end
 	local want = 0
 	if target and st.gait == "Rest" and not st.busy then

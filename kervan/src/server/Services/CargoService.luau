@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Cargo = require(ReplicatedStorage.Shared.Cargo)
+local Journey = require(ReplicatedStorage.Shared.Journey)
 
 local CargoService = {}
 
@@ -24,6 +25,7 @@ local camelItems = {} -- camel model -> { kind = "Camel", items = {} }
 local people = {} -- player -> { Bag = {}, Carry = {}, held = 0, fresh = bool, handModels = {}, rate = {} }
 local taken = {} -- site index -> { [anchor index] = true }
 local siteLoose = {} -- site index -> { models }
+local promised = {} -- site index -> { item ids sure to be there (a camel ran low) }
 local log = {} -- the newest lines last
 
 CargoService.camelItems = camelItems
@@ -260,6 +262,48 @@ function CargoService.add(player, kind, id)
 	return true
 end
 
+-- trading (step 8b): take one thing out of a holder by index; returns its id
+function CargoService.takeAt(player, kind, index)
+	local list, model = holderOf(player, kind)
+	local id = list and type(index) == "number" and list[index]
+	if not id then
+		return nil
+	end
+	table.remove(list, index)
+	if model then
+		publishCamel(model)
+	else
+		local p = person(player)
+		if kind == "Bag" then
+			if p.held == index then
+				p.held = 0
+			elseif p.held > index then
+				p.held -= 1
+			end
+		end
+		publishPerson(player)
+	end
+	return id
+end
+
+-- trading: a bought thing goes where it fits - pockets or arms, then the camel if it stands near, else at your feet
+function CargoService.give(player, id)
+	local where = Cargo.onYou(id)
+	if CargoService.add(player, where, id) then
+		return where
+	end
+	local model = CamelService and CamelService.ownedBy(player)
+	local root = hrp(player)
+	if model and root and model:FindFirstChild("Root") and flatDist(root.Position, model.Root.Position) < 40 and CargoService.addToCamel(model, id) then
+		return "Camel"
+	end
+	if root then
+		CargoService.spawnLoose(id, root.Position + root.CFrame.LookVector * 3, { glow = true })
+		return "Ground"
+	end
+	return nil
+end
+
 -- give straight onto a camel model (start supplies): returns ok
 function CargoService.addToCamel(model, id)
 	local rec = camelItems[model]
@@ -480,6 +524,74 @@ function CargoService.hasChest(kind, f, r)
 	return r < pc.chestEarly + (pc.chestLate - pc.chestEarly) * f
 end
 
+-- a camel ran low: the next houses down the road are sure to hold feed or water (Dusty Trip keeps a way out)
+local PROMISE_KINDS = { House = true, Hamlet = true, Tent = true, Wreck = true }
+CargoService.PROMISE_ITEM = { Feed = "FeedSack", Water = "Waterskin" }
+
+function CargoService.placePromised(i, model)
+	local list = promised[i]
+	if not list or not model or not model.Parent then
+		return
+	end
+	local anchor
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "Loot" then
+			anchor = d.Position
+			break
+		end
+	end
+	anchor = anchor or (model:GetPivot() * CFrame.new(0, 0.5, 0)).Position
+	local done = taken[i] or {}
+	siteLoose[i] = siteLoose[i] or {}
+	for k, id in list do
+		local key = 100 + k
+		local already = false
+		for _, m in siteLoose[i] do
+			if m.Parent and m:GetAttribute("Anchor") == key then
+				already = true
+			end
+		end
+		if not done[key] and not already then
+			local a = k * 2.1
+			local pos = anchor + Vector3.new(math.cos(a) * 2.2, 0, math.sin(a) * 2.2)
+			local m = CargoService.spawnLoose(id, pos, { site = i, anchor = key, yaw = a })
+			table.insert(siteLoose[i], m)
+		end
+	end
+end
+
+-- returns the site indices that now promise the item
+function CargoService.promise(stat, pos, count)
+	local id = CargoService.PROMISE_ITEM[stat]
+	local S = JourneyService and JourneyService.state
+	if not id or not S or not S.sp or not S.plan then
+		return {}
+	end
+	local s = Journey.project(S.sp, pos)
+	local ahead = {}
+	for i, p in S.plan.places do
+		if not p.backdrop and PROMISE_KINDS[lootKind(p.kind)] and p.s > s + 40 then
+			table.insert(ahead, i)
+		end
+	end
+	table.sort(ahead, function(a, b)
+		return S.plan.places[a].s < S.plan.places[b].s
+	end)
+	local out = {}
+	for n = 1, math.min(count or 2, #ahead) do
+		local i = ahead[n]
+		promised[i] = promised[i] or {}
+		if not table.find(promised[i], id) then
+			table.insert(promised[i], id)
+		end
+		table.insert(out, i)
+		if S.sites[i] then
+			CargoService.placePromised(i, S.sites[i])
+		end
+	end
+	return out
+end
+
 function CargoService.fillSite(i, model, place)
 	if place.backdrop then
 		return
@@ -549,6 +661,7 @@ function CargoService.fillSite(i, model, place)
 			table.insert(list, m)
 		end
 	end
+	CargoService.placePromised(i, model)
 	-- chests: always full until opened; what is inside is fixed by the seed
 	local chests = {}
 	for _, d in model:GetDescendants() do
@@ -1198,6 +1311,12 @@ function CargoService.start()
 	end
 
 	CamelService.beforeDespawn = dropAll
+	CamelService.onLow = function(owner, stat, pos)
+		local sites = CargoService.promise(stat, pos, 2)
+		if #sites > 0 and remotes and typeof(owner) == "Instance" then
+			remotes.Notify:FireClient(owner, "info", if stat == "Feed" then "Feed ahead" else "Water ahead", "the next houses down the road have some", "check")
+		end
+	end
 	CamelService.onCamelGiven = function(player, model)
 		CargoService.registerCamel(model, "Camel")
 		for _, id in CargoService.START_PACK do

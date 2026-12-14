@@ -549,6 +549,13 @@ local function open()
 	end
 end
 
+CargoController.icon = function(holder, id)
+	icon(holder, id)
+end
+CargoController.toast = function(title, text, kind)
+	toast(title, text, kind)
+end
+
 function CargoController.toggle()
 	if gui and gui.Enabled then
 		close()

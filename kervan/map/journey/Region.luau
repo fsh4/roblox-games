@@ -276,6 +276,7 @@ function B.WellOasis()
 	k:anchor("Loot", 30, 0.6, 18, 0, { Tier = 1 })
 	k:anchor("WellPoint", 0, 3, -7.5, 0, { Water = true })
 	k:anchor("RestPoint", 0, 0.5, -46, 0, {})
+	k:anchor("TraderPoint", -13.4, 0, -34, -90, { Trader = "WellOasis" })
 	return k
 end
 
@@ -341,6 +342,9 @@ function B.MarketOasis()
 	chest(k, 0, 0.6, 18, 180)
 	k:merge(J.well(), -16, 0, -64)
 	k:anchor("RestPoint", 0, 0.5, -64, 0, {})
+	local ta = rad(36)
+	local tx, tz = -sin(ta) * 33, -cos(ta) * 33
+	k:anchor("TraderPoint", tx, O.H.plaza, tz, math.deg(math.atan2(tx, tz)), { Trader = "MarketOasis" })
 	return k
 end
 
@@ -407,6 +411,7 @@ function B.MillOasis()
 	k:anchor("Loot", -14, 0.6, 38, 0, { Tier = 1 })
 	k:merge(J.well(), 22, 0, -56)
 	k:anchor("RestPoint", 6, 0.5, -56, 0, {})
+	k:anchor("TraderPoint", mx - 7, 0, mz - 16, 0, { Trader = "MillOasis" })
 	return k
 end
 

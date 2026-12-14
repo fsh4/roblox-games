@@ -10,18 +10,26 @@ Sounds.AMBIENCE = {
 	{ id = 9112841064, volume = 0.08 }, -- outdoor crowd murmur
 }
 Sounds.JOURNEY_AMBIENCE = {
-	{ id = 9114057128, volume = 0.6, day = true }, -- desert wind, light whistling gusts
-	{ id = 9114228832, volume = 0.18, day = true }, -- low constant wind under it
-	{ id = 9112750044, volume = 0.07, day = true }, -- a few quiet birds far off
-	{ id = 9125485532, volume = 0.38, dusk = true }, -- desert dusk: crickets start, last birds
-	{ id = 9112764040, volume = 0.42, night = true }, -- crickets in a canyon
-	{ id = 9112764023, volume = 0.18, night = true }, -- more crickets, further off
-	{ id = 9113732233, volume = 0.2, night = true }, -- cold empty gusts
+	{ id = 9114057128, volume = 0.8, day = true }, -- desert wind, light whistling gusts
+	{ id = 9114228832, volume = 0.4, day = true }, -- low constant wind under it
+	{ id = 9113286969, volume = 0.32, day = true }, -- blustery low howl
+	{ id = 9112750044, volume = 0.1, day = true }, -- a few quiet birds far off
+	{ id = 9125485532, volume = 0.55, dusk = true }, -- desert dusk: crickets start, last birds
+	{ id = 9112764040, volume = 0.6, night = true }, -- crickets in a canyon
+	{ id = 9112764023, volume = 0.3, night = true }, -- more crickets, further off
+	{ id = 9113732233, volume = 0.35, night = true }, -- cold empty gusts
+	{ id = 9113287001, volume = 0.22, night = true }, -- low howl
+}
+-- on the move: rushing air, the camel's harness bells and the creak of the ropes (rise with the camel's speed)
+Sounds.RIDE = {
+	air = { id = 9125742262, volume = 0.4 },
+	bells = { id = 9114826222, volume = 0.3 },
+	ropes = { id = 9118714210, volume = 0.22 },
 }
 -- now and then, far off (2D, quiet): a strong gust by day, a coyote at night
 Sounds.ACCENTS = {
-	day = { { name = "gust", volume = 0.32 } },
-	night = { { name = "gust", volume = 0.22 }, { name = "coyote", volume = 0.16 } },
+	day = { { name = "gust", volume = 0.45 } },
+	night = { { name = "gust", volume = 0.3 }, { name = "coyote", volume = 0.28 } },
 }
 -- weather beds (looped, faded in by the WeatherController)
 Sounds.WEATHER = {

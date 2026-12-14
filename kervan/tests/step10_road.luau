@@ -189,7 +189,7 @@ check("oasis rewards grow down the road", RS.REWARD.WellOasis < RS.REWARD.Market
 -- day and night ----------------------------------------------------------------------------------------------
 check("the run starts in the morning", math.abs(RS.hourAt(0) - RS.START_HOUR) < 0.01, RS.hourAt(0))
 local h1 = RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + 1)
-check("after the day comes the night (14 + 6 minutes)", RS.isNight(RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + RS.NIGHT / 2)) and h1 >= 18 and h1 < 18.2, h1)
+check("after the day comes the night (6 + 4 minutes)", RS.isNight(RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + RS.NIGHT / 2)) and h1 >= 18 and h1 < 18.2, h1)
 RS.light(0.5)
 local nightB = Lighting.Brightness
 RS.light(12)
@@ -408,8 +408,10 @@ CS.setNeeds(ride, 100, 100)
 check("fed and watered: it can gallop", ride:GetAttribute("NeedSpeed") == C.GALLOP)
 CS.setNeeds(ride, 20, 100)
 check("low feed: no gallop", ride:GetAttribute("NeedSpeed") == C.TROT)
+CS.setNeeds(ride, 100, 5)
+check("almost no water: it only crawls", ride:GetAttribute("NeedSpeed") < C.WALK and ride:GetAttribute("NeedSpeed") > 0, ride:GetAttribute("NeedSpeed"))
 CS.setNeeds(ride, 100, 0)
-check("no water: it only crawls", ride:GetAttribute("NeedSpeed") < C.WALK and ride:GetAttribute("NeedSpeed") > 0, ride:GetAttribute("NeedSpeed"))
+check("no water: it lies down", ride:GetAttribute("NeedSpeed") == 0 and ride:GetAttribute("Down") == true)
 char:PivotTo(ride.Root.CFrame * CFrame.new(5, 0, 0))
 CS.setNeeds(ride, 30, 40)
 attrs.Bag = ""

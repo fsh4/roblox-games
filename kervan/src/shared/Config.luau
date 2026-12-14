@@ -7,10 +7,10 @@ local Config = {
 	SPEED_SLACK = 6,
 
 	STAMINA_MAX = 100,
-	RUN_DRAIN_TIME = 10,
+	RUN_DRAIN_TIME = 7,
 	REGEN_DELAY = 1,
-	REGEN_TIME = 5,
-	EXHAUST_REST = 5,
+	REGEN_TIME = 9,
+	EXHAUST_REST = 6,
 	HUNGER_STAMINA_FACTOR = 0.5,
 
 	START_SILVER = 100,
@@ -39,8 +39,8 @@ Config.CAMEL = {
 	RECOVER_REST = 30, -- ... while standing or kneeling
 	LEAD_GAP = 9, -- a led camel stops this far behind its leader
 	WHISTLE_GAP = 7,
-	WHISTLE_TIME = 25, -- gives up after this long
-	WHISTLE_TELEPORT = 160, -- farther than this: appear behind the player first
+	WHISTLE_TIME = 25, -- gives up after this long (plus the time the walk takes)
+	WHISTLE_RANGE = 420, -- farther than this the camel does not hear you; it never jumps to you
 	LEAD_BREAK = 90, -- the rope slips if the leader gets this far away
 	STUCK_TIME = 5, -- no progress for 5 s -> hop 10 studs toward the target (E1)
 	STUCK_HOP = 10,

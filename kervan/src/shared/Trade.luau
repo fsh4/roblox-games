@@ -1,0 +1,70 @@
+--!strict
+-- Oasis traders (step 8b). Each oasis pays less than the city for goods, so selling early is safe silver and
+-- carrying goods to the end is the gamble. Selling many of one thing at one trader drops its price. Traders also
+-- sell what keeps a caravan moving: camel feed, water and a few tools.
+local Items = require(script.Parent.Items)
+
+local Trade = {}
+
+Trade.REACH = 14
+Trade.COOLDOWN = 0.25
+Trade.GLUT = 0.88 -- each one of a kind already sold here: price x this
+Trade.MIN_PRICE = 1
+
+-- share of the city price a trader pays, and how dear its supplies are
+Trade.PLACES = {
+	WellOasis = { title = "Well Oasis Trader", pays = 0.5, dear = 1 },
+	MarketOasis = { title = "Bazaar Trader", pays = 0.75, dear = 1.1 },
+	MillOasis = { title = "Mill Trader", pays = 0.6, dear = 0.85 },
+}
+
+Trade.BUY = {
+	{ id = "FeedSack", price = 10 },
+	{ id = "DryGrass", price = 3 },
+	{ id = "Waterskin", price = 8 },
+	{ id = "WaterBarrel", price = 22 },
+	{ id = "Dates", price = 4 },
+	{ id = "Bandage", price = 9 },
+	{ id = "Torch", price = 5 },
+	{ id = "Rope", price = 6 },
+}
+
+-- the city's middle price for a thing (trade goods have a range)
+function Trade.base(id: string): number
+	local it = Items.BY_ID[id]
+	local v: any = it and it.value or 0
+	if type(v) == "table" then
+		return math.floor((v[1] + v[2]) / 2)
+	end
+	return v
+end
+
+function Trade.sellPrice(id: string, place: string, sold: number?): number
+	local p: any = Trade.PLACES[place]
+	if not p or not Items.BY_ID[id] then
+		return 0
+	end
+	local v = Trade.base(id) * p.pays * Trade.GLUT ^ (sold or 0)
+	return math.max(Trade.MIN_PRICE, math.floor(v + 0.5))
+end
+
+function Trade.buyPrice(id: string, place: string): number?
+	local p: any = Trade.PLACES[place]
+	if not p then
+		return nil
+	end
+	for _, b in Trade.BUY do
+		if b.id == id then
+			return math.max(1, math.floor(b.price * p.dear + 0.5))
+		end
+	end
+	return nil
+end
+
+-- the goods worth selling in one go (trade goods and relics, not the supplies you live on)
+function Trade.isGoods(id: string): boolean
+	local it = Items.BY_ID[id]
+	return it ~= nil and (it.group == "Trade" or it.group == "Relic")
+end
+
+return Trade
