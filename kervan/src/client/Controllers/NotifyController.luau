@@ -1,4 +1,4 @@
--- notifications (v10): small cards slide in at the top right under the Roblox row, newest on top, at most 3,
+-- notifications (v11): one-line glass pills slide in at the top right under the Roblox row, newest on top, at most 3 (2 on phones),
 -- a few seconds each. announce() is the big place banner ("WELL OASIS").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -120,7 +120,7 @@ function NotifyController.announce(title, sub, color, sound)
 	local b, t = TopBar.announce(root, y, title, sub, color)
 	announceBox = b
 	local sc = Instance.new("UIScale")
-	sc.Scale = if touch() then 0.58 else 1
+	sc.Scale = if touch() then 0.6 else 1
 	sc.Parent = b
 	local labels = {}
 	for _, d in b:GetDescendants() do

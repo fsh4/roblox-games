@@ -97,6 +97,8 @@ const ICONS = {
   horn: `<path d="M44 104 L 98 104 L 196 48 L 196 208 L 98 152 L 44 152 Z" fill="#ffffff" ${o}/>
     <path d="M214 96 C 228 116 228 140 214 160" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/>
     <path d="M214 96 C 228 116 228 140 214 160" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>`,
+  chev: `<path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="${INK}" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+    <path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>`,
 };
 
 (async () => {

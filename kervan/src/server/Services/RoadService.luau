@@ -97,7 +97,7 @@ function RoadService.sell(player, rng)
 	local bestName = best and Items.BY_ID[best] and Items.BY_ID[best].name
 	task.delay(4, function()
 		if typeof(player) == "Instance" and player.Parent then
-			notify(player, "silver", string.format("Sold %d things for %d silver", n, silver - RoadService.ARRIVE_BONUS), string.format("+%d for getting here%s", RoadService.ARRIVE_BONUS, if bestName then "  ·  best: " .. bestName else ""), "silver")
+			notify(player, "silver", string.format("Sold %d things for %d silver", n, silver - RoadService.ARRIVE_BONUS), if bestName then "best: " .. bestName else string.format("+%d arrival bonus", RoadService.ARRIVE_BONUS), "silver")
 		end
 	end)
 	return silver
@@ -114,7 +114,7 @@ function RoadService.drink(player)
 	end
 	warned[player] = warned[player] or {}
 	warned[player].Thirst = nil
-	notify(player, "water", "Fresh water", if before < 100 then string.format("Water %d -> 100", before) else "You drink your fill", "water")
+	notify(player, "water", "Fresh water", if before < 100 then string.format("%d to 100", before) else "you drink your fill", "water")
 end
 
 function RoadService.wells(_, model)
@@ -212,8 +212,8 @@ end
 
 local LEVELS = { 30, 10, 0 }
 local NEED_TEXT = {
-	Thirst = { "Thirsty", "Drink from a waterskin or a well", "water" },
-	Hunger = { "Hungry", "Eat dates, meat or cheese", "food" },
+	Thirst = { "Thirsty", "drink water", "water" },
+	Hunger = { "Hungry", "eat something", "food" },
 }
 
 local function needs(dt)
@@ -260,9 +260,9 @@ function RoadService.step(dt)
 	local night = RoadService.isNight(h)
 	if S.night ~= nil and night ~= S.night then
 		if night then
-			notify(nil, "info", "Night falls", "Cooler air - keep riding, the road is lit by the moon")
+			notify(nil, "info", "Night falls", "keep riding, the moon lights the road")
 		else
-			notify(nil, "good", "Dawn", "A new day on the Sand Road")
+			notify(nil, "good", "Dawn", "a new day on the Sand Road")
 		end
 	end
 	S.night = night

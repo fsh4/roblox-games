@@ -1,6 +1,6 @@
--- Journey: tells a player which camel is theirs: a camel badge and a "YOUR CAMEL" pill float over your own camel
+-- Journey: tells a player which camel is theirs: a small "YOUR CAMEL" pill floats over your own camel
 -- (hidden while you ride it). v9: while you carry something heavy (or just tried to load from too far away) a gold
--- ring lies on the sand around your camel - the place where things load - with a gold line from you to it and
+-- ring lies on the sand around your camel - the place where things load - with a chevron trail from you to it and
 -- "BRING IT HERE" over it. Client-only, journey only.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,61 +14,47 @@ local Cargo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Car
 local player = Players.LocalPlayer
 local CamelGuide = {}
 
--- v10 marker over your camel: a round badge with the camel icon and a pill under it ("YOUR CAMEL 24 m",
--- or "BRING IT HERE" while the loading ring is up). Fixed pixel size, so it reads the same near and far.
+-- v11 marker over your camel: one small glass pill with the camel icon ("YOUR CAMEL 24 m", or "BRING IT HERE"
+-- while the loading ring is up). Fixed pixel size, so it reads the same near and far.
 local function board(root, name, top)
 	local b = Instance.new("BillboardGui")
 	b.Name = name
 	b.Adornee = root
-	b.Size = UDim2.fromOffset(150, 78)
+	b.Size = UDim2.fromOffset(170, 30)
 	b.StudsOffsetWorldSpace = Vector3.new(0, top, 0)
 	b.AlwaysOnTop = true
 	b.MaxDistance = 600
 	b.LightInfluence = 0
 	b.ResetOnSpawn = false
-	local badge = Instance.new("Frame")
-	badge.Name = "Badge"
-	badge.AnchorPoint = Vector2.new(0.5, 0)
-	badge.Position = UDim2.new(0.5, 0, 0, 0)
-	badge.Size = UDim2.fromOffset(42, 42)
-	badge.BackgroundColor3 = T.woodBottom
-	badge.BackgroundTransparency = 0.1
-	badge.Parent = b
-	local bc = Instance.new("UICorner")
-	bc.CornerRadius = UDim.new(1, 0)
-	bc.Parent = badge
-	local bs = Instance.new("UIStroke")
-	bs.Name = "Ring"
-	bs.Color = T.gold
-	bs.Thickness = 3
-	bs.Parent = badge
-	local icon = Instance.new("ImageLabel")
-	icon.BackgroundTransparency = 1
-	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Position = UDim2.fromScale(0.5, 0.52)
-	icon.Size = UDim2.fromOffset(32, 32)
-	icon.Image = T.IMG.camel
-	icon.Parent = badge
-	local pill = Instance.new("TextLabel")
-	pill.Name = "Tag"
-	pill.AnchorPoint = Vector2.new(0.5, 0)
-	pill.Position = UDim2.new(0.5, 0, 0, 48)
-	pill.Size = UDim2.fromOffset(140, 24)
-	pill.BackgroundColor3 = T.woodBottom
-	pill.BackgroundTransparency = 0.1
-	pill.FontFace = T.title
-	pill.TextSize = 15
-	pill.TextColor3 = T.gold
-	pill.Text = "YOUR CAMEL"
+	local pill = Instance.new("Frame")
+	pill.Name = "Pill"
+	pill.AnchorPoint = Vector2.new(0.5, 0.5)
+	pill.Position = UDim2.fromScale(0.5, 0.5)
+	pill.Size = UDim2.fromOffset(150, 26)
+	pill.BackgroundColor3 = T.glass
+	pill.BackgroundTransparency = 0.3
 	pill.Parent = b
 	local pc = Instance.new("UICorner")
 	pc.CornerRadius = UDim.new(1, 0)
 	pc.Parent = pill
-	local ps = Instance.new("UIStroke")
-	ps.Color = T.ink
-	ps.Thickness = 2
-	ps.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	ps.Parent = pill
+	local icon = Instance.new("ImageLabel")
+	icon.BackgroundTransparency = 1
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, 4, 0.5, 0)
+	icon.Size = UDim2.fromOffset(22, 22)
+	icon.Image = T.IMG.camel
+	icon.Parent = pill
+	local tag = Instance.new("TextLabel")
+	tag.Name = "Tag"
+	tag.BackgroundTransparency = 1
+	tag.Position = UDim2.new(0, 28, 0, 0)
+	tag.Size = UDim2.new(1, -34, 1, 0)
+	tag.FontFace = T.title
+	tag.TextSize = 14
+	tag.TextColor3 = T.gold
+	tag.TextXAlignment = Enum.TextXAlignment.Left
+	tag.Text = "YOUR CAMEL"
+	tag.Parent = pill
 	b:SetAttribute("Bob", true)
 	b.Parent = player:WaitForChild("PlayerGui")
 	return b
@@ -100,12 +86,16 @@ local function ringParts()
 	beam = Instance.new("Beam")
 	beam.Name = "CamelLoadLine"
 	beam.Color = ColorSequence.new(T.gold)
-	beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.55) })
-	beam.Width0, beam.Width1 = 0.45, 0.25
+	beam.Texture = T.IMG.chev
+	beam.TextureMode = Enum.TextureMode.Static
+	beam.TextureLength = 3
+	beam.TextureSpeed = 1.2
+	beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.15, 0.05), NumberSequenceKeypoint.new(1, 0.05) })
+	beam.Width0, beam.Width1 = 1.6, 1.6
 	beam.FaceCamera = true
-	beam.LightEmission = 0.6
-	beam.Segments = 12
-	beam.CurveSize0, beam.CurveSize1 = 2, -2
+	beam.LightEmission = 0.5
+	beam.LightInfluence = 0
+	beam.Segments = 1
 	beam.Parent = Workspace
 end
 
@@ -146,7 +136,7 @@ local function showRing(camel, r, t)
 		end
 		a0 = Instance.new("Attachment")
 		a0.Name = "CamelLine"
-		a0.Position = Vector3.new(0, -1.5, 0)
+		a0.Position = Vector3.new(0, -2.6, 0)
 		a0.Parent = hrp
 	end
 	if not a1 or a1.Parent ~= root then
@@ -217,7 +207,7 @@ function CamelGuide.start()
 				b.Enabled = not riding
 				b.StudsOffsetWorldSpace = Vector3.new(0, 7.5 + math.sin(t * 3) * 0.5, 0)
 				local r = not riding and ringRadius()
-				local tag = b:FindFirstChild("Tag")
+				local tag = b:FindFirstChild("Tag", true)
 				local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 				local root = m:FindFirstChild("Root")
 				local dist = if hrp and root then (hrp.Position - root.Position).Magnitude else 0

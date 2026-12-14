@@ -1,9 +1,12 @@
--- tutorial for a first journey (v10): a pill at the top says what to do next, a bouncing arrow and a gold
--- outline mark the thing to take, each step ticks off by itself (green tick, then the next one). The order follows the camp: take the waterskin, hold it, drink,
--- carry the carpet to your camel, open its bags, ride off to the first oasis. SKIP ends it; the profile remembers.
+-- tutorial for a first journey (v11). Built from Roblox's onboarding guide: a small quest tracker at the top
+-- left says what to do (one short line) and how (the key or button, in gold); the world shows where: a flowing
+-- chevron trail on the ground from you to the thing, a gold outline and a name tag with a bouncing arrow over
+-- it; the HUD button the step is about breathes gold. Each step ticks off by itself. SKIP ends it; the
+-- profile remembers.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -12,6 +15,7 @@ local Config = require(Shared.Config)
 local Cargo = require(Shared.Cargo)
 local Items = require(Shared.Items)
 local TopBar = require(Shared.Ui.TopBar)
+local Hud = require(Shared.Ui.Hud)
 local T = require(Shared.Ui.Theme)
 
 local HudController = require(script.Parent.HudController)
@@ -25,17 +29,17 @@ local remotes
 local card
 local step = 0
 local finished = false
-local marker -- BillboardGui over the thing to take
-local glow -- its Highlight
 local busy = false -- showing the tick between two steps
 local base = {} -- what was true when the step started
+local guide = {} -- world guide: tag, glow, beam, a0, a1, target
+local pulsing = nil
 
 local function touch()
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
 
-local function key(pc, phone)
-	return '<font color="#F6D27A">' .. (if touch() then phone else pc) .. "</font>"
+local function k(s)
+	return '<font color="' .. TopBar.GOLD .. '">' .. s .. "</font>"
 end
 
 local function bag()
@@ -52,11 +56,16 @@ local function riding()
 	return seat ~= nil and seat.Name == "Saddle"
 end
 
--- the steps: text, the item to point at (or nil), done()
+local function slotOf(id)
+	return table.find(bag(), id) or 1
+end
+
+-- title: what to do; how: the key or button; target: an item id or "camel" (trail + tag); ui: the HUD button
 TutorialController.STEPS = {
 	{
-		text = function()
-			return "Take the " .. key("Waterskin", "Waterskin") .. " by the campfire. Walk up and press " .. key("E", "the button")
+		title = "Pick up the Waterskin",
+		how = function()
+			return if touch() then "Walk up to it and tap its button" else "Walk up to it and press " .. k("E")
 		end,
 		target = "Waterskin",
 		done = function()
@@ -64,24 +73,33 @@ TutorialController.STEPS = {
 		end,
 	},
 	{
-		text = function()
-			return "It is in your bag. " .. key("Press 1", "Tap it in your bag") .. " to hold it"
+		title = "Hold the Waterskin",
+		how = function()
+			return if touch() then "Tap it in your " .. k("hotbar") else "Press " .. k(tostring(slotOf("Waterskin")))
+		end,
+		ui = function()
+			return "slot" .. slotOf("Waterskin")
 		end,
 		done = function()
 			return (player:GetAttribute("Held") or 0) > 0
 		end,
 	},
 	{
-		text = function()
-			return "You are thirsty. " .. key("Hold F", "Hold the blue DRINK button") .. " to drink"
+		title = "Drink some water",
+		how = function()
+			return if touch() then "Hold the " .. k("DRINK") .. " button" else "Hold " .. k("F")
+		end,
+		ui = function()
+			return "use"
 		end,
 		done = function()
 			return (player:GetAttribute("Thirst") or 0) > (base.thirst or 100)
 		end,
 	},
 	{
-		text = function()
-			return "Pick up the " .. key("Carpet", "Carpet") .. ". Heavy things go in your arms"
+		title = "Pick up the Carpet",
+		how = function()
+			return "Heavy things go in your " .. k("arms")
 		end,
 		target = "Carpet",
 		done = function()
@@ -89,32 +107,43 @@ TutorialController.STEPS = {
 		end,
 	},
 	{
-		text = function()
-			return "Walk it into the " .. key("gold ring", "gold ring") .. " at YOUR CAMEL. It loads itself"
+		title = "Load it on your camel",
+		how = function()
+			return "Walk into the " .. k("gold ring")
 		end,
 		done = function()
 			return #carry() == 0
 		end,
 	},
 	{
-		text = function()
-			return "Open your camel's bags: " .. key("press B", "tap CAMEL") .. ". Move things with a tap"
+		title = "Open your camel's bags",
+		how = function()
+			return if touch() then "Tap " .. k("CAMEL") .. " in your hotbar" else "Press " .. k("B")
+		end,
+		ui = function()
+			return "camel"
 		end,
 		done = function()
 			return (player:GetAttribute("BagOpened") or 0) > (base.opened or 0)
 		end,
 	},
 	{
-		text = function()
-			return "Ride your camel: " .. key("E", "RIDE") .. ", then hold " .. key("SHIFT", "RUN") .. " to gallop"
+		title = "Ride your camel",
+		how = function()
+			return if touch() then "Walk up and tap " .. k("RIDE") else "Walk up and press " .. k("E")
 		end,
+		target = "camel",
 		done = function()
 			return riding()
 		end,
 	},
 	{
-		text = function()
-			return "Ride to " .. key("WELL OASIS", "WELL OASIS") .. ". Further on the loot gets better - sell it all at the city!"
+		title = "Ride to Well Oasis",
+		how = function()
+			return if touch() then "Hold " .. k("RUN") .. " to gallop" else "Hold " .. k("SHIFT") .. " to gallop"
+		end,
+		ui = function()
+			return if touch() then "run" else nil
 		end,
 		done = function()
 			return (Workspace:GetAttribute("JourneyKm") or 0) >= 1.2
@@ -122,15 +151,19 @@ TutorialController.STEPS = {
 	},
 }
 
-local function clearMarker()
-	if marker then
-		marker:Destroy()
-		marker = nil
+-- world guide ----------------------------------------------------------------------------------------------
+
+local function clearGuide()
+	if guide.tag then
+		guide.tag:Destroy()
 	end
-	if glow then
-		glow:Destroy()
-		glow = nil
+	if guide.glow then
+		guide.glow:Destroy()
 	end
+	if guide.beam then
+		guide.beam.Enabled = false
+	end
+	guide.tag, guide.glow, guide.target = nil, nil, nil
 end
 
 local function nearestItem(id)
@@ -151,92 +184,206 @@ local function nearestItem(id)
 	return best
 end
 
-local function pointAt(model)
-	if marker and marker.Adornee == model.PrimaryPart then
-		return
+local function ownCamel()
+	local folder = Workspace:FindFirstChild("Camels")
+	if not folder then
+		return nil
 	end
-	clearMarker()
+	for _, m in folder:GetChildren() do
+		if m:GetAttribute("OwnerId") == player.UserId and m:FindFirstChild("Root") then
+			return m
+		end
+	end
+	return nil
+end
+
+local function tag(adornee, text)
 	local b = Instance.new("BillboardGui")
-	b.Name = "TutorialArrow"
-	b.Size = UDim2.fromOffset(120, 84)
+	b.Name = "TutorialTag"
+	b.Size = UDim2.fromOffset(160, 70)
 	b.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
 	b.AlwaysOnTop = true
 	b.LightInfluence = 0
-	b.MaxDistance = 300
-	b.Adornee = model.PrimaryPart
+	b.MaxDistance = 400
+	b.Adornee = adornee
 	local name = Instance.new("TextLabel")
-	name.BackgroundColor3 = T.woodBottom
-	name.BackgroundTransparency = 0.1
+	name.Name = "Name"
+	name.BackgroundColor3 = T.glass
+	name.BackgroundTransparency = 0.3
 	name.AnchorPoint = Vector2.new(0.5, 0)
 	name.Position = UDim2.new(0.5, 0, 0, 0)
-	name.Size = UDim2.fromOffset(110, 26)
+	name.Size = UDim2.fromOffset(150, 26)
 	name.FontFace = T.title
-	name.Text = Items.BY_ID[model:GetAttribute("Item")] and Items.BY_ID[model:GetAttribute("Item")].name or "Take this"
-	name.TextSize = 17
-	name.TextColor3 = T.gold
+	name.Text = text
+	name.TextSize = 16
+	name.TextColor3 = T.cream
+	name.RichText = true
 	name.Parent = b
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, 13)
 	c.Parent = name
-	local st = Instance.new("UIStroke")
-	st.Color = T.ink
-	st.Thickness = 2
-	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	st.Parent = name
 	local arrow = Instance.new("ImageLabel")
 	arrow.Name = "Arrow"
 	arrow.BackgroundTransparency = 1
 	arrow.AnchorPoint = Vector2.new(0.5, 0)
 	arrow.Position = UDim2.new(0.5, 0, 0, 30)
-	arrow.Size = UDim2.fromOffset(44, 44)
+	arrow.Size = UDim2.fromOffset(36, 36)
 	arrow.Image = T.IMG.arrow
 	arrow.Parent = b
 	b.Parent = player:WaitForChild("PlayerGui")
-	marker = b
-	local h = Instance.new("Highlight")
-	h.Name = "TutorialGlow"
-	h.FillColor = T.gold
-	h.FillTransparency = 0.75
-	h.OutlineColor = T.gold
-	h.OutlineTransparency = 0
-	h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-	h.Adornee = model
-	h.Parent = player:WaitForChild("PlayerGui")
-	glow = h
+	return b
+end
+
+local function beamParts()
+	if guide.beam and guide.beam.Parent then
+		return
+	end
+	local a1 = Instance.new("Attachment")
+	a1.Name = "TutorialTrailEnd"
+	a1.Parent = Workspace.Terrain
+	local beam = Instance.new("Beam")
+	beam.Name = "TutorialTrail"
+	beam.Texture = T.IMG.chev
+	beam.TextureMode = Enum.TextureMode.Static
+	beam.TextureLength = 3
+	beam.TextureSpeed = 1.2
+	beam.Color = ColorSequence.new(T.gold)
+	beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.15, 0.05), NumberSequenceKeypoint.new(1, 0.05) })
+	beam.Width0, beam.Width1 = 1.6, 1.6
+	beam.FaceCamera = true
+	beam.LightEmission = 0.5
+	beam.LightInfluence = 0
+	beam.Segments = 1
+	beam.Attachment1 = a1
+	beam.Enabled = false
+	beam.Parent = Workspace.Terrain
+	guide.beam, guide.a1 = beam, a1
+end
+
+local function aim(model, part, label)
+	if guide.target ~= model then
+		clearGuide()
+		guide.target = model
+		guide.tag = if label then tag(part, label) else nil
+		local h = Instance.new("Highlight")
+		h.Name = "TutorialGlow"
+		h.FillColor = T.gold
+		h.FillTransparency = 0.8
+		h.OutlineColor = T.gold
+		h.OutlineTransparency = 0
+		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		h.Adornee = model
+		h.Parent = player:WaitForChild("PlayerGui")
+		guide.glow = h
+	end
+	beamParts()
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then
+		guide.beam.Enabled = false
+		return
+	end
+	if not guide.a0 or guide.a0.Parent ~= hrp then
+		guide.a0 = Instance.new("Attachment")
+		guide.a0.Name = "TutorialTrailStart"
+		guide.a0.Position = Vector3.new(0, -2.6, 0)
+		guide.a0.Parent = hrp
+		guide.beam.Attachment0 = guide.a0
+	end
+	local p = part.Position
+	local feet = hrp.Position.Y - 2.6
+	guide.a1.WorldPosition = Vector3.new(p.X, math.min(p.Y, feet + 1), p.Z)
+	local flat = Vector3.new(p.X - hrp.Position.X, 0, p.Z - hrp.Position.Z).Magnitude
+	guide.beam.Enabled = flat > 7
+	guide.beam.TextureLength = 3
+	local name = guide.tag and guide.tag:FindFirstChild("Name")
+	if name and guide.labelBase then
+		name.Text = if flat > 14 then string.format('%s  <font color="%s">%d m</font>', guide.labelBase, TopBar.DIM, math.floor(flat * 0.28 + 0.5)) else guide.labelBase
+	end
+end
+
+local function follow(st)
+	if not st.target then
+		clearGuide()
+		return
+	end
+	if st.target == "camel" then
+		local m = ownCamel()
+		if m and not riding() then
+			guide.labelBase = nil
+			aim(m, m.Root, nil)
+		else
+			clearGuide()
+		end
+		return
+	end
+	local m = nearestItem(st.target)
+	if m then
+		local it = Items.BY_ID[st.target]
+		guide.labelBase = it and it.name or st.target
+		aim(m, m.PrimaryPart, guide.labelBase)
+	else
+		clearGuide()
+	end
+end
+
+-- tracker and HUD glow ---------------------------------------------------------------------------------------
+
+local function setPulse(name)
+	if pulsing == name then
+		return
+	end
+	if pulsing then
+		HudController.pulse(pulsing, false)
+	end
+	pulsing = name
+	if name then
+		HudController.pulse(name, true)
+	end
+end
+
+local function show()
+	if not card or finished or step == 0 then
+		return
+	end
+	local st = TutorialController.STEPS[step]
+	TopBar.setTracker(card, step, #TutorialController.STEPS, st.title, st.how())
 end
 
 local function buildCard(root)
-	if finished or step == 0 then
+	if finished or step == 0 or not root then
 		return
 	end
 	if card and card.card then
 		card.card:Destroy()
 	end
-	local screenW = math.max(root.AbsoluteSize.X, if HudController.notice then HudController.notice.AbsoluteSize.X else 0)
-	local f = TopBar.objectiveFrame(screenW, HudController.leftW or 134, TopBar.noticeWidth(touch()), touch())
-	card = TopBar.objective(root, f, 8, touch())
+	card = TopBar.tracker(root, 16, Hud.TRACKER_Y)
 	card.skip.Activated:Connect(function()
 		TutorialController.finish(true)
 	end)
-	TopBar.setObjective(card, step, #TutorialController.STEPS, TutorialController.STEPS[step].text())
+	show()
+	local name = pulsing
+	pulsing = nil
+	setPulse(name)
 end
 
 local function begin(n)
 	step = n
 	base.thirst = player:GetAttribute("Thirst") or 100
 	base.opened = player:GetAttribute("BagOpened") or 0
-	clearMarker()
+	clearGuide()
 	HudController.setTutorial(true)
 	if card and card.card.Parent then
-		TopBar.setObjective(card, step, #TutorialController.STEPS, TutorialController.STEPS[step].text())
+		show()
 		local sc = card.card:FindFirstChild("Pop") or Instance.new("UIScale")
 		sc.Name = "Pop"
-		sc.Scale = 1.06
+		sc.Scale = 1.05
 		sc.Parent = card.card
-		game:GetService("TweenService"):Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	elseif HudController.topRoot then
-		buildCard(HudController.topRoot)
+		TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	elseif HudController.root then
+		buildCard(HudController.root)
 	end
+	local st = TutorialController.STEPS[step]
+	setPulse(st.ui and st.ui() or nil)
 end
 
 function TutorialController.finish(skipped)
@@ -244,7 +391,8 @@ function TutorialController.finish(skipped)
 		return
 	end
 	finished = true
-	clearMarker()
+	clearGuide()
+	setPulse(nil)
 	if card and card.card then
 		card.card:Destroy()
 	end
@@ -252,7 +400,7 @@ function TutorialController.finish(skipped)
 	HudController.setTutorial(false)
 	remotes.Tutorial:FireServer(if skipped then "skip" else "done")
 	if not skipped then
-		NotifyController.announce("READY TO TRAVEL", "Fill your camel on the way - the city pays for everything")
+		NotifyController.announce("READY TO TRAVEL", "Load up on the way. The city buys everything.")
 	end
 end
 
@@ -269,44 +417,41 @@ function TutorialController.start()
 		if player:GetAttribute("TutorialDone") ~= false then
 			return
 		end
-		table.insert(HudController.topListeners, buildCard)
+		table.insert(HudController.hudListeners, buildCard)
 		task.delay(2.5, function()
 			begin(1)
 		end)
 		local acc, clock = 0, 0
 		RunService.Heartbeat:Connect(function(dt)
 			clock += dt
-			if marker then
-				marker.StudsOffsetWorldSpace = Vector3.new(0, 4 + math.abs(math.sin(clock * 3.5)) * 0.8, 0)
+			if guide.tag then
+				guide.tag.StudsOffsetWorldSpace = Vector3.new(0, 4 + math.abs(math.sin(clock * 3.5)) * 0.7, 0)
 			end
 			if finished or step == 0 or busy then
 				return
 			end
+			local st = TutorialController.STEPS[step]
 			acc += dt
-			if acc < 0.2 then
+			if acc < 0.1 then
 				return
 			end
 			acc = 0
-			local st = TutorialController.STEPS[step]
-			if st.target then
-				local m = nearestItem(st.target)
-				if m then
-					pointAt(m)
-				else
-					clearMarker()
-				end
+			follow(st)
+			if st.ui then
+				setPulse(st.ui())
 			end
 			if st.done() then
 				SoundController.play("sparkle", 0.4, 1.3)
-				clearMarker()
+				clearGuide()
+				setPulse(nil)
 				if step >= #TutorialController.STEPS then
 					TutorialController.finish(false)
 				else
 					busy = true
 					if card and card.card.Parent then
-						TopBar.objectiveDone(card)
+						TopBar.trackerDone(card)
 					end
-					task.delay(0.8, function()
+					task.delay(0.9, function()
 						busy = false
 						if not finished then
 							begin(step + 1)

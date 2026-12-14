@@ -1,8 +1,9 @@
 local E = require(if script then script.Parent.Env else "./Env")
 local rgb = E.Color3.fromRGB
 
--- KERVAN UI v10: clean dark panels, white text with a dark outline, bright toy-like accents (popular Roblox
--- HUD look). Names kept from v1-v9 (wood, brass, madder...) so every panel picks the new look up.
+-- KERVAN UI v11: Roblox's own type (Builder Sans) on see-through dark glass, like the Roblox top bar and touch
+-- controls; colour only where it means something (vitals, gold for names and keys). Names kept from v1-v10
+-- (wood, brass, madder...) so every panel picks the look up.
 local T = {}
 
 T.ink = rgb(18, 13, 9)
@@ -31,16 +32,21 @@ T.green = rgb(72, 192, 84)
 T.saffronTop = rgb(255, 214, 92)
 T.saffronBottom = rgb(244, 154, 34)
 
+T.glass = rgb(10, 10, 12)
+T.glassTr = 0.45
+
 T.health = rgb(236, 64, 56)
 T.stamina = rgb(255, 196, 46)
 T.water = rgb(52, 170, 240)
 T.food = rgb(240, 140, 52)
 
--- type: one round heavy face for titles, numbers and buttons; Builder Sans for sentences
-T.title = E.Font.new("rbxasset://fonts/families/FredokaOne.json", E.Enum.FontWeight.Regular)
+-- type: Builder Sans everywhere (the Roblox app's own face): ExtraBold for titles, numbers and buttons, Bold
+-- for sentences
+local BUILDER = "rbxasset://fonts/families/BuilderSans.json"
+T.title = E.Font.new(BUILDER, E.Enum.FontWeight.ExtraBold)
 T.num = T.title
 T.label = T.title
-T.body = E.Font.new("rbxasset://fonts/families/BuilderSans.json", E.Enum.FontWeight.Bold)
+T.body = E.Font.new(BUILDER, E.Enum.FontWeight.Bold)
 
 -- HUD icons: flat sticker set (tools/icons/flat.js -> assets/ui/flat), item icons stay stud-voxel (assets/ui)
 -- item kinds, game-style rarity colours on tiles: survival blue, tools steel, trade gold, relics purple
@@ -72,6 +78,7 @@ T.IMG = {
 	close = "rbxassetid://120979067653771",
 	bag = "rbxassetid://99549701101183",
 	horn = "rbxassetid://74557494329796",
+	chev = "rbxassetid://131897724439308",
 	item_water = "rbxassetid://137924817919024",
 	item_feed = "rbxassetid://85763995655095",
 	item_rope = "rbxassetid://133892070189746",
@@ -92,7 +99,7 @@ T.FILE = {
 	merit = "flat/merit",
 	gear = "flat/gear",
 }
-for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "horn" } do
+for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "horn", "chev" } do
 	T.FILE[k] = "flat/" .. k
 end
 

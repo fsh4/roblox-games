@@ -6,6 +6,8 @@ local V2 = E.Vector2.new
 local W = {}
 
 W.OUTLINE = 3
+-- text outlines: thin and soft (Builder Sans), a third of what v10's round face used
+W.STROKE_K = 0.6
 
 function W.new(class, props, parent)
 	local inst = E.Instance.new(class)
@@ -86,7 +88,8 @@ function W.text(parent, name, pos, size, text, o)
 	if o.stroke ~= false then
 		new("UIStroke", {
 			Color = T.ink,
-			Thickness = o.strokeThick or 2,
+			Thickness = (o.strokeThick or 2) * W.STROKE_K,
+			Transparency = 0.15,
 			ApplyStrokeMode = E.Enum.ApplyStrokeMode.Contextual,
 			LineJoinMode = E.Enum.LineJoinMode.Round,
 		}, l)
@@ -188,6 +191,37 @@ function W.chip(parent, name, pos, size, o)
 	local f = W.box(parent, name, pos, size, T.woodBottom, { anchor = o.anchor, corner = o.corner or 999, z = o.z or 3, tr = o.tr or 0.18, button = o.button })
 	W.stroke(f, T.ink, o.outline or 2.5, 0.15)
 	return f
+end
+
+-- see-through dark glass (v11): the base of every HUD element, like Roblox's own top bar and touch buttons
+function W.glass(parent, name, pos, size, o)
+	o = o or {}
+	local f = W.box(parent, name, pos, size, T.glass, { anchor = o.anchor, corner = o.corner or 10, z = o.z or 3, tr = o.tr or T.glassTr, button = o.button, clip = o.clip })
+	if o.rim ~= false then
+		W.stroke(f, E.Color3.new(1, 1, 1), o.rim or 1, o.rimTr or 0.82)
+	end
+	return f
+end
+
+-- currency counter (v11): small glass pill, icon in its left end, the number
+function W.counter(parent, name, pos, width, key, text, color, z)
+	z = z or 3
+	local h = 36
+	local root = W.glass(parent, name, pos, UDim2.new(0, width, 0, h), { corner = h / 2, z = z })
+	W.image(root, "Icon", key, UDim2.new(0, 4, 0.5, 0), UDim2.new(0, 30, 0, 30), { anchor = V2(0, 0.5), z = z + 1 })
+	local label = W.text(root, "Value", UDim2.new(0, 40, 0, 0), UDim2.new(1, -50, 1, 0), text, { font = T.num, size = 22, color = color, z = z + 2, stroke = false })
+	return root, label
+end
+
+-- a vital (v11): icon and a slim bar on glass, no number (the bar is the number)
+function W.vital(parent, name, pos, width, color, key, z)
+	z = z or 4
+	local root = W.box(parent, name, pos, UDim2.new(0, width + 34, 0, 30), T.ink, { tr = 1, z = z })
+	local track = W.glass(root, "Track", UDim2.new(0, 32, 0.5, 0), UDim2.new(0, width, 0, 14), { anchor = V2(0, 0.5), corner = 7, z = z, clip = true, tr = 0.35 })
+	local fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), color, { corner = 7, z = z + 1 })
+	W.gradient(fill, color:Lerp(E.Color3.new(1, 1, 1), 0.2), color, 90)
+	W.image(root, "Icon", key, UDim2.new(0, 0, 0.5, 0), UDim2.new(0, 28, 0, 28), { anchor = V2(0, 0.5), z = z + 2 })
+	return root, fill, track
 end
 
 -- currency pill (v10): dark see-through pill, the icon sticking out of its left end, a big number, optional +

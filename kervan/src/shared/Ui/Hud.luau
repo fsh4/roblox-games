@@ -26,66 +26,75 @@ local ROWS = {
 	{ "Food", T.food, "food" },
 }
 
--- left column width in design units (the tutorial pill keeps clear of it)
-Hud.LEFT_W = 210
+-- left column width in design units (currencies, tutorial tracker)
+Hud.LEFT_W = 356
+Hud.TRACKER_Y = 60
+Hud.VITAL_W = 84
+Hud.VITAL_H = 30
 
 -- opts.touch: phone layout; opts.journey: journey HUD (vitals, RUN, CALL, USE, hotbar).
--- v10 layout: currencies top left; vitals under them on phones (the thumbstick owns the bottom left), bottom
--- left on PC; the settings button sits in the Roblox top bar row (Ui/TopBar). Phone buttons RUN / USE / CALL
--- make an arc around the jump button (Hud.placeTouch).
+-- v11 layout (Roblox conventions: corners clear for the thumbstick and jump, essentials only):
+--   top left      silver and merit counters in one row, the tutorial tracker under them
+--   bottom centre the hotbar, the four vitals in one slim row on top of it, what you hold above that
+--   bottom right  phones: RUN / USE / CALL in an arc around the jump button; PC: USE
 function Hud.build(gui, opts)
 	opts = opts or {}
 	local refs = { bars = {} }
 	local touch = opts.touch
 
-	local silver, silverText = W.plaque(gui, "Silver", UDim2.new(0, 12, 0, 10), 150, "silver", "100", T.cream, true, 3)
-	local merit, meritText = W.plaque(gui, "Merit", UDim2.new(0, 12, 0, 62), 150, "merit", "0", T.gold, false, 3)
+	local silver, silverText = W.counter(gui, "Silver", UDim2.new(0, 16, 0, 12), 124, "silver", "100", T.cream, 3)
+	local merit, meritText = W.counter(gui, "Merit", UDim2.new(0, 148, 0, 12), 100, "merit", "0", T.gold, 3)
 	refs.silver, refs.silverText, refs.merit, refs.meritText = silver, silverText, merit, meritText
 
-	local n = opts.journey and 4 or 0
-	local barW = 132
-	local plateW, plateH = barW + 56, n * 31 + 12
-	local plate = n > 0
-		and W.chip(gui, "Needs", if touch then UDim2.new(0, 12, 0, 114) else UDim2.new(0, 16, 1, -16), UDim2.new(0, plateW, 0, plateH), { anchor = if touch then V2(0, 0) else V2(0, 1), corner = 14, z = 2, tr = 0.3 })
-	for i = 1, n do
-		local r = ROWS[i]
-		local root, fill, num = W.miniBar(plate, r[1], UDim2.new(0, 8, 0, 7 + (i - 1) * 31), barW, r[2], r[3], 5)
-		refs.bars[r[1]] = { root = root, fill = fill, num = num }
+	local bottom = 14
+	local vitalsY = bottom
+	if opts.journey then
+		refs.hotbar = Hotbar.build(gui, touch, bottom)
+		vitalsY = bottom + refs.hotbar.height + 10
+		local n = #ROWS
+		local itemW = Hud.VITAL_W + 34
+		local gap = 14
+		local rowW = n * itemW + (n - 1) * gap
+		local row = W.box(gui, "Needs", UDim2.new(0.5, 0, 1, -vitalsY), UDim2.new(0, rowW, 0, Hud.VITAL_H), T.ink, { anchor = V2(0.5, 1), tr = 1, z = 3 })
+		for i, r in ROWS do
+			local root, fill = W.vital(row, r[1], UDim2.new(0, (i - 1) * (itemW + gap), 0, 0), Hud.VITAL_W, r[2], r[3], 4)
+			refs.bars[r[1]] = { root = root, fill = fill }
+		end
+		refs.needs = row
+		refs.hotbar.action.Position = UDim2.new(0.5, 0, 0, -(10 + Hud.VITAL_H + 10))
 	end
-	refs.needs = plate or nil
 
 	if touch and opts.journey then
-		local run = W.button(gui, "RunButton", UDim2.new(1, -300, 1, -110), UDim2.new(0, 120, 0, 120), T.madder, { anchor = V2(0.5, 0.5), corner = 60, z = 6 })
-		refs.runLabel = W.text(run, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RUN", { font = T.title, size = 36, alignX = E.Enum.TextXAlignment.Center, z = 9, strokeThick = 2.5 })
+		local run = W.glass(gui, "RunButton", UDim2.new(1, -300, 1, -110), UDim2.new(0, 100, 0, 100), { anchor = V2(0.5, 0.5), corner = 50, z = 6, button = true, tr = 0.45, rim = 2, rimTr = 0.35 })
+		refs.runLabel = W.text(run, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RUN", { font = T.title, size = 28, alignX = E.Enum.TextXAlignment.Center, z = 9, stroke = false })
 		refs.run = run
-		local call = W.button(gui, "CallButton", UDim2.new(1, -120, 1, -300), UDim2.new(0, 100, 0, 100), T.indigo, { anchor = V2(0.5, 0.5), corner = 50, z = 6 })
-		refs.callIcon = W.image(call, "Icon", "camel", UDim2.new(0.5, 0, 0.38, 0), UDim2.new(0.5, 0, 0.5, 0), { anchor = V2(0.5, 0.5), z = 9 })
-		refs.callLabel = W.text(call, "Label", UDim2.new(0, 0, 0.76, 0), UDim2.new(1, 0, 0, 26), "CALL", { anchor = V2(0, 0.5), font = T.title, size = 22, alignX = E.Enum.TextXAlignment.Center, z = 9, strokeThick = 2 })
+		local call = W.glass(gui, "CallButton", UDim2.new(1, -120, 1, -300), UDim2.new(0, 84, 0, 84), { anchor = V2(0.5, 0.5), corner = 42, z = 6, button = true, tr = 0.45, rim = 2, rimTr = 0.35 })
+		refs.callIcon = W.image(call, "Icon", "camel", UDim2.new(0.5, 0, 0.4, 0), UDim2.new(0.5, 0, 0.5, 0), { anchor = V2(0.5, 0.5), z = 9 })
+		refs.callLabel = W.text(call, "Label", UDim2.new(0, 0, 0.8, 0), UDim2.new(1, 0, 0, 20), "CALL", { anchor = V2(0, 0.5), font = T.title, size = 17, alignX = E.Enum.TextXAlignment.Center, z = 9, stroke = false })
 		refs.call = call
-		refs.use = ActionButton.build(gui, UDim2.new(1, -250, 1, -250), 128, true)
+		refs.use = ActionButton.build(gui, UDim2.new(1, -250, 1, -250), 110, true)
 	elseif opts.journey then
-		refs.use = ActionButton.build(gui, UDim2.new(1, -100, 1, -110), 112, false)
+		refs.use = ActionButton.build(gui, UDim2.new(1, -96, 1, -110), 104, false)
 	end
 
-	local hintBottom = 18
+	local hintBottom = vitalsY + Hud.VITAL_H + 12
 	if opts.journey then
-		refs.hotbar = Hotbar.build(gui, touch, 14)
-		hintBottom += refs.hotbar.height + refs.hotbar.over + 10
+		hintBottom += Hotbar.ROW + 10
 	end
-
-	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -hintBottom), UDim2.new(0, 760, 0, 30), if opts.journey then (touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT) else "", { anchor = V2(0.5, 1), font = T.body, size = touch and 26 or 22, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 2.5, z = 3 })
+	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -hintBottom), UDim2.new(0, 760, 0, 30), if opts.journey then (touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT) else "", { anchor = V2(0.5, 1), font = T.body, size = 22, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 3, z = 3 })
 	refs.hint, refs.hintText = hint, hint
 
 	return refs
 end
 
 -- phone buttons around the jump button. jx, jy = the jump button's centre as offsets from the bottom right
--- corner, jd = its diameter (all in HUD design units). RUN left of it, USE up-left, CALL straight above.
+-- corner, jd = its diameter (all in HUD design units). RUN left of it, USE up-left, CALL straight above;
+-- a bit smaller than the jump button, so it stays the main one.
 function Hud.placeTouch(refs, jx, jy, jd)
 	if not refs.run then
 		return
 	end
-	local R = jd * 1.42
+	local R = jd * 1.3
 	local function put(b, ang, d)
 		local a = math.rad(ang)
 		b.Position = UDim2.new(1, jx + math.cos(a) * R, 1, jy - math.sin(a) * R)
@@ -95,13 +104,13 @@ function Hud.placeTouch(refs, jx, jy, jd)
 			c.CornerRadius = E.UDim.new(0, d)
 		end
 	end
-	put(refs.run, 180, jd * 0.98)
-	put(refs.call, 90, jd * 0.8)
-	refs.runLabel.TextSize = math.floor(jd * 0.3)
-	refs.callLabel.TextSize = math.floor(jd * 0.2)
-	refs.callLabel.Size = UDim2.new(1, 0, 0, math.floor(jd * 0.24))
+	put(refs.run, 180, jd * 0.86)
+	put(refs.call, 90, jd * 0.74)
+	refs.runLabel.TextSize = math.floor(jd * 0.24)
+	refs.callLabel.TextSize = math.floor(jd * 0.15)
+	refs.callLabel.Size = UDim2.new(1, 0, 0, math.floor(jd * 0.2))
 	if refs.use then
-		put(refs.use.button, 135, jd * 1.02)
+		put(refs.use.button, 135, jd * 0.92)
 	end
 end
 
@@ -110,8 +119,8 @@ Hud.STOPS = { { km = 0, name = "CAMP" }, { km = 5, name = "WELL" }, { km = 10, n
 
 -- D8: at the city, everyone can go back to the Han (the route bar itself is Ui/TopBar)
 function Hud.homeButton(gui)
-	local home = W.button(gui, "ReturnHome", UDim2.new(0.5, 0, 1, -190), UDim2.new(0, 380, 0, 70), T.green, { anchor = V2(0.5, 1), corner = 18, z = 6 })
-	W.text(home, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RETURN TO THE HAN", { font = T.title, size = 30, alignX = E.Enum.TextXAlignment.Center, z = 9, strokeThick = 2.5 })
+	local home = W.button(gui, "ReturnHome", UDim2.new(0.5, 0, 0.5, 40), UDim2.new(0, 340, 0, 64), T.green, { anchor = V2(0.5, 0), corner = 32, z = 6, outline = 0 })
+	W.text(home, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RETURN TO THE HAN", { font = T.title, size = 26, alignX = E.Enum.TextXAlignment.Center, z = 9, strokeThick = 2 })
 	home.Visible = false
 	return home
 end
@@ -121,13 +130,14 @@ function Hud.routeProgress(r, km, total)
 	total = math.max(total or r.total or 20, 1)
 	local f = math.clamp(km / total, 0, 1)
 	r.fill.Size = UDim2.new(f, 0, 1, 0)
-	r.marker.Position = UDim2.new(f, 0, 0.5, -4)
+	r.marker.Position = UDim2.new(f, 0, 0.5, 0)
 	local nextShown = false
 	for _, p in r.pips do
 		local passed = p.km <= km + 0.05
 		local isNext = not passed and not nextShown
 		nextShown = nextShown or isNext
-		p.pip.BackgroundColor3 = if passed then T.gold elseif isNext then T.cream else T.track
+		p.pip.BackgroundColor3 = if passed then T.gold else T.cream
+		p.pip.BackgroundTransparency = if passed or isNext then 0 else 0.45
 	end
 end
 

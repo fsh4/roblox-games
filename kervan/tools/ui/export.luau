@@ -213,14 +213,13 @@ for _, sc in scenes do
 			nt.Size = UDim2.fromOffset(nw, nh)
 			local box = TopBar.stack(nt, 10, 8, TopBar.noticeWidth(sc.touch))
 			if sc.tutorial then
-				TopBar.banner(box, { title = "+ Waterskin", text = "In your bag (1/4)", kind = "item" }, 2, sc.touch)
-				TopBar.banner(box, { title = "Carrying Carpet", text = "Heavy! Walk it into the gold ring", kind = "camel" }, 1, sc.touch)
-				local of = TopBar.objectiveFrame(nw, Hud.LEFT_W * scale, TopBar.noticeWidth(sc.touch), sc.touch)
-				local o = TopBar.objective(nt, of, 8, sc.touch)
-				TopBar.setObjective(o, 5, 8, 'Walk it into the <font color="#FFCC40">gold ring</font> at YOUR CAMEL. It loads itself')
+				TopBar.banner(box, { title = "Waterskin", text = "in your bag 1/4", kind = "item" }, 2, sc.touch)
+				TopBar.banner(box, { title = "Carpet", text = "heavy, in your arms", kind = "camel" }, 1, sc.touch)
+				local o = TopBar.tracker(root, 16, Hud.TRACKER_Y)
+				TopBar.setTracker(o, 5, 8, "Load it on your camel", 'Walk into the <font color="#FFCC40">gold ring</font>')
 			else
-				TopBar.banner(box, { title = "Dates loaded", text = "On your camel  5/12", kind = "camel" }, 3, sc.touch)
-				TopBar.banner(box, { title = "Fresh water", text = "Water 64 -> 100", kind = "water" }, 2, sc.touch)
+				TopBar.banner(box, { title = "Dates loaded", text = "camel 5/12", kind = "camel" }, 3, sc.touch)
+				TopBar.banner(box, { title = "Fresh water", text = "water 64 to 100", kind = "water" }, 2, sc.touch)
 				if not sc.touch then
 					TopBar.banner(box, { title = "Night falls", kind = "info" }, 1, sc.touch)
 				end

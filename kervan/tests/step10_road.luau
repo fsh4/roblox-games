@@ -210,31 +210,29 @@ check("old profiles get the new keys", old.Tutorial == false and old.Stats.Runs 
 local TopBar = require(Shared.Ui.TopBar)
 local Hud = require(Shared.Ui.Hud)
 local ActionButton = require(Shared.Ui.ActionButton)
--- v10: the bar lives in the TopbarSafeInsets area (Roblox buttons are outside it), the gear at its right end
+-- v11: a small glass pill centred in the TopbarSafeInsets row (Roblox buttons are outside it), gear at its right end
 local f = TopBar.frame(1670, 58, false)
-check("PC: the route bar is wide, fits the row, leaves room for the gear", f.w == TopBar.MAX_W and f.h <= 58 and f.cx + f.w / 2 <= 1670 - f.gear - 10, f)
+check("PC: the route pill fits the row and leaves room for the gear", f.w == 380 and f.h <= 40 and f.y >= 0 and f.y + f.h <= 58 and f.cx + f.w / 2 <= 1670 - f.gear - 10, f)
 local fp = TopBar.frame(560, 54, true)
-check("phone: the bar fits the free part of the row", fp.cx - fp.w / 2 >= 0 and fp.cx + fp.w / 2 <= 560 - fp.gear - 10 and fp.w >= 380 and fp.h <= 54, string.format("%.0f..%.0f h%d", fp.cx - fp.w / 2, fp.cx + fp.w / 2, fp.h))
+check("phone: the pill fits the free part of the row", fp.cx - fp.w / 2 >= 0 and fp.cx + fp.w / 2 <= 560 - fp.gear - 10 and fp.w >= 280 and fp.h <= 32 and fp.y + fp.h <= 54, string.format("%.0f..%.0f h%d", fp.cx - fp.w / 2, fp.cx + fp.w / 2, fp.h))
 local gui = Instance.new("ScreenGui")
 local okB, bar = pcall(TopBar.build, gui, f, Hud.STOPS)
-check("route bar builds flush on the top edge", okB and bar.panel.Position.Y.Offset < 0 and #bar.pips == 5, bar)
+check("route pill sits inside the Roblox row", okB and bar.panel.Position.Y.Offset >= 0 and bar.bottom <= 58 and #bar.pips == 5, bar)
 if okB then
 	Hud.routeProgress(bar, 7.4, 20)
 	local TT = require(Shared.Ui.Theme)
-	check("route marker and pips follow the km", math.abs(bar.marker.Position.X.Scale - 0.37) < 0.01 and bar.pips[2].pip.BackgroundColor3 == TT.gold and bar.pips[3].pip.BackgroundColor3 == TT.cream and bar.pips[4].pip.BackgroundColor3 == TT.track)
+	check("route marker and pips follow the km", math.abs(bar.marker.Position.X.Scale - 0.37) < 0.01 and bar.pips[2].pip.BackgroundColor3 == TT.gold and bar.pips[3].pip.BackgroundTransparency == 0 and bar.pips[4].pip.BackgroundTransparency > 0.3)
 end
 local okG, gear = pcall(TopBar.gear, gui, f)
 check("settings button sits in the top row", okG and gear.Name == "SettingsButton" and gear.Position.X.Scale == 1)
-local okN, holder = pcall(TopBar.banner, gui, { title = "Dates loaded", text = "On your camel 1/12", kind = "camel" }, 1, true)
-check("a notice card builds with an image icon", okN and holder:FindFirstChild("Card") ~= nil and holder.Card:FindFirstChild("Icon") and holder.Card.Icon:IsA("ImageLabel"))
-local of = TopBar.objectiveFrame(712, 134, TopBar.noticeWidth(true), true)
-check("phone: the tutorial pill sits between the left column and the notices", of.x >= 144 and of.x + of.w <= 712 - TopBar.noticeWidth(true) - 20 and of.w >= 220, of)
-local okO, obj = pcall(TopBar.objective, gui, of, 8, true)
+local okN, holder = pcall(TopBar.banner, gui, { title = "Dates loaded", text = "camel 1/12", kind = "camel" }, 1, true)
+check("a notice is one line with an image icon", okN and holder.Card:FindFirstChild("Icon") and holder.Card.Icon:IsA("ImageLabel") and string.find(holder.Card.Title.Text, "camel 1/12", 1, true) ~= nil and holder.Size.Y.Offset <= 34)
+local okO, obj = pcall(TopBar.tracker, gui, 16, Hud.TRACKER_Y)
 if okO then
-	TopBar.setObjective(obj, 2, 8, "Hold it")
-	TopBar.objectiveDone(obj)
+	TopBar.setTracker(obj, 2, 8, "Hold the Waterskin", "Press 1")
+	TopBar.trackerDone(obj)
 end
-check("the tutorial pill builds and ticks", okO and obj.step.Text == "TUTORIAL  2/8" and obj.check.Visible and not obj.num.Visible)
+check("the tutorial tracker builds under the counters and ticks", okO and obj.title.Text == "Hold the Waterskin" and obj.check.Visible and obj.step.Text == "DONE!" and Hud.TRACKER_Y >= 12 + 36 + 8)
 local hudOk, hud = pcall(Hud.build, gui, { touch = true, journey = true })
 if hudOk then
 	Hud.placeTouch(hud, -94, -86, 110)
@@ -257,14 +255,25 @@ if hudOk then
 end
 local pc = Hud.build(gui, { touch = false, journey = true })
 check("PC gets the USE button too (F)", pc.use ~= nil and pc.use.button:FindFirstChild("Key") ~= nil)
+local hb = pc.hotbar.root
+local vitalsUp = -pc.needs.Position.Y.Offset
+local hotbarTop = -hb.Position.Y.Offset + hb.Size.Y.Offset
+check("vitals: one slim row right above the hotbar, what you hold above them", pc.needs.Size.Y.Offset <= 32 and vitalsUp >= hotbarTop + 4 and vitalsUp <= hotbarTop + 20 and -pc.hotbar.action.Position.Y.Offset >= pc.needs.Size.Y.Offset + 10, string.format("%d %d", vitalsUp, hotbarTop))
+local fonts = 0
+for _, d in gui:GetDescendants() do
+	if d:IsA("TextLabel") and not string.find(d.FontFace.Family, "BuilderSans", 1, true) then
+		fonts += 1
+	end
+end
+check("every HUD text is Builder Sans", fonts == 0, fonts)
 local T = require(Shared.Ui.Theme)
 local missing = {}
-for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "water", "food", "health", "silver", "merit", "gear" } do
+for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "water", "food", "health", "silver", "merit", "gear", "chev" } do
 	if type(T.IMG[k]) ~= "string" or not string.find(T.IMG[k], "^rbxassetid://%d+$") then
 		table.insert(missing, k)
 	end
 end
-check("every v10 icon has an image id", #missing == 0, table.concat(missing, ","))
+check("every HUD icon has an image id", #missing == 0, table.concat(missing, ","))
 local diamonds = 0
 for _, d in gui:GetDescendants() do
 	if d:IsA("GuiObject") and d.Rotation == 45 then

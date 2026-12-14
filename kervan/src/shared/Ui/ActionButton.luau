@@ -7,7 +7,7 @@ local UDim2 = E.UDim2
 local V2 = E.Vector2.new
 local Center = E.Enum.TextXAlignment.Center
 
--- the USE button (v10): shows only while you hold something usable. A round colour button - water blue
+-- the USE button (v10, v11 white rim): shows only while you hold something usable. A round colour button - water blue
 -- DRINK, orange EAT, red HEAL - with the matching icon, the word and HOLD under it. Phones: in the button arc
 -- around the jump button (HudController places it). PC: bottom right with its F key. While held, a light
 -- disc grows inside until the thing is used.
@@ -25,15 +25,15 @@ function ActionButton.build(parent, pos, d, touch)
 	local r = {}
 	local b = W.box(parent, "UseButton", pos, UDim2.new(0, d, 0, d), T.water, { anchor = V2(0.5, 0.5), corner = d, z = 7, button = true })
 	r.grad = W.gradient(b, T.water, T.water, 90)
-	r.outline = W.stroke(b, T.ink, W.OUTLINE)
-	r.ring = W.trim(b, 2, d, 8, T.rim, 0.5):FindFirstChildOfClass("UIStroke")
+	r.outline = W.stroke(b, T.cream, 2.5, 0.2)
+	r.ring = W.trim(b, 4, d, 8, T.rim, 0.75):FindFirstChildOfClass("UIStroke")
 	r.fill = W.box(b, "Fill", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 0, 0, 0), T.cream, { anchor = V2(0.5, 0.5), corner = d, z = 9, tr = 0.6 })
 	r.icon = W.image(b, "Icon", "water", UDim2.new(0.5, 0, 0.3, 0), UDim2.new(0, math.floor(d * 0.36), 0, math.floor(d * 0.36)), { anchor = V2(0.5, 0.5), z = 10 })
-	r.word = W.text(b, "Label", UDim2.new(0, 0, 0.62, 0), UDim2.new(1, 0, 0, math.floor(d * 0.24)), "DRINK", { anchor = V2(0, 0.5), font = T.title, size = math.floor(d * 0.22), alignX = Center, z = 10, strokeThick = 2 })
-	r.sub = W.text(b, "Sub", UDim2.new(0, 0, 0.82, 0), UDim2.new(1, 0, 0, math.floor(d * 0.14)), "HOLD", { anchor = V2(0, 0.5), font = T.num, size = math.floor(d * 0.12), color = T.cream, alignX = Center, z = 10, strokeThick = 1.5 })
+	r.word = W.text(b, "Label", UDim2.new(0, 0, 0.62, 0), UDim2.new(1, 0, 0, math.floor(d * 0.24)), "DRINK", { anchor = V2(0, 0.5), font = T.title, size = math.floor(d * 0.22), alignX = Center, z = 10, strokeThick = 1.5 })
+	r.sub = W.text(b, "Sub", UDim2.new(0, 0, 0.82, 0), UDim2.new(1, 0, 0, math.floor(d * 0.14)), "HOLD", { anchor = V2(0, 0.5), font = T.num, size = math.floor(d * 0.13), color = T.cream, alignX = Center, z = 10, stroke = false })
 	if not touch then
-		local key = W.box(b, "Key", UDim2.new(0.5, 0, 0, -4), UDim2.new(0, 26, 0, 24), T.cream, { anchor = V2(0.5, 0.5), corner = 6, z = 11 })
-		W.stroke(key, T.ink, 2)
+		local key = W.box(b, "Key", UDim2.new(0.5, 0, 0, -2), UDim2.new(0, 26, 0, 24), T.cream, { anchor = V2(0.5, 0.5), corner = 6, z = 11 })
+		W.stroke(key, T.ink, 1.5, 0.3)
 		W.text(key, "K", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "F", { font = T.num, size = 16, color = T.ink, alignX = Center, z = 12, stroke = false })
 	end
 	r.button = b
@@ -59,8 +59,8 @@ end
 function ActionButton.progress(r, f)
 	f = math.clamp(f, 0, 1)
 	r.fill.Size = UDim2.new(f, 0, f, 0)
-	r.ring.Transparency = if f > 0 then 0 else 0.5
-	r.outline.Color = if f > 0 then T.cream else T.ink
+	r.ring.Transparency = if f > 0 then 0 else 0.75
+	r.outline.Color = if f > 0 then T.gold else T.cream
 end
 
 return ActionButton

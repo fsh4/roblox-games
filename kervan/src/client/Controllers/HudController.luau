@@ -14,6 +14,7 @@ local T = require(Ui.Theme)
 
 local HudController = {}
 HudController.topListeners = {}
+HudController.hudListeners = {}
 
 local GuiService = game:GetService("GuiService")
 
@@ -146,6 +147,9 @@ function HudController.build()
 	HudController.refs = refs
 	HudController.root = root
 	placeTouch()
+	for _, fn in HudController.hudListeners do
+		task.spawn(fn, root)
+	end
 end
 
 HudController.showHint = showHint
@@ -190,8 +194,6 @@ function HudController.buildTop()
 	topRoot.BackgroundTransparency = 1
 	topRoot.Size = UDim2.fromScale(1, 1)
 	topRoot.Parent = notice
-	HudController.topBarH = 0
-	HudController.leftW = Hud.LEFT_W * (uiScale and uiScale.Scale or 1)
 	HudController.noticeAt = { right = 10, y = 8 }
 	HudController.topRoot = topRoot
 	HudController.barRoot = barRoot
@@ -373,6 +375,59 @@ function HudController.start()
 			end
 		end
 	end)
+end
+
+-- tutorial: a soft gold glow that breathes on the HUD button the current step is about
+-- (slot1..slot4, use, camel, run, call). Stays until the step is done.
+local pulses = {}
+local function pulseTarget(name)
+	if not refs then
+		return nil
+	end
+	local slot = string.match(name, "^slot(%d)$")
+	if slot then
+		local t = refs.hotbar and refs.hotbar.slot[tonumber(slot)]
+		return t and t.button
+	end
+	if name == "use" then
+		return refs.use and refs.use.button
+	elseif name == "camel" then
+		return refs.hotbar and refs.hotbar.camel
+	end
+	return refs[name]
+end
+
+function HudController.pulse(name, on)
+	local old = pulses[name]
+	if old then
+		old.tween:Cancel()
+		old.stroke:Destroy()
+		pulses[name] = nil
+	end
+	local b = on and pulseTarget(name)
+	if not b then
+		return
+	end
+	local ring = Instance.new("Frame")
+	ring.Name = "TutorialPulse"
+	ring.BackgroundTransparency = 1
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromScale(0.5, 0.5)
+	ring.Size = UDim2.new(1, 8, 1, 8)
+	ring.ZIndex = b.ZIndex + 6
+	local corner = b:FindFirstChildOfClass("UICorner")
+	local c = Instance.new("UICorner")
+	c.CornerRadius = if corner then UDim.new(corner.CornerRadius.Scale, corner.CornerRadius.Offset + 4) else UDim.new(0, 12)
+	c.Parent = ring
+	local st = Instance.new("UIStroke")
+	st.Color = T.gold
+	st.Thickness = 3
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = ring
+	ring.Parent = b
+	local tw = TweenService:Create(st, TweenInfo.new(0.55, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Thickness = 6, Transparency = 0.6 })
+	tw:Play()
+	pulses[name] = { stroke = ring, tween = tw }
 end
 
 -- the big USE button: what you hold (nil hides it), hold progress 0..1
