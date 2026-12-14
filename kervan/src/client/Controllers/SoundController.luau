@@ -40,7 +40,7 @@ local function make(id, volume, parent, grp, looped)
 end
 
 -- a one-shot 2D effect
-function SoundController.play(name: string, volume: number?)
+function SoundController.play(name: string, volume: number?, pitch: number?)
 	local id = Sounds.SFX[name]
 	if type(id) == "table" then
 		id = id[math.random(1, #id)]
@@ -49,6 +49,7 @@ function SoundController.play(name: string, volume: number?)
 		return
 	end
 	local s = make(id, volume or 0.6, SoundService, "KervanSfx")
+	s.PlaybackSpeed = pitch or 1
 	s.PlayOnRemove = false
 	s:Play()
 	s.Ended:Once(function()

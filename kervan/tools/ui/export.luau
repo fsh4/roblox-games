@@ -132,9 +132,9 @@ for _, sc in scenes do
 		root.Size = UDim2.fromScale(1 / scale, 1 / scale)
 		local r = BagPanel.build(root, sc.touch)
 		BagPanel.fill(r, {
-			camel = { items = { "Waterskin", "Silk", "Dates", "WaterBarrel", "FeedSack", "Carpet" }, reach = true },
-			hand = { "CopperPot" },
-			pocket = { "Rope", "Spice" },
+			camel = { items = { "Waterskin", "Silk", "Dates", "WaterBarrel", "FeedSack", "Carpet", "Rope", "Spice", "Lapis" }, reach = true },
+			carry = { "CopperPot" },
+			bag = { "Waterskin", "Dates", "Bandage" },
 		})
 		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
 		continue
@@ -142,7 +142,7 @@ for _, sc in scenes do
 	local hud = Hud.build(root, { touch = sc.touch, journey = sc.journey })
 	if hud.hotbar then
 		local Hotbar = require("../../src/shared/Ui/Hotbar")
-		Hotbar.fill(hud.hotbar, { hand = { "CopperPot" }, pocket = { "Rope", "Dates", "Spice" }, near = true })
+		Hotbar.fill(hud.hotbar, { bag = { "Waterskin", "Dates", "Rope" }, carry = {}, held = 1, near = true })
 	end
 	if sc.journey then
 		local j = Hud.journeyPanel(root, sc.touch)

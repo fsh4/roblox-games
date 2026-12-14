@@ -41,20 +41,16 @@ function Hud.build(gui, opts)
 	local merit, meritText = W.plaque(gui, "Merit", at(178) + UDim2.new(0, 14, 0, 0), 170, "merit", "0", T.gold, false, 3)
 	refs.silver, refs.silverText, refs.merit, refs.meritText = silver, silverText, merit, meritText
 
-	-- vitals plate, bottom centre, journey only: one slim row on PC, 2x2 on phones (the RUN button sits beside it)
+	-- vitals (v8): four slim bars stacked on a small plate at the side, out of the way of the hotbar.
+	-- PC: bottom left. Phones: left, under the currencies (the thumbstick owns the bottom left).
 	local n = opts.journey and 4 or 0
-	local barW = touch and 150 or 150
-	local colW = barW + 54
-	local cols = if touch then 2 else 4
-	local rowsN = math.ceil(n / cols)
-	local plateW = cols * colW + 30
-	local plateH = if n > 0 then rowsN * 48 + 24 else 0
-	local plate = n > 0 and W.wood(gui, "Needs", UDim2.new(0.5, 0, 1, -18), UDim2.new(0, plateW, 0, plateH), { anchor = V2(0.5, 1), corner = 12, z = 2 })
+	local barW = 112
+	local plateW, plateH = barW + 76, n * 26 + 14
+	local plate = n > 0
+		and W.wood(gui, "Needs", if touch then UDim2.new(0, 14, 0, 236) else UDim2.new(0, 16, 1, -16), UDim2.new(0, plateW, 0, plateH), { anchor = if touch then V2(0, 0) else V2(0, 1), corner = 10, z = 2 })
 	for i = 1, n do
 		local r = ROWS[i]
-		local col = (i - 1) % cols
-		local row = (i - 1) // cols
-		local root, fill, num = W.bar(plate, r[1], UDim2.new(0, 22 + col * colW, 0, 10 + row * 48), barW, r[2], r[3], 5)
+		local root, fill, num = W.miniBar(plate, r[1], UDim2.new(0, 10, 0, 7 + (i - 1) * 26), barW, r[2], r[3], 5)
 		refs.bars[r[1]] = { root = root, fill = fill, num = num }
 	end
 	refs.needs = plate or nil
@@ -76,15 +72,15 @@ function Hud.build(gui, opts)
 		refs.call = call
 	end
 
-	-- hotbar (journey): hand, pockets, bags, right above the vitals
-	local hintBottom = 18 + plateH + 12
+	-- hotbar (journey): the 4-slot bag and the CAMEL button, bottom centre
+	local hintBottom = 18
 	if opts.journey then
-		refs.hotbar = Hotbar.build(gui, touch, 18 + plateH + 14)
-		hintBottom += refs.hotbar.height + 30
+		refs.hotbar = Hotbar.build(gui, touch, 16)
+		hintBottom += refs.hotbar.height + refs.hotbar.over + 14
 	end
 
 	-- hint: big outlined calligraphy above the vitals plate (and the hotbar)
-	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -hintBottom), UDim2.new(0, 820, 0, 44), if opts.journey then (touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT) else "", { anchor = V2(0.5, 1), font = T.title, size = touch and 30 or 36, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 3.5, z = 3 })
+	local hint = W.text(gui, "Hint", UDim2.new(0.5, 0, 1, -hintBottom), UDim2.new(0, 760, 0, 34), if opts.journey then (touch and Hud.TOUCH_HINT or Hud.DEFAULT_HINT) else "", { anchor = V2(0.5, 1), font = T.title, size = touch and 24 or 26, alignX = E.Enum.TextXAlignment.Center, rich = true, strokeThick = 3.5, z = 3 })
 	refs.hint, refs.hintText = hint, hint
 
 	return refs
@@ -97,28 +93,28 @@ Hud.STOPS = { { km = 0, name = "CAMP" }, { km = 5, name = "WELL" }, { km = 10, n
 function Hud.journeyPanel(gui, touch, stops)
 	local r = { pips = {} }
 	stops = stops or Hud.STOPS
-	local w, h = if touch then 430 else 620, if touch then 100 else 120
-	local panel = W.wood(gui, "Journey", UDim2.new(0.5, 0, 0, if touch then 6 else 12), UDim2.new(0, w, 0, h), { anchor = V2(0.5, 0), corner = 14, z = 2 })
+	-- v8: a slim strip, about half the old height: place + km on one line, the road with pips under it
+	local w, h = if touch then 330 else 400, 58
+	local panel = W.wood(gui, "Journey", UDim2.new(0.5, 0, 0, if touch then 4 else 8), UDim2.new(0, w, 0, h), { anchor = V2(0.5, 0), corner = 10, z = 2 })
 	r.panel = panel
-	r.region = W.text(panel, "Region", UDim2.new(0, 20, 0, 6), UDim2.new(0.6, 0, 0, 24), "THE SAND ROAD", { font = T.title, size = if touch then 20 else 24, color = T.gold, z = 4 })
-	r.km = W.text(panel, "Km", UDim2.new(1, -20, 0, 4), UDim2.new(0.5, 0, 0, 28), "0.0 km", { font = T.num, size = if touch then 20 else 24, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 4, rich = true })
-	local x0, tw = 30, w - 60
-	local ty = if touch then 44 else 50
-	local track = W.box(panel, "Track", UDim2.new(0, x0, 0, ty), UDim2.new(0, tw, 0, 10), T.track, { corner = 5, z = 4 })
-	W.stroke(track, T.ink, 2)
-	r.fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), T.saffronTop, { corner = 5, z = 5 })
+	r.region = W.text(panel, "Region", UDim2.new(0, 14, 0, 3), UDim2.new(0.55, 0, 0, 18), "THE SAND ROAD", { font = T.label, size = 12, color = T.gold, z = 4, strokeThick = 2 })
+	r.km = W.text(panel, "Km", UDim2.new(1, -14, 0, 3), UDim2.new(0.45, 0, 0, 18), "0.0 km", { font = T.num, size = 13, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 4, strokeThick = 2 })
+	local x0, tw = 22, w - 44
+	local track = W.box(panel, "Track", UDim2.new(0, x0, 0, 27), UDim2.new(0, tw, 0, 6), T.track, { corner = 3, z = 4 })
+	W.stroke(track, T.ink, 1.5)
+	r.fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), T.saffronTop, { corner = 3, z = 5 })
 	local last = stops[#stops].km
 	for i, st in stops do
 		local f = st.km / math.max(last, 1)
-		local pip = W.box(track, "Pip" .. i, UDim2.new(f, 0, 0.5, 0), UDim2.new(0, 18, 0, 18), T.track, { anchor = V2(0.5, 0.5), corner = 9, z = 6 })
-		W.stroke(pip, T.ink, 2.5)
-		local name = W.text(track, "Stop" .. i, UDim2.new(f, 0, 1, 8), UDim2.new(0, 80, 0, 16), st.name, { font = T.label, size = if touch then 11 else 13, color = T.muted, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 0), z = 6, strokeThick = 2 })
+		local pip = W.box(track, "Pip" .. i, UDim2.new(f, 0, 0.5, 0), UDim2.new(0, 11, 0, 11), T.track, { anchor = V2(0.5, 0.5), corner = 6, z = 6 })
+		W.stroke(pip, T.ink, 2)
+		local name = W.text(track, "Stop" .. i, UDim2.new(f, 0, 1, 5), UDim2.new(0, 60, 0, 13), st.name, { font = T.label, size = 10, color = T.muted, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 0), z = 6, strokeThick = 1.5 })
 		r.pips[i] = { pip = pip, name = name, km = st.km }
 	end
-	r.marker = W.box(track, "Marker", UDim2.new(0, 0, 0.5, 0), UDim2.new(0, 26, 0, 26), T.saffronBottom, { anchor = V2(0.5, 0.5), corner = 13, z = 8 })
-	W.stroke(r.marker, T.ink, 3)
-	W.box(r.marker, "Dot", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 10, 0, 10), T.cream, { anchor = V2(0.5, 0.5), corner = 5, z = 9 })
-	r.status = W.text(panel, "Status", UDim2.new(0.5, 0, 1, -6), UDim2.new(1, -40, 0, 22), "", { font = T.body, size = if touch then 15 else 17, color = T.sub, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 1), z = 4 })
+	r.marker = W.box(track, "Marker", UDim2.new(0, 0, 0.5, 0), UDim2.new(0, 16, 0, 16), T.saffronBottom, { anchor = V2(0.5, 0.5), corner = 8, z = 8 })
+	W.stroke(r.marker, T.ink, 2)
+	W.box(r.marker, "Dot", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 6, 0, 6), T.cream, { anchor = V2(0.5, 0.5), corner = 3, z = 9 })
+	r.status = W.text(gui, "Status", UDim2.new(0.5, 0, 0, (if touch then 4 else 8) + h + 3), UDim2.new(0, w, 0, 16), "", { font = T.body, size = 12, color = T.sub, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 0), z = 4, strokeThick = 1.5 })
 	r.total = last
 	-- D8: at the city, everyone can go back to the Han
 	local home = W.box(gui, "ReturnHome", UDim2.new(0.5, 0, 1, -170), UDim2.new(0, 360, 0, 64), T.green, { anchor = V2(0.5, 1), corner = 14, z = 6, button = true })

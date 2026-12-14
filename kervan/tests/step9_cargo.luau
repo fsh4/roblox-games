@@ -91,15 +91,29 @@ local function fill(kind, list)
 	end
 	return items, nil
 end
-local _, stop = fill("Camel", { "Waterskin", "Waterskin", "Waterskin", "Waterskin", "Waterskin", "Waterskin", "Waterskin", "Waterskin", "Waterskin" })
-check("one camel: 8 slots", stop == "Waterskin")
+local twelve = {}
+for k = 1, 13 do
+	twelve[k] = "Rope"
+end
+local got, stop = fill("Camel", twelve)
+check("one camel: 12 slots", stop == "Rope" and #got == 12, #got)
 local r = fill("Camel", { "WaterBarrel", "WaterBarrel", "Salt", "Salt", "Salt", "Salt" })
 check("the camel takes 140 kg (up to 120%)", #r == 6 and Cargo.kg(r) == 140, Cargo.kg(r))
 local four = fill("Camel", { "WaterBarrel", "WaterBarrel", "WaterBarrel", "WaterBarrel" })
-check("4 barrels: over the limit, 30% slower, full", #four == 4 and Cargo.speedFactor(Cargo.kg(four), 150) == 0.7 and select(2, Cargo.canAdd("Camel", four, "Rope")) == "room")
-check("hands: one thing of any size", Cargo.canAdd("Hand", {}, "WaterBarrel") and Cargo.canAdd("Hand", {}, "Rope") and select(2, Cargo.canAdd("Hand", { "Rope" }, "Torch")) == "room")
+check("4 barrels: over the limit, 30% slower, a 5th is too heavy", #four == 4 and Cargo.speedFactor(Cargo.kg(four), 150) == 0.7 and select(2, Cargo.canAdd("Camel", four, "WaterBarrel")) == "heavy")
+check("arms: one heavy thing only", Cargo.canAdd("Carry", {}, "WaterBarrel") and select(2, Cargo.canAdd("Carry", {}, "Rope")) == "light" and select(2, Cargo.canAdd("Carry", { "Salt" }, "Carpet")) == "room")
 check("heavy hands slow you down", Cargo.carrySpeed({ "Rope" }) == nil and Cargo.carrySpeed({ "Salt" }) == 12 and Cargo.carrySpeed({ "WaterBarrel" }) == 9 and Cargo.dragging({ "WaterBarrel" }))
-check("pockets: small only, 4", select(2, Cargo.canAdd("Pocket", {}, "Waterskin")) == "small" and Cargo.canAdd("Pocket", { "Rope", "Torch", "Bandage" }, "Needle") and select(2, Cargo.canAdd("Pocket", { "Rope", "Torch", "Bandage", "Dates" }, "Needle")) == "room")
+check("bag: 4 light things (a waterskin fits, salt does not)", Cargo.canAdd("Bag", {}, "Waterskin") and select(2, Cargo.canAdd("Bag", {}, "Salt")) == "heavy" and Cargo.canAdd("Bag", { "Rope", "Torch", "Bandage" }, "Needle") and select(2, Cargo.canAdd("Bag", { "Rope", "Torch", "Bandage", "Dates" }, "Needle")) == "room")
+check("every item is either light (bag) or heavy (arms)", (function()
+	for _, it in Items.LIST do
+		local w = Cargo.onYou(it.id)
+		if not Cargo.canAdd(w, {}, it.id) then
+			return false
+		end
+	end
+	return true
+end)())
+check("use texts", Cargo.useText("Waterskin") == "Hold to drink  +40 water" and Cargo.useText("Rope") == nil)
 check("no pack camel, no backpack", Cargo.HOLDERS.Pack == nil and Cargo.HOLDERS.Back == nil and Cargo.HOLDERS.Ride == nil)
 check("E3 speed: <=50% full, <=100% -10%, more -30%", Cargo.speedFactor(30, 60) == 1 and Cargo.speedFactor(45, 60) == 0.9 and Cargo.speedFactor(66, 60) == 0.7)
 check("speed text", Cargo.speedText(30, 60) == "Full speed" and Cargo.speedText(45, 60) == "10% slower")
@@ -142,7 +156,7 @@ local slotOk = true
 for kind, list in Cargo.SLOTS do
 	slotOk = slotOk and #list == Cargo.HOLDERS[kind].slots
 	for _, s in list do
-		slotOk = slotOk and math.abs(s[1]) > 0.5 and s[2] > 4 and s[2] < 8 and s[3] > 0.5
+		slotOk = slotOk and math.abs(s[1]) > 0.5 and s[2] > 4 and s[2] < 8 and s[3] > 0.5 and s[3] < 4.5
 	end
 end
 check("slot places: one per slot, on the back or flanks", slotOk)
@@ -253,33 +267,48 @@ CS.ownedBy = function(pl)
 	return ownedBy(pl)
 end
 
-local thing = CG.spawnLoose("Waterskin", (start * CFrame.new(40, 0, -30)).Position)
-check("loose things use the small custom prompt", thing.PrimaryPart.Take.Style == Enum.ProximityPromptStyle.Custom and thing.PrimaryPart.Take:GetAttribute("Short") == "Take Waterskin")
+local thing = CG.spawnLoose("Carpet", (start * CFrame.new(40, 0, -30)).Position)
+check("loose things use the small custom prompt", thing.PrimaryPart.Take.Style == Enum.ProximityPromptStyle.Custom and thing.PrimaryPart.Take:GetAttribute("Short") == "Take Carpet")
 at(CFrame.new(thing.PrimaryPart.Position + Vector3.new(0, 3, 3)))
-check("pick up a big thing: into the hand", CG.pickUp(fake, thing) and attrs.Hand == "Waterskin" and thing.Parent == nil, attrs.Hand)
-check("it shows in the hands", char:FindFirstChild("Held_Waterskin") ~= nil)
-check("pick up writes a log line", CG.log[#CG.log] == "Tester found Waterskin", CG.log[#CG.log])
+check("pick up a heavy thing: into your arms", CG.pickUp(fake, thing) and attrs.Carry == "Carpet" and attrs.Bag == "" and thing.Parent == nil, attrs.Carry)
+check("it shows in your arms and slows you", char:FindFirstChild("Held_Carpet") ~= nil and attrs.DragSpeed == 12, attrs.DragSpeed)
+check("pick up writes a log line", CG.log[#CG.log] == "Tester found Carpet", CG.log[#CG.log])
 local farThing = CG.spawnLoose("Rope", (start * CFrame.new(40, 0, -80)).Position)
 check("no picking up from afar", not CG.pickUp(fake, farThing) and farThing.Parent ~= nil)
-local second = CG.spawnLoose("Carpet", (start * CFrame.new(40, 0, -30)).Position)
-check("full hands refuse a second big thing", not CG.pickUp(fake, second) and second.Parent ~= nil)
+local second = CG.spawnLoose("Salt", (start * CFrame.new(40, 0, -30)).Position)
+check("full arms refuse a second heavy thing", not CG.pickUp(fake, second) and second.Parent ~= nil)
 second:Destroy()
--- walk to your camel: it loads by itself
+local skin = CG.spawnLoose("Waterskin", (start * CFrame.new(40, 0, -30)).Position)
+check("a light thing still goes in the bag while carrying", CG.pickUp(fake, skin) and attrs.Bag == "Waterskin")
+check("holding a bag thing is refused while your arms are full", not CG.equip(fake, 1))
+-- walk to your camel: the heavy thing loads by itself, the bag stays
 at(ride.Root.CFrame * CFrame.new(3, 0, 0))
 CG.autoLoad(fake)
-check("walking up to your camel loads it", ride:GetAttribute("Cargo") == "Waterskin" and attrs.Hand == "", ride:GetAttribute("Cargo"))
-check("...with a log line", CG.log[#CG.log] == "Tester put Waterskin in their camel bags", CG.log[#CG.log])
-check("the hands are empty again", char:FindFirstChild("Held_Waterskin") == nil)
--- the bags: tap to move
-check("camel bags -> hand", CG.move(fake, "Camel", 1, "Hand") and ride:GetAttribute("Cargo") == "" and attrs.Hand == "Waterskin")
+check("walking up to your camel loads what you carry", ride:GetAttribute("Cargo") == "Carpet" and attrs.Carry == "" and attrs.Bag == "Waterskin", ride:GetAttribute("Cargo"))
+check("...with a log line", CG.log[#CG.log] == "Tester put Carpet on their camel", CG.log[#CG.log])
+check("your arms are free again", char:FindFirstChild("Held_Carpet") == nil and attrs.DragSpeed == nil)
+-- hold and use
+check("1 holds the waterskin", CG.equip(fake, 1) and attrs.Held == 1 and char:FindFirstChild("Held_Waterskin") ~= nil)
+check("again puts it away", CG.equip(fake, 1) and attrs.Held == 0 and char:FindFirstChild("Held_Waterskin") == nil)
+CG.equip(fake, 1)
+attrs.Thirst = 100
+check("not thirsty: no drinking", not CG.use(fake) and attrs.Bag == "Waterskin")
+attrs.Thirst = 30
+check("hold to drink: +40 water, the waterskin is used up", CG.use(fake) and attrs.Thirst == 70 and attrs.Bag == "" and attrs.Held == 0, attrs.Thirst)
+-- the camel window: tap to move
+CG.addToCamel(ride, "Dates")
+check("camel -> bag", CG.move(fake, "Camel", 2, "Bag") and ride:GetAttribute("Cargo") == "Carpet" and attrs.Bag == "Dates")
+check("camel -> arms for a heavy thing", CG.move(fake, "Camel", 1, "Carry") and ride:GetAttribute("Cargo") == "" and attrs.Carry == "Carpet")
 CG.autoLoad(fake)
-check("things taken by hand never load by themselves", attrs.Hand == "Waterskin")
-check("hand -> pocket refused for a big thing", not CG.move(fake, "Hand", 1, "Pocket") and attrs.Hand == "Waterskin")
-check("hand -> camel bags", CG.move(fake, "Hand", 1, "Camel") and ride:GetAttribute("Cargo") == "Waterskin" and attrs.Hand == "")
+check("things taken by hand never load by themselves", attrs.Carry == "Carpet")
+check("arms -> bag refused for a heavy thing", not CG.move(fake, "Carry", 1, "Bag") and attrs.Carry == "Carpet")
+check("arms -> camel", CG.move(fake, "Carry", 1, "Camel") and ride:GetAttribute("Cargo") == "Carpet" and attrs.Carry == "")
+check("bag -> camel", CG.move(fake, "Bag", 1, "Camel") and ride:GetAttribute("Cargo") == "Carpet,Dates" and attrs.Bag == "")
 CG.addToCamel(ride, "FeedSack")
-check("camel bags -> hand again", CG.move(fake, "Camel", 2, "Hand") and attrs.Hand == "FeedSack")
+check("camel -> bag again", CG.move(fake, "Camel", 3, "Bag") and attrs.Bag == "FeedSack")
 local nLoose = #loose:GetChildren()
-check("drop from the hand", CG.drop(fake, "Hand", 1) and attrs.Hand == "" and #loose:GetChildren() == nLoose + 1)
+CG.equip(fake, 1)
+check("drop what you hold", CG.drop(fake, "Bag", 1) and attrs.Bag == "" and attrs.Held == 0 and #loose:GetChildren() == nLoose + 1)
 local dropped
 for _, m in loose:GetChildren() do
 	if m:GetAttribute("Item") == "FeedSack" and m:FindFirstChildOfClass("Highlight") then
@@ -289,22 +318,27 @@ end
 check("a dropped thing glows", dropped ~= nil)
 -- too far
 at(ride.Root.CFrame * CFrame.new(0, 0, 60))
-check("too far: no unloading", not CG.move(fake, "Camel", 1, "Hand") and ride:GetAttribute("Cargo") == "Waterskin")
+check("too far: no unloading", not CG.move(fake, "Camel", 1, "Carry") and ride:GetAttribute("Cargo") == "Carpet,Dates")
 -- drag something heavy
 local barrel = CG.spawnLoose("WaterBarrel", (ride.Root.CFrame * CFrame.new(0, 0, 50)).Position)
 at(CFrame.new(barrel.PrimaryPart.Position + Vector3.new(0, 3, 3)))
 check("a water barrel is dragged", CG.pickUp(fake, barrel) and attrs.DragSpeed == 9, attrs.DragSpeed)
+attrs.Thirst = 10
+check("drinking from a barrel keeps the barrel", CG.use(fake) and attrs.Thirst == 70 and attrs.Carry == "WaterBarrel", attrs.Thirst)
 at(ride.Root.CFrame * CFrame.new(3, 0, 0))
 CG.autoLoad(fake)
-check("...and loads into your camel bags", ride:GetAttribute("Cargo") == "Waterskin,WaterBarrel" and attrs.DragSpeed == nil, ride:GetAttribute("Cargo"))
+check("...and loads onto your camel", ride:GetAttribute("Cargo") == "Carpet,Dates,WaterBarrel" and attrs.DragSpeed == nil, ride:GetAttribute("Cargo"))
 -- weight slows the camel
 for _ = 1, 4 do
 	CG.addToCamel(ride, "Salt")
 end
-check("110 kg on the camel: 10% slower", ride:GetAttribute("CargoKg") == 110 and ride:GetAttribute("LoadSpeed") == 0.9, ride:GetAttribute("LoadSpeed"))
-CG.addToCamel(ride, "Salt")
-check("a full camel refuses more", not CG.addToCamel(ride, "Rope"))
--- pockets
+check("117 kg on the camel: 10% slower", ride:GetAttribute("CargoKg") == 117 and ride:GetAttribute("LoadSpeed") == 0.9, ride:GetAttribute("CargoKg"))
+local more = 0
+while more < 10 and CG.addToCamel(ride, "Salt") do
+	more += 1
+end
+check("a full camel refuses more (never over 120%)", more < 10 and ride:GetAttribute("CargoKg") <= 180, ride:GetAttribute("CargoKg"))
+-- the bag
 local smalls = {}
 for k, id in { "Rope", "Torch", "Bandage", "Needle", "Dates" } do
 	smalls[k] = CG.spawnLoose(id, (ride.Root.CFrame * CFrame.new(-30, 0, k * 2)).Position)
@@ -313,12 +347,11 @@ at(CFrame.new(smalls[1].PrimaryPart.Position + Vector3.new(0, 3, 0)))
 for _, m in smalls do
 	CG.pickUp(fake, m)
 end
-check("small things fill the 4 pockets, the 5th goes in the hand", attrs.Pocket == "Rope,Torch,Bandage,Needle" and attrs.Hand == "Dates", tostring(attrs.Pocket) .. " / " .. tostring(attrs.Hand))
-check("1-4 swaps a pocket with a small thing in the hand", CG.equip(fake, 2) and attrs.Hand == "Torch" and attrs.Pocket == "Rope,Dates,Bandage,Needle")
-check("stow refused when the pockets are full", not CG.stow(fake))
-CG.drop(fake, "Hand", 1)
-check("equip into an empty hand", CG.equip(fake, 1) and attrs.Hand == "Rope" and attrs.Pocket == "Dates,Bandage,Needle")
-check("stow puts it back", CG.stow(fake) and attrs.Hand == "" and attrs.Pocket == "Dates,Bandage,Needle,Rope")
+check("light things fill the 4 bag slots, the 5th stays on the ground", attrs.Bag == "Rope,Torch,Bandage,Needle" and smalls[5].Parent ~= nil, tostring(attrs.Bag))
+check("the first find is held", attrs.Held == 1, attrs.Held)
+check("3 holds the third", CG.equip(fake, 3) and attrs.Held == 3)
+check("stow puts it away", CG.stow(fake) and attrs.Held == 0 and attrs.Bag == "Rope,Torch,Bandage,Needle")
+smalls[5]:Destroy()
 -- a camel that leaves drops its load
 local leaving = CS.spawn("Ride", start * CFrame.new(70, 0, 0), nil).model
 CG.registerCamel(leaving, "Camel")
@@ -334,25 +367,28 @@ local gui = Instance.new("ScreenGui")
 local okB, refs = pcall(BagPanel.build, gui, false)
 check("camel bags build", okB, refs)
 if okB then
-	local st = { camel = { items = { "Salt", "WaterBarrel" }, reach = true }, hand = { "Rope" }, pocket = { "Dates" } }
+	local st = { camel = { items = { "Salt", "WaterBarrel" }, reach = true }, bag = { "Rope", "Dates" }, carry = { "Carpet" } }
 	local okF, err = pcall(BagPanel.fill, refs, st)
-	check("camel bags fill", okF, err)
-	check("8 camel tiles, a hand, 4 pockets", #refs.camel == 8 and refs.hand ~= nil and #refs.pocket == 4)
-	check("a 2-slot thing takes two tiles", refs.camel[1].button.Size.X.Offset > BagPanel.TILE + 10 and not refs.camel[2].button.Visible and refs.map[refs.camel[1].button].id == "WaterBarrel")
+	check("camel window fills", okF, err)
+	check("12 camel tiles in a scrolling grid, 4 bag tiles, arms", #refs.camel == 12 and refs.scroll:IsA("ScrollingFrame") and refs.scroll.CanvasSize.Y.Offset > refs.scroll.Size.Y.Offset and #refs.bag == 4 and refs.carry ~= nil)
+	check("a 2-slot thing takes two tiles", refs.camel[1].button.Size.X.Offset > BagPanel.TILE + 5 and not refs.camel[2].button.Visible and refs.map[refs.camel[1].button].id == "WaterBarrel")
 	check("weight line", refs.info.Text == "55 / 150 kg  ·  Full speed", refs.info.Text)
-	check("tap: camel -> pocket when the hand is busy", BagPanel.target({ kind = "Camel", id = "Spice" }, st) == "Pocket" and BagPanel.target({ kind = "Camel", id = "Salt" }, { hand = {}, pocket = {} }) == "Hand")
-	check("tap: yours -> camel", BagPanel.target({ kind = "Pocket", id = "Dates" }, st) == "Camel" and BagPanel.target({ kind = "Hand", id = "Rope" }, st) == "Camel")
-	BagPanel.fill(refs, { camel = { items = {}, reach = false }, hand = {}, pocket = {} })
+	check("slot count", refs.count.Text == "3 / 12 slots", refs.count.Text)
+	check("tap: camel -> bag, heavy -> arms", BagPanel.target({ kind = "Camel", id = "Spice" }, st) == "Bag" and BagPanel.target({ kind = "Camel", id = "Salt" }, st) == "Carry")
+	check("tap: yours -> camel", BagPanel.target({ kind = "Bag", id = "Dates" }, st) == "Camel" and BagPanel.target({ kind = "Carry", id = "Carpet" }, st) == "Camel")
+	BagPanel.fill(refs, { camel = { items = {}, reach = false }, bag = {}, carry = {} })
 	check("far from the camel says so", refs.far.Visible)
 end
 local Hotbar = require(Shared.Ui.Hotbar)
-local okH, h = pcall(Hotbar.build, gui, false, 150)
+local okH, h = pcall(Hotbar.build, gui, false, 16)
 check("hotbar builds", okH, h)
 if okH then
-	Hotbar.fill(h, { hand = { "Rope" }, pocket = { "Dates" }, near = true })
-	check("hotbar: drop shows only with something in hand", h.drop.Visible)
-	Hotbar.fill(h, { hand = {}, pocket = {}, near = false })
-	check("hotbar: no drop with empty hands", not h.drop.Visible and #h.pocket == 4)
+	Hotbar.fill(h, { bag = { "Waterskin", "Dates" }, carry = {}, held = 1, near = true })
+	check("hotbar: holding a waterskin shows HOLD F to drink", h.action.Visible and h.use.Visible and string.find(h.useText.Text, "Drink") ~= nil and h.slot[1].button.Position.Y.Offset < 0)
+	Hotbar.fill(h, { bag = { "Rope" }, carry = { "Salt" }, held = 0, near = false })
+	check("hotbar: carrying shows CARRYING and DROP, no use", h.action.Visible and not h.use.Visible and string.find(h.name.Text, "CARRYING") ~= nil)
+	Hotbar.fill(h, { bag = {}, carry = {}, held = 0, near = false })
+	check("hotbar: nothing held, no action row", not h.action.Visible and #h.slot == 4)
 end
 gui:Destroy()
 

@@ -1,6 +1,7 @@
 -- Custom proximity prompts, v5 "dots": every usable thing near you shows only a tiny cream dot. The one you can
 -- use right now grows into a small key disc with one word beside it ("[E] Take"); on touch a small disc with the
 -- word inside, big enough for a thumb. A brass fill rises while holding. Replaces Roblox's big grey cards.
+-- v8: the prompt floats just above the thing (never over it) and the thing gets a thin cream outline.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -35,15 +36,30 @@ end
 
 -- keyboard / gamepad: a small dark key disc with a brass rim and the action beside it ("[E] Ride")
 -- touch: one 46 px disc with the action inside, big enough for a thumb and nothing else
+-- a loose thing or a chest: the model to outline and the height of its top above the prompt's part
+local function thingOf(prompt)
+	local part = prompt.Parent
+	local m = part and part:FindFirstAncestorOfClass("Model")
+	if not m or not (m:GetAttribute("Item") or m.Name == "Chest") then
+		return nil, nil
+	end
+	local cf, size = m:GetBoundingBox()
+	local at = if part:IsA("BasePart") then part.Position else cf.Position
+	return m, cf.Position.Y + size.Y / 2 - at.Y
+end
+
 local function build(prompt, inputType, gui)
 	local touch = inputType == Enum.ProximityPromptInputType.Touch
-	local d = touch and 42 or 26
+	local d = touch and 36 or 24
+	local thing, top = thingOf(prompt)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "Prompt_" .. prompt.Name
 	bb.Adornee = prompt.Parent
 	bb.AlwaysOnTop = true
-	bb.Size = UDim2.fromOffset(touch and d + 8 or 120, d + 8)
-	bb.StudsOffset = Vector3.new(0, 1, 0)
+	bb.Size = UDim2.fromOffset(touch and d + 8 or 150, d + 8)
+	-- the disc's bottom sits a little above the thing's top, so the thing stays in full view
+	bb.StudsOffsetWorldSpace = Vector3.new(0, (top or 1) + 0.5, 0)
+	bb.SizeOffset = Vector2.new(0, 0.5)
 	bb.LightInfluence = 0
 	bb.Active = true
 	bb.ResetOnSpawn = false
@@ -88,7 +104,7 @@ local function build(prompt, inputType, gui)
 	key.Size = UDim2.fromScale(1, 1)
 	key.FontFace = touch and T.label or T.num
 	key.Text = touch and string.upper(caption(prompt)) or keyText(prompt, inputType)
-	key.TextSize = touch and 11 or 15
+	key.TextSize = touch and 10 or 13
 	key.TextColor3 = T.cream
 	key.ZIndex = 2
 	key.Parent = disc
@@ -101,7 +117,7 @@ local function build(prompt, inputType, gui)
 		word.Size = UDim2.fromOffset(0, d)
 		word.FontFace = T.title
 		word.Text = caption(prompt)
-		word.TextSize = 17
+		word.TextSize = 15
 		word.TextColor3 = T.cream
 		word.TextTransparency = 1
 		word.Parent = row
@@ -152,6 +168,19 @@ local function build(prompt, inputType, gui)
 		end
 	end))
 
+	local outline
+	if thing and not thing:FindFirstChildOfClass("Highlight") then
+		outline = Instance.new("Highlight")
+		outline.Name = "Near"
+		outline.FillTransparency = 1
+		outline.OutlineColor = T.cream
+		outline.OutlineTransparency = 1
+		outline.DepthMode = Enum.HighlightDepthMode.Occluded
+		outline.Adornee = thing
+		outline.Parent = thing
+		TweenService:Create(outline, TweenInfo.new(0.15), { OutlineTransparency = 0.15 }):Play()
+	end
+
 	local fade = TweenInfo.new(0.15)
 	disc.Size = UDim2.fromOffset(8, 8)
 	TweenService:Create(disc, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(d, d) }):Play()
@@ -168,6 +197,9 @@ local function build(prompt, inputType, gui)
 		if holding then
 			prompt:InputHoldEnd()
 		end
+		if outline then
+			outline:Destroy()
+		end
 		bb:Destroy()
 	end
 end
@@ -179,7 +211,8 @@ local function dotFor(prompt, gui)
 	bb.Adornee = prompt.Parent
 	bb.AlwaysOnTop = true
 	bb.Size = UDim2.fromOffset(12, 12)
-	bb.StudsOffset = Vector3.new(0, 1, 0)
+	local _, top = thingOf(prompt)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, (top or 1) + 0.5, 0)
 	bb.LightInfluence = 0
 	bb.ResetOnSpawn = false
 	local f = Instance.new("Frame")

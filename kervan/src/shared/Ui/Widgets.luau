@@ -208,6 +208,19 @@ function W.bar(parent, name, pos, width, color, key, z)
 	return root, fill, num
 end
 
+-- a slim vital bar (v8): icon, thin track, small number; about a third of W.bar's height
+function W.miniBar(parent, name, pos, width, color, key, z)
+	z = z or 4
+	local root = W.box(parent, name, pos, UDim2.new(0, width + 26, 0, 22), T.ink, { tr = 1, z = z })
+	local track = W.box(root, "Track", UDim2.new(0, 26, 0.5, 0), UDim2.new(0, width, 0, 12), T.track, { anchor = V2(0, 0.5), corner = 6, z = z, clip = true })
+	W.stroke(track, T.ink, 2)
+	local fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), color, { corner = 6, z = z + 1 })
+	W.box(fill, "Shine", UDim2.new(0, 3, 0, 2), UDim2.new(1, -6, 0, 3), E.Color3.new(1, 1, 1), { tr = 0.7, corner = 2, z = z + 2 })
+	local num = W.text(root, "Value", UDim2.new(0, 26 + width + 6, 0, 0), UDim2.new(0, 30, 1, 0), "100", { font = T.num, size = 13, strokeThick = 2, z = z + 5 })
+	W.image(root, "Icon", key, UDim2.new(0, -2, 0.5, 0), UDim2.new(0, 26, 0, 26), { anchor = V2(0, 0.5), z = z + 6 })
+	return root, fill, num
+end
+
 -- red close square with brass trim
 function W.close(parent, name, pos, d, z)
 	z = z or 30

@@ -1,21 +1,23 @@
 -- E3 load rules, shared by the server (what is allowed) and the client (hotbar and camel bags).
--- A holder is a list of item ids. Every player has one camel: its bags count slots (an item takes Items.slots)
--- and may be loaded up to 120% of the limit, slower. The hands hold one thing of any size (heavy ones slow
--- you down); the pockets hold 4 small things.
+-- v8 (99 Nights sack / Dusty Trip trunk): a holder is a list of item ids.
+--   Bag: 4 slots on the hotbar, anything you can lift with one hand (under HEAVY kg). Tap a slot to hold it,
+--        hold to use it (drink, eat, bandage).
+--   Carry: one heavy thing in both arms (barrel, salt, carpet...). Slows you; walk it to your camel and it loads.
+--   Camel: 12 slots (a 2-slot thing takes two), up to 120% of its limit, slower.
 local Items = require(if script then script.Parent.Items else "./Items")
 
 local Cargo = {}
 
 Cargo.HOLDERS = {
-	Camel = { slots = 8, limit = 150, label = "CAMEL BAGS", camel = true },
-	Hand = { slots = 1, limit = 60, label = "HANDS" },
-	Pocket = { slots = 4, limit = 12, label = "POCKETS", smallOnly = true },
+	Camel = { slots = 12, limit = 150, label = "CAMEL", camel = true },
+	Carry = { slots = 1, limit = 60, label = "CARRYING", heavyOnly = true },
+	Bag = { slots = 4, limit = 40, label = "BAG", lightOnly = true },
 }
-Cargo.ORDER = { "Camel", "Hand", "Pocket" }
+Cargo.ORDER = { "Camel", "Carry", "Bag" }
 Cargo.OVERLOAD = 1.2 -- a camel takes up to 120% of its limit
 Cargo.REACH = 16 -- studs from your camel to use its bags (or riding it)
-Cargo.AUTO_LOAD = 7 -- walk up to your camel with a found thing in your hands and it goes into the bags
-Cargo.HEAVY = 12 -- kg in the hands that slows you down
+Cargo.AUTO_LOAD = 7 -- walk up to your camel with a heavy thing in your arms and it goes onto the camel
+Cargo.HEAVY = 12 -- kg from which a thing is carried in both arms and slows you down
 Cargo.DRAG = 30 -- kg in the hands that makes it a drag
 Cargo.LOG_SIZE = 6
 
@@ -47,15 +49,18 @@ function Cargo.kg(items): number
 	return n
 end
 
--- can `id` go into a holder of this kind that already has `items`? -> ok, reason ("item", "small", "room", "heavy")
+-- can `id` go into a holder of this kind that already has `items`? -> ok, reason ("item", "light", "room", "heavy")
 function Cargo.canAdd(kind: string, items, id: string)
 	local h = Cargo.HOLDERS[kind]
 	local it = Items.BY_ID[id]
 	if not h or not it then
 		return false, "item"
 	end
-	if h.smallOnly and not it.small then
-		return false, "small"
+	if h.lightOnly and it.kg >= Cargo.HEAVY then
+		return false, "heavy"
+	end
+	if h.heavyOnly and it.kg < Cargo.HEAVY then
+		return false, "light"
 	end
 	if Cargo.used(kind, items) + Cargo.size(kind, id) > h.slots then
 		return false, "room"
@@ -71,7 +76,17 @@ function Cargo.canAdd(kind: string, items, id: string)
 	return true, nil
 end
 
--- walk speed while carrying this in the hands (nil = normal)
+function Cargo.isHeavy(id: string): boolean
+	local it = Items.BY_ID[id]
+	return it ~= nil and it.kg >= Cargo.HEAVY
+end
+
+-- where a found thing goes on you: "Bag" or "Carry"
+function Cargo.onYou(id: string): string
+	return if Cargo.isHeavy(id) then "Carry" else "Bag"
+end
+
+-- walk speed while carrying this in the arms (nil = normal)
 function Cargo.carrySpeed(hand): number?
 	local kg = Cargo.kg(hand)
 	if kg >= Cargo.DRAG then
@@ -84,10 +99,10 @@ end
 
 Cargo.REASON = {
 	item = "That can't be carried",
-	small = "Only small things fit in your pockets",
+	light = "Only heavy things are carried in your arms",
 	room = "No room",
-	hands = "Your hands are full",
-	heavy = "Too heavy",
+	hands = "Your arms are full",
+	heavy = "Too heavy for your bag",
 	far = "Too far away",
 }
 
@@ -132,8 +147,8 @@ function Cargo.decode(s: string?)
 end
 
 -- where each item sits on the camel: slot numbers (a 2-slot item gets the first of its pair). Pairs: 1-2 left
--- flank, 3-4 right flank, 5-6 on the rump, 7-8 on top of the rump load; big things first, so any load that
--- fits by count also fits by place.
+-- flank, 3-4 right flank, 5-6 on the rump, 7-8 on top of the rump load, 9-10 behind on the rump, 11-12 on top
+-- of those; big things first, so any load that fits by count also fits by place.
 function Cargo.layout(kind: string, items)
 	local h = Cargo.HOLDERS[kind]
 	local out = {}
@@ -188,6 +203,10 @@ Cargo.SLOTS = {
 		{ 0.75, 6.45, 2.5 },
 		{ -0.7, 7.45, 2.5 },
 		{ 0.7, 7.45, 2.5 },
+		{ -0.75, 6.3, 3.8 },
+		{ 0.75, 6.3, 3.8 },
+		{ -0.7, 7.3, 3.8 },
+		{ 0.7, 7.3, 3.8 },
 	},
 }
 Cargo.SCALE = 0.75
@@ -212,9 +231,30 @@ function Cargo.logLine(who: string, verb: string, id: string, where: string?): s
 end
 
 Cargo.WHERE = {
-	Camel = { to = "in their camel bags", from = "from their camel bags" },
-	Hand = { to = "in hand", from = "" },
-	Pocket = { to = "in their pocket", from = "from their pocket" },
+	Camel = { to = "on their camel", from = "from their camel" },
+	Carry = { to = "in their arms", from = "" },
+	Bag = { to = "in their bag", from = "from their bag" },
 }
+
+-- hold-to-use: what a thing does when you hold it and keep the button down. text is shown on the button.
+Cargo.USE = {
+	Waterskin = { verb = "Drink", stat = "Thirst", amount = 40, text = "+40 water" },
+	WaterBarrel = { verb = "Drink", stat = "Thirst", amount = 60, text = "+60 water", keep = true },
+	Dates = { verb = "Eat", stat = "Hunger", amount = 20, text = "+20 food" },
+	DriedMeat = { verb = "Eat", stat = "Hunger", amount = 35, text = "+35 food" },
+	Cheese = { verb = "Eat", stat = "Hunger", amount = 25, text = "+25 food" },
+	Honey = { verb = "Eat", stat = "Hunger", amount = 15, text = "+15 food" },
+	Bandage = { verb = "Bandage", stat = "Health", amount = 35, text = "+35 health" },
+}
+Cargo.USE_TIME = 0.8
+
+-- one line for a held thing: "Hold to drink  +40 water"
+function Cargo.useText(id: string?): string?
+	local u = id and Cargo.USE[id]
+	if not u then
+		return nil
+	end
+	return string.format("Hold to %s  %s", string.lower(u.verb), u.text)
+end
 
 return Cargo

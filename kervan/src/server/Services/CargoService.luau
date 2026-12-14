@@ -1,9 +1,9 @@
--- Step 7 cargo, v5 (one camel each, Dead Rails / Dusty Trip style): walk up to a thing and take it (E / tap).
--- Small things go into your 4 pockets (the hotbar), anything else into your hands. Walk your find up to your
--- camel and it goes into the camel bags by itself. B / BAGS opens the bags next to your camel: tap a thing to
--- move it across. 1-4 / tapping a pocket takes it in hand, G / DROP puts the hand thing down.
--- Every move is a log line everybody sees. The server owns every list; clients read them from attributes:
---   camel model: Cargo ("id,id"), CargoKg, LoadSpeed     player: Hand, Pocket, DragSpeed
+-- Step 7 cargo, v8 (99 Nights sack + Dusty Trip trunk): walk up to a thing and take it (E / tap).
+-- Light things go into your 4-slot bag (the hotbar), heavy things into your arms (slow). Walk a heavy find up to
+-- your camel and it loads itself. B / CAMEL opens your camel's 12 slots next to it: tap a thing to move it
+-- across. 1-4 / tapping a bag slot holds it in your hand; hold the USE button to drink, eat or bandage.
+-- G / DROP puts down what you hold. Every move is a log line everybody sees. The server owns every list:
+--   camel model: Cargo ("id,id"), CargoKg, LoadSpeed     player: Bag, Carry, Held (bag slot or 0), DragSpeed
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,7 +21,7 @@ local remotes
 local looseFolder
 
 local camelItems = {} -- camel model -> { kind = "Camel", items = {} }
-local people = {} -- player -> { Hand = {}, Pocket = {}, fresh = { [index] = true }, handModels = {}, rate = {} }
+local people = {} -- player -> { Bag = {}, Carry = {}, held = 0, fresh = bool, handModels = {}, rate = {} }
 local taken = {} -- site index -> { [anchor index] = true }
 local siteLoose = {} -- site index -> { models }
 local log = {} -- the newest lines last
@@ -69,7 +69,7 @@ end
 local function person(player)
 	local p = people[player]
 	if not p then
-		p = { Hand = {}, Pocket = {}, fresh = {}, handModels = {}, rate = {} }
+		p = { Bag = {}, Carry = {}, held = 0, fresh = false, handModels = {}, rate = {} }
 		people[player] = p
 	end
 	return p
@@ -139,16 +139,21 @@ local function weldHandModels(player, p)
 	local torso = ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso")
 	local right = ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm")
 	local left = ch:FindFirstChild("LeftHand") or ch:FindFirstChild("Left Arm")
-	for _, id in p.Hand do
-		local it = Items.BY_ID[id]
+	local show = {}
+	if p.Carry[1] then
+		table.insert(show, p.Carry[1])
+	elseif p.held > 0 and p.Bag[p.held] then
+		table.insert(show, p.Bag[p.held])
+	end
+	for _, id in show do
 		local m = Items.build(id)
 		m.Name = "Held_" .. id
 		local h = m:GetExtentsSize().Y
 		local cf, part
-		if not it.small and torso then
-			-- big things in both arms, in front of the chest (dragged things lower)
+		if Cargo.isHeavy(id) and torso then
+			-- heavy things in both arms, in front of the chest (dragged things lower)
 			part = torso
-			local low = if Cargo.dragging(p.Hand) then -2.6 else -1.4
+			local low = if Cargo.dragging(p.Carry) then -2.6 else -1.4
 			cf = torso.CFrame * CFrame.new(0, low, -1.3) * CFrame.Angles(0, math.rad(90), 0)
 		else
 			part = right or left or torso
@@ -177,9 +182,13 @@ end
 
 local function publishPerson(player)
 	local p = person(player)
-	player:SetAttribute("Hand", Cargo.encode(p.Hand))
-	player:SetAttribute("Pocket", Cargo.encode(p.Pocket))
-	player:SetAttribute("DragSpeed", Cargo.carrySpeed(p.Hand))
+	if p.held > 0 and not p.Bag[p.held] then
+		p.held = 0
+	end
+	player:SetAttribute("Bag", Cargo.encode(p.Bag))
+	player:SetAttribute("Carry", Cargo.encode(p.Carry))
+	player:SetAttribute("Held", p.held)
+	player:SetAttribute("DragSpeed", Cargo.carrySpeed(p.Carry))
 	weldHandModels(player, p)
 end
 
@@ -190,9 +199,9 @@ function CargoService.registerCamel(model, kind)
 	publishCamel(model)
 end
 
--- the holder a player means: "Camel" = their own camel's bags, "Hand", "Pocket"
+-- the holder a player means: "Camel" = their own camel, "Bag", "Carry"
 local function holderOf(player, kind)
-	if kind == "Hand" or kind == "Pocket" then
+	if kind == "Bag" or kind == "Carry" then
 		return person(player)[kind], nil
 	end
 	local model = kind == "Camel" and CamelService and CamelService.ownedBy(player) or nil
@@ -324,15 +333,9 @@ function CargoService.pickUp(player, m)
 		return false
 	end
 	local p = person(player)
-	local it = Items.BY_ID[id]
-	local where
-	if it.small and Cargo.canAdd("Pocket", p.Pocket, id) then
-		where = "Pocket"
-	elseif Cargo.canAdd("Hand", p.Hand, id) then
-		where = "Hand"
-	end
-	if not where then
-		tell(player, if it.small then "Pockets and hands are full - load your camel (B)" else "Your hands are full - put it on your camel first")
+	local where = Cargo.onYou(id)
+	if not Cargo.canAdd(where, p[where], id) then
+		tell(player, if where == "Bag" then "Your bag is full (4) - put things on your camel (B)" else "Your arms are full - take that to your camel first")
 		return false
 	end
 	local site, anchor = m:GetAttribute("Site"), m:GetAttribute("Anchor")
@@ -342,11 +345,16 @@ function CargoService.pickUp(player, m)
 	end
 	m:Destroy()
 	table.insert(p[where], id)
-	if where == "Hand" then
-		p.fresh[#p.Hand] = true
+	if where == "Carry" then
+		p.fresh = true
+	elseif p.held == 0 and not p.Carry[1] then
+		p.held = #p.Bag
 	end
 	publishPerson(player)
 	CargoService.say(Cargo.logLine(player.DisplayName, "found", id, ""))
+	if remotes and typeof(player) == "Instance" then
+		remotes.Cargo:FireClient(player, "got", id, where)
+	end
 	return true
 end
 
@@ -615,8 +623,11 @@ function CargoService.move(player, from, index, to)
 	table.remove(src, index)
 	table.insert(dst, id)
 	local p = person(player)
-	if from == "Hand" or to == "Hand" then
-		table.clear(p.fresh) -- moved by hand: never loaded again by itself
+	if from == "Carry" or to == "Carry" then
+		p.fresh = false -- moved by hand: never loaded again by itself
+	end
+	if from == "Bag" and p.held >= index then
+		p.held = if p.held == index then 0 else p.held - 1
 	end
 	if srcModel then
 		publishCamel(srcModel)
@@ -629,54 +640,92 @@ function CargoService.move(player, from, index, to)
 	end
 	local where = if to == "Camel" then Cargo.WHERE.Camel.to else Cargo.WHERE[from].from
 	CargoService.say(Cargo.logLine(player.DisplayName, verb(to), id, where))
+	if remotes and typeof(player) == "Instance" then
+		remotes.Cargo:FireClient(player, "moved", id, from, to)
+	end
 	return true
 end
 
--- 1-4 / tap a pocket: that thing into the hand; a small thing already there swaps back into its place
+-- 1-4 / tap a bag slot: hold that thing in your hand (again = put it away). Not while carrying something heavy.
 function CargoService.equip(player, index)
 	local p = person(player)
 	if type(index) ~= "number" then
 		return false
 	end
 	index = math.floor(index)
-	local id = p.Pocket[index]
-	if not id then
+	if index == 0 or p.held == index then
+		p.held = 0
+		publishPerson(player)
+		return true
+	end
+	if not p.Bag[index] then
 		return false
 	end
-	local held = p.Hand[1]
-	if held then
-		local it = Items.BY_ID[held]
-		if not it or not it.small then
-			tell(player, "Your hands are full")
-			return false
-		end
-		p.Pocket[index] = held
-		p.Hand[1] = id
-	else
-		table.remove(p.Pocket, index)
-		table.insert(p.Hand, id)
+	if p.Carry[1] then
+		tell(player, "Your arms are full - put the heavy thing down (G) or on your camel")
+		return false
 	end
-	table.clear(p.fresh)
+	p.held = index
 	publishPerson(player)
 	return true
 end
 
--- the hand thing back into the pockets
+-- put away what you hold (it stays in the bag)
 function CargoService.stow(player)
 	local p = person(player)
-	local id = p.Hand[1]
-	if not id then
+	if p.held == 0 then
 		return false
 	end
-	local ok, why = Cargo.canAdd("Pocket", p.Pocket, id)
-	if not ok then
-		tell(player, Cargo.REASON[why] or "No room")
-		return false
-	end
-	table.remove(p.Hand, 1)
-	table.insert(p.Pocket, id)
-	table.clear(p.fresh)
+	p.held = 0
 	publishPerson(player)
+	return true
+end
+
+-- hold to use: the thing you hold (or carry) does its job: water, food, health
+function CargoService.use(player)
+	local p = person(player)
+	local from, index
+	if p.Carry[1] then
+		from, index = "Carry", 1
+	elseif p.held > 0 and p.Bag[p.held] then
+		from, index = "Bag", p.held
+	else
+		return false
+	end
+	local id = p[from][index]
+	local u = Cargo.USE[id]
+	if not u then
+		return false
+	end
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then
+		return false
+	end
+	if u.stat == "Health" then
+		if hum.Health >= hum.MaxHealth then
+			tell(player, "You are not hurt")
+			return false
+		end
+		hum.Health = math.min(hum.MaxHealth, hum.Health + u.amount)
+	else
+		local v = player:GetAttribute(u.stat) or 100
+		if v >= 98 then
+			tell(player, if u.stat == "Thirst" then "You are not thirsty" else "You are not hungry")
+			return false
+		end
+		player:SetAttribute(u.stat, math.min(100, v + u.amount))
+	end
+	if not u.keep then
+		table.remove(p[from], index)
+		if from == "Bag" then
+			p.held = 0
+		end
+	end
+	publishPerson(player)
+	if remotes and typeof(player) == "Instance" then
+		remotes.Cargo:FireClient(player, "used", id, u.text)
+	end
 	return true
 end
 
@@ -696,8 +745,11 @@ function CargoService.drop(player, from, index)
 		return false
 	end
 	table.remove(src, index)
-	if from == "Hand" then
-		table.clear(person(player).fresh)
+	local p = person(player)
+	if from == "Carry" then
+		p.fresh = false
+	elseif from == "Bag" and p.held >= index then
+		p.held = if p.held == index then 0 else p.held - 1
 	end
 	if srcModel then
 		publishCamel(srcModel)
@@ -710,11 +762,11 @@ function CargoService.drop(player, from, index)
 	return true
 end
 
--- auto-load: a fresh find in the hands goes into your camel bags when you walk up to your camel
+-- auto-load: a fresh heavy find in your arms goes onto your camel when you walk up to it
 function CargoService.autoLoad(player)
 	local p = people[player]
 	local root = hrp(player)
-	if not p or not root or not next(p.fresh) then
+	if not p or not root or not p.fresh then
 		return
 	end
 	local list, model = holderOf(player, "Camel")
@@ -728,27 +780,23 @@ function CargoService.autoLoad(player)
 	if d > Cargo.AUTO_LOAD then
 		return
 	end
-	local i = #p.Hand
-	local changed = false
-	while i >= 1 do
-		if p.fresh[i] then
-			local id = p.Hand[i]
-			local ok, why = Cargo.canAdd("Camel", list, id)
-			if ok then
-				table.remove(p.Hand, i)
-				table.insert(list, id)
-				changed = true
-				CargoService.say(Cargo.logLine(player.DisplayName, "put", id, Cargo.WHERE.Camel.to))
-			else
-				tell(player, string.format("%s in the camel bags - open them (B) to make room", Cargo.REASON[why]))
-			end
-		end
-		i -= 1
+	local id = p.Carry[1]
+	p.fresh = false
+	if not id then
+		return
 	end
-	table.clear(p.fresh)
-	if changed then
-		publishCamel(model)
-		publishPerson(player)
+	local ok, why = Cargo.canAdd("Camel", list, id)
+	if not ok then
+		tell(player, string.format("%s on your camel - open it (B) to make room", if why == "room" then "No room" else "Too heavy"))
+		return
+	end
+	table.remove(p.Carry, 1)
+	table.insert(list, id)
+	CargoService.say(Cargo.logLine(player.DisplayName, "put", id, Cargo.WHERE.Camel.to))
+	publishCamel(model)
+	publishPerson(player)
+	if remotes and typeof(player) == "Instance" then
+		remotes.Cargo:FireClient(player, "moved", id, "Carry", "Camel")
 	end
 end
 
@@ -812,7 +860,7 @@ local function allow(player, key, gap)
 	return true
 end
 
-local VALID = { Camel = true, Hand = true, Pocket = true }
+local VALID = { Camel = true, Bag = true, Carry = true }
 
 function CargoService.start()
 	if not Config.isJourney() then
@@ -859,6 +907,8 @@ function CargoService.start()
 			CargoService.equip(player, a)
 		elseif action == "stow" then
 			CargoService.stow(player)
+		elseif action == "use" then
+			CargoService.use(player)
 		elseif action == "log" then
 			remotes.Cargo:FireClient(player, "history", log)
 		end
@@ -868,15 +918,16 @@ function CargoService.start()
 		person(player)
 		publishPerson(player)
 		player.CharacterAdded:Connect(function()
-			-- what was in the hands falls where you were; a new body starts empty-handed
+			-- what was in your arms falls where you were; the bag stays with you
 			local p = person(player)
+			p.held = 0
 			task.defer(publishPerson, player)
-			if p.lastPos and #p.Hand > 0 then
-				for _, id in p.Hand do
+			if p.lastPos and #p.Carry > 0 then
+				for _, id in p.Carry do
 					CargoService.spawnLoose(id, p.lastPos, { glow = true })
 				end
-				table.clear(p.Hand)
-				table.clear(p.fresh)
+				table.clear(p.Carry)
+				p.fresh = false
 				task.defer(publishPerson, player)
 			end
 		end)
@@ -889,8 +940,12 @@ function CargoService.start()
 		local p = people[player]
 		people[player] = nil
 		if p and p.lastPos then
-			for _, id in p.Hand do
+			for k, id in p.Carry do
 				CargoService.spawnLoose(id, p.lastPos, { glow = true })
+			end
+			for k, id in p.Bag do
+				local a = math.rad(k * 80)
+				CargoService.spawnLoose(id, p.lastPos + Vector3.new(math.cos(a) * 2.5, 0, math.sin(a) * 2.5), { glow = true })
 			end
 		end
 	end)

@@ -139,6 +139,20 @@ local function step(dt)
 			if hum.WalkSpeed ~= speed then
 				hum.WalkSpeed = speed
 			end
+			if Config.isJourney() then
+				-- the desert dries you out: water ~15 min, food ~25 min from full (twice as fast running)
+				local k = if st.running then 2 else 1
+				rec.thirst = (rec.thirst or 0) + dt * k / 9
+				rec.hunger = (rec.hunger or 0) + dt * k / 15
+				for _, pair in { { "thirst", "Thirst" }, { "hunger", "Hunger" } } do
+					local acc = rec[pair[1]]
+					if acc >= 1 then
+						local whole = math.floor(acc)
+						rec[pair[1]] = acc - whole
+						player:SetAttribute(pair[2], math.max(0, (player:GetAttribute(pair[2]) or 100) - whole))
+					end
+				end
+			end
 			setAttr(player, "Stamina", math.floor(st.stamina + 0.5))
 			setAttr(player, "StaminaMax", st.max)
 			setAttr(player, "Running", st.running)
