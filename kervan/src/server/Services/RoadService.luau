@@ -64,7 +64,7 @@ function RoadService.reach(i, lm)
 	for _, p in Players:GetPlayers() do
 		pay(p, silver, 1)
 	end
-	notify(nil, "announce", lm.name, string.format('<font color="#F6D27A">+%d silver</font>  ·  drink at the well', silver))
+	notify(nil, "announce", lm.name, string.format('<font color="#FFCC40">+%d silver</font>  ·  drink at the well', silver))
 	return true
 end
 

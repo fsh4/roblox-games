@@ -1,5 +1,5 @@
--- v9 notifications (Pet Simulator / Dusty Trip style): cards drop in under the route bar at the top centre,
--- newest on top, at most 3, each for a few seconds. announce() is the big place banner ("WELL OASIS").
+-- notifications (v10): small cards slide in at the top right under the Roblox row, newest on top, at most 3,
+-- a few seconds each. announce() is the big place banner ("WELL OASIS").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -24,16 +24,12 @@ local function touch()
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
 
-local function width()
-	return if touch() then 300 else 400
-end
-
 local function place(root)
 	if box then
 		box:Destroy()
 	end
-	local at = HudController.noticeAt or { cx = 640, y = 66 }
-	box = TopBar.stack(root, at.cx, at.y, width())
+	local at = HudController.noticeAt or { right = 10, y = 8 }
+	box = TopBar.stack(root, at.right, at.y, TopBar.noticeWidth(touch()))
 	live = {}
 end
 
@@ -48,13 +44,15 @@ local function remove(entry)
 	end
 	local card = entry.card
 	if card and card.Parent then
-		TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(0.5, 0, 0, -16) }):Play()
+		TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(0, 70, 0, 0) }):Play()
 		for _, d in card:GetDescendants() do
 			if d:IsA("TextLabel") then
 				TweenService:Create(d, TweenInfo.new(0.2), { TextTransparency = 1 }):Play()
 			elseif d:IsA("UIStroke") then
 				TweenService:Create(d, TweenInfo.new(0.2), { Transparency = 1 }):Play()
-			elseif d:IsA("Frame") or d:IsA("ImageLabel") then
+			elseif d:IsA("ImageLabel") then
+				TweenService:Create(d, TweenInfo.new(0.2), { ImageTransparency = 1 }):Play()
+			elseif d:IsA("Frame") then
 				TweenService:Create(d, TweenInfo.new(0.2), { BackgroundTransparency = 1 }):Play()
 			end
 		end
@@ -67,8 +65,8 @@ local function remove(entry)
 	end)
 end
 
--- push a notice. kind: info, good, warn, item, water, silver, place. The same title twice in a row within a
--- second only refreshes the first one.
+-- push a notice. kind: info, good, warn, item, water, silver, place, camel (picks the icon and the colour edge);
+-- icon: a Theme.IMG key to use instead. The same title twice within a second only refreshes the first one.
 function NotifyController.push(title, text, kind, icon, seconds)
 	if not box or not box.Parent then
 		local root = HudController.topRoot
@@ -85,16 +83,12 @@ function NotifyController.push(title, text, kind, icon, seconds)
 	end
 	lastKey, lastAt = title, now
 	order -= 1
-	local holder, card = TopBar.banner(box, { title = title, text = text, kind = kind, icon = icon }, order)
+	local holder, card = TopBar.banner(box, { title = title, text = text, kind = kind, icon = icon }, order, touch())
 	local entry = { holder = holder, card = card, until_ = now + (seconds or 3.2) }
 	table.insert(live, 1, entry)
-	card.Position = UDim2.new(0.5, 0, 0, -18)
-	local sc = Instance.new("UIScale")
-	sc.Scale = 0.85
-	sc.Parent = card
-	TweenService:Create(card, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 0) }):Play()
-	TweenService:Create(sc, TweenInfo.new(0.28, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	while #live > 3 do
+	card.Position = UDim2.new(0, 80, 0, 0)
+	TweenService:Create(card, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Position = UDim2.new(0, 0, 0, 0) }):Play()
+	while #live > (if touch() then TopBar.MAX_NOTICES.touch else TopBar.MAX_NOTICES.pc) do
 		remove(live[#live])
 	end
 	task.delay(seconds or 3.2, function()
@@ -122,11 +116,11 @@ function NotifyController.announce(title, sub, color, sound)
 	if announceBox then
 		announceBox:Destroy()
 	end
-	local y = math.floor(root.AbsoluteSize.Y * 0.2)
+	local y = math.floor(root.AbsoluteSize.Y * 0.18)
 	local b, t = TopBar.announce(root, y, title, sub, color)
 	announceBox = b
 	local sc = Instance.new("UIScale")
-	sc.Scale = if touch() then 0.62 else 1
+	sc.Scale = if touch() then 0.58 else 1
 	sc.Parent = b
 	local labels = {}
 	for _, d in b:GetDescendants() do

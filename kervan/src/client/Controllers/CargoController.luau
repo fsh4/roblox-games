@@ -485,9 +485,9 @@ local function onMoved(id, from, to)
 	SoundController.play("pop", 0.3, if to == "Camel" then 0.9 else 1.3)
 	if to == "Camel" then
 		local n = #Cargo.decode((myCamel() and myCamel():GetAttribute("Cargo")) or "")
-		toast(it.name .. " loaded on your camel", string.format("Camel %d / %d slots", n, Cargo.HOLDERS.Camel.slots), "good")
+		toast(it.name .. " loaded", string.format("On your camel  %d/%d", n, Cargo.HOLDERS.Camel.slots), "camel")
 	elseif to == "Bag" then
-		toast(it.name .. " put in your bag", string.format("Bag %d / 4", #Cargo.decode(player:GetAttribute("Bag"))), "item")
+		toast(it.name .. " to bag", string.format("Bag %d/4", #Cargo.decode(player:GetAttribute("Bag"))), "item")
 	else
 		toast("Carrying " .. it.name, "Heavy: you walk slower", "item")
 	end
@@ -532,7 +532,9 @@ local function onGot(id, where)
 		if h and h.slot[#bag] then
 			bounce(h.slot[#bag].button)
 		end
-		if Cargo.USE[id] and not hintedUse then
+		if HudController.tutorialActive then
+			hintedUse, hintedBag = true, true
+		elseif Cargo.USE[id] and not hintedUse then
 			hintedUse = true
 			toast(if touch() then "Tap it in your bag to hold it" else "Press " .. #bag .. " to hold it", "Then hold the big " .. string.upper(Cargo.USE[id].verb) .. " button", "info")
 		elseif not hintedBag then
@@ -540,7 +542,7 @@ local function onGot(id, where)
 			toast(if touch() then "Tap it in your bag to hold it" else "Press its number to hold it", "Put it on your camel from the CAMEL menu", "info")
 		end
 	else
-		toast("Carrying " .. it.name, if hintedCarry then string.format("%d kg - walk it to your camel", it.kg) else "Heavy! Walk it into the gold ring at your camel", "warn")
+		toast("Carrying " .. it.name, if hintedCarry then string.format("%d kg - walk it to your camel", it.kg) else "Heavy! Walk it into the gold ring at your camel", "camel")
 		hintedCarry = true
 	end
 end

@@ -251,7 +251,7 @@ do
 	check("no Back-to-Han pads in the world", pads == 0, pads)
 end
 check("HUD starts with the first landmark", Workspace:GetAttribute("NextPlace") == Journey.LANDMARKS[1].title and Workspace:GetAttribute("CaravanState") == "OnRoad", tostring(Workspace:GetAttribute("NextPlace")))
-check("HUD status line names the next place", Hud.caravanStatus("OnRoad", "DATE GARDEN", 3.4) == "Next: DATE GARDEN · 3.4 km")
+check("HUD status line names the next place", string.find(Hud.caravanStatus("OnRoad", "Date Garden", 3.4), "DATE GARDEN</font>  3.4 km", 1, true) ~= nil, Hud.caravanStatus("OnRoad", "Date Garden", 3.4))
 
 -- camels: every player's own, waiting in a row at the start, nobody drives them ---------------------------------
 for _, d in Workspace:GetDescendants() do
@@ -372,7 +372,7 @@ check("road at the start is unloaded once the riders are far", (function()
 	return r == nil or r.Instance.Name ~= "Road"
 end)())
 check("floor stays under camels left at the start", groundAt(rides[1].model.Root.Position) ~= nil)
-check("HUD says arrived", Hud.caravanStatus("Arrived", "", 0) == "Arrived at the Blue Dome City")
+check("HUD says arrived", string.find(Hud.caravanStatus("Arrived", "", 0), "BLUE DOME CITY", 1, true) ~= nil)
 local ms = 0
 for _, m in Workspace.Journey.Sites:GetDescendants() do
 	if m.Name == "Milestone" and m:GetAttribute("Km") then

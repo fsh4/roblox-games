@@ -1,0 +1,113 @@
+// KERVAN v10 flat "sticker" HUD icons: SVG drawn here, rendered to 256 px PNGs with the preinstalled Chromium.
+//   node tools/icons/flat.js <out_dir>
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const OUT = process.argv[2];
+const INK = '#1f150d';
+const SW = 16;
+
+function gear(cx, cy, rOut, rIn, teeth, tw) {
+  let d = '';
+  for (let i = 0; i < teeth * 2; i++) {
+    const a0 = (i / (teeth * 2)) * Math.PI * 2 - tw / 2;
+    const a1 = a0 + tw;
+    const r = i % 2 === 0 ? rOut : rIn;
+    const p0 = [cx + Math.cos(a0) * r, cy + Math.sin(a0) * r];
+    const p1 = [cx + Math.cos(a1) * r, cy + Math.sin(a1) * r];
+    d += (i === 0 ? 'M' : 'L') + p0[0].toFixed(1) + ' ' + p0[1].toFixed(1) + ' L' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + ' ';
+  }
+  return d + 'Z';
+}
+function star(cx, cy, ro, ri, n) {
+  let d = '';
+  for (let i = 0; i < n * 2; i++) {
+    const a = (i / (n * 2)) * Math.PI * 2 - Math.PI / 2;
+    const r = i % 2 === 0 ? ro : ri;
+    d += (i === 0 ? 'M' : 'L') + (cx + Math.cos(a) * r).toFixed(1) + ' ' + (cy + Math.sin(a) * r).toFixed(1) + ' ';
+  }
+  return d + 'Z';
+}
+const o = `stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke"`;
+const grad = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const shine = (d) => `<path d="${d}" fill="#ffffff" opacity="0.38"/>`;
+
+const ICONS = {
+  heart: `<defs>${grad('g', '#ff6b5e', '#c9261c')}</defs>
+    <path d="M128 222 C 60 170 24 132 24 88 C 24 52 52 30 82 30 C 104 30 120 44 128 60 C 136 44 152 30 174 30 C 204 30 232 52 232 88 C 232 132 196 170 128 222 Z" fill="url(#g)" ${o}/>
+    ${shine('M62 64 C 74 50 96 52 104 66 C 92 66 78 74 70 88 C 60 84 56 72 62 64 Z')}`,
+  bolt: `<defs>${grad('g', '#ffe066', '#f2a516')}</defs>
+    <path d="M150 18 L 52 140 L 118 140 L 98 238 L 204 106 L 136 106 Z" fill="url(#g)" ${o}/>
+    ${shine('M140 40 L 78 120 L 100 120 L 150 52 Z')}`,
+  drop: `<defs>${grad('g', '#6fd6ff', '#1d86c9')}</defs>
+    <path d="M128 18 C 128 18 50 112 50 160 A 78 78 0 0 0 206 160 C 206 112 128 18 128 18 Z" fill="url(#g)" ${o}/>
+    ${shine('M92 150 C 92 128 104 108 116 92 C 112 116 108 136 110 160 C 104 170 92 166 92 150 Z')}`,
+  food: `<defs>${grad('g', '#e88a45', '#a9501d')}</defs>
+    <g transform="rotate(-40 128 128)">
+      <rect x="116" y="150" width="24" height="70" rx="10" fill="#fff6e6" ${o}/>
+      <circle cx="112" cy="224" r="16" fill="#fff6e6" ${o}/><circle cx="144" cy="224" r="16" fill="#fff6e6" ${o}/>
+      <rect x="116" y="150" width="24" height="70" rx="10" fill="#fff6e6"/>
+      <ellipse cx="128" cy="98" rx="66" ry="76" fill="url(#g)" ${o}/>
+      ${shine('M92 64 C 104 44 132 38 150 48 C 124 54 106 70 100 92 C 90 90 86 76 92 64 Z')}
+    </g>`,
+  coin: `<defs>${grad('g', '#f1f5fa', '#93a6bb')}${grad('h', '#b8c6d6', '#eef3f8')}</defs>
+    <circle cx="128" cy="128" r="102" fill="url(#g)" ${o}/>
+    <circle cx="128" cy="128" r="70" fill="url(#h)" stroke="#7f93a8" stroke-width="8"/>
+    <path d="M150 92 A 42 42 0 1 0 150 164 A 34 34 0 1 1 150 92 Z" fill="#7f93a8"/>
+    ${shine('M52 104 C 60 70 90 44 124 40 C 96 56 76 80 70 110 Z')}`,
+  merit: `<defs>${grad('g', '#ffe27a', '#e09b12')}</defs>
+    <path d="${star(128, 132, 112, 50, 5)}" fill="url(#g)" ${o}/>
+    ${shine('M128 40 L 110 92 L 70 94 L 116 104 Z')}`,
+  gear: `<path d="${gear(128, 128, 110, 84, 8, 0.32)}" fill="#ffffff" ${o}/>
+    <circle cx="128" cy="128" r="34" fill="${INK}"/>`,
+  check: `<defs>${grad('g', '#6fe07a', '#24a33a')}</defs>
+    <circle cx="128" cy="128" r="104" fill="url(#g)" ${o}/>
+    <path d="M78 132 L 114 168 L 182 92" fill="none" stroke="${INK}" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M78 132 L 114 168 L 182 92" fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>`,
+  info: `<defs>${grad('g', '#6fb5ff', '#2464c9')}</defs>
+    <circle cx="128" cy="128" r="104" fill="url(#g)" ${o}/>
+    <circle cx="128" cy="76" r="18" fill="#ffffff" stroke="${INK}" stroke-width="8"/>
+    <rect x="110" y="106" width="36" height="96" rx="14" fill="#ffffff" stroke="${INK}" stroke-width="8"/>`,
+  warn: `<defs>${grad('g', '#ffc247', '#f07a12')}</defs>
+    <path d="M128 26 L 236 216 L 20 216 Z" fill="url(#g)" ${o}/>
+    <rect x="112" y="84" width="32" height="80" rx="14" fill="#ffffff" stroke="${INK}" stroke-width="8"/>
+    <circle cx="128" cy="190" r="16" fill="#ffffff" stroke="${INK}" stroke-width="8"/>`,
+  camel: `<defs>${grad('g', '#f0c27a', '#c4843d')}</defs>
+    <path d="M40 118 C 44 104 56 98 66 96 C 76 70 96 52 116 52 C 136 52 150 70 158 90 C 166 92 172 90 178 82 L 186 56 C 188 44 198 38 210 40 C 222 42 234 46 238 56 L 238 66 C 230 70 220 70 212 72 L 206 104 C 204 124 196 140 184 150 L 186 222 L 166 222 L 162 160 L 104 162 L 98 222 L 78 222 L 76 156 C 62 150 52 140 48 128 C 44 128 38 126 40 118 Z" fill="url(#g)" ${o}/>
+    ${shine('M84 92 C 92 72 106 62 120 62 C 134 62 144 72 148 84 C 128 76 104 80 84 92 Z')}
+    <circle cx="214" cy="54" r="6" fill="${INK}"/>`,
+  pin: `<defs>${grad('g', '#ff7a5c', '#d0381f')}</defs>
+    <path d="M128 238 C 90 184 50 146 50 102 A 78 78 0 1 1 206 102 C 206 146 166 184 128 238 Z" fill="url(#g)" ${o}/>
+    <circle cx="128" cy="100" r="32" fill="#ffffff" stroke="${INK}" stroke-width="8"/>`,
+  arrow: `<defs>${grad('g', '#ffe066', '#f2a516')}</defs>
+    <path d="M90 24 L 166 24 L 166 118 L 214 118 L 128 230 L 42 118 L 90 118 Z" fill="url(#g)" ${o}/>
+    ${shine('M100 34 L 120 34 L 120 126 L 84 126 L 100 120 Z')}`,
+  close: `<path d="M70 70 L 186 186 M186 70 L 70 186" stroke="${INK}" stroke-width="52" stroke-linecap="round"/>
+    <path d="M70 70 L 186 186 M186 70 L 70 186" stroke="#ffffff" stroke-width="30" stroke-linecap="round"/>`,
+  bag: `<defs>${grad('g', '#d99a5a', '#9a5a26')}</defs>
+    <path d="M92 64 C 92 30 164 30 164 64" fill="none" stroke="${INK}" stroke-width="30" stroke-linecap="round"/>
+    <path d="M92 64 C 92 30 164 30 164 64" fill="none" stroke="#c98c4e" stroke-width="14" stroke-linecap="round"/>
+    <path d="M52 92 C 52 72 66 62 84 62 L 172 62 C 190 62 204 72 204 92 L 210 208 C 210 222 200 230 186 230 L 70 230 C 56 230 46 222 46 208 Z" fill="url(#g)" ${o}/>
+    <path d="M60 94 L 196 94 L 194 136 C 160 150 96 150 62 136 Z" fill="#7a4319" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>
+    <rect x="114" y="126" width="28" height="30" rx="6" fill="#ffd166" stroke="${INK}" stroke-width="8"/>`,
+  run: `<path d="M40 150 L 92 150 M24 118 L 70 118 M48 86 L 84 86" stroke="${INK}" stroke-width="26" stroke-linecap="round"/>
+    <path d="M40 150 L 92 150 M24 118 L 70 118 M48 86 L 84 86" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>
+    <path d="M110 70 C 140 64 160 74 170 96 L 200 112 C 222 120 230 140 226 158 L 224 176 L 96 176 C 92 160 94 138 102 120 Z" fill="#ffffff" ${o}/>
+    <path d="M96 176 L 224 176 L 222 196 L 96 196 Z" fill="#ffd166" ${o}/>`,
+  horn: `<path d="M44 104 L 98 104 L 196 48 L 196 208 L 98 152 L 44 152 Z" fill="#ffffff" ${o}/>
+    <path d="M214 96 C 228 116 228 140 214 160" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/>
+    <path d="M214 96 C 228 116 228 140 214 160" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>`,
+};
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 256, height: 256 } });
+  const names = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(ICONS);
+  for (const n of names) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">${ICONS[n]}</svg>`;
+    await page.setContent(`<html><body style="margin:0;background:transparent">${svg}</body></html>`);
+    await page.screenshot({ path: path.join(OUT, n + '.png'), omitBackground: true, clip: { x: 0, y: 0, width: 256, height: 256 } });
+  }
+  await browser.close();
+})();

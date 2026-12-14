@@ -56,7 +56,7 @@ local function node(inst, pw, ph)
 		out.img = inst.Image
 		for k, v in Theme.IMG do
 			if v == inst.Image then
-				out.imgName = k
+				out.imgName = Theme.FILE[k] or k
 			end
 		end
 		out.fit = inst.ScaleType.Name
@@ -70,12 +70,35 @@ local function node(inst, pw, ph)
 		out.font = string.match(inst.FontFace.Family, "families/(%w+)") or "BuilderSans"
 		out.weight = inst.FontFace.Weight.Value
 		out.ax = inst.TextXAlignment.Name
+		out.ay = inst.TextYAlignment.Name
 		out.rich = inst.RichText
+		out.wrap = inst.TextWrapped
+		out.trunc = inst.TextTruncate.Name == "AtEnd"
 	end
+	local list
+	local kidsInst = {}
 	for _, ch in inst:GetChildren() do
+		if ch:IsA("UIListLayout") then
+			list = ch
+		end
 		local k = node(ch, w, h)
 		if k then
 			table.insert(out.kids, k)
+			table.insert(kidsInst, { k = k, inst = ch })
+		end
+	end
+	if list then
+		-- the renderer has no layout engine: stack the children here, as UIListLayout would (vertical only)
+		table.sort(kidsInst, function(a, b)
+			return a.inst.LayoutOrder < b.inst.LayoutOrder
+		end)
+		local y = 0
+		for _, e in kidsInst do
+			if e.k.vis then
+				e.k.y = y
+				e.k.x = if list.HorizontalAlignment.Name == "Right" then w - e.k.w elseif list.HorizontalAlignment.Name == "Center" then (w - e.k.w) / 2 else 0
+				y += e.k.h + list.Padding.Offset
+			end
 		end
 	end
 	return out
@@ -84,18 +107,20 @@ end
 local scenes = {
 	{ name = "pc_lobby", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false },
 	{ name = "pc_caravan", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, caravan = true },
-	{ name = "phone_caravan", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, caravan = true },
+	{ name = "phone_caravan", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false, caravan = true },
 	{ name = "pc_journey", vw = 1920, vh = 1080, inset = 58, touch = false, journey = true },
-	{ name = "phone_lobby", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false },
-	{ name = "phone_journey", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = true },
+	{ name = "phone_lobby", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false },
+	{ name = "phone_journey", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = true },
+	{ name = "phone_tutorial", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = true, tutorial = true },
+	{ name = "pc_tutorial", vw = 1920, vh = 1080, inset = 58, touch = false, journey = true, tutorial = true },
 	{ name = "pc_shop", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = true },
-	{ name = "phone_shop", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, shop = true },
+	{ name = "phone_shop", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false, shop = true },
 	{ name = "pc_settings", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, settings = "Sound" },
-	{ name = "phone_settings", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, settings = "Gameplay" },
+	{ name = "phone_settings", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false, settings = "Gameplay" },
 	{ name = "pc_loading", vw = 1920, vh = 1080, inset = 0, touch = false, loading = true },
 	{ name = "phone_loading", vw = 844, vh = 390, inset = 0, touch = true, loading = true },
 	{ name = "pc_bag", vw = 1920, vh = 1080, inset = 0, touch = false, journey = true, bag = true },
-	{ name = "phone_bag", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = true, bag = true },
+	{ name = "phone_bag", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = true, bag = true },
 }
 
 local Scale = require("../../src/shared/Ui/Scale")
@@ -140,34 +165,69 @@ for _, sc in scenes do
 		continue
 	end
 	local hud = Hud.build(root, { touch = sc.touch, journey = sc.journey })
+	local ActionButton = require("../../src/shared/Ui/ActionButton")
 	if hud.hotbar then
 		local Hotbar = require("../../src/shared/Ui/Hotbar")
-		Hotbar.fill(hud.hotbar, { bag = { "Waterskin", "Dates", "Rope" }, carry = {}, held = 1, near = true })
+		if sc.tutorial then
+			Hotbar.fill(hud.hotbar, { bag = { "Waterskin" }, carry = { "Carpet" }, held = 0, near = false })
+		else
+			Hotbar.fill(hud.hotbar, { bag = { "Waterskin", "Dates", "Rope" }, carry = {}, held = 1, near = true })
+		end
 	end
 	if hud.use then
-		local ActionButton = require("../../src/shared/Ui/ActionButton")
-		ActionButton.fill(hud.use, "Waterskin")
+		ActionButton.fill(hud.use, if sc.tutorial then nil else "Waterskin")
 	end
-	local topNode
+	if hud.run then
+		-- same fallback as HudController: Roblox's small-screen jump button, 70 pt, centre 60 / 55 pt in from the corner
+		Hud.placeTouch(hud, -60 / scale, -55 / scale, 70 / scale)
+	end
+	if sc.tutorial then
+		hud.hint.Visible = false
+	end
+	local topNode, noticeNode
+	local robloxEnd = (sc.safeX or 0) + (if sc.touch then 197 else 250)
 	if sc.journey or sc.inset > 0 then
-		-- the top layer: no insets, not scaled; Roblox's buttons take the left of the top bar row
+		-- Roblox's top bar row (TopbarSafeInsets): from the end of the Roblox buttons to the right safe edge
 		local TopBar = require("../../src/shared/Ui/TopBar")
+		local areaW, areaH = sc.vw - (sc.safeX or 0) - robloxEnd, sc.inset
 		local top = Instance.new("Frame")
 		top.Name = "Top"
 		top.BackgroundTransparency = 1
-		top.Size = UDim2.fromOffset(sc.vw, sc.vh)
-		local f = TopBar.frame(sc.vw, (sc.safeX or 0) + 296, sc.vw - (sc.safeX or 0) - 12, 58)
+		top.Size = UDim2.fromOffset(areaW, areaH)
+		local f = TopBar.frame(areaW, areaH, sc.touch)
+		TopBar.gear(top, f)
 		if sc.journey then
 			local j = TopBar.build(top, f, Hud.STOPS)
-			j.km.Text = "7.4 / 20 km"
-			Hud.routeProgress(j, 7.4, 20)
-			j.status.Text = Hud.caravanStatus("OnRoad", "MARKET OASIS", 2.6)
-			local box = TopBar.stack(top, if sc.touch then sc.vw / 2 - 60 else f.cx, f.h + 8, if sc.touch then 300 else 400)
-			TopBar.banner(box, { title = "Dates loaded on your camel", text = "Camel 5 / 12 slots", kind = "good" }, 1)
-			local o = TopBar.objective(top, 12, f.h + 8, sc.touch)
-			TopBar.setObjective(o, 5, 8, 'Walk it into the <font color="#F6D27A">gold ring</font> at YOUR CAMEL. It loads itself')
+			j.km.Text = if sc.tutorial then "0.1 / 20 km" else "7.4 / 20 km"
+			Hud.routeProgress(j, if sc.tutorial then 0.1 else 7.4, 20)
+			j.status.Text = if sc.tutorial then Hud.caravanStatus("OnRoad", "Well Oasis", 4.9) else Hud.caravanStatus("OnRoad", "Market Oasis", 2.6)
 		end
-		topNode = node(top, sc.vw, sc.vh)
+		topNode = node(top, areaW, areaH)
+		topNode.x, topNode.y = robloxEnd, 0
+		-- under the row (CoreUISafeInsets, not scaled): notices top right, tutorial pill
+		if sc.journey then
+			local nw, nh = sc.vw - 2 * (sc.safeX or 0), sc.vh - sc.inset
+			local nt = Instance.new("Frame")
+			nt.Name = "Notice"
+			nt.BackgroundTransparency = 1
+			nt.Size = UDim2.fromOffset(nw, nh)
+			local box = TopBar.stack(nt, 10, 8, TopBar.noticeWidth(sc.touch))
+			if sc.tutorial then
+				TopBar.banner(box, { title = "+ Waterskin", text = "In your bag (1/4)", kind = "item" }, 2, sc.touch)
+				TopBar.banner(box, { title = "Carrying Carpet", text = "Heavy! Walk it into the gold ring", kind = "camel" }, 1, sc.touch)
+				local of = TopBar.objectiveFrame(nw, Hud.LEFT_W * scale, TopBar.noticeWidth(sc.touch), sc.touch)
+				local o = TopBar.objective(nt, of, 8, sc.touch)
+				TopBar.setObjective(o, 5, 8, 'Walk it into the <font color="#FFCC40">gold ring</font> at YOUR CAMEL. It loads itself')
+			else
+				TopBar.banner(box, { title = "Dates loaded", text = "On your camel  5/12", kind = "camel" }, 3, sc.touch)
+				TopBar.banner(box, { title = "Fresh water", text = "Water 64 -> 100", kind = "water" }, 2, sc.touch)
+				if not sc.touch then
+					TopBar.banner(box, { title = "Night falls", kind = "info" }, 1, sc.touch)
+				end
+			end
+			noticeNode = node(nt, nw, nh)
+			noticeNode.x, noticeNode.y = sc.safeX or 0, sc.inset
+		end
 	end
 	if sc.shop then
 		for _, ch in root:GetChildren() do
@@ -190,7 +250,7 @@ for _, sc in scenes do
 		local p = Caravan.build(root, sc.touch)
 		p.status.Text = Caravan.statusText(2, 4, 1, 14, false)
 	end
-	local entry = { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh), top = topNode }
+	local entry = { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh), top = topNode, notice = noticeNode }
 	if sc.settings then
 		-- same fit as SettingsController (own ScreenGui, DeviceSafeInsets)
 		local pw, ph = sc.vw - 2 * (sc.safeX or 0), sc.vh

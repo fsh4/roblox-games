@@ -15,7 +15,7 @@ local Hotbar = {}
 
 Hotbar.SLOT = 56
 Hotbar.GAP = 6
-Hotbar.ROW = 32
+Hotbar.ROW = 36
 
 local function slot(parent, name, x, size, key)
 	local b = W.box(parent, name, UDim2.new(0, x, 1, 0), UDim2.new(0, size, 0, size), T.ink, { anchor = V2(0, 1), tr = 0.35, corner = 10, z = 4, button = true })
@@ -23,18 +23,17 @@ local function slot(parent, name, x, size, key)
 	local strip = W.slotDress(b, 7)
 	local ring = W.trim(b, 2, 8, 5, T.brass)
 	local icon = W.box(b, "Icon", UDim2.new(0, 3, 0, 2), UDim2.new(1, -6, 1, -6), T.ink, { tr = 1, z = 6 })
-	local label = W.text(b, "Name", UDim2.new(0, 0, 0.5, 0), UDim2.new(1, 0, 0, 16), "", { font = T.label, size = 11, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0, 0.5), z = 8, strokeThick = 2 })
+	local label = W.text(b, "Name", UDim2.new(0, 0, 0.5, 0), UDim2.new(1, 0, 0, 16), "", { font = T.label, size = 13, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0, 0.5), z = 8, strokeThick = 1.5 })
 	local badge
 	if key then
-		badge = W.text(b, "Key", UDim2.new(0, 5, 0, 1), UDim2.new(0, 16, 0, 14), key, { font = T.num, size = 11, color = T.gold, z = 9, strokeThick = 2 })
+		badge = W.text(b, "Key", UDim2.new(0, 5, 0, 2), UDim2.new(0, 16, 0, 14), key, { font = T.num, size = 13, color = T.gold, z = 9, strokeThick = 1.5 })
 	end
 	return { button = b, ring = ring:FindFirstChildOfClass("UIStroke"), outline = outline, strip = strip, icon = icon, label = label, badge = badge, x = x }
 end
 
 local function pill(parent, name, w, color, text, z)
-	local b = W.box(parent, name, UDim2.new(0, 0, 0, 0), UDim2.new(0, w, 1, 0), color, { corner = 10, z = z, button = true, clip = true })
-	W.stroke(b, T.ink, 2.5)
-	local t = W.text(b, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), text, { font = T.label, size = 13, alignX = E.Enum.TextXAlignment.Center, z = z + 3, strokeThick = 2, rich = true })
+	local b = W.button(parent, name, UDim2.new(0, 0, 0, 0), UDim2.new(0, w, 1, 0), color, { corner = 10, z = z, outline = 2.5 })
+	local t = W.text(b, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), text, { font = T.label, size = 16, alignX = E.Enum.TextXAlignment.Center, z = z + 3, strokeThick = 1.5, rich = true })
 	return b, t
 end
 
@@ -51,25 +50,22 @@ function Hotbar.build(parent, touch, bottom)
 		x += S + G
 	end
 	x += 2 * G
-	local camel = W.box(root, "CamelButton", UDim2.new(0, x, 1, 0), UDim2.new(0, S, 0, S), T.madderDark, { anchor = V2(0, 1), corner = 10, z = 4, button = true })
-	W.gradient(camel, T.madder, T.madderDark, 90)
-	W.stroke(camel, T.ink, 2.5)
-	refs.camelRing = W.trim(camel, 2, 8, 5, T.brassLight):FindFirstChildOfClass("UIStroke")
-	W.image(camel, "Icon", "pack", UDim2.new(0.5, 0, 0, 2), UDim2.new(0, S - 22, 0, S - 22), { anchor = V2(0.5, 0), z = 6 })
-	W.text(camel, "Label", UDim2.new(0, 0, 1, -16), UDim2.new(1, 0, 0, 14), "CAMEL", { font = T.label, size = 11, alignX = E.Enum.TextXAlignment.Center, z = 7, strokeThick = 2 })
+	local camel = W.button(root, "CamelButton", UDim2.new(0, x, 1, 0), UDim2.new(0, S, 0, S), T.saffronBottom, { anchor = V2(0, 1), corner = 10, z = 4, outline = 2.5 })
+	refs.camelRing = camel:FindFirstChildOfClass("UIStroke")
+	W.image(camel, "Icon", "camel", UDim2.new(0.5, 0, 0, 3), UDim2.new(0, S - 24, 0, S - 24), { anchor = V2(0.5, 0), z = 7 })
+	W.text(camel, "Label", UDim2.new(0, 0, 1, -16), UDim2.new(1, 0, 0, 14), "CAMEL", { font = T.label, size = 13, alignX = E.Enum.TextXAlignment.Center, z = 8, strokeThick = 1.5 })
 	if not touch then
-		W.text(camel, "Key", UDim2.new(0, 5, 0, 1), UDim2.new(0, 16, 0, 14), "B", { font = T.num, size = 11, color = T.gold, z = 9, strokeThick = 2 })
+		W.text(camel, "Key", UDim2.new(0, 5, 0, 2), UDim2.new(0, 16, 0, 14), "B", { font = T.num, size = 13, color = T.cream, z = 9, strokeThick = 1.5 })
 	end
 	refs.camel = camel
 	refs.bags = camel
 
 	-- the action row above the bar: [name] [HOLD F  Drink +40 water] [DROP G], laid out in Hotbar.fill
 	local row = W.box(root, "Action", UDim2.new(0.5, 0, 0, -16), UDim2.new(0, 0, 0, Hotbar.ROW), T.ink, { anchor = V2(0.5, 1), tr = 1, z = 6 })
-	local name = W.box(row, "NameTag", UDim2.new(0, 0, 0, 0), UDim2.new(0, 140, 1, 0), T.woodBottom, { corner = 10, z = 6, tr = 0.1 })
-	W.stroke(name, T.ink, 2.5)
-	refs.name = W.text(name, "Label", UDim2.new(0, 8, 0, 0), UDim2.new(1, -16, 1, 0), "", { font = T.label, size = 13, color = T.gold, alignX = E.Enum.TextXAlignment.Center, z = 8, strokeThick = 2, rich = true })
+	local name = W.chip(row, "NameTag", UDim2.new(0, 0, 0, 0), UDim2.new(0, 160, 1, 0), { corner = 10, z = 6, tr = 0.12 })
+	refs.name = W.text(name, "Label", UDim2.new(0, 8, 0, 0), UDim2.new(1, -16, 1, 0), "", { font = T.label, size = 17, color = T.gold, alignX = E.Enum.TextXAlignment.Center, z = 8, strokeThick = 1.5, rich = true })
 	refs.nameTag = name
-	local drop, dropText = pill(row, "DropButton", if touch then 64 else 84, T.madder, if touch then "DROP" else "DROP  G", 7)
+	local drop, dropText = pill(row, "DropButton", if touch then 78 else 96, T.madder, if touch then "DROP" else "DROP  G", 7)
 	refs.drop, refs.dropText = drop, dropText
 	refs.action = row
 	row.Visible = false
@@ -110,8 +106,8 @@ function Hotbar.fill(refs, state)
 	refs.action.Visible = id ~= nil
 	if id then
 		local it = Items.BY_ID[id]
-		refs.name.Text = if carry then string.format('CARRYING <font color="#FFF3D6">%s</font>', it.name) else it.name
-		local nameW = if carry then 210 else 140
+		refs.name.Text = if carry then string.format('CARRYING <font color="#FFFCF5">%s</font>', it.name) else it.name
+		local nameW = if carry then 250 else 170
 		refs.nameTag.Size = UDim2.new(0, nameW, 1, 0)
 		local parts = { refs.nameTag, refs.drop }
 		local total = -6
@@ -125,8 +121,8 @@ function Hotbar.fill(refs, state)
 			x += p.Size.X.Offset + 6
 		end
 	end
-	refs.camelRing.Color = if state.near then T.gold else T.brassLight
-	refs.camelRing.Thickness = if state.near then 3.5 else 2
+	refs.camelRing.Color = if state.near then T.gold else T.ink
+	refs.camelRing.Thickness = if state.near then 3.5 else 2.5
 end
 
 return Hotbar

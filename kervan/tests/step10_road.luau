@@ -210,25 +210,46 @@ check("old profiles get the new keys", old.Tutorial == false and old.Stats.Runs 
 local TopBar = require(Shared.Ui.TopBar)
 local Hud = require(Shared.Ui.Hud)
 local ActionButton = require(Shared.Ui.ActionButton)
-local f = TopBar.frame(1920, 300, 1900, 58)
-check("PC: the route bar is centred and wide", math.abs(f.cx - 960) < 1 and f.w == TopBar.MAX_W and f.h >= 58)
-local fp = TopBar.frame(844, 300, 834, 58)
-check("phone: the bar fills the free part of the top row", fp.cx - fp.w / 2 >= 300 and fp.cx + fp.w / 2 <= 834 and fp.w > 420, string.format("%.0f..%.0f", fp.cx - fp.w / 2, fp.cx + fp.w / 2))
+-- v10: the bar lives in the TopbarSafeInsets area (Roblox buttons are outside it), the gear at its right end
+local f = TopBar.frame(1670, 58, false)
+check("PC: the route bar is wide, fits the row, leaves room for the gear", f.w == TopBar.MAX_W and f.h <= 58 and f.cx + f.w / 2 <= 1670 - f.gear - 10, f)
+local fp = TopBar.frame(560, 54, true)
+check("phone: the bar fits the free part of the row", fp.cx - fp.w / 2 >= 0 and fp.cx + fp.w / 2 <= 560 - fp.gear - 10 and fp.w >= 380 and fp.h <= 54, string.format("%.0f..%.0f h%d", fp.cx - fp.w / 2, fp.cx + fp.w / 2, fp.h))
 local gui = Instance.new("ScreenGui")
 local okB, bar = pcall(TopBar.build, gui, f, Hud.STOPS)
 check("route bar builds flush on the top edge", okB and bar.panel.Position.Y.Offset < 0 and #bar.pips == 5, bar)
-local okN, holder = pcall(TopBar.banner, gui, { title = "Dates loaded on your camel", text = "Camel 1 / 12", kind = "good" }, 1)
-check("a notice card builds", okN and holder:FindFirstChild("Card") ~= nil)
-local okO, obj = pcall(TopBar.objective, gui, 12, 70, false)
+if okB then
+	Hud.routeProgress(bar, 7.4, 20)
+	local TT = require(Shared.Ui.Theme)
+	check("route marker and pips follow the km", math.abs(bar.marker.Position.X.Scale - 0.37) < 0.01 and bar.pips[2].pip.BackgroundColor3 == TT.gold and bar.pips[3].pip.BackgroundColor3 == TT.cream and bar.pips[4].pip.BackgroundColor3 == TT.track)
+end
+local okG, gear = pcall(TopBar.gear, gui, f)
+check("settings button sits in the top row", okG and gear.Name == "SettingsButton" and gear.Position.X.Scale == 1)
+local okN, holder = pcall(TopBar.banner, gui, { title = "Dates loaded", text = "On your camel 1/12", kind = "camel" }, 1, true)
+check("a notice card builds with an image icon", okN and holder:FindFirstChild("Card") ~= nil and holder.Card:FindFirstChild("Icon") and holder.Card.Icon:IsA("ImageLabel"))
+local of = TopBar.objectiveFrame(712, 134, TopBar.noticeWidth(true), true)
+check("phone: the tutorial pill sits between the left column and the notices", of.x >= 144 and of.x + of.w <= 712 - TopBar.noticeWidth(true) - 20 and of.w >= 220, of)
+local okO, obj = pcall(TopBar.objective, gui, of, 8, true)
 if okO then
 	TopBar.setObjective(obj, 2, 8, "Hold it")
+	TopBar.objectiveDone(obj)
 end
-check("the tutorial card builds", okO and obj.step.Text == "TUTORIAL  2 / 8")
+check("the tutorial pill builds and ticks", okO and obj.step.Text == "TUTORIAL  2/8" and obj.check.Visible and not obj.num.Visible)
 local hudOk, hud = pcall(Hud.build, gui, { touch = true, journey = true })
-check("phones get a USE button above CALL", hudOk and hud.use ~= nil and hud.use.button.Position.Y.Offset < hud.call.Position.Y.Offset, hud)
 if hudOk then
+	Hud.placeTouch(hud, -94, -86, 110)
+end
+local function centre(b)
+	return Vector2.new(b.Position.X.Offset, b.Position.Y.Offset)
+end
+local jump = Vector2.new(-94, -86)
+check("phone buttons ring the jump button: RUN left, USE up-left, CALL above", hudOk and centre(hud.run).X < jump.X - 100 and math.abs(centre(hud.run).Y - jump.Y) < 1 and centre(hud.call).Y < jump.Y - 100 and centre(hud.use.button).X < jump.X and centre(hud.use.button).Y < jump.Y, hud)
+if hudOk then
+	local gap = (centre(hud.run) - centre(hud.use.button)).Magnitude - (hud.run.Size.X.Offset + hud.use.button.Size.X.Offset) / 2
+	local gap2 = (centre(hud.call) - centre(hud.use.button)).Magnitude - (hud.call.Size.X.Offset + hud.use.button.Size.X.Offset) / 2
+	check("phone buttons do not overlap", gap > 0 and gap2 > 0, string.format("%.1f %.1f", gap, gap2))
 	ActionButton.fill(hud.use, "Waterskin")
-	local okDrink = hud.use.button.Visible and hud.use.word.Text == "DRINK"
+	local okDrink = hud.use.button.Visible and hud.use.word.Text == "DRINK" and hud.use.icon.Image == require(Shared.Ui.Theme).IMG.water
 	ActionButton.fill(hud.use, "Dates")
 	local okEat = hud.use.word.Text == "EAT"
 	ActionButton.fill(hud.use, "Rope")
@@ -236,7 +257,27 @@ if hudOk then
 end
 local pc = Hud.build(gui, { touch = false, journey = true })
 check("PC gets the USE button too (F)", pc.use ~= nil and pc.use.button:FindFirstChild("Key") ~= nil)
+local T = require(Shared.Ui.Theme)
+local missing = {}
+for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "water", "food", "health", "silver", "merit", "gear" } do
+	if type(T.IMG[k]) ~= "string" or not string.find(T.IMG[k], "^rbxassetid://%d+$") then
+		table.insert(missing, k)
+	end
+end
+check("every v10 icon has an image id", #missing == 0, table.concat(missing, ","))
+local diamonds = 0
+for _, d in gui:GetDescendants() do
+	if d:IsA("GuiObject") and d.Rotation == 45 then
+		diamonds += 1
+	end
+end
+check("no rotated-square (diamond) shapes left in the HUD", diamonds == 0, diamonds)
 gui:Destroy()
+local client = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("Client")
+for _, name in { "HudController", "NotifyController", "TutorialController", "CamelGuide", "CargoController", "SettingsController" } do
+	local ok, err = pcall(require, client.Controllers[name])
+	check("client module compiles: " .. name, ok, err)
+end
 local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 check("Notify and Tutorial remotes exist", remotes and remotes:FindFirstChild("Notify") ~= nil and remotes:FindFirstChild("Tutorial") ~= nil)
 

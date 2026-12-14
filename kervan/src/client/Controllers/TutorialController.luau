@@ -1,5 +1,5 @@
--- v9 tutorial for a first journey: a card at the top right says what to do next, a gold arrow floats over the
--- thing to take, each step ticks off by itself. The order follows the camp: take the waterskin, hold it, drink,
+-- tutorial for a first journey (v10): a pill at the top says what to do next, a bouncing arrow and a gold
+-- outline mark the thing to take, each step ticks off by itself (green tick, then the next one). The order follows the camp: take the waterskin, hold it, drink,
 -- carry the carpet to your camel, open its bags, ride off to the first oasis. SKIP ends it; the profile remembers.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Cargo = require(Shared.Cargo)
+local Items = require(Shared.Items)
 local TopBar = require(Shared.Ui.TopBar)
 local T = require(Shared.Ui.Theme)
 
@@ -25,6 +26,8 @@ local card
 local step = 0
 local finished = false
 local marker -- BillboardGui over the thing to take
+local glow -- its Highlight
+local busy = false -- showing the tick between two steps
 local base = {} -- what was true when the step started
 
 local function touch()
@@ -124,6 +127,10 @@ local function clearMarker()
 		marker:Destroy()
 		marker = nil
 	end
+	if glow then
+		glow:Destroy()
+		glow = nil
+	end
 end
 
 local function nearestItem(id)
@@ -151,37 +158,51 @@ local function pointAt(model)
 	clearMarker()
 	local b = Instance.new("BillboardGui")
 	b.Name = "TutorialArrow"
-	b.Size = UDim2.fromOffset(120, 70)
-	b.StudsOffsetWorldSpace = Vector3.new(0, 4.5, 0)
+	b.Size = UDim2.fromOffset(120, 84)
+	b.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
 	b.AlwaysOnTop = true
 	b.LightInfluence = 0
 	b.MaxDistance = 300
 	b.Adornee = model.PrimaryPart
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.new(1, 0, 0, 26)
-	t.FontFace = T.title
-	t.Text = "HERE"
-	t.TextSize = 24
-	t.TextColor3 = T.gold
-	t.TextStrokeColor3 = T.ink
-	t.TextStrokeTransparency = 0.1
-	t.Parent = b
-	local d = Instance.new("Frame")
-	d.Name = "Arrow"
-	d.Size = UDim2.fromOffset(22, 22)
-	d.AnchorPoint = Vector2.new(0.5, 0.5)
-	d.Position = UDim2.new(0.5, 0, 0, 40)
-	d.Rotation = 45
-	d.BackgroundColor3 = T.gold
-	d.BorderSizePixel = 0
-	d.Parent = b
-	local s = Instance.new("UIStroke")
-	s.Color = T.ink
-	s.Thickness = 3
-	s.Parent = d
+	local name = Instance.new("TextLabel")
+	name.BackgroundColor3 = T.woodBottom
+	name.BackgroundTransparency = 0.1
+	name.AnchorPoint = Vector2.new(0.5, 0)
+	name.Position = UDim2.new(0.5, 0, 0, 0)
+	name.Size = UDim2.fromOffset(110, 26)
+	name.FontFace = T.title
+	name.Text = Items.BY_ID[model:GetAttribute("Item")] and Items.BY_ID[model:GetAttribute("Item")].name or "Take this"
+	name.TextSize = 17
+	name.TextColor3 = T.gold
+	name.Parent = b
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, 13)
+	c.Parent = name
+	local st = Instance.new("UIStroke")
+	st.Color = T.ink
+	st.Thickness = 2
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = name
+	local arrow = Instance.new("ImageLabel")
+	arrow.Name = "Arrow"
+	arrow.BackgroundTransparency = 1
+	arrow.AnchorPoint = Vector2.new(0.5, 0)
+	arrow.Position = UDim2.new(0.5, 0, 0, 30)
+	arrow.Size = UDim2.fromOffset(44, 44)
+	arrow.Image = T.IMG.arrow
+	arrow.Parent = b
 	b.Parent = player:WaitForChild("PlayerGui")
 	marker = b
+	local h = Instance.new("Highlight")
+	h.Name = "TutorialGlow"
+	h.FillColor = T.gold
+	h.FillTransparency = 0.75
+	h.OutlineColor = T.gold
+	h.OutlineTransparency = 0
+	h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	h.Adornee = model
+	h.Parent = player:WaitForChild("PlayerGui")
+	glow = h
 end
 
 local function buildCard(root)
@@ -190,13 +211,10 @@ local function buildCard(root)
 	end
 	if card and card.card then
 		card.card:Destroy()
-		local sh = root:FindFirstChild("TutorialShadow")
-		if sh then
-			sh:Destroy()
-		end
 	end
-	local y = (HudController.topBarH or 58) + 8
-	card = TopBar.objective(root, 12, y, touch())
+	local screenW = math.max(root.AbsoluteSize.X, if HudController.notice then HudController.notice.AbsoluteSize.X else 0)
+	local f = TopBar.objectiveFrame(screenW, HudController.leftW or 134, TopBar.noticeWidth(touch()), touch())
+	card = TopBar.objective(root, f, 8, touch())
 	card.skip.Activated:Connect(function()
 		TutorialController.finish(true)
 	end)
@@ -208,11 +226,12 @@ local function begin(n)
 	base.thirst = player:GetAttribute("Thirst") or 100
 	base.opened = player:GetAttribute("BagOpened") or 0
 	clearMarker()
-	if card then
+	HudController.setTutorial(true)
+	if card and card.card.Parent then
 		TopBar.setObjective(card, step, #TutorialController.STEPS, TutorialController.STEPS[step].text())
 		local sc = card.card:FindFirstChild("Pop") or Instance.new("UIScale")
 		sc.Name = "Pop"
-		sc.Scale = 1.08
+		sc.Scale = 1.06
 		sc.Parent = card.card
 		game:GetService("TweenService"):Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	elseif HudController.topRoot then
@@ -227,14 +246,10 @@ function TutorialController.finish(skipped)
 	finished = true
 	clearMarker()
 	if card and card.card then
-		local root = card.card.Parent
 		card.card:Destroy()
-		local sh = root and root:FindFirstChild("TutorialShadow")
-		if sh then
-			sh:Destroy()
-		end
 	end
 	card = nil
+	HudController.setTutorial(false)
 	remotes.Tutorial:FireServer(if skipped then "skip" else "done")
 	if not skipped then
 		NotifyController.announce("READY TO TRAVEL", "Fill your camel on the way - the city pays for everything")
@@ -258,9 +273,13 @@ function TutorialController.start()
 		task.delay(2.5, function()
 			begin(1)
 		end)
-		local acc = 0
+		local acc, clock = 0, 0
 		RunService.Heartbeat:Connect(function(dt)
-			if finished or step == 0 then
+			clock += dt
+			if marker then
+				marker.StudsOffsetWorldSpace = Vector3.new(0, 4 + math.abs(math.sin(clock * 3.5)) * 0.8, 0)
+			end
+			if finished or step == 0 or busy then
 				return
 			end
 			acc += dt
@@ -279,11 +298,20 @@ function TutorialController.start()
 			end
 			if st.done() then
 				SoundController.play("sparkle", 0.4, 1.3)
+				clearMarker()
 				if step >= #TutorialController.STEPS then
 					TutorialController.finish(false)
 				else
-					NotifyController.push("Done!", nil, "good")
-					begin(step + 1)
+					busy = true
+					if card and card.card.Parent then
+						TopBar.objectiveDone(card)
+					end
+					task.delay(0.8, function()
+						busy = false
+						if not finished then
+							begin(step + 1)
+						end
+					end)
 				end
 			end
 		end)

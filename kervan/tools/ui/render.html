@@ -3,6 +3,7 @@
 @font-face{font-family:Fondamento;src:url(/Fondamento.ttf)}
 @font-face{font-family:Merriweather;src:url(/Merriweather.ttf);font-weight:300 900}
 @font-face{font-family:BuilderSans;src:url(/NunitoSans.ttf);font-weight:100 1000}
+@font-face{font-family:FredokaOne;src:url(/FredokaOne.woff2)}
 html,body{margin:0;overflow:hidden;background:#000}
 #screen{position:absolute;left:0;top:0;overflow:hidden;background:url(/bg.png) center/cover}
 .n{position:absolute;box-sizing:border-box;white-space:nowrap;display:flex;align-items:center}
@@ -29,8 +30,10 @@ function draw(n, parent) {
     im.style.cssText = n.fit === 'Tile' ? `position:absolute;inset:0;background:url(${src}) 0 0/${n.tile}px ${n.tile}px repeat;opacity:${1 - n.it}` : `position:absolute;inset:0;background:url(${src}) center/contain no-repeat;opacity:${1 - n.it}`; d.appendChild(im); }
   if (n.corner) d.style.borderRadius = Math.min(n.corner, n.w / 2, n.h / 2) + 'px';
   if (n.text !== undefined) {
-    if (n.rich) d.innerHTML = '<span>' + n.text.replace(/<font color="([^"]+)">/g, '<span style="color:$1">').replace(/<\/font>/g, '</span>') + '</span>'; else d.textContent = n.text; d.style.fontFamily = n.font; d.style.fontSize = n.ts + 'px'; d.style.fontWeight = n.weight;
-    d.style.color = rgba(n.tc); d.style.lineHeight = '1';
+    if (n.rich) d.innerHTML = '<span>' + n.text.replace(/<font color="([^"]+)">/g, '<span style="color:$1">').replace(/<\/font>/g, '</span>') + '</span>'; else d.innerHTML = '<span></span>', d.firstChild.textContent = n.text; d.style.fontFamily = n.font; d.style.fontSize = n.ts + 'px'; d.style.fontWeight = n.weight;
+    d.style.color = rgba(n.tc); d.style.lineHeight = '1.05';
+    if (n.wrap) { d.style.whiteSpace = 'normal'; d.style.display = 'block'; d.style.textAlign = n.ax === 'Left' ? 'left' : n.ax === 'Right' ? 'right' : 'center'; if (n.ay !== 'Top') { d.style.display = 'flex'; d.style.flexWrap = 'wrap'; } }
+    if (n.trunc) { const sp = d.firstChild; sp.style.cssText += ';display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 0'; }
     d.style.justifyContent = n.ax === 'Left' ? 'flex-start' : n.ax === 'Right' ? 'flex-end' : 'center';
     if (n.stroke && n.stroke.mode === 'Contextual') {
       d.style.webkitTextStroke = `${n.stroke.t * 2}px ${rgba(n.stroke.c, n.stroke.tr)}`; d.style.paintOrder = 'stroke fill';
@@ -43,9 +46,9 @@ function draw(n, parent) {
   for (const k of kids) draw(k, d);
 }
 if (sc.inset) {
-  const m = document.createElement('div'); m.className = 'ph'; m.style.cssText += `left:${sc.safeX + 8}px;top:8px;width:44px;height:44px;border-radius:22px;z-index:60`; m.textContent = 'R'; scr.appendChild(m);
-  const p = document.createElement('div'); p.className = 'ph'; p.style.cssText += `left:${sc.safeX + 60}px;top:8px;width:170px;height:44px;border-radius:22px;z-index:60`; p.textContent = 'menu chat mic'; scr.appendChild(p);
-  const a = document.createElement('div'); a.className = 'ph'; a.style.cssText += `left:${sc.safeX + 238}px;top:8px;width:44px;height:44px;border-radius:22px;z-index:60`; a.textContent = 'me'; scr.appendChild(a); }
+  const big = !sc.touch;
+  const m = document.createElement('div'); m.className = 'ph'; m.style.cssText += `left:${sc.safeX + 12}px;top:7px;width:40px;height:40px;border-radius:20px;z-index:60;background:#fff;color:#111;border:none`; m.textContent = 'R'; scr.appendChild(m);
+  const p = document.createElement('div'); p.className = 'ph'; p.style.cssText += `left:${sc.safeX + 60}px;top:7px;width:${big ? 170 : 125}px;height:40px;border-radius:20px;z-index:60;background:#fff;color:#111;border:none`; p.textContent = 'menu  chat  mic'; scr.appendChild(p); }
 if (sc.touch) {
   const j = document.createElement('div'); j.className = 'ph'; j.style.cssText += `right:${25 + sc.safeX}px;bottom:20px;width:70px;height:70px`; j.textContent = 'JUMP'; scr.appendChild(j);
   const s = document.createElement('div'); s.className = 'ph'; s.style.cssText += `left:${40 + sc.safeX}px;bottom:30px;width:110px;height:110px`; s.textContent = 'STICK'; scr.appendChild(s);
@@ -56,6 +59,7 @@ const rootWrap = document.createElement('div'); rootWrap.style.cssText = `positi
 gui.appendChild(rootWrap);
 draw(sc.root, rootWrap);
 if (sc.top) { const tw = document.createElement('div'); tw.style.cssText = `position:absolute;left:0;top:0;width:${sc.vw}px;height:${sc.vh}px;z-index:40;pointer-events:none`; scr.appendChild(tw); draw(sc.top, tw); }
+if (sc.notice) { const tw = document.createElement('div'); tw.style.cssText = `position:absolute;left:0;top:0;width:${sc.vw}px;height:${sc.vh}px;z-index:45;pointer-events:none`; scr.appendChild(tw); draw(sc.notice, tw); }
 if (sc.panel) {
   const pg = document.createElement('div'); pg.style.cssText = `position:absolute;left:${sc.safeX}px;top:0;width:${sc.vw - 2 * sc.safeX}px;height:${sc.vh}px;z-index:50`;
   scr.appendChild(pg);

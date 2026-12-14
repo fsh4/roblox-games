@@ -1,4 +1,4 @@
--- Journey: tells a player which camel is theirs. "YOUR CAMEL" with a bobbing arrow floats over your own riding camel
+-- Journey: tells a player which camel is theirs: a camel badge and a "YOUR CAMEL" pill float over your own camel
 -- (hidden while you ride it). v9: while you carry something heavy (or just tried to load from too far away) a gold
 -- ring lies on the sand around your camel - the place where things load - with a gold line from you to it and
 -- "BRING IT HERE" over it. Client-only, journey only.
@@ -14,64 +14,62 @@ local Cargo = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Car
 local player = Players.LocalPlayer
 local CamelGuide = {}
 
-local function label(parent, text, size, y, color)
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.new(1, 0, 0, size + 6)
-	t.Position = UDim2.new(0, 0, 0, y)
-	t.FontFace = T.title
-	t.Text = text
-	t.TextSize = size
-	t.TextColor3 = color
-	t.TextStrokeColor3 = T.ink
-	t.TextStrokeTransparency = 0.1
-	t.Parent = parent
-	return t
-end
-
-local function arrow(parent)
-	local holder = Instance.new("Frame")
-	holder.BackgroundTransparency = 1
-	holder.Size = UDim2.new(0, 30, 0, 30)
-	holder.AnchorPoint = Vector2.new(0.5, 0)
-	holder.Position = UDim2.new(0.5, 0, 0, 44)
-	holder.Parent = parent
-	local d = Instance.new("Frame")
-	d.Size = UDim2.new(0, 20, 0, 20)
-	d.AnchorPoint = Vector2.new(0.5, 0.5)
-	d.Position = UDim2.new(0.5, 0, 0.3, 0)
-	d.Rotation = 45
-	d.BackgroundColor3 = T.gold
-	d.BorderSizePixel = 0
-	d.Parent = holder
-	local s = Instance.new("UIStroke")
-	s.Color = T.ink
-	s.Thickness = 3
-	s.Parent = d
-	return holder
-end
-
-local function board(root, name, top, mine)
+-- v10 marker over your camel: a round badge with the camel icon and a pill under it ("YOUR CAMEL 24 m",
+-- or "BRING IT HERE" while the loading ring is up). Fixed pixel size, so it reads the same near and far.
+local function board(root, name, top)
 	local b = Instance.new("BillboardGui")
 	b.Name = name
 	b.Adornee = root
-	b.Size = if mine then UDim2.new(0, 220, 0, 92) else UDim2.new(0, 200, 0, 56)
+	b.Size = UDim2.fromOffset(150, 78)
 	b.StudsOffsetWorldSpace = Vector3.new(0, top, 0)
-	b.AlwaysOnTop = mine
-	b.MaxDistance = if mine then 400 else 60
+	b.AlwaysOnTop = true
+	b.MaxDistance = 600
 	b.LightInfluence = 0
 	b.ResetOnSpawn = false
-	if mine then
-		label(b, "YOUR CAMEL", 30, 0, T.gold)
-		local hint = label(b, "BRING IT HERE", 18, 26, T.cream)
-		hint.Name = "Bring"
-		hint.Visible = false
-		b:SetAttribute("Bob", true)
-		arrow(b).Name = "Arrow"
-	else
-		label(b, "PACK CAMEL", 22, 0, T.cream)
-		label(b, "follows you", 16, 26, T.cream)
-	end
+	local badge = Instance.new("Frame")
+	badge.Name = "Badge"
+	badge.AnchorPoint = Vector2.new(0.5, 0)
+	badge.Position = UDim2.new(0.5, 0, 0, 0)
+	badge.Size = UDim2.fromOffset(42, 42)
+	badge.BackgroundColor3 = T.woodBottom
+	badge.BackgroundTransparency = 0.1
+	badge.Parent = b
+	local bc = Instance.new("UICorner")
+	bc.CornerRadius = UDim.new(1, 0)
+	bc.Parent = badge
+	local bs = Instance.new("UIStroke")
+	bs.Name = "Ring"
+	bs.Color = T.gold
+	bs.Thickness = 3
+	bs.Parent = badge
+	local icon = Instance.new("ImageLabel")
+	icon.BackgroundTransparency = 1
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.52)
+	icon.Size = UDim2.fromOffset(32, 32)
+	icon.Image = T.IMG.camel
+	icon.Parent = badge
+	local pill = Instance.new("TextLabel")
+	pill.Name = "Tag"
+	pill.AnchorPoint = Vector2.new(0.5, 0)
+	pill.Position = UDim2.new(0.5, 0, 0, 48)
+	pill.Size = UDim2.fromOffset(140, 24)
+	pill.BackgroundColor3 = T.woodBottom
+	pill.BackgroundTransparency = 0.1
+	pill.FontFace = T.title
+	pill.TextSize = 15
+	pill.TextColor3 = T.gold
+	pill.Text = "YOUR CAMEL"
+	pill.Parent = b
+	local pc = Instance.new("UICorner")
+	pc.CornerRadius = UDim.new(1, 0)
+	pc.Parent = pill
+	local ps = Instance.new("UIStroke")
+	ps.Color = T.ink
+	ps.Thickness = 2
+	ps.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ps.Parent = pill
+	b:SetAttribute("Bob", true)
 	b.Parent = player:WaitForChild("PlayerGui")
 	return b
 end
@@ -188,7 +186,7 @@ local function scan()
 		local root = m:FindFirstChild("Root")
 		if root and not boards[m] then
 			if m:GetAttribute("OwnerId") == player.UserId then
-				boards[m] = board(root, "YourCamelTag", 7.5, true)
+				boards[m] = board(root, "YourCamelTag", 7.5)
 			end
 		end
 	end
@@ -219,13 +217,20 @@ function CamelGuide.start()
 				b.Enabled = not riding
 				b.StudsOffsetWorldSpace = Vector3.new(0, 7.5 + math.sin(t * 3) * 0.5, 0)
 				local r = not riding and ringRadius()
-				local bring = b:FindFirstChild("Bring")
-				if bring then
-					bring.Visible = r ~= nil and r ~= false
-				end
-				local arr = b:FindFirstChild("Arrow")
-				if arr then
-					arr.Position = UDim2.new(0.5, 0, 0, if r then 52 else 44)
+				local tag = b:FindFirstChild("Tag")
+				local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local root = m:FindFirstChild("Root")
+				local dist = if hrp and root then (hrp.Position - root.Position).Magnitude else 0
+				if tag then
+					if r then
+						local inside = dist <= r + 1
+						local carrying = (player:GetAttribute("Carry") or "") ~= ""
+						tag.Text = if not inside then "BRING IT HERE" elseif carrying then "LOADING..." else "IN REACH"
+						tag.TextColor3 = if inside then Color3.fromRGB(143, 229, 138) else T.gold
+					else
+						tag.Text = if dist > 20 then string.format("YOUR CAMEL  %d m", math.floor(dist * 0.28 + 0.5)) else "YOUR CAMEL"
+						tag.TextColor3 = T.gold
+					end
 				end
 				if r then
 					ringFor = m

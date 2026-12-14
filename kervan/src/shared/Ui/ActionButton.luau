@@ -7,9 +7,10 @@ local UDim2 = E.UDim2
 local V2 = E.Vector2.new
 local Center = E.Enum.TextXAlignment.Center
 
--- v9: the big USE button. It shows only while you hold something you can use: DRINK (water blue), EAT
--- (saffron), HEAL (madder). Phones: right above CALL. PC: bottom right, with its F key. Hold it: a light disc
--- grows inside until the thing is used.
+-- the USE button (v10): shows only while you hold something usable. A round colour button - water blue
+-- DRINK, orange EAT, red HEAL - with the matching icon, the word and HOLD under it. Phones: in the button arc
+-- around the jump button (HudController places it). PC: bottom right with its F key. While held, a light
+-- disc grows inside until the thing is used.
 local ActionButton = {}
 
 ActionButton.COLOR = {
@@ -17,28 +18,27 @@ ActionButton.COLOR = {
 	Hunger = T.food,
 	Health = T.health,
 }
+ActionButton.ICON = { Thirst = "water", Hunger = "food", Health = "health" }
 ActionButton.WORD = { Drink = "DRINK", Eat = "EAT", Bandage = "HEAL" }
 
 function ActionButton.build(parent, pos, d, touch)
 	local r = {}
 	local b = W.box(parent, "UseButton", pos, UDim2.new(0, d, 0, d), T.water, { anchor = V2(0.5, 0.5), corner = d, z = 7, button = true })
 	r.grad = W.gradient(b, T.water, T.water, 90)
-	W.stroke(b, T.ink, W.OUTLINE)
-	r.ring = W.trim(b, 3, d, 8, T.brassLight):FindFirstChildOfClass("UIStroke")
-	r.fill = W.box(b, "Fill", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 0, 0, 0), T.cream, { anchor = V2(0.5, 0.5), corner = d, z = 9, tr = 0.55 })
-	r.word = W.text(b, "Label", UDim2.new(0, 0, 0.42, 0), UDim2.new(1, 0, 0, math.floor(d * 0.3)), "DRINK", { anchor = V2(0, 0.5), font = T.title, size = math.floor(d * 0.27), alignX = Center, z = 10, strokeThick = 3 })
-	r.sub = W.text(b, "Sub", UDim2.new(0, 0, 0.7, 0), UDim2.new(1, 0, 0, math.floor(d * 0.18)), "+40", { anchor = V2(0, 0.5), font = T.num, size = math.floor(d * 0.15), color = T.cream, alignX = Center, z = 10, strokeThick = 2 })
+	r.outline = W.stroke(b, T.ink, W.OUTLINE)
+	r.ring = W.trim(b, 2, d, 8, T.rim, 0.5):FindFirstChildOfClass("UIStroke")
+	r.fill = W.box(b, "Fill", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 0, 0, 0), T.cream, { anchor = V2(0.5, 0.5), corner = d, z = 9, tr = 0.6 })
+	r.icon = W.image(b, "Icon", "water", UDim2.new(0.5, 0, 0.3, 0), UDim2.new(0, math.floor(d * 0.36), 0, math.floor(d * 0.36)), { anchor = V2(0.5, 0.5), z = 10 })
+	r.word = W.text(b, "Label", UDim2.new(0, 0, 0.62, 0), UDim2.new(1, 0, 0, math.floor(d * 0.24)), "DRINK", { anchor = V2(0, 0.5), font = T.title, size = math.floor(d * 0.22), alignX = Center, z = 10, strokeThick = 2 })
+	r.sub = W.text(b, "Sub", UDim2.new(0, 0, 0.82, 0), UDim2.new(1, 0, 0, math.floor(d * 0.14)), "HOLD", { anchor = V2(0, 0.5), font = T.num, size = math.floor(d * 0.12), color = T.cream, alignX = Center, z = 10, strokeThick = 1.5 })
 	if not touch then
-		local key = W.box(b, "Key", UDim2.new(0.5, 0, 0, -6), UDim2.new(0, 26, 0, 22), T.cream, { anchor = V2(0.5, 0.5), corner = 6, z = 11 })
+		local key = W.box(b, "Key", UDim2.new(0.5, 0, 0, -4), UDim2.new(0, 26, 0, 24), T.cream, { anchor = V2(0.5, 0.5), corner = 6, z = 11 })
 		W.stroke(key, T.ink, 2)
-		W.text(key, "K", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "F", { font = T.num, size = 14, color = T.ink, alignX = Center, z = 12, stroke = false })
+		W.text(key, "K", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "F", { font = T.num, size = 16, color = T.ink, alignX = Center, z = 12, stroke = false })
 	end
-	local hs = if touch then 20 else 13
-	r.hold = W.text(parent, "UseHint", pos + UDim2.new(0, 0, 0, d / 2 + hs), UDim2.new(0, 220, 0, hs + 4), "HOLD", { anchor = V2(0.5, 0.5), font = T.label, size = hs, color = T.gold, alignX = Center, z = 7, strokeThick = 2 })
 	r.button = b
 	r.d = d
 	b.Visible = false
-	r.hold.Visible = false
 	return r
 end
 
@@ -46,21 +46,21 @@ end
 function ActionButton.fill(r, id)
 	local u = id and Cargo.USE[id]
 	r.button.Visible = u ~= nil
-	r.hold.Visible = u ~= nil
 	if not u then
 		return
 	end
 	local c = ActionButton.COLOR[u.stat] or T.green
-	r.grad.Color = E.ColorSequence.new(c:Lerp(E.Color3.new(1, 1, 1), 0.18), c:Lerp(T.ink, 0.3))
+	r.grad.Color = E.ColorSequence.new(c:Lerp(E.Color3.new(1, 1, 1), 0.22), c:Lerp(T.ink, 0.2))
+	r.icon.Image = T.IMG[ActionButton.ICON[u.stat] or "check"]
 	r.word.Text = ActionButton.WORD[u.verb] or string.upper(u.verb)
-	r.sub.Text = u.text
-	r.hold.Text = "HOLD TO " .. (ActionButton.WORD[u.verb] or string.upper(u.verb))
+	r.sub.Text = "HOLD"
 end
 
 function ActionButton.progress(r, f)
 	f = math.clamp(f, 0, 1)
 	r.fill.Size = UDim2.new(f, 0, f, 0)
-	r.ring.Color = if f > 0 then T.cream else T.brassLight
+	r.ring.Transparency = if f > 0 then 0 else 0.5
+	r.outline.Color = if f > 0 then T.cream else T.ink
 end
 
 return ActionButton

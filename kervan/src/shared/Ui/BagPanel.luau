@@ -28,9 +28,10 @@ local function tile(parent, name, x, y, w, h, z)
 	local strip = W.slotDress(b, z + 3)
 	local ring = W.trim(b, 2, 8, z + 1, T.brass)
 	local icon = W.box(b, "Icon", UDim2.new(0, 5, 0, 3), UDim2.new(1, -10, 1, -22), T.ink, { tr = 1, z = z + 2 })
-	local label = W.text(b, "Name", UDim2.new(0, 2, 1, -3), UDim2.new(1, -4, 0, 16), "", { font = T.label, size = 11, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0, 1), z = z + 4, strokeThick = 2 })
-	local kg = W.text(b, "Kg", UDim2.new(1, -5, 0, 2), UDim2.new(0, 44, 0, 14), "", { font = T.num, size = 10, color = T.sub, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = z + 4, strokeThick = 2 })
-	local empty = W.text(b, "Empty", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "empty", { font = T.body, size = 11, color = T.muted, alignX = E.Enum.TextXAlignment.Center, z = z + 2, stroke = false })
+	local label = W.text(b, "Name", UDim2.new(0, 2, 1, -3), UDim2.new(1, -4, 0, 16), "", { font = T.label, size = 14, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0, 1), z = z + 4, strokeThick = 1.5 })
+	label.TextTruncate = E.Enum.TextTruncate.AtEnd
+	local kg = W.text(b, "Kg", UDim2.new(1, -5, 0, 2), UDim2.new(0, 44, 0, 14), "", { font = T.num, size = 13, color = T.sub, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = z + 4, strokeThick = 2 })
+	local empty = W.text(b, "Empty", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "empty", { font = T.body, size = 13, color = T.muted, alignX = E.Enum.TextXAlignment.Center, z = z + 2, stroke = false })
 	return { button = b, ring = ring:FindFirstChildOfClass("UIStroke"), outline = outline, strip = strip, icon = icon, label = label, kg = kg, empty = empty, x = x, y = y, w = w, h = h }
 end
 
@@ -47,10 +48,10 @@ function BagPanel.build(parent, touch)
 	W.stroke(track, T.ink, 2)
 	refs.fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), T.green, { corner = 6, z = 25 })
 	W.box(track, "Mark", UDim2.new(1 / Cargo.OVERLOAD, -1, 0, -3), UDim2.new(0, 3, 1, 6), T.cream, { z = 26 })
-	refs.info = W.text(panel, "Info", UDim2.new(0, P.LEFT + 182, 0, 50), UDim2.new(0, 250, 0, 24), "", { font = T.body, size = 14, color = T.sub, z = 24, stroke = false })
+	refs.info = W.text(panel, "Info", UDim2.new(0, P.LEFT + 182, 0, 50), UDim2.new(0, 250, 0, 24), "", { font = T.body, size = 17, color = T.sub, z = 24, stroke = false })
 
-	W.text(panel, "CamelLabel", UDim2.new(0, P.LEFT, 0, 78), UDim2.new(0, 300, 0, 18), "ON YOUR CAMEL  ·  tap to take", { font = T.label, size = 12, color = T.gold, z = 24, strokeThick = 2 })
-	refs.count = W.text(panel, "Count", UDim2.new(1, -P.LEFT, 0, 78), UDim2.new(0, 120, 0, 18), "", { font = T.num, size = 12, color = T.sub, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 24, strokeThick = 2 })
+	W.text(panel, "CamelLabel", UDim2.new(0, P.LEFT, 0, 78), UDim2.new(0, 300, 0, 18), "ON YOUR CAMEL  ·  tap to take", { font = T.label, size = 15, color = T.gold, z = 24, strokeThick = 2 })
+	refs.count = W.text(panel, "Count", UDim2.new(1, -P.LEFT, 0, 78), UDim2.new(0, 120, 0, 18), "", { font = T.num, size = 15, color = T.sub, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 24, strokeThick = 2 })
 
 	local S, G = P.TILE, P.GAP
 	local rows = math.ceil(Cargo.HOLDERS.Camel.slots / P.COLS)
@@ -77,11 +78,11 @@ function BagPanel.build(parent, touch)
 		refs.camel[s] = tile(scroll, "Camel" .. s, 6 + col * (S + G), G + row * (S + G), S, S)
 	end
 	refs.far = W.text(panel, "Far", UDim2.new(0.5, 0, 0, 100 + viewH / 2), UDim2.new(1, -40, 0, 40), "Walk to your camel to use it", { font = T.title, size = 24, color = T.gold, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 0.5), z = 34, strokeThick = 3 })
-	refs.more = W.text(panel, "More", UDim2.new(0.5, 0, 0, 100 + viewH + 2), UDim2.new(0, 200, 0, 14), "scroll for more", { font = T.body, size = 11, color = T.muted, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 0), z = 24, stroke = false })
+	refs.more = W.text(panel, "More", UDim2.new(0.5, 0, 0, 100 + viewH + 2), UDim2.new(0, 200, 0, 14), "scroll for more", { font = T.body, size = 13, color = T.muted, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 0), z = 24, stroke = false })
 
 	local y2 = 100 + viewH + 22
 	W.box(panel, "Rule", UDim2.new(0, 18, 0, y2), UDim2.new(1, -36, 0, 2), T.brass, { z = 23 })
-	W.text(panel, "YouLabel", UDim2.new(0, P.LEFT, 0, y2 + 6), UDim2.new(0, 330, 0, 18), "YOU  ·  tap to load onto your camel", { font = T.label, size = 12, color = T.gold, z = 24, strokeThick = 2 })
+	W.text(panel, "YouLabel", UDim2.new(0, P.LEFT, 0, y2 + 6), UDim2.new(0, 330, 0, 18), "YOU  ·  tap to load onto your camel", { font = T.label, size = 15, color = T.gold, z = 24, strokeThick = 2 })
 	local s2 = P.SMALL
 	local ty = y2 + 28
 	for s = 1, Cargo.HOLDERS.Bag.slots do
@@ -90,9 +91,9 @@ function BagPanel.build(parent, touch)
 	local ax = P.LEFT + 4 * (s2 + 8) + 18
 	W.box(panel, "Split", UDim2.new(0, ax - 13, 0, ty + 6), UDim2.new(0, 2, 0, s2 - 12), T.brass, { z = 23, tr = 0.3 })
 	refs.carry = tile(panel, "Arms", ax, ty, P.W - P.LEFT - ax, s2)
-	W.text(panel, "BagTag", UDim2.new(0, P.LEFT, 0, ty + s2 + 3), UDim2.new(0, 4 * (s2 + 8), 0, 14), "BAG  (light things)", { font = T.label, size = 10, color = T.muted, alignX = E.Enum.TextXAlignment.Center, z = 24, strokeThick = 1.5 })
-	W.text(panel, "ArmsTag", UDim2.new(0, ax, 0, ty + s2 + 3), UDim2.new(0, P.W - P.LEFT - ax, 0, 14), "ARMS  (heavy)", { font = T.label, size = 10, color = T.muted, alignX = E.Enum.TextXAlignment.Center, z = 24, strokeThick = 1.5 })
-	refs.hint = W.text(panel, "Hint", UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -40, 0, 18), if touch then "Tap a thing to move it" else "Click a thing to move it  ·  B closes", { font = T.body, size = 12, color = T.muted, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 1), z = 24, stroke = false })
+	W.text(panel, "BagTag", UDim2.new(0, P.LEFT, 0, ty + s2 + 3), UDim2.new(0, 4 * (s2 + 8), 0, 14), "BAG  (light things)", { font = T.label, size = 13, color = T.muted, alignX = E.Enum.TextXAlignment.Center, z = 24, strokeThick = 1.5 })
+	W.text(panel, "ArmsTag", UDim2.new(0, ax, 0, ty + s2 + 3), UDim2.new(0, P.W - P.LEFT - ax, 0, 14), "ARMS  (heavy)", { font = T.label, size = 13, color = T.muted, alignX = E.Enum.TextXAlignment.Center, z = 24, strokeThick = 1.5 })
+	refs.hint = W.text(panel, "Hint", UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -40, 0, 18), if touch then "Tap a thing to move it" else "Click a thing to move it  ·  B closes", { font = T.body, size = 15, color = T.muted, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 1), z = 24, stroke = false })
 	return refs
 end
 

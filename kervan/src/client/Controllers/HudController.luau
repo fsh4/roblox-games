@@ -19,12 +19,15 @@ local GuiService = game:GetService("GuiService")
 
 local player = Players.LocalPlayer
 local gui, root, uiScale, refs
-local top, topRoot
+local top, barRoot -- Roblox top bar row (TopbarSafeInsets): route bar + settings button
+local notice, topRoot -- under the row (CoreUISafeInsets, not scaled): notices, tutorial pill, place banner
 local extraScale = 1
 local touchScale = 1
 local hintTimer = 0
 local ridingNow = false
 local sprintedOnce = false
+
+local refreshJourneyNow
 
 local function isTouch()
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -57,6 +60,31 @@ local function tweenBar(name, frac)
 	end
 end
 
+-- phone buttons: an arc around Roblox's jump button (read from TouchGui, else Roblox's own size rule)
+local function placeTouch()
+	if not refs or not refs.run or not root then
+		return
+	end
+	local s = uiScale.Scale
+	local tg = player.PlayerGui:FindFirstChild("TouchGui")
+	local frame = tg and tg:FindFirstChild("TouchControlFrame")
+	local jb = frame and frame:FindFirstChild("JumpButton")
+	local rp, rs = root.AbsolutePosition, gui.AbsoluteSize
+	local cx, cy, d
+	if jb and jb:IsA("GuiObject") and jb.AbsoluteSize.X > 0 then
+		d = jb.AbsoluteSize.X
+		cx = jb.AbsolutePosition.X + d / 2
+		cy = jb.AbsolutePosition.Y + jb.AbsoluteSize.Y / 2
+	else
+		local small = math.min(rs.X, rs.Y) <= 500
+		d = if small then 70 else 120
+		cx = rp.X + rs.X - (d * 1.5 - 10) + d / 2
+		cy = rp.Y + rs.Y - (if small then d + 20 else d * 1.75) + d / 2
+	end
+	Hud.placeTouch(refs, (cx - rp.X - rs.X) / s, (cy - rp.Y - rs.Y) / s, d / s)
+end
+HudController.placeTouch = placeTouch
+
 local function applyScale()
 	if not gui then
 		return
@@ -65,6 +93,7 @@ local function applyScale()
 	local s = Scale.of(size.X, size.Y, isTouch()) * extraScale
 	uiScale.Scale = s
 	root.Size = UDim2.fromScale(1 / s, 1 / s)
+	placeTouch()
 end
 
 local function refreshAll()
@@ -88,7 +117,7 @@ local function showHint(text, seconds)
 		return
 	end
 	refs.hintText.Text = text
-	refs.hint.Visible = true
+	refs.hint.Visible = not HudController.tutorialActive
 	hintTimer = seconds or 0
 end
 
@@ -109,57 +138,67 @@ function HudController.build()
 			HudController.caravanCommand("home")
 		end)
 	end
-	HudController.buildTop()
 	applyScale()
+	HudController.buildTop()
 	refreshAll()
 	refs.hintText.Text = idleHint()
-	refs.hint.Visible = journey() and not sprintedOnce
+	refs.hint.Visible = journey() and not sprintedOnce and not HudController.tutorialActive
 	HudController.refs = refs
 	HudController.root = root
+	placeTouch()
 end
 
 HudController.showHint = showHint
 
--- v9: the route bar sits flush on the top edge, in the Roblox top bar row (left of it: the Roblox buttons)
+-- v10: the route bar and the settings button in the Roblox top bar row; notices and the tutorial under it
 function HudController.topFrame()
-	local size = top and top.AbsoluteSize or Vector2.new(1280, 720)
-	local inset = GuiService.TopbarInset
-	local minX, maxX, h = inset.Min.X, inset.Max.X, inset.Height
-	if h <= 0 then
-		minX, maxX, h = 300, size.X - 10, 58
+	local size = top and top.AbsoluteSize or Vector2.new(0, 0)
+	if size.X < 100 or size.Y < 20 then
+		local inset = GuiService.TopbarInset
+		size = if inset.Height > 0 then Vector2.new(inset.Width, inset.Height) else Vector2.new(700, 58)
 	end
-	return TopBar.frame(size.X, minX, maxX, h), h
+	return TopBar.frame(size.X, size.Y, isTouch())
 end
 
 function HudController.buildTop()
+	if barRoot then
+		barRoot:Destroy()
+		barRoot = nil
+	end
 	if topRoot then
 		topRoot:Destroy()
 		topRoot = nil
 	end
-	if not top or not refs then
+	if not top or not notice or not refs then
 		return
+	end
+	barRoot = Instance.new("Frame")
+	barRoot.Name = "Root"
+	barRoot.BackgroundTransparency = 1
+	barRoot.Size = UDim2.fromScale(1, 1)
+	barRoot.Parent = top
+	local f = HudController.topFrame()
+	refs.gear = TopBar.gear(barRoot, f)
+	if journey() then
+		refs.journey = TopBar.build(barRoot, f, Hud.STOPS)
+		refs.journey.home = refs.home
+	else
+		refs.journey = nil
 	end
 	topRoot = Instance.new("Frame")
 	topRoot.Name = "Root"
 	topRoot.BackgroundTransparency = 1
 	topRoot.Size = UDim2.fromScale(1, 1)
-	topRoot.Parent = top
-	local f, rowH = HudController.topFrame()
-	if journey() then
-		refs.journey = TopBar.build(topRoot, f, Hud.STOPS)
-		refs.journey.home = refs.home
-		HudController.topBarH = f.h
-		-- phones: notices at the screen centre, so the tutorial card fits at the right
-		HudController.noticeAt = { cx = if isTouch() then top.AbsoluteSize.X / 2 - 60 else f.cx, y = f.h + 8 }
-	else
-		refs.journey = nil
-		HudController.noticeAt = { cx = top.AbsoluteSize.X / 2, y = rowH + 8 }
-		HudController.topBarH = rowH
-	end
+	topRoot.Parent = notice
+	HudController.topBarH = 0
+	HudController.leftW = Hud.LEFT_W * (uiScale and uiScale.Scale or 1)
+	HudController.noticeAt = { right = 10, y = 8 }
 	HudController.topRoot = topRoot
+	HudController.barRoot = barRoot
 	for _, fn in HudController.topListeners do
 		task.spawn(fn, topRoot)
 	end
+	refreshJourneyNow()
 end
 
 local remotes
@@ -176,7 +215,6 @@ local function refreshJourney()
 	end
 	local km = Workspace:GetAttribute("JourneyKm") or 0
 	local total = math.floor((Workspace:GetAttribute("JourneyLength") or 5500) / 275 + 0.5)
-	j.region.Text = string.upper(Workspace:GetAttribute("JourneyRegion") or "The Sand Road")
 	j.km.Text = string.format("%.1f / %d km", km, total)
 	Hud.routeProgress(j, km, total)
 	local state = Workspace:GetAttribute("CaravanState") or "OnRoad"
@@ -186,6 +224,7 @@ local function refreshJourney()
 	end
 end
 HudController.refreshJourney = refreshJourney
+refreshJourneyNow = refreshJourney
 
 -- riding swaps the sprint tip for the riding controls
 function HudController.setRiding(on)
@@ -217,7 +256,15 @@ end
 
 function HudController.setHints(on)
 	if refs then
-		refs.hint.Visible = on and journey() and not sprintedOnce
+		refs.hint.Visible = on and journey() and not sprintedOnce and not HudController.tutorialActive
+	end
+end
+
+-- the tutorial pill says what to do: the hint line under it would only repeat it
+function HudController.setTutorial(on)
+	HudController.tutorialActive = on
+	if refs then
+		refs.hint.Visible = not on and journey() and not sprintedOnce
 	end
 end
 
@@ -236,21 +283,61 @@ function HudController.start()
 	top.Name = "KervanTop"
 	top.ResetOnSpawn = false
 	top.IgnoreGuiInset = true
-	top.ScreenInsets = Enum.ScreenInsets.None
+	top.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 	top.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	top.DisplayOrder = 4
 	top.Parent = player:WaitForChild("PlayerGui")
 	HudController.top = top
+	notice = Instance.new("ScreenGui")
+	notice.Name = "KervanNotice"
+	notice.ResetOnSpawn = false
+	notice.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
+	notice.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	notice.DisplayOrder = 5
+	notice.Parent = player:WaitForChild("PlayerGui")
+	HudController.notice = notice
 	HudController.build()
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyScale)
-	top:GetPropertyChangedSignal("AbsoluteSize"):Connect(HudController.buildTop)
-	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(HudController.buildTop)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		applyScale()
+		HudController.buildTop()
+	end)
+	local pending = false
+	local function rebuildTop()
+		if pending then
+			return
+		end
+		pending = true
+		task.defer(function()
+			pending = false
+			HudController.buildTop()
+		end)
+	end
+	top:GetPropertyChangedSignal("AbsoluteSize"):Connect(rebuildTop)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(rebuildTop)
+	local function hookTouchGui(tg)
+		if tg.Name ~= "TouchGui" then
+			return
+		end
+		task.delay(0.5, placeTouch)
+		local jb = tg:WaitForChild("TouchControlFrame", 10)
+		jb = jb and jb:WaitForChild("JumpButton", 10)
+		if jb then
+			jb:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeTouch)
+			jb:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeTouch)
+			placeTouch()
+		end
+	end
+	player.PlayerGui.ChildAdded:Connect(hookTouchGui)
+	local existing = player.PlayerGui:FindFirstChild("TouchGui")
+	if existing then
+		task.spawn(hookTouchGui, existing)
+	end
 	Workspace:GetAttributeChangedSignal("Mode"):Connect(HudController.build)
 	for _, a in { "Stamina", "StaminaMax", "Thirst", "Hunger", "Silver", "Merit", "Exhausted" } do
 		player:GetAttributeChangedSignal(a):Connect(refreshAll)
 	end
 	player:GetAttributeChangedSignal("Running"):Connect(function()
-		if player:GetAttribute("Running") and not sprintedOnce and rodeOnce then
+		if player:GetAttribute("Running") and not sprintedOnce and rodeOnce and refs then
 			sprintedOnce = true
 			refs.hint.Visible = false
 		end
@@ -282,7 +369,7 @@ function HudController.start()
 			hintTimer -= dt
 			if hintTimer <= 0 and refs then
 				refs.hintText.Text = idleHint()
-				refs.hint.Visible = journey() and not sprintedOnce and not ridingNow
+				refs.hint.Visible = journey() and not sprintedOnce and not ridingNow and not HudController.tutorialActive
 			end
 		end
 	end)

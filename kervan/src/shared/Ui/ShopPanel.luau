@@ -87,7 +87,7 @@ function ShopPanel.subtitle(parent, touch)
 end
 
 function ShopPanel.subtitleText(name, line)
-	return string.format('<font color="#F6D27A">%s:</font>  %s', name, line)
+	return string.format('<font color="#FFCC40">%s:</font>  %s', name, line)
 end
 
 -- refresh every tile and the chosen item; have(id) -> how many the player carries. Returns whether BUY works.

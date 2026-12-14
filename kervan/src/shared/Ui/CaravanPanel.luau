@@ -34,7 +34,7 @@ function CaravanPanel.statusText(count, size, ready, timer, leaving)
 		return "Setting out..."
 	end
 	local who = string.format("%d/%d travellers", count, size)
-	local t = if timer and timer >= 0 then string.format('setting out in <font color="#F6D27A">%d</font>', timer) else "waiting"
+	local t = if timer and timer >= 0 then string.format('setting out in <font color="#FFCC40">%d</font>', timer) else "waiting"
 	return who .. "  ·  " .. t .. (if ready > 0 then string.format("  ·  %d ready", ready) else "")
 end
 

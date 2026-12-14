@@ -154,10 +154,16 @@ function SettingsController.start()
 		end
 	end
 	hookGear()
-	HudController.gui.DescendantAdded:Connect(function(d)
+	local function onAdded(d)
 		if d.Name == "SettingsButton" then
 			task.defer(hookGear)
 		end
+	end
+	if HudController.top then
+		HudController.top.DescendantAdded:Connect(onAdded)
+	end
+	HudController.gui.DescendantAdded:Connect(function(d)
+		onAdded(d)
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.ButtonSelect then

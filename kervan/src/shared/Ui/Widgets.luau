@@ -5,7 +5,7 @@ local UDim2 = E.UDim2
 local V2 = E.Vector2.new
 local W = {}
 
-W.OUTLINE = 4
+W.OUTLINE = 3
 
 function W.new(class, props, parent)
 	local inst = E.Instance.new(class)
@@ -86,7 +86,7 @@ function W.text(parent, name, pos, size, text, o)
 	if o.stroke ~= false then
 		new("UIStroke", {
 			Color = T.ink,
-			Thickness = o.strokeThick or 3,
+			Thickness = o.strokeThick or 2,
 			ApplyStrokeMode = E.Enum.ApplyStrokeMode.Contextual,
 			LineJoinMode = E.Enum.LineJoinMode.Round,
 		}, l)
@@ -131,9 +131,9 @@ function W.slotPaint(b, strip, group, empty)
 	end
 end
 
-function W.trim(parent, inset, radius, z, color)
+function W.trim(parent, inset, radius, z, color, tr)
 	local f = W.box(parent, "Trim", UDim2.new(0, inset, 0, inset), UDim2.new(1, -2 * inset, 1, -2 * inset), T.ink, { tr = 1, corner = radius, z = z })
-	W.stroke(f, color or T.brass, 2.5)
+	W.stroke(f, color or T.brass, 2, tr or 0)
 	return f
 end
 
@@ -148,11 +148,11 @@ function W.wood(parent, name, pos, size, o)
 	o = o or {}
 	local z = o.z or 2
 	local r = o.corner or 12
-	shadow(parent, name, pos, size, o.anchor, r, z, 6)
-	local f = W.box(parent, name, pos, size, T.woodTop, { anchor = o.anchor, corner = r, z = z, button = o.button })
+	shadow(parent, name, pos, size, o.anchor, r, z, 4).BackgroundTransparency = 0.6
+	local f = W.box(parent, name, pos, size, T.woodTop, { anchor = o.anchor, corner = r, z = z, button = o.button, tr = o.tr })
 	W.gradient(f, o.top or T.woodTop, o.bottom or T.woodBottom, 90)
 	W.stroke(f, T.ink, W.OUTLINE)
-	W.trim(f, 3, math.max(r - 3, 2), z)
+	W.trim(f, 2, math.max(r - 2, 2), z, T.rim, 0.88)
 	return f
 end
 
@@ -170,23 +170,37 @@ function W.tile(parent, name, pos, label, color, key, z)
 	return b
 end
 
-local function rgbLight(c)
-	return c:Lerp(E.Color3.new(1, 1, 1), 0.45)
+-- a round-cornered colour button (popular Roblox look): gradient face, dark outline, light inner rim
+function W.button(parent, name, pos, size, color, o)
+	o = o or {}
+	local z = o.z or 6
+	local r = o.corner or 12
+	local b = W.box(parent, name, pos, size, color, { anchor = o.anchor, corner = r, z = z, button = true })
+	W.gradient(b, color:Lerp(E.Color3.new(1, 1, 1), 0.22), color:Lerp(T.ink, 0.18), 90)
+	W.stroke(b, T.ink, o.outline or W.OUTLINE)
+	W.trim(b, 2, math.max(r - 2, 2), z + 1, T.rim, 0.6)
+	return b
 end
 
--- currency plaque: wood pill, icon over the left end, big number, optional green plus
+-- the light disc / pill that holds a HUD icon or number on the screen edge: dark, see-through, dark outline
+function W.chip(parent, name, pos, size, o)
+	o = o or {}
+	local f = W.box(parent, name, pos, size, T.woodBottom, { anchor = o.anchor, corner = o.corner or 999, z = o.z or 3, tr = o.tr or 0.18, button = o.button })
+	W.stroke(f, T.ink, o.outline or 2.5, 0.15)
+	return f
+end
+
+-- currency pill (v10): dark see-through pill, the icon sticking out of its left end, a big number, optional +
 function W.plaque(parent, name, pos, width, key, text, color, plus, z)
 	z = z or 3
-	local root = W.box(parent, name, pos, UDim2.new(0, width + 40, 0, 56), T.ink, { tr = 1, z = z })
-	W.wood(root, "Plate", UDim2.new(0, 22, 0, 5), UDim2.new(0, width, 0, 46), { corner = 23, z = z })
-	W.image(root, "Icon", key, UDim2.new(0, 0, 0, -6), UDim2.new(0, 66, 0, 66), { z = z + 3 })
-	local label = W.text(root, "Value", UDim2.new(0, 70, 0, 5), UDim2.new(0, width - 70, 0, 46), text, { font = T.num, size = 32, color = color, z = z + 3 })
+	local root = W.box(parent, name, pos, UDim2.new(0, width + 24, 0, 48), T.ink, { tr = 1, z = z })
+	W.chip(root, "Plate", UDim2.new(0, 22, 0.5, 0), UDim2.new(0, width, 0, 38), { anchor = V2(0, 0.5), z = z })
+	W.image(root, "Icon", key, UDim2.new(0, 0, 0.5, 0), UDim2.new(0, 48, 0, 48), { anchor = V2(0, 0.5), z = z + 3 })
+	local label = W.text(root, "Value", UDim2.new(0, 54, 0, 0), UDim2.new(0, width - 40, 1, 0), text, { font = T.num, size = 26, color = color, z = z + 3 })
 	local btn
 	if plus then
-		btn = W.box(root, "Plus", UDim2.new(0, width + 2, 0, 10), UDim2.new(0, 35, 0, 35), T.green, { corner = 8, z = z + 3, button = true })
-		W.stroke(btn, T.ink, 3)
-		W.trim(btn, 2, 6, z + 4, rgbLight(T.green))
-		W.text(btn, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "+", { font = T.num, size = 28, alignX = E.Enum.TextXAlignment.Center, z = z + 5 })
+		btn = W.button(root, "Plus", UDim2.new(0, width + 22, 0.5, 0), UDim2.new(0, 30, 0, 30), T.green, { anchor = V2(0.5, 0.5), corner = 15, z = z + 3, outline = 2.5 })
+		W.text(btn, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "+", { font = T.num, size = 24, alignX = E.Enum.TextXAlignment.Center, z = z + 6 })
 	end
 	return root, label, btn
 end
@@ -209,26 +223,25 @@ function W.bar(parent, name, pos, width, color, key, z)
 	return root, fill, num
 end
 
--- a slim vital bar (v8): icon, thin track, small number; about a third of W.bar's height
+-- a vital bar (v10): icon, a rounded track with a glossy fill and the number inside it
 function W.miniBar(parent, name, pos, width, color, key, z)
 	z = z or 4
-	local root = W.box(parent, name, pos, UDim2.new(0, width + 26, 0, 22), T.ink, { tr = 1, z = z })
-	local track = W.box(root, "Track", UDim2.new(0, 26, 0.5, 0), UDim2.new(0, width, 0, 12), T.track, { anchor = V2(0, 0.5), corner = 6, z = z, clip = true })
-	W.stroke(track, T.ink, 2)
-	local fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), color, { corner = 6, z = z + 1 })
-	W.box(fill, "Shine", UDim2.new(0, 3, 0, 2), UDim2.new(1, -6, 0, 3), E.Color3.new(1, 1, 1), { tr = 0.7, corner = 2, z = z + 2 })
-	local num = W.text(root, "Value", UDim2.new(0, 26 + width + 6, 0, 0), UDim2.new(0, 30, 1, 0), "100", { font = T.num, size = 13, strokeThick = 2, z = z + 5 })
-	W.image(root, "Icon", key, UDim2.new(0, -2, 0.5, 0), UDim2.new(0, 26, 0, 26), { anchor = V2(0, 0.5), z = z + 6 })
+	local root = W.box(parent, name, pos, UDim2.new(0, width + 36, 0, 30), T.ink, { tr = 1, z = z })
+	local track = W.box(root, "Track", UDim2.new(0, 34, 0.5, 0), UDim2.new(0, width, 0, 20), T.track, { anchor = V2(0, 0.5), corner = 10, z = z, clip = true, tr = 0.25 })
+	W.stroke(track, T.ink, 2.5)
+	local fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), color, { corner = 10, z = z + 1 })
+	W.gradient(fill, color:Lerp(E.Color3.new(1, 1, 1), 0.25), color:Lerp(T.ink, 0.15), 90)
+	W.box(fill, "Shine", UDim2.new(0, 6, 0, 3), UDim2.new(1, -12, 0, 4), E.Color3.new(1, 1, 1), { tr = 0.6, corner = 2, z = z + 2 })
+	local num = W.text(track, "Value", UDim2.new(0, 0, 0, 0), UDim2.new(1, -8, 1, 0), "100", { font = T.num, size = 15, alignX = E.Enum.TextXAlignment.Right, strokeThick = 2, z = z + 5 })
+	W.image(root, "Icon", key, UDim2.new(0, 0, 0.5, 0), UDim2.new(0, 34, 0, 34), { anchor = V2(0, 0.5), z = z + 6 })
 	return root, fill, num
 end
 
 -- red close square with brass trim
 function W.close(parent, name, pos, d, z)
 	z = z or 30
-	local b = W.box(parent, name, pos, UDim2.new(0, d, 0, d), T.madder, { corner = 8, z = z, button = true })
-	W.stroke(b, T.ink, W.OUTLINE)
-	W.trim(b, 3, 6, z + 1, T.brassLight)
-	W.text(b, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "X", { font = T.num, size = math.floor(d * 0.55), alignX = E.Enum.TextXAlignment.Center, z = z + 2 })
+	local b = W.button(parent, name, pos, UDim2.new(0, d, 0, d), T.madder, { corner = math.floor(d / 2), z = z })
+	W.image(b, "Icon", "close", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0.62, 0, 0.62, 0), { anchor = V2(0.5, 0.5), z = z + 3 })
 	return b
 end
 
