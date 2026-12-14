@@ -85,7 +85,7 @@ local scenes = {
 	{ name = "pc_lobby", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false },
 	{ name = "pc_caravan", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, caravan = true },
 	{ name = "phone_caravan", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false, caravan = true },
-	{ name = "pc_journey", vw = 1920, vh = 1080, inset = 0, touch = false, journey = true },
+	{ name = "pc_journey", vw = 1920, vh = 1080, inset = 58, touch = false, journey = true },
 	{ name = "phone_lobby", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = false },
 	{ name = "phone_journey", vw = 844, vh = 390, inset = 58, safeX = 47, touch = true, journey = true },
 	{ name = "pc_shop", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = true },
@@ -144,11 +144,30 @@ for _, sc in scenes do
 		local Hotbar = require("../../src/shared/Ui/Hotbar")
 		Hotbar.fill(hud.hotbar, { bag = { "Waterskin", "Dates", "Rope" }, carry = {}, held = 1, near = true })
 	end
-	if sc.journey then
-		local j = Hud.journeyPanel(root, sc.touch)
-		j.km.Text = "7.4 / 20 km"
-		Hud.routeProgress(j, 7.4, 20)
-		j.status.Text = Hud.caravanStatus("OnRoad", "MARKET OASIS", 2.6)
+	if hud.use then
+		local ActionButton = require("../../src/shared/Ui/ActionButton")
+		ActionButton.fill(hud.use, "Waterskin")
+	end
+	local topNode
+	if sc.journey or sc.inset > 0 then
+		-- the top layer: no insets, not scaled; Roblox's buttons take the left of the top bar row
+		local TopBar = require("../../src/shared/Ui/TopBar")
+		local top = Instance.new("Frame")
+		top.Name = "Top"
+		top.BackgroundTransparency = 1
+		top.Size = UDim2.fromOffset(sc.vw, sc.vh)
+		local f = TopBar.frame(sc.vw, (sc.safeX or 0) + 296, sc.vw - (sc.safeX or 0) - 12, 58)
+		if sc.journey then
+			local j = TopBar.build(top, f, Hud.STOPS)
+			j.km.Text = "7.4 / 20 km"
+			Hud.routeProgress(j, 7.4, 20)
+			j.status.Text = Hud.caravanStatus("OnRoad", "MARKET OASIS", 2.6)
+			local box = TopBar.stack(top, if sc.touch then sc.vw / 2 - 60 else f.cx, f.h + 8, if sc.touch then 300 else 400)
+			TopBar.banner(box, { title = "Dates loaded on your camel", text = "Camel 5 / 12 slots", kind = "good" }, 1)
+			local o = TopBar.objective(top, 12, f.h + 8, sc.touch)
+			TopBar.setObjective(o, 5, 8, 'Walk it into the <font color="#F6D27A">gold ring</font> at YOUR CAMEL. It loads itself')
+		end
+		topNode = node(top, sc.vw, sc.vh)
 	end
 	if sc.shop then
 		for _, ch in root:GetChildren() do
@@ -171,7 +190,7 @@ for _, sc in scenes do
 		local p = Caravan.build(root, sc.touch)
 		p.status.Text = Caravan.statusText(2, 4, 1, 14, false)
 	end
-	local entry = { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) }
+	local entry = { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh), top = topNode }
 	if sc.settings then
 		-- same fit as SettingsController (own ScreenGui, DeviceSafeInsets)
 		local pw, ph = sc.vw - 2 * (sc.safeX or 0), sc.vh

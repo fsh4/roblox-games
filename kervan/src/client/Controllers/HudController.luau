@@ -7,13 +7,19 @@ local Workspace = game:GetService("Workspace")
 
 local Ui = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ui")
 local Hud = require(Ui.Hud)
+local TopBar = require(Ui.TopBar)
+local ActionButton = require(Ui.ActionButton)
 local Scale = require(Ui.Scale)
 local T = require(Ui.Theme)
 
 local HudController = {}
+HudController.topListeners = {}
+
+local GuiService = game:GetService("GuiService")
 
 local player = Players.LocalPlayer
 local gui, root, uiScale, refs
+local top, topRoot
 local extraScale = 1
 local touchScale = 1
 local hintTimer = 0
@@ -98,11 +104,12 @@ function HudController.build()
 	uiScale.Parent = root
 	refs = Hud.build(root, { touch = isTouch(), journey = Workspace:GetAttribute("Mode") == "Journey", touchScale = touchScale })
 	if journey() then
-		refs.journey = Hud.journeyPanel(root, isTouch())
-		refs.journey.home.Activated:Connect(function()
+		refs.home = Hud.homeButton(root)
+		refs.home.Activated:Connect(function()
 			HudController.caravanCommand("home")
 		end)
 	end
+	HudController.buildTop()
 	applyScale()
 	refreshAll()
 	refs.hintText.Text = idleHint()
@@ -112,6 +119,48 @@ function HudController.build()
 end
 
 HudController.showHint = showHint
+
+-- v9: the route bar sits flush on the top edge, in the Roblox top bar row (left of it: the Roblox buttons)
+function HudController.topFrame()
+	local size = top and top.AbsoluteSize or Vector2.new(1280, 720)
+	local inset = GuiService.TopbarInset
+	local minX, maxX, h = inset.Min.X, inset.Max.X, inset.Height
+	if h <= 0 then
+		minX, maxX, h = 300, size.X - 10, 58
+	end
+	return TopBar.frame(size.X, minX, maxX, h), h
+end
+
+function HudController.buildTop()
+	if topRoot then
+		topRoot:Destroy()
+		topRoot = nil
+	end
+	if not top or not refs then
+		return
+	end
+	topRoot = Instance.new("Frame")
+	topRoot.Name = "Root"
+	topRoot.BackgroundTransparency = 1
+	topRoot.Size = UDim2.fromScale(1, 1)
+	topRoot.Parent = top
+	local f, rowH = HudController.topFrame()
+	if journey() then
+		refs.journey = TopBar.build(topRoot, f, Hud.STOPS)
+		refs.journey.home = refs.home
+		HudController.topBarH = f.h
+		-- phones: notices at the screen centre, so the tutorial card fits at the right
+		HudController.noticeAt = { cx = if isTouch() then top.AbsoluteSize.X / 2 - 60 else f.cx, y = f.h + 8 }
+	else
+		refs.journey = nil
+		HudController.noticeAt = { cx = top.AbsoluteSize.X / 2, y = rowH + 8 }
+		HudController.topBarH = rowH
+	end
+	HudController.topRoot = topRoot
+	for _, fn in HudController.topListeners do
+		task.spawn(fn, topRoot)
+	end
+end
 
 local remotes
 function HudController.caravanCommand(action)
@@ -132,7 +181,9 @@ local function refreshJourney()
 	Hud.routeProgress(j, km, total)
 	local state = Workspace:GetAttribute("CaravanState") or "OnRoad"
 	j.status.Text = Hud.caravanStatus(state, Workspace:GetAttribute("NextPlace") or "", Workspace:GetAttribute("NextPlaceKm") or 0)
-	j.home.Visible = state == "Arrived"
+	if j.home then
+		j.home.Visible = state == "Arrived"
+	end
 end
 HudController.refreshJourney = refreshJourney
 
@@ -181,8 +232,19 @@ function HudController.start()
 	gui.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
 	gui.Parent = player:WaitForChild("PlayerGui")
 	HudController.gui = gui
+	top = Instance.new("ScreenGui")
+	top.Name = "KervanTop"
+	top.ResetOnSpawn = false
+	top.IgnoreGuiInset = true
+	top.ScreenInsets = Enum.ScreenInsets.None
+	top.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	top.DisplayOrder = 4
+	top.Parent = player:WaitForChild("PlayerGui")
+	HudController.top = top
 	HudController.build()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(applyScale)
+	top:GetPropertyChangedSignal("AbsoluteSize"):Connect(HudController.buildTop)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(HudController.buildTop)
 	Workspace:GetAttributeChangedSignal("Mode"):Connect(HudController.build)
 	for _, a in { "Stamina", "StaminaMax", "Thirst", "Hunger", "Silver", "Merit", "Exhausted" } do
 		player:GetAttributeChangedSignal(a):Connect(refreshAll)
@@ -224,6 +286,19 @@ function HudController.start()
 			end
 		end
 	end)
+end
+
+-- the big USE button: what you hold (nil hides it), hold progress 0..1
+function HudController.setUse(id)
+	if refs and refs.use then
+		ActionButton.fill(refs.use, id)
+	end
+end
+
+function HudController.useProgress(f)
+	if refs and refs.use then
+		ActionButton.progress(refs.use, f)
+	end
 end
 
 HudController.Theme = T

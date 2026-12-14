@@ -181,7 +181,7 @@ for _, m in loose:GetChildren() do
 	end
 end
 info("loose things at boot: " .. n .. ", chests " .. chests)
-check("the start camp always has its 6 first finds", campLoose == #CG.CAMP, campLoose)
+check("the start camp always has its 3 first finds", campLoose == #CG.CAMP and #CG.CAMP == 3, campLoose)
 check("every loose thing has a Take prompt", n > 0 and promptsOk)
 
 -- streaming a site out and in brings the same things back
@@ -384,9 +384,9 @@ local okH, h = pcall(Hotbar.build, gui, false, 16)
 check("hotbar builds", okH, h)
 if okH then
 	Hotbar.fill(h, { bag = { "Waterskin", "Dates" }, carry = {}, held = 1, near = true })
-	check("hotbar: holding a waterskin shows HOLD F to drink", h.action.Visible and h.use.Visible and string.find(h.useText.Text, "Drink") ~= nil and h.slot[1].button.Position.Y.Offset < 0)
+	check("hotbar: holding a waterskin raises its slot and names it", h.action.Visible and h.use == nil and string.find(h.name.Text, "Waterskin") ~= nil and h.slot[1].button.Position.Y.Offset < 0)
 	Hotbar.fill(h, { bag = { "Rope" }, carry = { "Salt" }, held = 0, near = false })
-	check("hotbar: carrying shows CARRYING and DROP, no use", h.action.Visible and not h.use.Visible and string.find(h.name.Text, "CARRYING") ~= nil)
+	check("hotbar: carrying shows CARRYING and DROP", h.action.Visible and string.find(h.name.Text, "CARRYING") ~= nil and h.drop.Visible)
 	Hotbar.fill(h, { bag = {}, carry = {}, held = 0, near = false })
 	check("hotbar: nothing held, no action row", not h.action.Visible and #h.slot == 4)
 end

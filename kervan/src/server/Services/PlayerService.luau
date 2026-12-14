@@ -142,7 +142,9 @@ local function step(dt)
 			if Config.isJourney() then
 				-- the desert dries you out: water ~15 min, food ~25 min from full (twice as fast running)
 				local k = if st.running then 2 else 1
-				rec.thirst = (rec.thirst or 0) + dt * k / 9
+				local hour = workspace:GetAttribute("Hour") or 12
+				local cool = if hour >= 19 or hour < 5.5 then 0.6 else 1 -- the night air dries you out slower
+				rec.thirst = (rec.thirst or 0) + dt * k * cool / 9
 				rec.hunger = (rec.hunger or 0) + dt * k / 15
 				for _, pair in { { "thirst", "Thirst" }, { "hunger", "Hunger" } } do
 					local acc = rec[pair[1]]

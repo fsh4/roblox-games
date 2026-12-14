@@ -274,6 +274,7 @@ function B.WellOasis()
 	k:merge(C.sack(P.saffron.m), -7, O.H.plaza, -8)
 	k:anchor("Loot", 6, 0.6, -9, 0, { Tier = 1 })
 	k:anchor("Loot", 30, 0.6, 18, 0, { Tier = 1 })
+	k:anchor("WellPoint", 0, 3, -7.5, 0, { Water = true })
 	k:anchor("RestPoint", 0, 0.5, -46, 0, {})
 	return k
 end
@@ -338,6 +339,7 @@ function B.MarketOasis()
 	k:merge(C.barrel(), -11, O.H.plaza, 13)
 	k:merge(C.sack(P.saffron.m), 10, O.H.plaza, 16)
 	chest(k, 0, 0.6, 18, 180)
+	k:merge(J.well(), -16, 0, -64)
 	k:anchor("RestPoint", 0, 0.5, -64, 0, {})
 	return k
 end
@@ -413,6 +415,7 @@ function B.MillOasis()
 	O.grove(k, 76, 88, 2, 5, 3374)
 	k:anchor("Loot", mx - 4, 0.6, mz - 14, 0, { Tier = 1 })
 	k:anchor("Loot", -14, 0.6, 38, 0, { Tier = 1 })
+	k:merge(J.well(), 22, 0, -56)
 	k:anchor("RestPoint", 6, 0.5, -56, 0, {})
 	return k
 end
@@ -503,6 +506,7 @@ function B.City()
 	k:merge(J.palm(16, 3452), gate / 2 + 8, 0, fz - 9)
 	k:merge(C.crate(3453), -14, 0, fz - 6)
 	k:merge(C.barrel(), -12, 0, fz - 4)
+	k:merge(J.well(), 28, 0, fz - 18)
 	k:anchor("RegionEnd", 0, 0.5, fz + 8, 0, { RegionEnd = true })
 	return k
 end

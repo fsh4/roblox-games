@@ -47,8 +47,8 @@ CargoService.LOOT = {
 -- what a chest holds: the site's table plus a better chance at relics and trade goods
 CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1 }
 CargoService.EMPTY = { House = 0.3, Hamlet = 0.3, Tent = 0.3, Ruin = 0.4, Wreck = 0.3, Shed = 0.3, Forage = 0.65 }
--- the first camp teaches the loop: these always lie there
-CargoService.CAMP = { "Waterskin", "Dates", "FeedSack", "Rope", "Waterskin", "Torch" }
+-- the first camp teaches the loop: these always lie there (v9: just three, the camel should not fill at the start)
+CargoService.CAMP = { "Waterskin", "Dates", "Carpet" }
 local FORAGE = { Bush = true }
 -- every camel leaves with a little water and feed
 CargoService.START_PACK = { "Waterskin", "FeedSack" }
@@ -257,6 +257,45 @@ function CargoService.addToCamel(model, id)
 	return true
 end
 
+-- v9: what a thing sells for at the city (trade goods: somewhere in their range)
+function CargoService.price(id, rng)
+	local it = Items.BY_ID[id]
+	local v = it and it.value or 0
+	if type(v) == "table" then
+		return if rng then rng:NextInteger(v[1], v[2]) else math.floor((v[1] + v[2]) / 2)
+	end
+	return v
+end
+
+-- sell everything a player brought (their camel, bag and arms): returns silver, how many things, the best one
+function CargoService.sellAll(player, rng)
+	local total, n, best, bestV = 0, 0, nil, -1
+	local p = person(player)
+	local lists = { p.Bag, p.Carry }
+	local model = CamelService and CamelService.ownedBy(player)
+	local rec = model and camelItems[model]
+	if rec then
+		table.insert(lists, rec.items)
+	end
+	for _, list in lists do
+		for _, id in list do
+			local v = CargoService.price(id, rng)
+			total += v
+			n += 1
+			if v > bestV then
+				best, bestV = id, v
+			end
+		end
+		table.clear(list)
+	end
+	p.held = 0
+	publishPerson(player)
+	if model then
+		publishCamel(model)
+	end
+	return total, n, best
+end
+
 -- loose things in the world ---------------------------------------------------------------------------------
 
 local function groundAt(pos, ignore)
@@ -370,10 +409,56 @@ local function lootKind(kind)
 	return kind
 end
 
+-- v9 pacing (Dusty Trip: the road pays more the further you go). f = how far down the road (0..1).
+-- Near the camp most houses are empty and hold one cheap thing; further on they hold more, and more of it is
+-- trade goods and relics. Chests: few early, most buildings later; landmarks always have theirs.
+CargoService.PACE = { emptyEarly = 0.35, chestEarly = 0.1, chestLate = 0.7, richEarly = 0.25, richLate = 1.8 }
+local LANDMARK = { WellOasis = true, MarketOasis = true, MillOasis = true, City = true, StartCamp = true }
+
+function CargoService.roadShare(place)
+	local len = JourneyService and JourneyService.state and JourneyService.state.length or 0
+	if not place or not place.s or len <= 0 then
+		return 0
+	end
+	return math.clamp(place.s / len, 0, 1)
+end
+
+-- the loot table for a site, reweighted by how far down the road it is
+function CargoService.paced(table_, f)
+	local out = {}
+	local pc = CargoService.PACE
+	for id, w in table_ do
+		local it = Items.BY_ID[id]
+		local g = it and it.group
+		local k = 1
+		if g == "Trade" or g == "Relic" then
+			k = pc.richEarly + (pc.richLate - pc.richEarly) * f
+		elseif g == "Survival" then
+			k = 1.3 - 0.6 * f
+		end
+		out[id] = w * k
+	end
+	return out
+end
+
+-- how many things a building may hold at most, and whether a chest stands in it (seeded roll r)
+function CargoService.maxThings(f)
+	return 1 + math.floor(f * 3.2)
+end
+
+function CargoService.hasChest(kind, f, r)
+	if LANDMARK[kind] then
+		return true
+	end
+	local pc = CargoService.PACE
+	return r < pc.chestEarly + (pc.chestLate - pc.chestEarly) * f
+end
+
 function CargoService.fillSite(i, model, place)
 	if place.backdrop then
 		return
 	end
+	local f = CargoService.roadShare(place)
 	local kind = lootKind(place.kind)
 	local table_ = CargoService.LOOT[kind]
 	if not table_ and kind ~= "StartCamp" then
@@ -415,17 +500,23 @@ function CargoService.fillSite(i, model, place)
 	local list = {}
 	siteLoose[i] = list
 	local done = taken[i] or {}
+	local paced = table_ and CargoService.paced(table_, f)
+	local placed = 0
+	local cap = if LANDMARK[kind] or kind == "Forage" then 99 else CargoService.maxThings(f)
 	for k, pos in spots do
 		local id
 		if kind == "StartCamp" then
 			id = CargoService.CAMP[k]
 		else
-			local empty = CargoService.EMPTY[kind] or 0.15
+			local empty = (CargoService.EMPTY[kind] or 0.15) + (if LANDMARK[kind] or kind == "Forage" then 0 else CargoService.PACE.emptyEarly * (1 - f))
 			local roll = rng:NextNumber()
-			id = pick(rng, table_)
-			if roll < empty then
+			id = pick(rng, paced)
+			if roll < empty or placed >= cap then
 				id = nil
 			end
+		end
+		if id then
+			placed += 1
 		end
 		if id and not done[k] then
 			local m = CargoService.spawnLoose(id, pos, { site = i, anchor = k, yaw = rng:NextNumber(0, math.pi * 2) })
@@ -449,10 +540,14 @@ function CargoService.fillSite(i, model, place)
 	local crng = Random.new(seed + 17)
 	for k, a in chests do
 		local contents = {}
-		local n = if crng:NextNumber() < 0.35 then 3 else 2
+		local there = CargoService.hasChest(place.kind, f, crng:NextNumber())
+		local n = 1 + (if f > 0.35 then 1 else 0) + (if f > 0.65 and crng:NextNumber() < 0.5 then 1 else 0)
 		for c = 1, n do
-			local src = if c == 1 or crng:NextNumber() < 0.5 then CargoService.CHEST else (table_ or CargoService.CHEST)
-			table.insert(contents, pick(crng, src))
+			local src = if c == 1 or crng:NextNumber() < 0.5 then CargoService.CHEST else (paced or CargoService.CHEST)
+			table.insert(contents, pick(crng, if src == CargoService.CHEST then CargoService.paced(CargoService.CHEST, f) else src))
+		end
+		if not there then
+			continue
 		end
 		local key = "c" .. k
 		local m = CargoService.spawnChest(a.CFrame, contents, { site = i, key = key, opened = done[key] == true })

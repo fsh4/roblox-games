@@ -1,0 +1,249 @@
+-- v9 cloud test, the road loop: loot pacing by distance (few cheap things near the camp, more and richer
+-- further on, chests rare early), wells at the oases, silver for every oasis, the sale at the city, needs that
+-- hurt at zero, the day and night light, the tutorial flag, and the new top bar / notice / USE button UI.
+-- Run: python3 tools/cloud.py run tests/step10_road.luau <version>
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
+
+local results, failed = {}, 0
+local function check(name, ok, detail)
+	if not ok then
+		failed += 1
+	end
+	table.insert(results, (ok and "PASS " or "FAIL ") .. name .. (detail ~= nil and (" -> " .. tostring(detail)) or ""))
+end
+local function info(s)
+	table.insert(results, "INFO " .. s)
+end
+
+local Shared = ReplicatedStorage.Shared
+local Items = require(Shared.Items)
+local Journey = require(Shared.Journey)
+local Services = ServerScriptService.Server.Services
+local JS = require(Services.JourneyService)
+local CS = require(Services.CamelService)
+local CG = require(Services.CargoService)
+local RS = require(Services.RoadService)
+local DS = require(Services.DataService)
+
+Workspace:SetAttribute("Mode", "Journey")
+for _, name in { "WorldService", "DataService", "JourneyService", "CamelService", "CargoService", "RoadService" } do
+	local ok, err = pcall(require(Services[name]).start)
+	check(name .. " starts", ok, err)
+end
+CS.manual = true
+
+-- pacing ------------------------------------------------------------------------------------------------------
+local function rich(t)
+	local r, all = 0, 0
+	for id, w in t do
+		local g = Items.BY_ID[id].group
+		all += w
+		if g == "Trade" or g == "Relic" then
+			r += w
+		end
+	end
+	return r / all
+end
+local early, late = CG.paced(CG.LOOT.House, 0.02), CG.paced(CG.LOOT.House, 0.95)
+check("near the camp houses hold mostly survival things, far off mostly goods", rich(early) < 0.25 and rich(late) > 0.45, string.format("%.2f -> %.2f", rich(early), rich(late)))
+check("a house near the camp holds at most one thing, far off up to four", CG.maxThings(0) == 1 and CG.maxThings(1) == 4)
+local cE, cL = 0, 0
+for k = 1, 1000 do
+	local r = (k - 0.5) / 1000
+	if CG.hasChest("House", 0.05, r) then
+		cE += 1
+	end
+	if CG.hasChest("House", 0.95, r) then
+		cL += 1
+	end
+end
+check("chests: rare near the camp, common far off, always at the oases", cE < 160 and cL > 600 and CG.hasChest("WellOasis", 0, 0.99), cE .. " / " .. cL)
+
+-- count what lies in the first and last fifth of the road over several seeds (plan only, no streaming)
+local firstN, lastN, firstB, lastB = 0, 0, 0, 0
+for seed = 1, 6 do
+	local sp = Journey.spine(seed * 977)
+	local plan = Journey.plan(sp, seed * 977)
+	for _, p in plan.places do
+		if p.tier == 1 and not p.backdrop then
+			local f = p.s / sp.length
+			local rng = Random.new(seed * 31 + p.s)
+			local cap = CG.maxThings(f)
+			local empty = (CG.EMPTY[p.kind] or 0.15) + CG.PACE.emptyEarly * (1 - f)
+			local n = 0
+			for _ = 1, 3 do
+				if rng:NextNumber() >= empty and n < cap then
+					n += 1
+				end
+			end
+			if f < 0.2 then
+				firstN += n
+				firstB += 1
+			elseif f > 0.8 then
+				lastN += n
+				lastB += 1
+			end
+		end
+	end
+end
+local perFirst, perLast = firstN / math.max(firstB, 1), lastN / math.max(lastB, 1)
+check("a building far down the road holds more than one near the camp", perLast > perFirst * 1.5, string.format("%.2f vs %.2f", perFirst, perLast))
+
+-- the camp has few things now
+local campN = 0
+for _, m in Workspace.Loose:GetChildren() do
+	local site = m:GetAttribute("Site")
+	local plc = site and JS.state.plan.places[site]
+	if plc and plc.kind == "StartCamp" and m.Name ~= "Chest" then
+		campN += 1
+	end
+end
+check("the camp holds only its 3 first finds (with the carpet for the tutorial)", campN == 3 and table.find(CG.CAMP, "Carpet") ~= nil, campN)
+
+-- prices ------------------------------------------------------------------------------------------------------
+check("prices: fixed things their value, trade goods inside their range", CG.price("Waterskin") == 5 and CG.price("Silk") >= 40 and CG.price("Silk", Random.new(3)) <= 90 and CG.price("GoldCup") == 250)
+
+-- a stand-in player ---------------------------------------------------------------------------------------------
+local start = JS.startCF(1)
+local char = Instance.new("Model")
+char.Name = "Tester"
+local hrp = Instance.new("Part")
+hrp.Name = "HumanoidRootPart"
+hrp.Size = Vector3.new(2, 2, 1)
+hrp.Anchored = true
+hrp.Parent = char
+local hum = Instance.new("Humanoid")
+hum.Parent = char
+char.PrimaryPart = hrp
+char.Parent = Workspace
+local attrs = { Thirst = 100, Hunger = 100 }
+local fake = {
+	Name = "Tester",
+	DisplayName = "Tester",
+	UserId = 1,
+	Character = char,
+	Parent = Players,
+	SetAttribute = function(_, k, v)
+		attrs[k] = v
+	end,
+	GetAttribute = function(_, k)
+		return attrs[k]
+	end,
+}
+local ride = CS.spawn("Ride", start * CFrame.new(40, 0, 0), nil).model
+CG.registerCamel(ride, "Camel")
+local ownedBy = CS.ownedBy
+CS.ownedBy = function(pl)
+	if pl == fake then
+		return ride
+	end
+	return ownedBy(pl)
+end
+for _, id in { "Silk", "Waterskin", "GoldCup" } do
+	CG.addToCamel(ride, id)
+end
+CG.add(fake, "Bag", "Dates")
+local silver, n, best = CG.sellAll(fake, Random.new(7))
+check("the city buys everything: camel, bag and arms", n == 4 and silver >= 5 + 2 + 250 + 40 and best == "GoldCup" and ride:GetAttribute("Cargo") == "" and attrs.Bag == "", silver .. " for " .. n)
+
+-- wells -------------------------------------------------------------------------------------------------------
+local kit = game:GetService("ServerStorage").JourneyKit.Region1
+local wellsIn = {}
+for _, nm in { "WellOasis", "MarketOasis", "MillOasis", "City" } do
+	local m = kit:FindFirstChild(nm)
+	local found = false
+	for _, d in (m and m:GetDescendants() or {}) do
+		if d.Name == "WellPoint" then
+			found = true
+		end
+	end
+	wellsIn[nm] = found
+end
+check("every oasis and the city has a well to drink from", wellsIn.WellOasis and wellsIn.MarketOasis and wellsIn.MillOasis and wellsIn.City)
+local probe = kit.WellOasis:Clone()
+probe:PivotTo(CFrame.new(0, -400, 0))
+probe.Parent = Workspace
+RS.wells(1, probe)
+local prompt
+for _, d in probe:GetDescendants() do
+	if d:IsA("ProximityPrompt") and d.Name == "Drink" then
+		prompt = d
+	end
+end
+check("a well gets a Drink prompt", prompt ~= nil and prompt.Style == Enum.ProximityPromptStyle.Custom)
+probe:Destroy()
+attrs.Thirst = 20
+RS.drink(fake)
+check("drinking at a well fills your water", attrs.Thirst == 100)
+
+-- oasis rewards and arrival -------------------------------------------------------------------------------------
+local lm = JS.state.plan.landmarks[1]
+check("reaching an oasis pays once", RS.reach(1, lm) and not RS.reach(1, lm) and RS.REWARD[lm.kind] ~= nil)
+check("oasis rewards grow down the road", RS.REWARD.WellOasis < RS.REWARD.MarketOasis and RS.REWARD.MarketOasis < RS.REWARD.MillOasis)
+
+-- day and night ----------------------------------------------------------------------------------------------
+check("the run starts in the morning", math.abs(RS.hourAt(0) - RS.START_HOUR) < 0.01, RS.hourAt(0))
+local h1 = RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + 1)
+check("after the day comes the night (8 + 4 minutes)", RS.isNight(RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + RS.NIGHT / 2)) and h1 >= 18 and h1 < 18.2, h1)
+RS.light(0.5)
+local nightB = Lighting.Brightness
+RS.light(12)
+local dayB = Lighting.Brightness
+check("the night is darker and bluer than the day", nightB < dayB * 0.5 and Lighting.ClockTime == 12, nightB .. " / " .. dayB)
+RS.light(16.5)
+check("the afternoon turns golden", Lighting:FindFirstChild("ColorCorrection").Saturation > 0.12)
+
+-- needs ------------------------------------------------------------------------------------------------------
+check("out of water hurts", RS.HURT > 1.2)
+
+-- profile ----------------------------------------------------------------------------------------------------
+local prof = DS.defaultProfile()
+check("profile keeps the tutorial flag and run stats", prof.Tutorial == false and prof.Stats.Runs == 0 and prof.Stats.BestKm == 0)
+local old = DS.reconcile({ Silver = 5, Merit = 0, Settings = {}, Stats = { Joins = 2, PlayTime = 9 }, Supplies = {} })
+check("old profiles get the new keys", old.Tutorial == false and old.Stats.Runs == 0 and old.Stats.Joins == 2)
+
+-- UI -----------------------------------------------------------------------------------------------------------
+local TopBar = require(Shared.Ui.TopBar)
+local Hud = require(Shared.Ui.Hud)
+local ActionButton = require(Shared.Ui.ActionButton)
+local f = TopBar.frame(1920, 300, 1900, 58)
+check("PC: the route bar is centred and wide", math.abs(f.cx - 960) < 1 and f.w == TopBar.MAX_W and f.h >= 58)
+local fp = TopBar.frame(844, 300, 834, 58)
+check("phone: the bar fills the free part of the top row", fp.cx - fp.w / 2 >= 300 and fp.cx + fp.w / 2 <= 834 and fp.w > 420, string.format("%.0f..%.0f", fp.cx - fp.w / 2, fp.cx + fp.w / 2))
+local gui = Instance.new("ScreenGui")
+local okB, bar = pcall(TopBar.build, gui, f, Hud.STOPS)
+check("route bar builds flush on the top edge", okB and bar.panel.Position.Y.Offset < 0 and #bar.pips == 5, bar)
+local okN, holder = pcall(TopBar.banner, gui, { title = "Dates loaded on your camel", text = "Camel 1 / 12", kind = "good" }, 1)
+check("a notice card builds", okN and holder:FindFirstChild("Card") ~= nil)
+local okO, obj = pcall(TopBar.objective, gui, 12, 70, false)
+if okO then
+	TopBar.setObjective(obj, 2, 8, "Hold it")
+end
+check("the tutorial card builds", okO and obj.step.Text == "TUTORIAL  2 / 8")
+local hudOk, hud = pcall(Hud.build, gui, { touch = true, journey = true })
+check("phones get a USE button above CALL", hudOk and hud.use ~= nil and hud.use.button.Position.Y.Offset < hud.call.Position.Y.Offset, hud)
+if hudOk then
+	ActionButton.fill(hud.use, "Waterskin")
+	local okDrink = hud.use.button.Visible and hud.use.word.Text == "DRINK"
+	ActionButton.fill(hud.use, "Dates")
+	local okEat = hud.use.word.Text == "EAT"
+	ActionButton.fill(hud.use, "Rope")
+	check("USE shows DRINK / EAT and hides for a rope", okDrink and okEat and not hud.use.button.Visible)
+end
+local pc = Hud.build(gui, { touch = false, journey = true })
+check("PC gets the USE button too (F)", pc.use ~= nil and pc.use.button:FindFirstChild("Key") ~= nil)
+gui:Destroy()
+local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+check("Notify and Tutorial remotes exist", remotes and remotes:FindFirstChild("Notify") ~= nil and remotes:FindFirstChild("Tutorial") ~= nil)
+
+CS.ownedBy = ownedBy
+CS.manual = false
+for _, r in results do
+	print(r)
+end
+print(string.format("STEP10 %d checks, %d failed", #results, failed))
+return { failed = failed, results = results }

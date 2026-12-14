@@ -9,7 +9,7 @@ local V2 = E.Vector2.new
 
 -- the hotbar (v8, 99 Nights sack / Roblox backpack): bottom centre, small. Your bag's 4 slots and the CAMEL
 -- button. 1-4 / tap a slot holds that thing (it rises and turns gold); again puts it away. Above the bar one
--- action row for what you hold: its name, HOLD to use (with what it does) and DROP. Carrying something heavy
+-- row for what you hold: its name and DROP (using it is the big Ui/ActionButton). Carrying something heavy
 -- shows CARRYING there instead.
 local Hotbar = {}
 
@@ -69,9 +69,6 @@ function Hotbar.build(parent, touch, bottom)
 	W.stroke(name, T.ink, 2.5)
 	refs.name = W.text(name, "Label", UDim2.new(0, 8, 0, 0), UDim2.new(1, -16, 1, 0), "", { font = T.label, size = 13, color = T.gold, alignX = E.Enum.TextXAlignment.Center, z = 8, strokeThick = 2, rich = true })
 	refs.nameTag = name
-	local use, useText = pill(row, "UseButton", if touch then 190 else 210, T.green, "", 7)
-	refs.useFill = W.box(use, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), T.saffronBottom, { z = 8, tr = 0.15 })
-	refs.use, refs.useText = use, useText
 	local drop, dropText = pill(row, "DropButton", if touch then 64 else 84, T.madder, if touch then "DROP" else "DROP  G", 7)
 	refs.drop, refs.dropText = drop, dropText
 	refs.action = row
@@ -116,17 +113,7 @@ function Hotbar.fill(refs, state)
 		refs.name.Text = if carry then string.format('CARRYING <font color="#FFF3D6">%s</font>', it.name) else it.name
 		local nameW = if carry then 210 else 140
 		refs.nameTag.Size = UDim2.new(0, nameW, 1, 0)
-		local u = Cargo.USE[id]
-		refs.use.Visible = u ~= nil
-		if u then
-			local key = if refs.touch then "HOLD" else "HOLD F"
-			refs.useText.Text = string.format('<font color="#F6D27A">%s</font>  %s %s', key, u.verb, u.text)
-		end
-		local parts = { refs.nameTag }
-		if u then
-			table.insert(parts, refs.use)
-		end
-		table.insert(parts, refs.drop)
+		local parts = { refs.nameTag, refs.drop }
 		local total = -6
 		for _, p in parts do
 			total += p.Size.X.Offset + 6
@@ -140,11 +127,6 @@ function Hotbar.fill(refs, state)
 	end
 	refs.camelRing.Color = if state.near then T.gold else T.brassLight
 	refs.camelRing.Thickness = if state.near then 3.5 else 2
-end
-
--- the hold-to-use bar inside the USE button, 0..1
-function Hotbar.useProgress(refs, f)
-	refs.useFill.Size = UDim2.new(math.clamp(f, 0, 1), 0, 1, 0)
 end
 
 return Hotbar

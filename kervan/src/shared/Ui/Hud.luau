@@ -2,6 +2,7 @@ local E = require(if script then script.Parent.Env else "./Env")
 local T = require(if script then script.Parent.Theme else "./Theme")
 local W = require(if script then script.Parent.Widgets else "./Widgets")
 local Hotbar = require(if script then script.Parent.Hotbar else "./Hotbar")
+local ActionButton = require(if script then script.Parent.ActionButton else "./ActionButton")
 
 local UDim2 = E.UDim2
 local V2 = E.Vector2.new
@@ -70,6 +71,12 @@ function Hud.build(gui, opts)
 		W.trim(call, 3, c, 6, T.brassLight)
 		W.text(call, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "CALL", { font = T.title, size = math.floor(c * 0.3), alignX = E.Enum.TextXAlignment.Center, z = 8 })
 		refs.call = call
+		-- v9: the USE button (DRINK / EAT / HEAL) right above CALL, only while you hold something usable
+		local u = math.floor(112 * s)
+		local callY = -110 * s - d / 2 - c / 2 - 12 * s
+		refs.use = ActionButton.build(gui, UDim2.new(1, -350 * s, 1, callY - c / 2 - 40 * s - u / 2), u, true)
+	elseif opts.journey then
+		refs.use = ActionButton.build(gui, UDim2.new(1, -120, 1, -150), 104, false)
 	end
 
 	-- hotbar (journey): the 4-slot bag and the CAMEL button, bottom centre
@@ -86,45 +93,18 @@ function Hud.build(gui, opts)
 	return refs
 end
 
--- D3/D4 journey route, top centre: the road as a strip with a pip for every stop (camp, the oases, the city),
--- the part behind you filled in, a marker where you are, km and the next place under it
+-- D3/D4 journey route stops (drawn by Ui/TopBar at the very top of the screen)
 Hud.STOPS = { { km = 0, name = "CAMP" }, { km = 5, name = "WELL" }, { km = 10, name = "MARKET" }, { km = 15, name = "MILL" }, { km = 20, name = "CITY" } }
 
-function Hud.journeyPanel(gui, touch, stops)
-	local r = { pips = {} }
-	stops = stops or Hud.STOPS
-	-- v8: a slim strip, about half the old height: place + km on one line, the road with pips under it
-	local w, h = if touch then 330 else 400, 58
-	local panel = W.wood(gui, "Journey", UDim2.new(0.5, 0, 0, if touch then 4 else 8), UDim2.new(0, w, 0, h), { anchor = V2(0.5, 0), corner = 10, z = 2 })
-	r.panel = panel
-	r.region = W.text(panel, "Region", UDim2.new(0, 14, 0, 3), UDim2.new(0.55, 0, 0, 18), "THE SAND ROAD", { font = T.label, size = 12, color = T.gold, z = 4, strokeThick = 2 })
-	r.km = W.text(panel, "Km", UDim2.new(1, -14, 0, 3), UDim2.new(0.45, 0, 0, 18), "0.0 km", { font = T.num, size = 13, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 4, strokeThick = 2 })
-	local x0, tw = 22, w - 44
-	local track = W.box(panel, "Track", UDim2.new(0, x0, 0, 27), UDim2.new(0, tw, 0, 6), T.track, { corner = 3, z = 4 })
-	W.stroke(track, T.ink, 1.5)
-	r.fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), T.saffronTop, { corner = 3, z = 5 })
-	local last = stops[#stops].km
-	for i, st in stops do
-		local f = st.km / math.max(last, 1)
-		local pip = W.box(track, "Pip" .. i, UDim2.new(f, 0, 0.5, 0), UDim2.new(0, 11, 0, 11), T.track, { anchor = V2(0.5, 0.5), corner = 6, z = 6 })
-		W.stroke(pip, T.ink, 2)
-		local name = W.text(track, "Stop" .. i, UDim2.new(f, 0, 1, 5), UDim2.new(0, 60, 0, 13), st.name, { font = T.label, size = 10, color = T.muted, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 0), z = 6, strokeThick = 1.5 })
-		r.pips[i] = { pip = pip, name = name, km = st.km }
-	end
-	r.marker = W.box(track, "Marker", UDim2.new(0, 0, 0.5, 0), UDim2.new(0, 16, 0, 16), T.saffronBottom, { anchor = V2(0.5, 0.5), corner = 8, z = 8 })
-	W.stroke(r.marker, T.ink, 2)
-	W.box(r.marker, "Dot", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 6, 0, 6), T.cream, { anchor = V2(0.5, 0.5), corner = 3, z = 9 })
-	r.status = W.text(gui, "Status", UDim2.new(0.5, 0, 0, (if touch then 4 else 8) + h + 3), UDim2.new(0, w, 0, 16), "", { font = T.body, size = 12, color = T.sub, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 0), z = 4, strokeThick = 1.5 })
-	r.total = last
-	-- D8: at the city, everyone can go back to the Han
+-- D8: at the city, everyone can go back to the Han (the route bar itself is Ui/TopBar)
+function Hud.homeButton(gui)
 	local home = W.box(gui, "ReturnHome", UDim2.new(0.5, 0, 1, -170), UDim2.new(0, 360, 0, 64), T.green, { anchor = V2(0.5, 1), corner = 14, z = 6, button = true })
 	W.gradient(home, T.green, T.green:Lerp(T.ink, 0.25), 90)
 	W.stroke(home, T.ink, W.OUTLINE)
 	W.trim(home, 3, 11, 7, T.brassLight)
 	W.text(home, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RETURN TO THE HAN", { font = T.title, size = 28, alignX = E.Enum.TextXAlignment.Center, z = 8 })
 	home.Visible = false
-	r.home = home
-	return r
+	return home
 end
 
 -- move the route marker: fill, marker and pips (passed stops light up gold, the next one cream)

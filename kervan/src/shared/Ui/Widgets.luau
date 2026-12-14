@@ -80,6 +80,7 @@ function W.text(parent, name, pos, size, text, o)
 		TextColor3 = o.color or T.cream,
 		TextXAlignment = o.alignX or E.Enum.TextXAlignment.Left,
 		TextYAlignment = E.Enum.TextYAlignment.Center,
+		TextWrapped = o.wrap or false,
 		ZIndex = o.z or 2,
 	}, parent)
 	if o.stroke ~= false then

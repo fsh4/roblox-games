@@ -42,8 +42,10 @@ function draw(n, parent) {
   kids.sort((a, b) => a.z - b.z);
   for (const k of kids) draw(k, d);
 }
-if (sc.inset) { const t = document.createElement('div'); t.id = 'top'; t.style.height = sc.inset + 'px'; scr.appendChild(t);
-  const m = document.createElement('div'); m.className = 'ph'; m.style.cssText += `left:${sc.safeX + 8}px;top:8px;width:42px;height:42px;border-radius:21px`; m.textContent = 'menu'; scr.appendChild(m); }
+if (sc.inset) {
+  const m = document.createElement('div'); m.className = 'ph'; m.style.cssText += `left:${sc.safeX + 8}px;top:8px;width:44px;height:44px;border-radius:22px;z-index:60`; m.textContent = 'R'; scr.appendChild(m);
+  const p = document.createElement('div'); p.className = 'ph'; p.style.cssText += `left:${sc.safeX + 60}px;top:8px;width:170px;height:44px;border-radius:22px;z-index:60`; p.textContent = 'menu chat mic'; scr.appendChild(p);
+  const a = document.createElement('div'); a.className = 'ph'; a.style.cssText += `left:${sc.safeX + 238}px;top:8px;width:44px;height:44px;border-radius:22px;z-index:60`; a.textContent = 'me'; scr.appendChild(a); }
 if (sc.touch) {
   const j = document.createElement('div'); j.className = 'ph'; j.style.cssText += `right:${25 + sc.safeX}px;bottom:20px;width:70px;height:70px`; j.textContent = 'JUMP'; scr.appendChild(j);
   const s = document.createElement('div'); s.className = 'ph'; s.style.cssText += `left:${40 + sc.safeX}px;bottom:30px;width:110px;height:110px`; s.textContent = 'STICK'; scr.appendChild(s);
@@ -53,6 +55,7 @@ scr.appendChild(gui);
 const rootWrap = document.createElement('div'); rootWrap.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(${sc.scale})`;
 gui.appendChild(rootWrap);
 draw(sc.root, rootWrap);
+if (sc.top) { const tw = document.createElement('div'); tw.style.cssText = `position:absolute;left:0;top:0;width:${sc.vw}px;height:${sc.vh}px;z-index:40;pointer-events:none`; scr.appendChild(tw); draw(sc.top, tw); }
 if (sc.panel) {
   const pg = document.createElement('div'); pg.style.cssText = `position:absolute;left:${sc.safeX}px;top:0;width:${sc.vw - 2 * sc.safeX}px;height:${sc.vh}px;z-index:50`;
   scr.appendChild(pg);

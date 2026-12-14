@@ -29,8 +29,9 @@ function DataService.defaultProfile()
 		Silver = Config.START_SILVER,
 		Merit = 0,
 		Settings = Config.defaultSettings(),
-		Stats = { Joins = 0, PlayTime = 0 },
+		Stats = { Joins = 0, PlayTime = 0, Runs = 0, Delivered = 0, BestKm = 0 },
 		Supplies = {},
+		Tutorial = false,
 		Created = os.time(),
 	}
 end

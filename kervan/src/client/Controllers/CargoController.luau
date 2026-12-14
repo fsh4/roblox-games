@@ -1,7 +1,7 @@
 -- Cargo on the client (journey only, v8): dresses every camel's look with what it carries (from the camel's
 -- Cargo attribute, moving with the body), runs the hotbar (bag 1-4, hold F to use, G drop, CAMEL) and the camel
--- window (B) with its open/close motion, the flying icon of every move, toasts and sounds; shows the log lines
--- as a short feed at the top and the server's warnings as hints.
+-- window (B) with its open/close motion, the flying icon of every move, notices and sounds; shows the log
+-- lines as a short feed at the right edge and the server's warnings as notices.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -22,6 +22,7 @@ local T = require(Shared.Ui.Theme)
 local HudController = require(script.Parent.HudController)
 local CamelController = require(script.Parent.CamelController)
 local SoundController = require(script.Parent.SoundController)
+local NotifyController = require(script.Parent.NotifyController)
 
 local player = Players.LocalPlayer
 local CargoController = {}
@@ -212,39 +213,9 @@ local function fxGui()
 	return fx
 end
 
-local toastN = 0
-local function toast(text, color)
-	local g = fxGui()
-	toastN += 1
-	local my = toastN
-	local old = g:FindFirstChild("Toast")
-	if old then
-		old:Destroy()
-	end
-	local t = Instance.new("TextLabel")
-	t.Name = "Toast"
-	t.AnchorPoint = Vector2.new(0.5, 1)
-	t.Position = UDim2.new(0.5, 0, 0.74, 12)
-	t.Size = UDim2.new(0, 420, 0, 30)
-	t.BackgroundTransparency = 1
-	t.FontFace = T.label
-	t.TextSize = if touch() then 18 else 20
-	t.RichText = true
-	t.TextColor3 = color or T.cream
-	t.TextStrokeColor3 = T.ink
-	t.TextStrokeTransparency = 0.15
-	t.TextTransparency = 1
-	t.Text = text
-	t.Parent = g
-	TweenService:Create(t, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0.74, 0), TextTransparency = 0 }):Play()
-	task.delay(1.8, function()
-		if toastN == my and t.Parent then
-			TweenService:Create(t, TweenInfo.new(0.35), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
-			task.delay(0.4, function()
-				t:Destroy()
-			end)
-		end
-	end)
+-- v9: every message is a notice card at the top (NotifyController)
+local function toast(title, text, kind, icon)
+	NotifyController.push(title, text, kind or "item", icon)
 end
 
 -- an item's picture flies from one place on screen to another (absolute pixels), then pops
@@ -287,7 +258,8 @@ local function act(entry, st, button)
 		return
 	end
 	if not st.camel.reach then
-		HudController.showHint("Walk to your camel first", 2.5)
+		toast("Walk to your camel first", "Stand inside the gold ring around it", "warn")
+		player:SetAttribute("CamelRingUntil", os.clock() + 6)
 		SoundController.play("no", 0.4)
 		return
 	end
@@ -295,7 +267,7 @@ local function act(entry, st, button)
 	local ok, why = Cargo.canAdd(to, list, entry.id)
 	if not ok then
 		local where = if to == "Camel" then "your camel" elseif to == "Bag" then "your bag" else "your arms"
-		HudController.showHint(string.format("%s - %s", if why == "room" then "No room in " .. where else (Cargo.REASON[why] or "Can't"), if to == "Carry" then "put the heavy thing down first" else "make room first"), 3)
+		toast(if why == "room" then "No room in " .. where else (Cargo.REASON[why] or "Can't"), if to == "Carry" then "Put the heavy thing down first" else "Make room first", "warn")
 		SoundController.play("no", 0.4)
 		return
 	end
@@ -363,10 +335,7 @@ end
 
 local function useEnd()
 	using = 0
-	local h = hotbarRefs()
-	if h then
-		Hotbar.useProgress(h, 0)
-	end
+	HudController.useProgress(0)
 end
 
 local function wireHotbar(h)
@@ -383,12 +352,20 @@ local function wireHotbar(h)
 	h.camel.Activated:Connect(function()
 		CargoController.toggle()
 	end)
-	h.use.InputBegan:Connect(function(input)
+end
+
+local function wireUse()
+	local u = HudController.refs and HudController.refs.use
+	if not u or u.button:GetAttribute("Bound") then
+		return
+	end
+	u.button:SetAttribute("Bound", true)
+	u.button.InputBegan:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 			useBegin()
 		end
 	end)
-	h.use.InputEnded:Connect(function(input)
+	u.button.InputEnded:Connect(function(input)
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 			useEnd()
 		end
@@ -405,6 +382,8 @@ local function refresh()
 			icon(t.icon, st.bag[s])
 		end
 	end
+	wireUse()
+	HudController.setUse(st.carry[1] or (st.held > 0 and st.bag[st.held]) or nil)
 	refreshBags(st)
 end
 
@@ -478,9 +457,14 @@ local function open()
 	pop.Parent = refs.panel
 	gui.Enabled = true
 	closing = false
+	player:SetAttribute("BagOpened", (player:GetAttribute("BagOpened") or 0) + 1)
 	TweenService:Create(pop, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	SoundController.play("pop", 0.35, 1.25)
 	refresh()
+	if not state().camel.reach then
+		player:SetAttribute("CamelRingUntil", os.clock() + 8)
+		toast("Your camel is too far away", "Walk into the gold ring to move things", "warn")
+	end
 end
 
 function CargoController.toggle()
@@ -492,7 +476,6 @@ function CargoController.toggle()
 end
 
 -- the server confirmed a move: fly the picture to its new place, toast, sound
-local NAMES = { Camel = "Camel", Bag = "Bag", Carry = "Arms" }
 local function onMoved(id, from, to)
 	refresh()
 	local it = Items.BY_ID[id]
@@ -500,7 +483,14 @@ local function onMoved(id, from, to)
 		return
 	end
 	SoundController.play("pop", 0.3, if to == "Camel" then 0.9 else 1.3)
-	toast(string.format('%s  <font color="#F6D27A">-></font>  %s', it.name, NAMES[to] or to))
+	if to == "Camel" then
+		local n = #Cargo.decode((myCamel() and myCamel():GetAttribute("Cargo")) or "")
+		toast(it.name .. " loaded on your camel", string.format("Camel %d / %d slots", n, Cargo.HOLDERS.Camel.slots), "good")
+	elseif to == "Bag" then
+		toast(it.name .. " put in your bag", string.format("Bag %d / 4", #Cargo.decode(player:GetAttribute("Bag"))), "item")
+	else
+		toast("Carrying " .. it.name, "Heavy: you walk slower", "item")
+	end
 	if gui and gui.Enabled and refs then
 		local t = BagPanel.tileOf(refs, to, id)
 		local fromPos, fromSize
@@ -538,23 +528,20 @@ local function onGot(id, where)
 	local h = hotbarRefs()
 	if where == "Bag" then
 		local bag = Cargo.decode(player:GetAttribute("Bag"))
-		toast(string.format('+ %s  <font color="#C9AB78">(bag %d/4)</font>', it.name, #bag))
+		toast("+ " .. it.name, string.format("In your bag (%d/4)", #bag), "item")
 		if h and h.slot[#bag] then
 			bounce(h.slot[#bag].button)
 		end
-		if not hintedBag then
-			hintedBag = true
-			HudController.showHint(if touch() then "In your bag - tap it to hold it" else "In your bag - press its number to hold it", 4)
-		elseif Cargo.USE[id] and not hintedUse then
+		if Cargo.USE[id] and not hintedUse then
 			hintedUse = true
-			HudController.showHint(if touch() then "Hold the green button to use it" else "Hold F to use it", 4)
+			toast(if touch() then "Tap it in your bag to hold it" else "Press " .. #bag .. " to hold it", "Then hold the big " .. string.upper(Cargo.USE[id].verb) .. " button", "info")
+		elseif not hintedBag then
+			hintedBag = true
+			toast(if touch() then "Tap it in your bag to hold it" else "Press its number to hold it", "Put it on your camel from the CAMEL menu", "info")
 		end
 	else
-		toast(string.format('Carrying %s  <font color="#C9AB78">(%d kg, slow)</font>', it.name, it.kg))
-		if not hintedCarry then
-			hintedCarry = true
-			HudController.showHint('Heavy! Walk it to <font color="#F6D27A">YOUR CAMEL</font> - it loads itself', 5)
-		end
+		toast("Carrying " .. it.name, if hintedCarry then string.format("%d kg - walk it to your camel", it.kg) else "Heavy! Walk it into the gold ring at your camel", "warn")
+		hintedCarry = true
 	end
 end
 
@@ -566,10 +553,10 @@ local function onUsed(id, text)
 		return
 	end
 	SoundController.play("sparkle", 0.35, 1.2)
-	toast(string.format('%s  <font color="#8FD18A">%s</font>', it.name, text), T.cream)
+	toast(it.name .. " used", text, if u.stat == "Thirst" then "water" else "good", if u.stat == "Thirst" then "water" elseif u.stat == "Hunger" then "food" else "health")
 end
 
--- the feed: the last few log lines, top centre, fading out --------------------------------------------------
+-- the feed: the last few log lines, small, at the right edge, fading out --------------------------------------------------
 
 local function buildFeed()
 	local g = Instance.new("ScreenGui")
@@ -581,13 +568,13 @@ local function buildFeed()
 	local box = Instance.new("Frame")
 	box.Name = "Feed"
 	box.BackgroundTransparency = 1
-	box.AnchorPoint = Vector2.new(0.5, 0)
-	box.Position = UDim2.new(0.5, 0, 0, 8)
-	box.Size = UDim2.new(0, 460, 0, 72)
+	box.AnchorPoint = Vector2.new(1, 0)
+	box.Position = UDim2.new(1, -12, 0.3, 0)
+	box.Size = UDim2.new(0, 320, 0, 66)
 	box.Parent = g
 	local list = Instance.new("UIListLayout")
 	list.VerticalAlignment = Enum.VerticalAlignment.Top
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Right
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0, 2)
 	list.Parent = box
@@ -602,14 +589,14 @@ local function pushFeed(line)
 	order += 1
 	local t = Instance.new("TextLabel")
 	t.BackgroundTransparency = 1
-	t.Size = UDim2.new(1, 0, 0, 22)
+	t.Size = UDim2.new(1, 0, 0, 20)
 	t.LayoutOrder = order
 	t.FontFace = T.body
-	t.TextSize = 17
+	t.TextSize = 14
 	t.TextColor3 = T.cream
 	t.TextStrokeColor3 = T.ink
 	t.TextStrokeTransparency = 0.3
-	t.TextXAlignment = Enum.TextXAlignment.Center
+	t.TextXAlignment = Enum.TextXAlignment.Right
 	t.Text = line
 	t.Parent = feed
 	local labels = {}
@@ -651,7 +638,10 @@ function CargoController.start()
 			pushFeed(data)
 			refresh()
 		elseif kind == "msg" and type(data) == "string" then
-			HudController.showHint(data, 3.5)
+			toast(data, nil, "warn")
+			if string.find(data, "camel") then
+				player:SetAttribute("CamelRingUntil", os.clock() + 6)
+			end
 			refresh()
 		elseif kind == "history" and type(data) == "table" then
 			log = data
@@ -707,10 +697,7 @@ function CargoController.start()
 				useEnd()
 			else
 				using += dt
-				local h = hotbarRefs()
-				if h then
-					Hotbar.useProgress(h, using / Cargo.USE_TIME)
-				end
+				HudController.useProgress(using / Cargo.USE_TIME)
 				if using >= Cargo.USE_TIME then
 					remotes.Cargo:FireServer("use")
 					useEnd()
