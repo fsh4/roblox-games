@@ -11,14 +11,14 @@ local CFrame, Vector3 = R.CFrame, R.Vector3
 local rad = math.rad
 
 local Bd = {
-	STOREY = 12,
-	WALL = 1.6,
-	CORNER = 3.4,
-	DOOR_W = 4.4,
-	DOOR_H = 8,
-	WIN_W = 3,
-	WIN_Y0 = 4,
-	WIN_Y1 = 7.2,
+	STOREY = 15,
+	WALL = 1.8,
+	CORNER = 4,
+	DOOR_W = 6,
+	DOOR_H = 10.5,
+	WIN_W = 4,
+	WIN_Y0 = 4.6,
+	WIN_Y1 = 9,
 	PLINTH = 0.6,
 }
 
@@ -146,10 +146,11 @@ function Bd.furnish(k, w, d, y, rng, accent)
 	k:cylV(accent, 0.2, 1.36, jx, y + 0.9, jz)
 	k:cylV(P.adobe.md, 0.4, 0.7, jx, y + 1.3, jz)
 	-- brass lantern on a chain from the ceiling
-	k:block(P.brass.d, 0.12, 3.8, 0.12, 0, y + 10.6, 0)
-	k:block(P.brass.d, 0.9, 0.25, 0.9, 0, y + 8.7, 0)
-	k:neon(P.lamp, 0.6, 0.9, 0.6, 0, y + 8.1, 0, 45, { nc = true })
-	k:block(P.brass.m, 0.8, 0.2, 0.8, 0, y + 7.55, 0)
+	local ly = y + Bd.STOREY - 4.6
+	k:block(P.brass.d, 0.12, 3.6, 0.12, 0, ly + 2.6, 0)
+	k:block(P.brass.d, 1.1, 0.3, 1.1, 0, ly + 0.7, 0)
+	k:neon(P.lamp, 0.8, 1.1, 0.8, 0, ly, 0, 45, { nc = true })
+	k:block(P.brass.m, 1.0, 0.25, 1.0, 0, ly - 0.65, 0)
 end
 
 -- the shell: walls with openings, floor, roof slab with parapet and corner merlons, beam ends, painted band, buttresses.
@@ -213,12 +214,33 @@ function Bd.shell(k, o)
 					k:raw("Block", Vector3.new(1.6 + n * 0.3, 1.2 + n * 0.2, 0.12), s.f * CFrame.new(px, 1.6 + n * 0.5, -T / 2 - 0.05), P.adobe.l, { smooth = true })
 				end
 			end
+			if (o.corner or Bd.CORNER) >= 3 then
+				local gaps = {}
+				for _, op in opens do
+					if not op.win then
+						table.insert(gaps, { x = op.x, w = op.w + 1.2, y0 = 0, y1 = 3 })
+					end
+				end
+				face(k, s.f * CFrame.new(0, 0, -T / 2 - 0.15), s.L + (if s.L == w then 0.3 else 0), 2.2, 0.3, gaps, P.adobe.d)
+			end
 			-- painted band under the roof
 			k:raw("Block", Vector3.new(s.L + (if s.L == w then 0.3 else 0), 0.5, 0.2), s.f * CFrame.new(0, h - 1.4, -T / 2 - 0.1), band, { smooth = true })
 		end
 	end
 	if o.broken then
 		return
+	end
+	if (o.corner or Bd.CORNER) >= 3 then
+		local top = base + h
+		for _, sz in { -1, 1 } do
+			k:block(P.adobe.l, w + 0.9, 0.7, 0.9, 0, top - 0.35, sz * (d / 2 + 0.05))
+		end
+		for _, sx in { -1, 1 } do
+			k:block(P.adobe.l, 0.9, 0.7, d + 0.9, sx * (w / 2 + 0.05), top - 0.35, 0)
+		end
+		for i = 0, math.floor((d - 2 * T) / 2.4) - 1 do
+			k:block(if i % 2 == 0 then P.wood.l else P.wood.m, w - 2 * T, 0.06, 2.3, 0, base + 0.23, -d / 2 + T + 1.2 + i * 2.4, 0, { smooth = true, nc = true })
+		end
 	end
 	-- buttresses at the corners, a little proud and taller than the parapet
 	for _, sx in { -1, 1 } do
@@ -359,12 +381,12 @@ function Bd.house(v, seed, o)
 	o = o or {}
 	local rng = Rng.new(seed or (1500 + v))
 	local k = Kit.prop(o.name or "House")
-	local w = o.w or (if v == 1 then 28 elseif v == 2 then 28 else 30)
-	local d = o.d or (if v == 3 then 26 else 24)
+	local w = o.w or (if v == 3 then 36 else 34)
+	local d = o.d or (if v == 3 then 30 else 28)
 	local walls = { P.stone.m, P.stone.ml, P.adobe.l, P.sand.ml }
 	local wall = o.wall or walls[rng:int(1, #walls)]
 	local accent = ({ P.teal.m, P.cobalt.m, P.madder.m, P.saffron.m })[rng:int(1, 4)]
-	local rooms = w >= 22 and d >= 18
+	local rooms = w >= 26 and d >= 22
 	local T = Bd.WALL
 	Bd.shell(k, { w = w, d = d, wall = wall, band = accent, shutter = accent, door = if v == 2 then -w / 4 else 0, corner = if rooms then Bd.CORNER else 2.2 })
 	local y = Bd.PLINTH
@@ -433,7 +455,7 @@ function Bd.house(v, seed, o)
 		local uw, ud = even(w * 0.5), even(d * 0.55)
 		k:merge((function()
 			local u = Kit.prop("Upper")
-			Bd.shell(u, { w = uw, d = ud, y = top - Bd.PLINTH, h = 10, wall = wall, band = accent, shutter = accent, door = 0, windows = 1, corner = 2.4 })
+			Bd.shell(u, { w = uw, d = ud, y = top - Bd.PLINTH, h = 13, wall = wall, band = accent, shutter = accent, door = 0, windows = 1, corner = 2.4 })
 			u:block(P.madder.m, uw - 6, 0.1, ud - 6, 0, top + 0.25, 0, 0, { smooth = true })
 			u:merge(C.crate(rng:int(1, 99)), uw / 2 - 3, top + 0.2, ud / 2 - 3)
 			u:anchor("Loot", 0, top + 0.6, 1, 0, { Tier = 1 })
@@ -471,7 +493,7 @@ function Bd.shed(v, seed)
 	local k = Kit.prop("Shed")
 	local w, d = 14, 12
 	local wall = if v == 1 then P.adobe.ml else P.stone.ml
-	Bd.shell(k, { w = w, d = d, h = 10, wall = wall, band = P.wood.m, shutter = P.wood.m, windows = 0 })
+	Bd.shell(k, { w = w, d = d, h = 12.5, wall = wall, band = P.wood.m, shutter = P.wood.m, windows = 0 })
 	k:merge(C.crate(rng:int(1, 99)), -3, Bd.PLINTH, 3)
 	k:merge(C.crate(rng:int(1, 99)), -3, Bd.PLINTH + 2.2, 3, 20)
 	k:merge(C.barrel(), 3.5, Bd.PLINTH, 3)

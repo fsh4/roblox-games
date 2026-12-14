@@ -2,7 +2,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Net = {}
 
-local EVENTS = { "RunIntent", "SetSetting", "Settings", "Whistle", "Caravan", "Shop", "Katar", "Cargo", "Notify", "Tutorial" }
+local EVENTS = { "RunIntent", "SetSetting", "Settings", "Whistle", "Caravan", "Shop", "Katar", "Cargo", "Notify", "Tutorial", "Weather" }
 
 function Net.server()
 	local folder = ReplicatedStorage:FindFirstChild("Remotes")

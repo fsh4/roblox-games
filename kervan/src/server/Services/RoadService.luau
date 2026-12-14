@@ -165,6 +165,15 @@ local KEYS = {
 	night = { b = 0.6, amb = Color3.fromRGB(70, 80, 118), out = Color3.fromRGB(92, 104, 150), tint = Color3.fromRGB(200, 214, 255), sat = 0.0, con = 0.1, bri = -0.03, atmo = Color3.fromRGB(86, 98, 140), decay = Color3.fromRGB(40, 48, 84), haze = 0.3 },
 }
 
+-- weather on top of the hour (WeatherService): k = brightness factor, the rest pulled toward these at full strength
+local BASE_DENSITY = 0.24
+local WEATHER_LOOK = {
+	Heat = { b = 1.12, tint = Color3.fromRGB(255, 232, 196), sat = 0.26, con = 0.2, atmo = Color3.fromRGB(255, 226, 180), decay = Color3.fromRGB(240, 170, 100), haze = 1.8, density = 0.36 },
+	Sandstorm = { b = 0.62, tint = Color3.fromRGB(255, 214, 160), sat = -0.12, con = 0.05, atmo = Color3.fromRGB(214, 168, 108), decay = Color3.fromRGB(178, 118, 66), haze = 3, density = 0.66 },
+	Storm = { b = 0.45, tint = Color3.fromRGB(190, 200, 226), sat = -0.25, con = 0.18, atmo = Color3.fromRGB(112, 116, 134), decay = Color3.fromRGB(64, 66, 86), haze = 1.6, density = 0.46 },
+	Rain = { b = 0.5, tint = Color3.fromRGB(200, 212, 232), sat = -0.2, con = 0.1, atmo = Color3.fromRGB(130, 138, 156), decay = Color3.fromRGB(80, 86, 104), haze = 2, density = 0.52 },
+}
+
 -- 0..1 weights for the hour: noon is day, morning/evening gold, the night night
 function RoadService.mix(h)
 	if RoadService.isNight(h) then
@@ -204,6 +213,24 @@ function RoadService.light(h)
 		atmo.Color = A.atmo:Lerp(B.atmo, t)
 		atmo.Decay = A.decay:Lerp(B.decay, t)
 		atmo.Haze = lerp(A.haze, B.haze, t)
+	end
+	local wk = WEATHER_LOOK[Workspace:GetAttribute("Weather") or "Clear"]
+	local lv = Workspace:GetAttribute("WeatherLevel") or 0
+	if wk and lv > 0 then
+		Lighting.Brightness *= lerp(1, wk.b, lv)
+		if cc then
+			cc.TintColor = cc.TintColor:Lerp(wk.tint, lv)
+			cc.Saturation = lerp(cc.Saturation, wk.sat, lv)
+			cc.Contrast = lerp(cc.Contrast, wk.con, lv)
+		end
+		if atmo then
+			atmo.Color = atmo.Color:Lerp(wk.atmo, lv)
+			atmo.Decay = atmo.Decay:Lerp(wk.decay, lv)
+			atmo.Haze = lerp(atmo.Haze, wk.haze, lv)
+		end
+	end
+	if atmo then
+		atmo.Density = lerp(BASE_DENSITY, if wk then wk.density else BASE_DENSITY, lv)
 	end
 	Workspace:SetAttribute("Hour", math.floor(h * 10) / 10)
 end

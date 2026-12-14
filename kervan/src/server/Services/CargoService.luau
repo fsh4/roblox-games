@@ -127,6 +127,9 @@ local function publishCamel(model)
 	model:SetAttribute("LoadSpeed", Cargo.speedFactor(kg, h.limit))
 end
 
+-- where a small thing is gripped, as a share of its height from the bottom (tools low on the shaft)
+local HOLD_GRIP = { torch = 0.22, shovel = 0.3, flask = 0.6, waterskin = 0.55 }
+
 local function weldHandModels(player, p)
 	for _, m in p.handModels do
 		m:Destroy()
@@ -148,26 +151,36 @@ local function weldHandModels(player, p)
 	for _, id in show do
 		local m = Items.build(id)
 		m.Name = "Held_" .. id
-		local h = m:GetExtentsSize().Y
-		local cf, part
+		local pp = m.PrimaryPart
+		if not pp then
+			m:Destroy()
+			continue
+		end
+		local size = m:GetExtentsSize()
+		local part, c0
 		if Cargo.isHeavy(id) and torso then
-			-- heavy things in both arms, in front of the chest (dragged things lower)
 			part = torso
-			local low = if Cargo.dragging(p.Carry) then -2.6 else -1.4
-			cf = torso.CFrame * CFrame.new(0, low, -1.3) * CFrame.Angles(0, math.rad(90), 0)
+			local turn = if size.Z > size.X then CFrame.Angles(0, math.rad(90), 0) else CFrame.new()
+			if Cargo.dragging(p.Carry) then
+				c0 = CFrame.new(0, -torso.Size.Y / 2 - 1.6, -1.6) * turn
+			else
+				c0 = CFrame.new(0, -torso.Size.Y / 2 + 0.1 - size.Y / 2, -1.5) * turn
+			end
 		else
 			part = right or left or torso
 			if not part then
 				m:Destroy()
 				continue
 			end
-			cf = part.CFrame * CFrame.new(0, -0.35 - h * 0.5, -0.2)
+			local grip = HOLD_GRIP[Items.get(id) and Items.get(id).shape or ""] or 0.5
+			c0 = CFrame.new(0, -part.Size.Y / 2 + 0.1, -0.05) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, -size.Y * grip, 0)
 		end
-		m:PivotTo(cf)
-		local w = Instance.new("WeldConstraint")
+		local w = Instance.new("Weld")
 		w.Part0 = part
-		w.Part1 = m.PrimaryPart
-		w.Parent = m.PrimaryPart
+		w.Part1 = pp
+		w.C0 = c0
+		w.C1 = pp.CFrame:Inverse() * m:GetPivot()
+		w.Parent = pp
 		for _, d in m:GetDescendants() do
 			if d:IsA("BasePart") then
 				d.CanCollide = false
@@ -175,6 +188,7 @@ local function weldHandModels(player, p)
 				d.Massless = true
 			end
 		end
+		m:PivotTo(part.CFrame * c0)
 		m.Parent = ch
 		table.insert(p.handModels, m)
 	end
@@ -384,6 +398,11 @@ function CargoService.pickUp(player, m)
 	end
 	m:Destroy()
 	table.insert(p[where], id)
+	local info = Items.get(id)
+	if where == "Bag" and info and info.group == "Trade" then
+		p.freshBag = p.freshBag or {}
+		table.insert(p.freshBag, id)
+	end
 	if where == "Carry" then
 		p.fresh = true
 	elseif p.held == 0 and not p.Carry[1] then
@@ -822,6 +841,9 @@ function CargoService.move(player, from, index, to)
 	if from == "Carry" or to == "Carry" then
 		p.fresh = false -- moved by hand: never loaded again by itself
 	end
+	if p.freshBag and (from == "Bag" or to == "Bag") then
+		table.clear(p.freshBag)
+	end
 	if from == "Bag" and p.held >= index then
 		p.held = if p.held == index then 0 else p.held - 1
 	end
@@ -971,10 +993,39 @@ function CargoService.drop(player, from, index)
 end
 
 -- auto-load: a fresh heavy find in your arms goes onto your camel when you walk up to it
+local function loadFreshBag(player, p, list, model)
+	local moved = 0
+	for i = #p.freshBag, 1, -1 do
+		local id = p.freshBag[i]
+		local at = table.find(p.Bag, id)
+		if at and Cargo.canAdd("Camel", list, id) then
+			table.remove(p.Bag, at)
+			table.insert(list, id)
+			if p.held >= at then
+				p.held = if p.held == at then 0 else p.held - 1
+			end
+			moved += 1
+			CargoService.say(Cargo.logLine(player.DisplayName, "put", id, Cargo.WHERE.Camel.to))
+			if remotes and typeof(player) == "Instance" then
+				remotes.Cargo:FireClient(player, "moved", id, "Bag", "Camel")
+			end
+		end
+		table.remove(p.freshBag, i)
+	end
+	if moved > 0 then
+		if p.held == 0 and #p.Bag > 0 and not p.Carry[1] then
+			p.held = 1
+		end
+		publishCamel(model)
+		publishPerson(player)
+	end
+end
+
 function CargoService.autoLoad(player)
 	local p = people[player]
 	local root = hrp(player)
-	if not p or not root or not p.fresh then
+	local bagFresh = p and p.freshBag and #p.freshBag > 0
+	if not p or not root or not (p.fresh or bagFresh) then
 		return
 	end
 	local list, model = holderOf(player, "Camel")
@@ -986,6 +1037,12 @@ function CargoService.autoLoad(player)
 	local seat = model:FindFirstChild("Saddle")
 	local d = if hum and seat and hum.SeatPart == seat then 0 else flatDist(root.Position, cr.Position)
 	if d > Cargo.AUTO_LOAD then
+		return
+	end
+	if bagFresh then
+		loadFreshBag(player, p, list, model)
+	end
+	if not p.fresh then
 		return
 	end
 	local id = p.Carry[1]

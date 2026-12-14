@@ -146,7 +146,7 @@ Journey.LANDMARKS = {
 Journey.END = { kind = "City", title = "BLUE DOME CITY", r = 70 }
 -- random buildings beside the road (loot places, a chest inside), kind -> { weight, radius, variants }
 Journey.BUILDINGS = {
-	{ "House", 30, 26, 3 },
+	{ "House", 30, 30, 3 },
 	{ "Hamlet", 12, 30, 2 },
 	{ "Ruin", 16, 16, 2 },
 	{ "Tent", 12, 14, 3 },
@@ -247,7 +247,7 @@ function Journey.plan(sp, seed)
 			local p = add({ kind = kind, variant = 1 + floor(r() * e[4]), s = s, lat = lat, r = rr, tier = 1, face = "road", layer = "solid" })
 			table.insert(plan.buildings, p)
 		end
-		s += 80 + 120 * (s / len) + r() * 60
+		s += 230 + 170 * (s / len) + r() * 150
 	end
 
 	-- roadside props in small clumps

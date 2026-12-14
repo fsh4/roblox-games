@@ -408,7 +408,7 @@ function CamelService.stepCamel(st, dt)
 		else
 			want = Camel.followSpeed(mode, d, st.fat.tired)
 		end
-		want *= model:GetAttribute("LoadSpeed") or 1
+		want *= (model:GetAttribute("LoadSpeed") or 1) * (Workspace:GetAttribute("WeatherSpeed") or 1)
 		if mode == "whistle" and want == 0 then
 			st.whistle = nil
 		end

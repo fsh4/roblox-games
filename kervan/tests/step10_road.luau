@@ -313,6 +313,64 @@ end
 local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 check("Notify and Tutorial remotes exist", remotes and remotes:FindFirstChild("Notify") ~= nil and remotes:FindFirstChild("Tutorial") ~= nil)
 
+-- weather -----------------------------------------------------------------------------------------------------
+local Weather = require(Shared.Weather)
+local WS = require(Services.WeatherService)
+check("WeatherService starts", pcall(WS.start))
+check("Weather remote exists", remotes and remotes:FindFirstChild("Weather") ~= nil)
+local seen, nightSeen, repeats = {}, {}, 0
+for k = 1, 400 do
+	local r = (k - 0.5) / 400
+	seen[Weather.pick(13, r, "Clear")] = true
+	nightSeen[Weather.pick(23, r, "Clear")] = true
+	if Weather.pick(13, r, "Sandstorm") == "Sandstorm" then
+		repeats += 1
+	end
+end
+check("by day: heat and sandstorms, all kinds possible", seen.Heat and seen.Sandstorm and seen.Clear and seen.Storm and seen.Rain)
+check("no scorching heat at night", not nightSeen.Heat and nightSeen.Storm)
+check("never the same bad weather twice in a row", repeats == 0, repeats)
+check("weather ramps in and out over 12 s", Weather.level(0, 100) == 0 and Weather.level(6, 100) == 0.5 and Weather.level(50, 100) == 1 and Weather.level(100, 100) == 0)
+check("the road starts clear for a while", WS.state.cur == "Clear" and Weather.FIRST_CLEAR >= 120)
+WS.set("Sandstorm", 100)
+WS.state.t = 50
+WS.publish()
+check("a sandstorm slows the camel and hides the road", Workspace:GetAttribute("Weather") == "Sandstorm" and Workspace:GetAttribute("WeatherSpeed") < 0.8 and Workspace:GetAttribute("StormLevel") == 1)
+WS.set("Heat", 100)
+WS.state.t = 50
+WS.publish()
+check("heat makes you thirsty faster", Workspace:GetAttribute("WeatherThirst") > 1.5 and Workspace:GetAttribute("StormLevel") == 0, Workspace:GetAttribute("WeatherThirst"))
+WS.set("Clear", 40)
+WS.step(15)
+check("a warning comes 30 s before the next spell", WS.state.next ~= nil and Workspace:GetAttribute("WeatherNext") ~= "", WS.state.next)
+WS.state.next = "Storm"
+WS.step(26)
+check("the spell starts when the clear sky ends", WS.state.cur == "Storm" and Workspace:GetAttribute("Weather") == "Storm")
+local roof = Instance.new("Part")
+roof.Anchored = true
+roof.Size = Vector3.new(20, 1, 20)
+roof.CFrame = CFrame.new(0, 520, 0)
+roof.Parent = Workspace
+local probeChar = Instance.new("Model")
+probeChar.Parent = Workspace
+local probe = Instance.new("Part")
+probe.Anchored = true
+probe.CFrame = CFrame.new(0, 500, 0)
+probe.Parent = probeChar
+check("a roof over your head is shelter", WS.sheltered(probe))
+probe.CFrame = CFrame.new(60, 500, 0)
+check("the open sky is not", not WS.sheltered(probe))
+roof:Destroy()
+probeChar:Destroy()
+WS.set("Clear", 400)
+local torch = Items.build("Torch", {})
+local flame = torch:FindFirstChild("Flame", true)
+check("a torch burns: light, fire and crackle on its flame", flame and flame:FindFirstChildOfClass("PointLight") and flame:FindFirstChildOfClass("Fire") and flame:FindFirstChildOfClass("Sound"))
+local icon = Items.build("Torch", { icon = true })
+check("a torch icon has no light", icon:FindFirstChildWhichIsA("PointLight", true) == nil)
+torch:Destroy()
+icon:Destroy()
+
 CS.ownedBy = ownedBy
 CS.manual = false
 for _, r in results do

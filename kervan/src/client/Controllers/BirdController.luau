@@ -26,6 +26,8 @@ local vultures: { Vulture } = {}
 local flocks: { Flock } = {}
 local centre = Vector3.zero
 local nextFlock = 8
+local nextCall = 12
+local Sound = require(script.Parent:WaitForChild("SoundController"))
 
 local function part(model: Model, size: Vector3, color: Color3): BasePart
 	local p = Instance.new("Part")
@@ -190,6 +192,14 @@ local function step(dt: number)
 	end
 	if #parts > 0 then
 		Workspace:BulkMoveTo(parts, cframes, Enum.BulkMoveMode.FireCFrameChanged)
+	end
+	nextCall -= dt
+	if nextCall <= 0 then
+		nextCall = rng:NextNumber(14, 34)
+		local v = vultures[rng:NextInteger(1, math.max(1, #vultures))]
+		if v and day then
+			Sound.playAt(v.pieces[1].part, "screech", 0.5, 260)
+		end
 	end
 	nextFlock -= dt
 	if nextFlock <= 0 then

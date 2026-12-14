@@ -144,7 +144,8 @@ local function step(dt)
 				local k = if st.running then 2 else 1
 				local hour = workspace:GetAttribute("Hour") or 12
 				local cool = if hour >= 19 or hour < 5.5 then 0.6 else 1 -- the night air dries you out slower
-				rec.thirst = (rec.thirst or 0) + dt * k * cool / 9
+				local heat = if player:GetAttribute("Sheltered") then math.min(1, workspace:GetAttribute("WeatherThirst") or 1) else workspace:GetAttribute("WeatherThirst") or 1
+				rec.thirst = (rec.thirst or 0) + dt * k * cool * heat / 9
 				rec.hunger = (rec.hunger or 0) + dt * k / 15
 				for _, pair in { { "thirst", "Thirst" }, { "hunger", "Hunger" } } do
 					local acc = rec[pair[1]]

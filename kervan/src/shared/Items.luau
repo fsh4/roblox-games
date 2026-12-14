@@ -245,13 +245,25 @@ local function shapes(add, it)
 		bx("End", 0.14, 0.14, 0.5, 0.55, 0.62, -0.3, col, 1.05, nil, CF.Angles(math.rad(-30), 0, 0))
 		bx("Whip", 0.6, 0.1, 0.1, 0, 0.72, 0, ROPE, 0.8)
 	elseif s == "torch" then
-		cy("Main", 1.4, 0.24, 0, 0.7, 0, col)
-		cy("Wrap", 0.45, 0.4, 0, 1.45, 0, { 70, 48, 32 })
-		cy("Wrap2", 0.08, 0.44, 0, 1.3, 0, ROPE)
-		cy("Base", 0.1, 0.3, 0, 0.05, 0, col, 0.8)
-		ball("Flame", 0.45, 0, 1.85, 0, { 255, 150, 40 }, 1, "Neon")
-		ball("Core", 0.28, 0, 2.05, 0, { 255, 220, 120 }, 1, "Neon")
-		ball("Tip", 0.16, 0.02, 2.22, 0, { 255, 240, 180 }, 1, "Neon")
+		-- a wooden shaft, a leather grip with a pommel, an iron cup with prongs, an oiled cloth head and a flame
+		cy("Main", 1.7, 0.26, 0, 0.85, 0, WOOD)
+		cy("Pommel", 0.14, 0.34, 0, 0.07, 0, IRON)
+		for k = 0, 3 do
+			cy("Grip" .. k, 0.1, 0.32, 0, 0.3 + k * 0.14, 0, LEATHER, 0.9 + (k % 2) * 0.12)
+		end
+		cy("Cup", 0.22, 0.46, 0, 1.68, 0, IRON)
+		cy("CupRim", 0.06, 0.54, 0, 1.8, 0, IRON, 1.25)
+		for k = 0, 3 do
+			local a = math.rad(45 + k * 90)
+			bx("Prong" .. k, 0.07, 0.42, 0.07, math.sin(a) * 0.23, 1.98, math.cos(a) * 0.23, IRON, 1, nil, CF.Angles(math.cos(a) * 0.25, 0, -math.sin(a) * 0.25))
+		end
+		cy("Head", 0.42, 0.4, 0, 2.0, 0, { 72, 50, 34 })
+		cy("Wrap", 0.07, 0.44, 0, 1.92, 0, CLOTH, 0.8)
+		cy("Wrap2", 0.07, 0.44, 0, 2.1, 0, CLOTH, 0.7)
+		ball("Flame", 0.55, 0, 2.38, 0, { 255, 140, 36 }, 1, "Neon")
+		ball("FlameB", 0.42, 0.06, 2.62, 0.03, { 255, 186, 70 }, 1, "Neon")
+		ball("Core", 0.28, 0, 2.48, 0, { 255, 226, 140 }, 1, "Neon")
+		ball("Tip", 0.16, -0.03, 2.84, 0, { 255, 240, 190 }, 1, "Neon")
 	elseif s == "roll" then
 		cx("Main", 0.7, 0.75, 0, 0.38, 0, col)
 		cx("Core", 0.72, 0.25, 0, 0.38, 0, { 200, 190, 170 })
@@ -470,6 +482,32 @@ function Items.build(id: string, opts)
 		return p
 	end
 	shapes(add, it or { shape = "", color = { 200, 0, 200 } })
+	if it and it.shape == "torch" and not opts.icon then
+		local flame = model:FindFirstChild("Flame")
+		if flame then
+			local light = R.Instance.new("PointLight")
+			light.Color = rgb(255, 170, 80)
+			light.Range = 18
+			light.Brightness = 1.6
+			light.Shadows = true
+			light.Parent = flame
+			local fire = R.Instance.new("Fire")
+			fire.Size = 2
+			fire.Heat = 6
+			fire.Color = rgb(255, 140, 40)
+			fire.SecondaryColor = rgb(120, 40, 20)
+			fire.Parent = flame
+			local crackle = R.Instance.new("Sound")
+			crackle.Name = "Crackle"
+			crackle.SoundId = "rbxassetid://9120193895"
+			crackle.Looped = true
+			crackle.Volume = 0.3
+			crackle.RollOffMinDistance = 4
+			crackle.RollOffMaxDistance = 36
+			crackle.Playing = true
+			crackle.Parent = flame
+		end
+	end
 	model.PrimaryPart = main
 	model.WorldPivot = CF.new()
 	if not opts.anchored then

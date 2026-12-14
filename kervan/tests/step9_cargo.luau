@@ -71,7 +71,7 @@ for _, it in Items.LIST do
 	end
 end
 check("every item builds a look (Main part, bottom on the ground, small things light)", #badLook == 0, table.concat(badLook, ","))
-check("item looks are cheap (<= 16 parts) and hand-sized (<= 3.2 studs)", maxParts <= 16 and maxSize <= 3.2, maxParts .. " parts, " .. string.format("%.2f", maxSize))
+check("item looks are cheap (<= 20 parts) and hand-sized (<= 3.2 studs)", maxParts <= 20 and maxSize <= 3.2, maxParts .. " parts, " .. string.format("%.2f", maxSize))
 local shopOk = true
 for sid, id in Items.FROM_SHOP do
 	shopOk = shopOk and Items.BY_ID[id] ~= nil
@@ -328,6 +328,15 @@ check("drinking from a barrel keeps the barrel", CG.use(fake) and attrs.Thirst =
 at(ride.Root.CFrame * CFrame.new(3, 0, 0))
 CG.autoLoad(fake)
 check("...and loads onto your camel", ride:GetAttribute("Cargo") == "Carpet,Dates,WaterBarrel" and attrs.DragSpeed == nil, ride:GetAttribute("Cargo"))
+local spice = CG.spawnLoose("Spice", (ride.Root.CFrame * CFrame.new(0, 0, 40)).Position)
+at(CFrame.new(spice.PrimaryPart.Position + Vector3.new(0, 3, 3)))
+check("a small trade good goes in the bag first", CG.pickUp(fake, spice) and attrs.Bag == "Spice", attrs.Bag)
+at(ride.Root.CFrame * CFrame.new(3, 0, 0))
+CG.autoLoad(fake)
+check("trade goods in the bag load onto your camel too", attrs.Bag == "" and ride:GetAttribute("Cargo") == "Carpet,Dates,WaterBarrel,Spice", ride:GetAttribute("Cargo"))
+CG.move(fake, "Camel", 4, "Bag")
+CG.drop(fake, "Bag", 1)
+check("...and can be taken back out", ride:GetAttribute("Cargo") == "Carpet,Dates,WaterBarrel" and attrs.Bag == "", ride:GetAttribute("Cargo"))
 -- weight slows the camel
 for _ = 1, 4 do
 	CG.addToCamel(ride, "Salt")

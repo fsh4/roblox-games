@@ -195,7 +195,7 @@ do
 	end
 	check("30 seeds: landmarks at their set km, buildings 22-70, roadside 12-40, second row 95-180, no Han / dunes / mesas, nothing solid overlaps or blocks the road", #bad == 0, #bad .. " " .. (bad[1] or ""))
 	check("every planned place has a kit model", #nm == 0, table.concat(nm, ","))
-	check("dense buildings (Dusty Trip): >= 25 a run", total / 30 >= 25, string.format("%.1f", total / 30))
+	check("buildings spread out (Dead Rails): 10-22 a run", total / 30 >= 10 and total / 30 <= 22, string.format("%.1f", total / 30))
 	check("buildings thin out further on", early > late * 1.15, early .. " vs " .. late)
 	check("buildings on both sides of the road", sides[1] > total * 0.35 and sides[2] > total * 0.35, sides[1] .. "/" .. sides[2])
 end
@@ -443,12 +443,12 @@ do
 			if d.Name == "Loot" then
 				loots += 1
 			end
-			if d.Size.Y > 14 and d.Size.X >= 3 and d.Size.Z >= 3 and d.Size.X < 5 then
+			if d.Size.Y > 17 and d.Size.X >= 3.5 and d.Size.Z >= 3.5 and d.Size.X < 6 then
 				corner += 1
 			end
 		end
 	end
-	check("houses are Dead Rails sized: >= 28 wide, a hall and two back rooms with 6+ loot spots", ext.X >= 28 and ext.Z >= 24 and loots >= 6, string.format("%.0fx%.0f, %d loot", ext.X, ext.Z, loots))
+	check("houses are Dead Rails sized: >= 34 wide, a hall and two back rooms with 6+ loot spots", ext.X >= 34 and ext.Z >= 28 and loots >= 6, string.format("%.0fx%.0f, %d loot", ext.X, ext.Z, loots))
 	check("houses have thick corner towers above the roof", corner >= 4, corner)
 	for _, n in { "Cactus_1", "Cactus_2", "Cactus_3" } do
 		local cm = kit:FindFirstChild(n)

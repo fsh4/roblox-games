@@ -161,7 +161,7 @@ local function stepDrive(model, dt)
 	if tired then
 		full = C.WALK
 	end
-	local load = model:GetAttribute("LoadSpeed") or 1
+	local load = (model:GetAttribute("LoadSpeed") or 1) * (workspace:GetAttribute("WeatherSpeed") or 1)
 	drive.yaw = drive.yaw or select(2, root.CFrame:ToEulerAnglesYXZ())
 	local free = gaitAttr ~= "Kneel" and gaitAttr ~= "Rise"
 	if free and keyboardInput() then
