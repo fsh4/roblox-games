@@ -674,6 +674,17 @@ function CamelService.ownedBy(player)
 	return owned[player]
 end
 
+-- 8c: its owner went to sleep: the camel lies down where it stands (calling or leading gets it up)
+function CamelService.rest(model)
+	local st = camels[model]
+	if not st or st.rider or st.leader then
+		return false
+	end
+	st.whistle = nil
+	lieDown(st)
+	return true
+end
+
 local function setupGroups()
 	for _, g in { "Camels", "Players" } do
 		pcall(PhysicsService.RegisterCollisionGroup, PhysicsService, g)

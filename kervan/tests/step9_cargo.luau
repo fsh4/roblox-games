@@ -324,7 +324,10 @@ local barrel = CG.spawnLoose("WaterBarrel", (ride.Root.CFrame * CFrame.new(0, 0,
 at(CFrame.new(barrel.PrimaryPart.Position + Vector3.new(0, 3, 3)))
 check("a water barrel is dragged", CG.pickUp(fake, barrel) and attrs.DragSpeed == 9, attrs.DragSpeed)
 attrs.Thirst = 10
-check("drinking from a barrel keeps the barrel", CG.use(fake) and attrs.Thirst == 70 and attrs.Carry == "WaterBarrel", attrs.Thirst)
+check("a barrel is one long drink: water full, the barrel used up (v17)", CG.use(fake) and attrs.Thirst == 100 and attrs.Carry == "" and attrs.DragSpeed == nil, attrs.Thirst)
+local barrel2 = CG.spawnLoose("WaterBarrel", (ride.Root.CFrame * CFrame.new(0, 0, 50)).Position)
+at(CFrame.new(barrel2.PrimaryPart.Position + Vector3.new(0, 3, 3)))
+CG.pickUp(fake, barrel2)
 at(ride.Root.CFrame * CFrame.new(3, 0, 0))
 CG.autoLoad(fake)
 check("...and loads onto your camel", ride:GetAttribute("Cargo") == "Carpet,Dates,WaterBarrel" and attrs.DragSpeed == nil, ride:GetAttribute("Cargo"))

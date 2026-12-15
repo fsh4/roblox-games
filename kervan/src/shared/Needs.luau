@@ -1,6 +1,7 @@
 --!strict
 -- Water and food on the road. The air temperature follows the sun (cold before dawn, hottest after noon), the
--- weather pushes it up or down, and shade pulls it toward mild. Heat dries you out; cold makes you hungry.
+-- weather pushes it up or down, and shade pulls it toward mild. Heat dries you out; cold makes you hungry, and
+-- under Camp.COLD it takes your warmth (Camp.luau).
 local Needs = {}
 
 Needs.WATER_MIN = 14 -- minutes from full water to empty at 25 C, walking
@@ -8,15 +9,22 @@ Needs.FOOD_MIN = 22 -- minutes from full food to empty, walking
 Needs.SHADE = 26 -- what shade pulls the air toward
 Needs.WEATHER_TEMP = { Heat = 9, Sandstorm = 3, Storm = -5, Rain = -10 } :: { [string]: number }
 
--- the outdoor air at an hour of the day, before weather: 8 C at 2:00, 44 C at 14:00
+Needs.NIGHT_DROP = 1.5 -- the sand loses its heat fast after dark: the cool half of the day is this much colder
+Needs.ROOF_NIGHT = 0.6 -- walls and a tent hold more of the day's warmth than shade takes off the noon
+
+-- the outdoor air at an hour of the day, before weather: 44 C at 14:00, about -1 C at 2:00
 function Needs.sunTemp(hour: number): number
-	return 26 + 18 * math.cos(2 * math.pi * (hour - 14) / 24)
+	local t = 26 + 18 * math.cos(2 * math.pi * (hour - 14) / 24)
+	if t < 26 then
+		t = 26 - (26 - t) * Needs.NIGHT_DROP
+	end
+	return t
 end
 
 function Needs.temperature(hour: number, weather: string?, level: number?, sheltered: boolean?): number
 	local t = Needs.sunTemp(hour) + (Needs.WEATHER_TEMP[weather or ""] or 0) * (level or 0)
 	if sheltered then
-		t += (Needs.SHADE - t) * 0.45
+		t += (Needs.SHADE - t) * (if t < Needs.SHADE then Needs.ROOF_NIGHT else 0.45)
 	end
 	return t
 end
@@ -90,10 +98,12 @@ function Needs.feel(temp: number): (string, string)
 		return "HOT", "warm"
 	elseif temp >= 18 then
 		return "MILD", "mild"
-	elseif temp >= 10 then
+	elseif temp >= 8 then
 		return "COOL", "cool"
+	elseif temp >= 0 then
+		return "COLD", "cold"
 	end
-	return "COLD", "cold"
+	return "FREEZING", "cold"
 end
 
 return Needs

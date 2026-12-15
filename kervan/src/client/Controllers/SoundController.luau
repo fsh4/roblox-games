@@ -184,6 +184,12 @@ local function useSounds()
 			elseif verb == "Bandage" then
 				SoundController.play("rustle", 0.45)
 				task.wait(0.9)
+			elseif verb == "Burn" then
+				SoundController.play("rustle", 0.4, 0.8)
+				task.wait(0.5)
+			elseif verb == "Pitch" then
+				SoundController.play("cloth", 0.5)
+				task.wait(0.45)
 			else
 				me:GetAttributeChangedSignal("UsingLocal"):Wait()
 			end

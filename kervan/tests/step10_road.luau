@@ -323,7 +323,7 @@ check("Notify and Tutorial remotes exist", remotes and remotes:FindFirstChild("N
 
 -- needs and the sun ------------------------------------------------------------------------------------------
 local Needs = require(Shared.Needs)
-check("the sun: cold before dawn, hottest after noon", math.abs(Needs.sunTemp(2) - 8) < 0.5 and math.abs(Needs.sunTemp(14) - 44) < 0.5, string.format("%.0f / %.0f", Needs.sunTemp(2), Needs.sunTemp(14)))
+check("the sun: freezing before dawn, hottest after noon", math.abs(Needs.sunTemp(2) + 1) < 0.5 and math.abs(Needs.sunTemp(14) - 44) < 0.5, string.format("%.0f / %.0f", Needs.sunTemp(2), Needs.sunTemp(14)))
 check("heat dries you out faster, the night air slower", Needs.heatFactor(44) > 1.5 and Needs.heatFactor(10) < 0.6)
 check("the cold makes you hungry faster", Needs.coldFactor(5) > 1.4 and Needs.coldFactor(30) == 1)
 local wWalk, fWalk = Needs.rates(25)

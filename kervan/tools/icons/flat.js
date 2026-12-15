@@ -97,6 +97,28 @@ const ICONS = {
   horn: `<path d="M44 104 L 98 104 L 196 48 L 196 208 L 98 152 L 44 152 Z" fill="#ffffff" ${o}/>
     <path d="M214 96 C 228 116 228 140 214 160" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/>
     <path d="M214 96 C 228 116 228 140 214 160" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>`,
+  flame: `<defs>${grad('g', '#ffd35c', '#f05a14')}${grad('h', '#fff4c2', '#ffb02e')}</defs>
+    <path d="M128 20 C 150 62 204 96 204 160 A 76 76 0 0 1 52 160 C 52 124 72 102 88 84 C 92 108 100 120 114 126 C 106 86 110 52 128 20 Z" fill="url(#g)" ${o}/>
+    <path d="M128 118 C 140 140 166 156 166 186 A 38 38 0 0 1 90 186 C 90 166 102 152 112 142 C 116 152 122 158 128 160 C 124 146 122 132 128 118 Z" fill="url(#h)"/>
+    ${shine('M78 150 C 80 128 90 112 100 100 C 98 120 98 136 102 152 C 94 164 78 166 78 150 Z')}`,
+  tent: `<defs>${grad('g', '#f2dcae', '#c49a5c')}</defs>
+    <path d="M128 34 L 238 214 L 18 214 Z" fill="url(#g)" ${o}/>
+    <path d="M128 92 L 168 214 L 88 214 Z" fill="#4a2a14" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M128 34 L 128 92" stroke="${INK}" stroke-width="8"/>
+    ${shine('M122 52 L 60 170 L 78 170 L 124 76 Z')}`,
+  frost: `<g stroke="${INK}" stroke-width="40" stroke-linecap="round" fill="none">
+      <path d="M128 30 L 128 226 M43 79 L 213 177 M43 177 L 213 79"/>
+      <path d="M100 48 L 128 76 L 156 48 M100 208 L 128 180 L 156 208"/>
+    </g>
+    <g stroke="#9fdcff" stroke-width="20" stroke-linecap="round" fill="none">
+      <path d="M128 30 L 128 226 M43 79 L 213 177 M43 177 L 213 79"/>
+      <path d="M100 48 L 128 76 L 156 48 M100 208 L 128 180 L 156 208"/>
+    </g>
+    <circle cx="128" cy="128" r="22" fill="#ffffff" stroke="${INK}" stroke-width="8"/>`,
+  moon: `<defs>${grad('g', '#fff1b8', '#e8b83c')}</defs>
+    <path d="M168 30 A 104 104 0 1 0 226 170 A 84 84 0 1 1 168 30 Z" fill="url(#g)" ${o}/>
+    ${shine('M88 70 C 72 92 66 120 72 146 C 60 124 62 92 88 70 Z')}
+    <path d="M186 64 l 8 18 l 18 8 l -18 8 l -8 18 l -8 -18 l -18 -8 l 18 -8 Z" fill="#ffffff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,
   chev: `<path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="${INK}" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
     <path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>`,
 };

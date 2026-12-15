@@ -21,6 +21,10 @@ HoldPose.POSES = {
 	-- hopping down off the camel: arms out for balance, eyes on the ground
 	Hop = { RightShoulder = { 34, 0, -64 }, LeftShoulder = { 34, 0, 64 }, RightElbow = { 24, 0, 0 }, LeftElbow = { 24, 0, 0 }, Neck = { -16, 0, 0 } },
 	Bandage = { LeftShoulder = { 55, 0, 14 }, LeftElbow = { 40, 0, 0 }, RightShoulder = { 58, 0, -42 }, RightElbow = { 62, 0, 0 }, Neck = { -18, 0, 0 } },
+	-- laying wood down low in front and blowing on it, head bowed
+	Burn = { RightShoulder = { 28, 0, -14 }, LeftShoulder = { 28, 0, 14 }, RightElbow = { 34, 0, 0 }, LeftElbow = { 34, 0, 0 }, Neck = { -34, 0, 0 } },
+	-- throwing the tent cloth up over the poles
+	Pitch = { RightShoulder = { 128, 0, -16 }, LeftShoulder = { 128, 0, 16 }, RightElbow = { 22, 0, 0 }, LeftElbow = { 22, 0, 0 }, Neck = { 18, 0, 0 } },
 }
 
 -- what pose a player is in: using beats carrying beats holding
@@ -51,6 +55,10 @@ function HoldPose.offset(pose: string, joint: string, t: number, w: number): CFr
 		x += math.sin(t * 3) * 4
 	elseif pose == "Bandage" and joint == "RightShoulder" then
 		y += math.sin(t * 7) * 14
+	elseif pose == "Burn" and (joint == "RightElbow" or joint == "LeftElbow") then
+		x += math.sin(t * 8 + (if joint == "LeftElbow" then 1.6 else 0)) * 10
+	elseif pose == "Pitch" and (joint == "RightShoulder" or joint == "LeftShoulder") then
+		x += math.sin(t * 5) * 16
 	end
 	return CFrame.Angles(math.rad(x * w), math.rad(y * w), math.rad(z * w))
 end

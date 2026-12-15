@@ -15,6 +15,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Items = require(Shared.Items)
 local Cargo = require(Shared.Cargo)
+local Camp = require(Shared.Camp)
 local BagPanel = require(Shared.Ui.BagPanel)
 local Hotbar = require(Shared.Ui.Hotbar)
 local Scale = require(Shared.Ui.Scale)
@@ -453,6 +454,22 @@ local function wireUse()
 	end)
 end
 
+-- 8c: by a fire, wood goes on it (the button says ADD WOOD), else it lights a new one
+local function byFire(): boolean
+	local camp = Workspace:FindFirstChild("Camp")
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not camp or not root then
+		return false
+	end
+	for _, m in camp:GetChildren() do
+		local ash = m:IsA("Model") and m.Name == "Campfire" and m.PrimaryPart
+		if ash and Vector3.new(ash.Position.X - root.Position.X, 0, ash.Position.Z - root.Position.Z).Magnitude <= Camp.FIRE_REACH then
+			return true
+		end
+	end
+	return false
+end
+
 local function refresh()
 	local st = state()
 	local h = hotbarRefs()
@@ -465,7 +482,9 @@ local function refresh()
 	end
 	wireUse()
 	wireLoad()
-	HudController.setUse(st.carry[1] or (st.held > 0 and st.bag[st.held]) or nil)
+	local holding = st.carry[1] or (st.held > 0 and st.bag[st.held]) or nil
+	local u = holding and Cargo.USE[holding]
+	HudController.setUse(holding, if u and u.stat == "Fire" and byFire() then "ADD WOOD" else nil)
 	refreshBags(st)
 end
 
@@ -642,6 +661,9 @@ local function onUsed(id, text)
 	local u = Cargo.USE[id]
 	if not it or not u then
 		return
+	end
+	if u.stat == "Fire" or u.stat == "Tent" then
+		return -- CampController shows the fire and the tent
 	end
 	SoundController.play("sparkle", 0.35, 1.2)
 	toast(it.name .. " used", text, if u.stat == "Thirst" then "water" else "good", if u.stat == "Thirst" then "water" elseif u.stat == "Hunger" then "food" else "health")

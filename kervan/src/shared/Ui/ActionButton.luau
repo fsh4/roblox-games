@@ -17,9 +17,11 @@ ActionButton.COLOR = {
 	Thirst = T.water,
 	Hunger = T.food,
 	Health = T.health,
+	Fire = T.ember,
+	Tent = T.tentColor,
 }
-ActionButton.ICON = { Thirst = "water", Hunger = "food", Health = "health" }
-ActionButton.WORD = { Drink = "DRINK", Eat = "EAT", Bandage = "HEAL" }
+ActionButton.ICON = { Thirst = "water", Hunger = "food", Health = "health", Fire = "fire", Tent = "tent" }
+ActionButton.WORD = { Drink = "DRINK", Eat = "EAT", Bandage = "HEAL", Burn = "FIRE", Pitch = "TENT" }
 
 function ActionButton.build(parent, pos, d, touch)
 	local r = {}
@@ -60,8 +62,8 @@ function ActionButton.buildLoad(parent, pos, d, touch)
 	return r
 end
 
--- id = what you hold (nil hides the button)
-function ActionButton.fill(r, id)
+-- id = what you hold (nil hides the button); word overrides the label (ADD WOOD by a fire)
+function ActionButton.fill(r, id, word: string?)
 	local u = id and Cargo.USE[id]
 	r.button.Visible = u ~= nil
 	if not u then
@@ -70,7 +72,7 @@ function ActionButton.fill(r, id)
 	local c = ActionButton.COLOR[u.stat] or T.green
 	r.grad.Color = E.ColorSequence.new(c:Lerp(E.Color3.new(1, 1, 1), 0.22), c:Lerp(T.ink, 0.2))
 	r.icon.Image = T.IMG[ActionButton.ICON[u.stat] or "check"]
-	r.word.Text = ActionButton.WORD[u.verb] or string.upper(u.verb)
+	r.word.Text = word or ActionButton.WORD[u.verb] or string.upper(u.verb)
 	r.sub.Text = "HOLD"
 end
 

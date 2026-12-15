@@ -1,6 +1,7 @@
 -- v9, what keeps you going down the road (Dusty Trip: the far end pays): every oasis pays the caravan a little
 -- silver and has a well to drink from; at the Blue Dome City everything you brought is sold. Water and food run
--- down, and at zero they hurt. A day and a night pass on the way (8 + 4 minutes). Messages go out as notices.
+-- down, and at zero they hurt (so does the cold, 8c). A day and a night pass on the way (6 + 4 minutes; sleepers
+-- in tents make the night run faster: S.scale, set by CampService). Messages go out as notices.
 -- Also keeps the tutorial flag in the profile.
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
@@ -256,6 +257,7 @@ local LEVELS = { 30, 10, 0 }
 local NEED_TEXT = {
 	Thirst = { "Thirsty", "drink water", "water" },
 	Hunger = { "Hungry", "eat something", "food" },
+	Warmth = { "Freezing", "get to a fire, a roof or a tent", "cold" },
 }
 
 local function needs(dt)
@@ -292,7 +294,7 @@ end
 -- step ------------------------------------------------------------------------------------------------------
 
 function RoadService.step(dt)
-	S.clock += dt
+	S.clock += dt * (S.scale or 1)
 	local h = RoadService.hourAt(S.clock)
 	S.lightT = (S.lightT or 0) - dt
 	if S.lightT <= 0 then
@@ -302,7 +304,7 @@ function RoadService.step(dt)
 	local night = RoadService.isNight(h)
 	if S.night ~= nil and night ~= S.night then
 		if night then
-			notify(nil, "info", "Night falls", "keep riding, the moon lights the road")
+			notify(nil, "info", "Night falls", "the cold comes before midnight: gather wood, make a fire or pitch a tent", "moon")
 		else
 			notify(nil, "good", "Dawn", "a new day on the Sand Road")
 		end

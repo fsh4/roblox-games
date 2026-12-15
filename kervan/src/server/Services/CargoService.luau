@@ -34,12 +34,12 @@ CargoService.log = log
 
 -- what lies where: site kind -> weighted list (an anchor stays empty with EMPTY chance)
 CargoService.LOOT = {
-	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5 },
-	Hamlet = { FeedSack = 3, DryGrass = 2, Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4 },
-	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 0.5 },
-	Ruin = { Pottery = 3, Brushwood = 2, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3 },
-	Wreck = { FeedSack = 2, Salt = 3, Firewood = 2, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5 },
-	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 2, DryGrass = 2, Torch = 1 },
+	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5, Firewood = 2 },
+	Hamlet = { FeedSack = 3, DryGrass = 2, Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4, Firewood = 2.5, Tent = 0.4 },
+	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5 },
+	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3 },
+	Wreck = { FeedSack = 2, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5 },
+	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1 },
 	WellOasis = { FeedSack = 3, Waterskin = 4, WaterBarrel = 1, Dates = 3, Honey = 1, Pottery = 1 },
 	MarketOasis = { FeedSack = 3, Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
 	MillOasis = { WaterBarrel = 3, Waterskin = 3, FeedSack = 4, Honey = 1, DryGrass = 2 },
@@ -52,8 +52,8 @@ CargoService.EMPTY = { House = 0.3, Hamlet = 0.3, Tent = 0.3, Ruin = 0.4, Wreck 
 -- the first camp teaches the loop: these always lie there (v9: just three, the camel should not fill at the start)
 CargoService.CAMP = { "Waterskin", "Dates", "Carpet" }
 local FORAGE = { Bush = true }
--- every camel leaves with a little water and feed
-CargoService.START_PACK = { "Waterskin", "FeedSack" }
+-- every camel leaves with a little water and feed, and wood for one short fire
+CargoService.START_PACK = { "Waterskin", "FeedSack", "Firewood" }
 
 local function hrp(player)
 	local ch = player.Character
@@ -1030,7 +1030,8 @@ function CargoService.setUsing(player, on)
 	player:SetAttribute("Using", if u then u.verb else "")
 end
 
--- hold to use: the thing you hold (or carry) does its job: water, food, health
+-- hold to use: the thing you hold (or carry) does its job: water, food, health; wood and the tent go to
+-- CargoService.onCamp (CampService), which says whether it was used
 function CargoService.use(player)
 	player:SetAttribute("Using", "")
 	local p = person(player)
@@ -1052,7 +1053,12 @@ function CargoService.use(player)
 	if not hum or hum.Health <= 0 then
 		return false
 	end
-	if u.stat == "Health" then
+	if u.stat == "Fire" or u.stat == "Tent" then
+		local camp = CargoService.onCamp
+		if not camp or not camp(player, id, u) then
+			return false
+		end
+	elseif u.stat == "Health" then
 		if hum.Health >= hum.MaxHealth then
 			tell(player, "You are not hurt")
 			return false

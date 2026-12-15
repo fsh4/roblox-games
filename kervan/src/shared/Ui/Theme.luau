@@ -39,6 +39,9 @@ T.health = rgb(236, 64, 56)
 T.stamina = rgb(255, 196, 46)
 T.water = rgb(52, 170, 240)
 T.food = rgb(240, 140, 52)
+T.ember = rgb(232, 92, 34)
+T.tentColor = rgb(150, 108, 70)
+T.frost = rgb(150, 214, 255)
 
 -- type: Builder Sans everywhere (the Roblox app's own face): ExtraBold for titles, numbers and buttons, Bold
 -- for sentences
@@ -79,6 +82,10 @@ T.IMG = {
 	bag = "rbxassetid://99549701101183",
 	horn = "rbxassetid://74557494329796",
 	chev = "rbxassetid://131897724439308",
+	fire = "rbxassetid://99796658853291",
+	tent = "rbxassetid://76108470541474",
+	cold = "rbxassetid://139454692726122",
+	moon = "rbxassetid://124533419359941",
 	item_water = "rbxassetid://137924817919024",
 	item_feed = "rbxassetid://85763995655095",
 	item_rope = "rbxassetid://133892070189746",
@@ -99,9 +106,11 @@ T.FILE = {
 	merit = "flat/merit",
 	gear = "flat/gear",
 }
-for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "horn", "chev" } do
+for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "horn", "chev", "tent", "moon" } do
 	T.FILE[k] = "flat/" .. k
 end
+T.FILE.fire = "flat/flame"
+T.FILE.cold = "flat/frost"
 
 T.BASE_W = 1280
 T.BASE_H = 720

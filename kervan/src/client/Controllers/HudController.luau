@@ -144,6 +144,12 @@ local function refreshAll()
 			refs.tempWord.Text = word
 			refs.tempDot.BackgroundColor3 = TEMP_COLOR[key] or T.gold
 		end
+		local warmth = player:GetAttribute("Warmth") or 100
+		if refs.warm then
+			refs.warm.Visible = t ~= nil and warmth < 99
+			refs.warmFill.Size = UDim2.new(math.clamp(warmth / 100, 0, 1), 0, 1, 0)
+			refs.warmFill.BackgroundColor3 = if warmth < 30 then T.health else T.frost
+		end
 	end
 	refreshCamel()
 	local exhausted = player:GetAttribute("Exhausted")
@@ -382,7 +388,7 @@ function HudController.start()
 			refreshCamel()
 		end
 	end)
-	for _, a in { "Stamina", "StaminaMax", "Thirst", "Hunger", "Silver", "Merit", "Exhausted", "Temp" } do
+	for _, a in { "Stamina", "StaminaMax", "Thirst", "Hunger", "Silver", "Merit", "Exhausted", "Temp", "Warmth" } do
 		player:GetAttributeChangedSignal(a):Connect(refreshAll)
 	end
 	player:GetAttributeChangedSignal("Running"):Connect(function()
@@ -478,9 +484,9 @@ function HudController.pulse(name, on)
 end
 
 -- the big USE button: what you hold (nil hides it), hold progress 0..1
-function HudController.setUse(id)
+function HudController.setUse(id, word)
 	if refs and refs.use then
-		ActionButton.fill(refs.use, id)
+		ActionButton.fill(refs.use, id, word)
 	end
 end
 

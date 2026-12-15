@@ -243,24 +243,30 @@ Cargo.WHERE = {
 }
 
 -- hold-to-use: what a thing does when you hold it and keep the button down. text is shown on the button.
+-- stat Fire lights a fire at your feet or feeds the one you stand by (amount = seconds it burns, Camp.FUEL);
+-- stat Tent pitches the tent in front of you.
 Cargo.USE = {
 	Waterskin = { verb = "Drink", stat = "Thirst", amount = 40, text = "+40 water" },
-	WaterBarrel = { verb = "Drink", stat = "Thirst", amount = 60, text = "+60 water", keep = true },
+	WaterBarrel = { verb = "Drink", stat = "Thirst", amount = 100, text = "full water" },
 	Dates = { verb = "Eat", stat = "Hunger", amount = 20, text = "+20 food" },
 	DriedMeat = { verb = "Eat", stat = "Hunger", amount = 35, text = "+35 food" },
 	Cheese = { verb = "Eat", stat = "Hunger", amount = 25, text = "+25 food" },
 	Honey = { verb = "Eat", stat = "Hunger", amount = 15, text = "+15 food" },
 	Bandage = { verb = "Bandage", stat = "Health", amount = 35, text = "+35 health" },
+	Firewood = { verb = "Burn", stat = "Fire", amount = 150, text = "fire 2:30" },
+	Brushwood = { verb = "Burn", stat = "Fire", amount = 45, text = "fire 0:45" },
+	DryGrass = { verb = "Burn", stat = "Fire", amount = 20, text = "fire 0:20" },
+	Tent = { verb = "Pitch", stat = "Tent", amount = 0, text = "a roof and a bed" },
 }
 Cargo.USE_TIME = 0.8
 
--- what your camel eats and drinks: hold it by the camel and press FEED (keep = a barrel waters it and stays)
+-- what your camel eats and drinks: hold it by the camel and press FEED
 Cargo.CAMEL_FOOD = {
 	FeedSack = { stat = "Feed", amount = 45 },
 	DryGrass = { stat = "Feed", amount = 15 },
 	Dates = { stat = "Feed", amount = 8 },
 	Waterskin = { stat = "Water", amount = 35 },
-	WaterBarrel = { stat = "Water", amount = 60 },
+	WaterBarrel = { stat = "Water", amount = 100 },
 }
 
 -- one line for a held thing: "Hold to drink  +40 water"
@@ -268,6 +274,9 @@ function Cargo.useText(id: string?): string?
 	local u = id and Cargo.USE[id]
 	if not u then
 		return nil
+	end
+	if u.stat == "Fire" then
+		return "Hold to make a fire  " .. u.text
 	end
 	return string.format("Hold to %s  %s", string.lower(u.verb), u.text)
 end

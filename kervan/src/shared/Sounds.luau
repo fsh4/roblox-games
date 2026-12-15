@@ -56,8 +56,14 @@ Sounds.SFX = {
 	gust = { 9113732197, 9114574159 },
 	coyote = { 9113951123 },
 	strike = { 9116282791, 9116282544, 9116282875 },
+	ignite = { 9114446277, 9114446852 },
+	cloth = { 9113819190, 9113819689, 9113820124 },
+	jackal = { 9113956516, 9113951307, 9113951414, 9113950972 },
 }
 Sounds.TORCH = 9120193895
+-- 8c camp: the fire's loop, sleep and the jackals out in the dark (the fire catching and the tent cloth are SFX)
+Sounds.FIRE = 9112780193
+Sounds.SNORE = 9113587030
 
 function Sounds.asset(id: number): string
 	return "rbxassetid://" .. tostring(id)

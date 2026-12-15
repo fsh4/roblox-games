@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Needs = require(ReplicatedStorage.Shared.Needs)
+local Camp = require(ReplicatedStorage.Shared.Camp)
 local DataService = require(script.Parent.DataService)
 
 local PlayerService = {}
@@ -88,6 +89,9 @@ local function onCharacter(player, character)
 		return
 	end
 	rec.state = PlayerService.newState()
+	rec.warmth = 100
+	player:SetAttribute("Warmth", 100)
+	player:SetAttribute("Sleeping", false)
 	rec.lastPos = nil
 	rec.grace = os.clock() + 2
 	local hum = character:WaitForChild("Humanoid", 10)
@@ -102,6 +106,7 @@ local function addPlayer(player)
 	player:SetAttribute("StaminaMax", Config.STAMINA_MAX)
 	player:SetAttribute("Thirst", 100)
 	player:SetAttribute("Hunger", 100)
+	player:SetAttribute("Warmth", 100)
 	player:SetAttribute("Running", false)
 	player:SetAttribute("Exhausted", false)
 	player.CharacterAdded:Connect(function(c)
@@ -142,9 +147,19 @@ local function step(dt)
 			end
 			if Config.isJourney() then
 				local hour = workspace:GetAttribute("Hour") or 12
-				local cover = player:GetAttribute("Sheltered") == true
+				local asleep = player:GetAttribute("Sleeping") == true
+				local cover = asleep or player:GetAttribute("Sheltered") == true
 				local temp = Needs.temperature(hour, workspace:GetAttribute("Weather"), workspace:GetAttribute("WeatherLevel"), cover)
+				local heat = PlayerService.extraHeat
+				if heat then
+					temp += heat(player, root, hum)
+				end
 				setAttr(player, "Temp", math.floor(temp + 0.5))
+				rec.warmth = math.clamp((rec.warmth or player:GetAttribute("Warmth") or 100) + Camp.warmthRate(temp) * dt, 0, 100)
+				setAttr(player, "Warmth", math.floor(rec.warmth + 0.5))
+				if asleep and hum.Health < hum.MaxHealth then
+					hum.Health = math.min(hum.MaxHealth, hum.Health + Camp.SLEEP_HEAL * dt)
+				end
 				local word, key = Needs.feel(temp)
 				if rec.feel ~= key then
 					local before = rec.feel
@@ -152,11 +167,16 @@ local function step(dt)
 					if before and remotes and (key == "hot" or key == "cold") then
 						local text = if key == "hot"
 							then string.format("%d\u{00B0}C - water drains %.1fx faster, find shade", math.floor(temp), Needs.heatFactor(temp))
+							elseif temp < Camp.COLD then string.format("%d\u{00B0}C - you are losing warmth: a fire, a roof or a tent", math.floor(temp))
 							else string.format("%d\u{00B0}C - you get hungry faster in the cold", math.floor(temp))
-						remotes.Notify:FireClient(player, "warn", word, text, "warn")
+						remotes.Notify:FireClient(player, "warn", word, text, if key == "hot" then "warn" else "cold")
 					end
 				end
 				local water, food = Needs.rates(temp, st.running, hum.Sit)
+				if asleep then
+					water *= Camp.SLEEP_DRAIN
+					food *= Camp.SLEEP_DRAIN
+				end
 				if workspace:GetAttribute("Weather") == "Rain" and not cover then
 					water *= 1 - (workspace:GetAttribute("WeatherLevel") or 0)
 				end
