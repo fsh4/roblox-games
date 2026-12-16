@@ -111,7 +111,7 @@ T.FILE = {
 	merit = "flat/merit",
 	gear = "flat/gear",
 }
-for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "horn", "chev", "tent", "moon" } do
+for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "horn", "chev", "tent", "moon", "eye", "shield", "cross", "trophy", "skull" } do
 	T.FILE[k] = "flat/" .. k
 end
 T.FILE.fire = "flat/flame"

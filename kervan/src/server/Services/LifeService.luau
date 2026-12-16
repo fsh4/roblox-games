@@ -56,7 +56,6 @@ end
 
 local CAUSE = {
 	Thirst = "Died of thirst",
-	Hunger = "Starved",
 	Warmth = "Froze in the night",
 }
 function LifeService.causeText(cause: string?): string
@@ -192,8 +191,6 @@ function LifeService.revive(by, target)
 	target:SetAttribute("Dead", false)
 	target:SetAttribute("DeathCause", nil)
 	target:SetAttribute("Thirst", math.max(target:GetAttribute("Thirst") or 0, 40))
-	target:SetAttribute("Hunger", math.max(target:GetAttribute("Hunger") or 0, 40))
-	target:SetAttribute("Warmth", math.max(target:GetAttribute("Warmth") or 0, 60))
 	if LifeService.onRevive then
 		task.spawn(LifeService.onRevive, by, target)
 	end

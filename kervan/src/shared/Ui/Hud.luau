@@ -23,7 +23,6 @@ local ROWS = {
 	{ "Health", T.health, "health" },
 	{ "Stamina", T.stamina, "stamina" },
 	{ "Water", T.water, "water" },
-	{ "Food", T.food, "food" },
 }
 
 -- left column width in design units (currencies, tutorial tracker)
@@ -87,19 +86,10 @@ function Hud.build(gui, opts)
 		refs.tempText = W.text(pill, "Degrees", UDim2.new(0, 32, 0, 0), UDim2.new(0, 44, 1, 0), "30\u{00B0}C", { font = T.num, size = 17, z = 6, stroke = false })
 		refs.tempWord = W.text(pill, "Feel", UDim2.new(0, 74, 0, 0), UDim2.new(0, 40, 1, 0), "HOT", { font = T.title, size = 11, color = T.cream, z = 6, stroke = false })
 		refs.temp = pill
-		-- 8c body warmth: a thin frost bar along the pill's foot, shown only while you are losing or regaining it
-		local warm = W.box(pill, "Warmth", UDim2.new(0, 30, 1, -6), UDim2.new(1, -42, 0, 4), T.ink, { corner = 2, z = 5, tr = 0.3 })
-		refs.warmFill = W.box(warm, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), T.frost, { corner = 2, z = 6 })
-		refs.warm = warm
-		warm.Visible = false
 		local cp = W.glass(gui, "CamelNeeds", UDim2.new(0, 16, 1, y - 42), UDim2.new(0, 118, 0, 34), { anchor = V2(0, 1), corner = 17, z = 4, tr = 0.4, rim = 1.5, rimTr = 0.5 })
 		W.image(cp, "Icon", "camel", UDim2.new(0, 17, 0.5, 0), UDim2.new(0, 22, 0, 22), { anchor = V2(0.5, 0.5), z = 6 })
-		refs.camelBars = {}
-		for i, k in { { "Feed", T.food }, { "Water", T.water } } do
-			local track = W.box(cp, k[1], UDim2.new(0, 34, 0, 7 + (i - 1) * 12), UDim2.new(0, 74, 0, 8), T.ink, { corner = 4, z = 5, tr = 0.35 })
-			local fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), k[2], { corner = 4, z = 6 })
-			refs.camelBars[k[1]] = fill
-		end
+		local track = W.box(cp, "Feed", UDim2.new(0, 34, 0.5, 0), UDim2.new(0, 74, 0, 12), T.ink, { anchor = V2(0, 0.5), corner = 6, z = 5, tr = 0.35 })
+		refs.camelBars = { Feed = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), T.food, { corner = 6, z = 6 }) }
 		refs.camelNeeds = cp
 	end
 

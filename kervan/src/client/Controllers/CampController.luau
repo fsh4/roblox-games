@@ -1,8 +1,8 @@
 --!strict
 -- 8c camp and night on the client: flames, embers, smoke, a flickering light and the crackle on every fire, with
--- its time left floating over it when you stand close; frost creeping in from the screen's edges and a shiver as
--- your warmth goes; the sleep screen (any move or WAKE UP wakes you); and at night eyes out past the firelight
--- and jackals howling far off. Nothing here decides anything: the server owns fires, tents, warmth and sleep.
+-- its time left floating over it when you stand close; frost creeping in from the screen's edges and a shiver while
+-- the cold hurts you; the sleep screen (any move or WAKE UP wakes you); and at night eyes out past the firelight
+-- and jackals howling far off. Nothing here decides anything: the server owns fires, tents, the cold and sleep.
 local ContextActionService = game:GetService("ContextActionService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -316,8 +316,9 @@ local function buildFrost()
 end
 
 local function stepFrost(dt: number, now: number)
-	local warmth = num(player, "Warmth", 100)
-	local want = math.clamp((70 - warmth) / 70, 0, 1)
+	local body = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local hurt = if body then 1 - body.Health / math.max(body.MaxHealth, 1) else 0
+	local want = if player:GetAttribute("Freezing") == true then math.clamp(0.35 + hurt, 0.35, 1) else 0
 	frost.level += (want - frost.level) * math.min(dt * 1.5, 1)
 	local lv = frost.level
 	local on = lv > 0.01
@@ -335,11 +336,11 @@ local function stepFrost(dt: number, now: number)
 		frost.tint.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(196, 222, 255), lv)
 		frost.tint.Saturation = -0.35 * lv
 	end
-	-- a shiver once the warmth is nearly gone
+	-- a shiver once the cold has hurt you badly
 	-- (only on foot: riding, RiderSync owns the camera offset)
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
-		local shake = if warmth < 25 and not hum.Sit and not player:GetAttribute("Sleeping") then (25 - warmth) / 25 * 0.07 else 0
+		local shake = if lv > 0.6 and not hum.Sit and not player:GetAttribute("Sleeping") then (lv - 0.6) / 0.4 * 0.07 else 0
 		if shake > 0 then
 			hum.CameraOffset = Vector3.new(math.noise(now * 25, 1) * shake, math.noise(now * 25, 2) * shake, 0)
 			frost.shaking = true

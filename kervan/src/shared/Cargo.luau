@@ -276,10 +276,10 @@ Cargo.WHERE = {
 Cargo.USE = {
 	Waterskin = { verb = "Drink", stat = "Thirst", amount = 40, text = "+40 water" },
 	WaterBarrel = { verb = "Drink", stat = "Thirst", amount = 100, text = "full water" },
-	Dates = { verb = "Eat", stat = "Hunger", amount = 20, text = "+20 food" },
-	DriedMeat = { verb = "Eat", stat = "Hunger", amount = 35, text = "+35 food" },
-	Cheese = { verb = "Eat", stat = "Hunger", amount = 25, text = "+25 food" },
-	Honey = { verb = "Eat", stat = "Hunger", amount = 15, text = "+15 food" },
+	Dates = { verb = "Eat", stat = "Health", amount = 15, text = "+15 health" },
+	DriedMeat = { verb = "Eat", stat = "Health", amount = 30, text = "+30 health" },
+	Cheese = { verb = "Eat", stat = "Health", amount = 20, text = "+20 health" },
+	Honey = { verb = "Eat", stat = "Health", amount = 12, text = "+12 health" },
 	Bandage = { verb = "Bandage", stat = "Health", amount = 35, text = "+35 health" },
 	Firewood = { verb = "Burn", stat = "Fire", amount = 150, text = "fire 2:30" },
 	Brushwood = { verb = "Burn", stat = "Fire", amount = 45, text = "fire 0:45" },
@@ -288,13 +288,13 @@ Cargo.USE = {
 }
 Cargo.USE_TIME = 0.8
 
--- what your camel eats and drinks: hold it by the camel and press FEED
+-- what your camel eats and drinks (both fill its one bar): hold it by the camel and press FEED / WATER
 Cargo.CAMEL_FOOD = {
-	FeedSack = { stat = "Feed", amount = 45 },
-	DryGrass = { stat = "Feed", amount = 15 },
-	Dates = { stat = "Feed", amount = 8 },
-	Waterskin = { stat = "Water", amount = 35 },
-	WaterBarrel = { stat = "Water", amount = 100 },
+	FeedSack = { stat = "Feed", amount = 45, word = "FEED" },
+	DryGrass = { stat = "Feed", amount = 15, word = "FEED" },
+	Dates = { stat = "Feed", amount = 8, word = "FEED" },
+	Waterskin = { stat = "Feed", amount = 30, word = "WATER" },
+	WaterBarrel = { stat = "Feed", amount = 70, word = "WATER" },
 }
 
 -- one line for a held thing: "Hold to drink  +40 water"

@@ -101,7 +101,7 @@ local hum = Instance.new("Humanoid")
 hum.Parent = char
 char.PrimaryPart = hrp
 char.Parent = Workspace
-local attrs = { Silver = 0, Thirst = 100, Hunger = 100 }
+local attrs = { Silver = 0, Thirst = 100 }
 local fake = {
 	Name = "CampTester",
 	DisplayName = "CampTester",

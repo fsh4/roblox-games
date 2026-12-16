@@ -13,6 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Journey = require(ReplicatedStorage.Shared.Journey)
 local Items = require(ReplicatedStorage.Shared.Items)
+local Needs = require(ReplicatedStorage.Shared.Needs)
 local DataService = require(script.Parent.DataService)
 local JourneyService = require(script.Parent.JourneyService)
 local CargoService = require(script.Parent.CargoService)
@@ -28,7 +29,7 @@ RoadService.HURT = 3 -- health a second while out of water (and again for food)
 local remotes
 local reached = {} -- landmark index -> true
 local sold = {} -- player -> true
-local warned = {} -- player -> { Thirst = level, Hunger = level }
+local warned = {} -- player -> { Thirst = level }
 local S = { clock = 0, night = nil, hurtT = 0 }
 RoadService.state = S
 RoadService.reached = reached
@@ -266,8 +267,6 @@ end
 local LEVELS = { 30, 10, 0 }
 local NEED_TEXT = {
 	Thirst = { "Thirsty", "drink water", "water" },
-	Hunger = { "Hungry", "eat something", "food" },
-	Warmth = { "Freezing", "get to a fire, a roof or a tent", "cold" },
 }
 
 local function needs(dt)
@@ -318,13 +317,17 @@ function RoadService.step(dt)
 			RoadService.onDawn()
 		end
 		if night then
-			notify(nil, "info", "Night falls", "the cold comes before midnight: gather wood, make a fire or pitch a tent", "moon")
+			notify(nil, "info", "Night falls", if (Workspace:GetAttribute("Chill") or 1) < 0.6 then "a mild night - rest by a fire if you can" else "a cold night is coming: make a fire or pitch a tent", "moon")
 		else
 			notify(nil, "good", "Dawn", "a new day on the Sand Road")
 		end
 	end
 	S.night = night
 	local js = JourneyService.state
+	local chill = Needs.chill(if js.length and js.length > 0 then js.progress / js.length else 0)
+	if math.abs((Workspace:GetAttribute("Chill") or 0) - chill) > 0.01 then
+		Workspace:SetAttribute("Chill", math.floor(chill * 100) / 100)
+	end
 	if js.plan then
 		for i, lm in js.plan.landmarks do
 			if not reached[i] and js.progress >= lm.s - 40 then

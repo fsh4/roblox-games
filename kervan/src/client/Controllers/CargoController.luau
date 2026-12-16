@@ -376,17 +376,17 @@ local function loadable()
 	if from then
 		local id = st[string.lower(from)][i]
 		local f = Cargo.CAMEL_FOOD[id]
-		if f and needs(camel, f.stat) then
-			return "feed", from, i, if f.stat == "Feed" then "FEED" else "WATER"
+		if f and needs(camel, "Feed") then
+			return "feed", from, i, f.word
 		end
 		return "move", from, i, "LOAD"
 	end
-	for _, stat in { "Feed", "Water" } do
-		if (camel:GetAttribute(stat) or 100) < 60 then
+	if (camel:GetAttribute("Feed") or 100) < 60 then
+		for _, want in { "FEED", "WATER" } do
 			for k, id in st.camel.items do
 				local f = Cargo.CAMEL_FOOD[id]
-				if f and f.stat == stat then
-					return "feed", "Camel", k, if stat == "Feed" then "FEED" else "WATER"
+				if f and f.word == want then
+					return "feed", "Camel", k, want
 				end
 			end
 		end
@@ -666,7 +666,7 @@ local function onUsed(id, text)
 		return -- CampController shows the fire and the tent
 	end
 	SoundController.play("sparkle", 0.35, 1.2)
-	toast(it.name .. " used", text, if u.stat == "Thirst" then "water" else "good", if u.stat == "Thirst" then "water" elseif u.stat == "Hunger" then "food" else "health")
+	toast(it.name .. " used", text, if u.stat == "Thirst" then "water" else "good", if u.stat == "Thirst" then "water" else "health")
 end
 
 -- the feed: the last few log lines, small, at the right edge, fading out --------------------------------------------------
@@ -783,7 +783,7 @@ function CargoController.start()
 			if root then
 				SoundController.playAt(root, "grunt", 0.45)
 			end
-			toast(if a == "Feed" then "Your camel ate" else "Your camel drank", string.format("+%d %s", b or 0, if a == "Feed" then "feed" else "water"), "good")
+			toast(if a == "Feed" then "Your camel ate" else "Your camel drank", string.format("+%d energy", b or 0), "good")
 			refresh()
 		elseif kind == "used" and type(data) == "string" then
 			onUsed(data, a)

@@ -1,6 +1,6 @@
 --!strict
 -- 8c camp and night. A fire burns what you feed it and warms whoever stands near; a pitched tent is a roof and a
--- bed. The desert night is cold: under COLD a body loses its warmth, and with none left it loses health. Sleeping
+-- bed. The desert night is cold: under COLD a body loses health (Needs.coldHurt). Sleeping
 -- in a tent makes the night pass faster for the whole caravan (more sleepers, faster), heals a little and slows
 -- thirst and hunger.
 local Camp = {}

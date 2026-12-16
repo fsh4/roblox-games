@@ -121,7 +121,7 @@ local hum = Instance.new("Humanoid")
 hum.Parent = char
 char.PrimaryPart = hrp
 char.Parent = Workspace
-local attrs = { Thirst = 100, Hunger = 100 }
+local attrs = { Thirst = 100 }
 local fake = {
 	Name = "Tester",
 	DisplayName = "Tester",
@@ -261,7 +261,7 @@ end
 local pc = Hud.build(gui, { touch = false, journey = true })
 check("PC gets the USE button too (F)", pc.use ~= nil and pc.use.button:FindFirstChild("Key") ~= nil)
 check("a LOAD button (R) for putting what you hold on the camel, hidden until you stand by it", pc.load ~= nil and pc.load.button:FindFirstChild("Key") ~= nil and not pc.load.button.Visible)
-check("the camel's feed and water sit just above it", pc.camelNeeds ~= nil and pc.camelBars.Feed ~= nil and pc.camelBars.Water ~= nil and pc.camelNeeds.Position.Y.Offset < pc.temp.Position.Y.Offset)
+check("the camel's one bar sits just above it", pc.camelNeeds ~= nil and pc.camelBars.Feed ~= nil and pc.camelBars.Water == nil and pc.camelNeeds.Position.Y.Offset < pc.temp.Position.Y.Offset)
 check("a small temperature pill in the bottom-left corner", pc.temp ~= nil and pc.temp.Position.X.Scale == 0 and pc.temp.Position.X.Offset <= 24 and pc.temp.Size.Y.Offset <= 40)
 local hb = pc.hotbar.root
 local vitalsUp = -pc.needs.Position.Y.Offset
@@ -323,14 +323,19 @@ check("Notify and Tutorial remotes exist", remotes and remotes:FindFirstChild("N
 
 -- needs and the sun ------------------------------------------------------------------------------------------
 local Needs = require(Shared.Needs)
+local Cargo = require(Shared.Cargo)
 check("the sun: freezing before dawn, hottest after noon", math.abs(Needs.sunTemp(2) + 1) < 0.5 and math.abs(Needs.sunTemp(14) - 44) < 0.5, string.format("%.0f / %.0f", Needs.sunTemp(2), Needs.sunTemp(14)))
 check("heat dries you out faster, the night air slower", Needs.heatFactor(44) > 1.5 and Needs.heatFactor(10) < 0.6)
-check("the cold makes you hungry faster", Needs.coldFactor(5) > 1.4 and Needs.coldFactor(30) == 1)
-local wWalk, fWalk = Needs.rates(25)
-local wRun, fRun = Needs.rates(25, true)
+local wWalk = Needs.rates(25)
+local wRun = Needs.rates(25, true)
 local wRide = Needs.rates(25, false, true)
-check("running doubles water, riding saves some", math.abs(wRun / wWalk - 2) < 0.01 and fRun > fWalk and wRide < wWalk)
-check("full water lasts about 14 min walking at 25 C, food about 22", math.abs(100 / wWalk / 60 - Needs.WATER_MIN / Needs.heatFactor(25)) < 0.01 and math.abs(100 / fWalk / 60 - 22) < 0.01)
+check("running doubles water, riding saves some", math.abs(wRun / wWalk - 2) < 0.01 and wRide < wWalk)
+check("full water lasts about 14 min walking at 25 C", math.abs(100 / wWalk / 60 - Needs.WATER_MIN / Needs.heatFactor(25)) < 0.01)
+check("the cold hurts only under 8 C, more the colder it gets", Needs.coldHurt(10) == 0 and Needs.coldHurt(4) > 0 and Needs.coldHurt(-6) > Needs.coldHurt(4))
+check("the first nights are mild, the last ones freeze", Needs.temperature(2, nil, 0, false, Needs.chill(0)) > 8 and Needs.temperature(2, nil, 0, false, Needs.chill(1)) < 0, string.format("%.1f / %.1f", Needs.temperature(2, nil, 0, false, Needs.chill(0)), Needs.temperature(2, nil, 0, false, Needs.chill(1))))
+check("half way the night already bites", Needs.temperature(2, nil, 0, false, Needs.chill(0.5)) < 8)
+check("chill does not touch the day", Needs.temperature(14, nil, 0, false, Needs.chill(0)) == Needs.temperature(14))
+check("food heals now: no hunger bar", Cargo.USE.DriedMeat.stat == "Health" and Cargo.USE.Dates.stat == "Health")
 check("shade cools the noon heat, a heat wave adds to it", Needs.temperature(14, nil, 0, true) < 36 and Needs.temperature(14, "Heat", 1, false) > 50)
 check("rain cools the air", Needs.temperature(14, "Rain", 1) < Needs.temperature(14))
 
@@ -392,35 +397,35 @@ check("a torch icon has no light", icon:FindFirstChildWhichIsA("PointLight", tru
 torch:Destroy()
 icon:Destroy()
 
--- the camel runs on feed and water (v15) ----------------------------------------------------------------------
+-- the camel runs on one bar: food or water (v19) ----------------------------------------------------------------------
 check("the road is 36 km with oases at 9, 18 and 27", Journey.REGION_LEN == 36 * Journey.KM and Journey.KM == 600)
-local f9 = Needs.camelDrain(9 * Journey.KM, Journey.KM, 1, 25)
-local _, w7 = Needs.camelDrain(7 * Journey.KM, Journey.KM, 1, 30)
-check("a full feed bar lasts 9 km at a trot, water 7 km at 30 C", math.abs(f9 - 100) < 0.5 and math.abs(w7 - 100) < 1, string.format("%.0f / %.0f", f9, w7))
+local f8 = Needs.camelDrain(8 * Journey.KM, Journey.KM, 1, 25)
+check("a full bar lasts 8 km at a trot at 25 C", math.abs(f8 - 100) < 0.5, string.format("%.1f", f8))
 local fg = Needs.camelDrain(1000, Journey.KM, Needs.gaitCost(C.GALLOP, C.WALK, C.GALLOP), 25)
 local fw = Needs.camelDrain(1000, Journey.KM, Needs.gaitCost(C.WALK, C.WALK, C.GALLOP), 25)
 check("galloping eats more per km than walking", fg > fw * 2, string.format("%.1f vs %.1f", fg, fw))
-local _, wHot = Needs.camelDrain(1000, Journey.KM, 1, 44)
-local _, wMild = Needs.camelDrain(1000, Journey.KM, 1, 25)
-check("midday heat makes the camel drink more", wHot > wMild * 1.2, string.format("%.1f vs %.1f", wHot, wMild))
+local wHot = Needs.camelDrain(1000, Journey.KM, 1, 44)
+local wMild = Needs.camelDrain(1000, Journey.KM, 1, 25)
+check("midday heat drains the camel faster", wHot > wMild * 1.2, string.format("%.1f vs %.1f", wHot, wMild))
 check("36 km cannot be done on one bar", Needs.camelDrain(36 * Journey.KM, Journey.KM, 0.7, 25) > 200)
-CS.setNeeds(ride, 100, 100)
-check("fed and watered: it can gallop", ride:GetAttribute("NeedSpeed") == C.GALLOP)
-CS.setNeeds(ride, 20, 100)
-check("low feed: no gallop", ride:GetAttribute("NeedSpeed") == C.TROT)
-CS.setNeeds(ride, 100, 5)
-check("almost no water: it only crawls", ride:GetAttribute("NeedSpeed") < C.WALK and ride:GetAttribute("NeedSpeed") > 0, ride:GetAttribute("NeedSpeed"))
-CS.setNeeds(ride, 100, 0)
-check("no water: it lies down", ride:GetAttribute("NeedSpeed") == 0 and ride:GetAttribute("Down") == true)
+CS.setNeeds(ride, 100)
+check("full bar: it can gallop", ride:GetAttribute("NeedSpeed") == C.GALLOP)
+CS.setNeeds(ride, 20)
+check("low bar: no gallop", ride:GetAttribute("NeedSpeed") == C.TROT)
+CS.setNeeds(ride, 5)
+check("almost empty: it only crawls", ride:GetAttribute("NeedSpeed") < C.WALK and ride:GetAttribute("NeedSpeed") > 0, ride:GetAttribute("NeedSpeed"))
+CS.setNeeds(ride, 0)
+check("empty: it lies down", ride:GetAttribute("NeedSpeed") == 0 and ride:GetAttribute("Down") == true)
 char:PivotTo(ride.Root.CFrame * CFrame.new(5, 0, 0))
-CS.setNeeds(ride, 30, 40)
+CS.setNeeds(ride, 30)
 attrs.Bag = ""
 CG.add(fake, "Bag", "Waterskin")
-check("a waterskin from the bag waters the camel and is used up", CG.feedCamel(fake, "Bag", 1) and ride:GetAttribute("Water") == 75 and attrs.Bag == "", ride:GetAttribute("Water"))
+check("a waterskin from the bag fills the camel's one bar", CG.feedCamel(fake, "Bag", 1) and ride:GetAttribute("Feed") == 60 and attrs.Bag == "", ride:GetAttribute("Feed"))
+CS.setNeeds(ride, 30)
 CG.addToCamel(ride, "FeedSack")
 local idx = table.find(string.split(ride:GetAttribute("Cargo"), ","), "FeedSack")
 check("a feed sack carried on the camel feeds it", idx ~= nil and CG.feedCamel(fake, "Camel", idx) and ride:GetAttribute("Feed") == 75 and not string.find(ride:GetAttribute("Cargo") or "", "FeedSack"), ride:GetAttribute("Feed"))
-CS.setNeeds(ride, 100, 100)
+CS.setNeeds(ride, 100)
 CG.add(fake, "Bag", "Dates")
 check("a full camel refuses food", not CG.feedCamel(fake, "Bag", 1) and attrs.Bag == "Dates")
 local feedLoot = 0

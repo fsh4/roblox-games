@@ -89,8 +89,8 @@ local function onCharacter(player, character)
 		return
 	end
 	rec.state = PlayerService.newState()
-	rec.warmth = 100
-	player:SetAttribute("Warmth", 100)
+	rec.cold = 0
+	player:SetAttribute("Freezing", false)
 	player:SetAttribute("Sleeping", false)
 	rec.lastPos = nil
 	rec.grace = os.clock() + 2
@@ -105,8 +105,6 @@ local function addPlayer(player)
 	player:SetAttribute("Stamina", Config.STAMINA_MAX)
 	player:SetAttribute("StaminaMax", Config.STAMINA_MAX)
 	player:SetAttribute("Thirst", 100)
-	player:SetAttribute("Hunger", 100)
-	player:SetAttribute("Warmth", 100)
 	player:SetAttribute("Running", false)
 	player:SetAttribute("Exhausted", false)
 	player.CharacterAdded:Connect(function(c)
@@ -135,7 +133,6 @@ local function step(dt)
 				wantRun = rec.wantRun,
 				moving = hum.MoveDirection.Magnitude > 0.1 and not hum.Sit, -- riding a camel costs no breath
 				canRun = Config.isJourney() and (player:GetAttribute("Thirst") or 100) > 0,
-				hungry = (player:GetAttribute("Hunger") or 100) <= 0,
 				maxMul = player:GetAttribute("StaminaMul") or 1,
 			})
 			local mul = player:GetAttribute("SpeedMul") or 1
@@ -151,18 +148,23 @@ local function step(dt)
 				local hour = workspace:GetAttribute("Hour") or 12
 				local asleep = player:GetAttribute("Sleeping") == true
 				local cover = asleep or player:GetAttribute("Sheltered") == true
-				local temp = Needs.temperature(hour, workspace:GetAttribute("Weather"), workspace:GetAttribute("WeatherLevel"), cover)
+				local temp = Needs.temperature(hour, workspace:GetAttribute("Weather"), workspace:GetAttribute("WeatherLevel"), cover, workspace:GetAttribute("Chill"))
 				local heat = PlayerService.extraHeat
 				if heat then
 					temp += heat(player, root, hum)
 				end
 				setAttr(player, "Temp", math.floor(temp + 0.5))
-				local rate = Camp.warmthRate(temp)
-				if rate < 0 then
-					rate *= player:GetAttribute("ChillMul") or 1
+				local cold = Needs.coldHurt(temp) * (player:GetAttribute("ChillMul") or 1)
+				setAttr(player, "Freezing", cold > 0)
+				if cold > 0 then
+					rec.cold = (rec.cold or 0) + cold * dt
+					if rec.cold >= 1 then
+						local whole = math.floor(rec.cold)
+						rec.cold -= whole
+						player:SetAttribute("HurtBy", "Warmth")
+						hum:TakeDamage(whole)
+					end
 				end
-				rec.warmth = math.clamp((rec.warmth or player:GetAttribute("Warmth") or 100) + rate * dt, 0, 100)
-				setAttr(player, "Warmth", math.floor(rec.warmth + 0.5))
 				if asleep and hum.Health < hum.MaxHealth then
 					hum.Health = math.min(hum.MaxHealth, hum.Health + Camp.SLEEP_HEAL * dt)
 				end
@@ -173,28 +175,23 @@ local function step(dt)
 					if before and remotes and (key == "hot" or key == "cold") then
 						local text = if key == "hot"
 							then string.format("%d\u{00B0}C - water drains %.1fx faster, find shade", math.floor(temp), Needs.heatFactor(temp))
-							elseif temp < Camp.COLD then string.format("%d\u{00B0}C - you are losing warmth: a fire, a roof or a tent", math.floor(temp))
-							else string.format("%d\u{00B0}C - you get hungry faster in the cold", math.floor(temp))
+							elseif cold > 0 then string.format("%d\u{00B0}C - the cold is hurting you: a fire, a roof or a tent", math.floor(temp))
+							else string.format("%d\u{00B0}C - it will get colder tonight", math.floor(temp))
 						remotes.Notify:FireClient(player, "warn", word, text, if key == "hot" then "warn" else "cold")
 					end
 				end
-				local water, food = Needs.rates(temp, st.running, hum.Sit)
+				local water = Needs.rates(temp, st.running, hum.Sit)
 				if asleep then
 					water *= Camp.SLEEP_DRAIN
-					food *= Camp.SLEEP_DRAIN
 				end
 				if workspace:GetAttribute("Weather") == "Rain" and not cover then
 					water *= 1 - (workspace:GetAttribute("WeatherLevel") or 0)
 				end
 				rec.thirst = (rec.thirst or 0) + dt * water
-				rec.hunger = (rec.hunger or 0) + dt * food
-				for _, pair in { { "thirst", "Thirst" }, { "hunger", "Hunger" } } do
-					local acc = rec[pair[1]]
-					if acc >= 1 then
-						local whole = math.floor(acc)
-						rec[pair[1]] = acc - whole
-						player:SetAttribute(pair[2], math.max(0, (player:GetAttribute(pair[2]) or 100) - whole))
-					end
+				if rec.thirst >= 1 then
+					local whole = math.floor(rec.thirst)
+					rec.thirst -= whole
+					player:SetAttribute("Thirst", math.max(0, (player:GetAttribute("Thirst") or 100) - whole))
 				end
 			end
 			setAttr(player, "Stamina", math.floor(st.stamina + 0.5))

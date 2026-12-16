@@ -42,6 +42,8 @@ local function tile(parent, i, item, x, y)
 	return { button = b, ring = ring:FindFirstChildOfClass("UIStroke"), outline = stroke, icon = icon, price = price, badge = badge, have = have }
 end
 
+ShopPanel.bigButton = button
+
 -- items: Shop.ITEMS (id, name, text, price)
 function ShopPanel.build(parent, touch, items)
 	local P = ShopPanel

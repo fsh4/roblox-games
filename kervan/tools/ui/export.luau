@@ -115,6 +115,8 @@ local scenes = {
 	{ name = "pc_tutorial", vw = 1920, vh = 1080, inset = 58, touch = false, journey = true, tutorial = true },
 	{ name = "pc_shop", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = true },
 	{ name = "phone_shop", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false, shop = true },
+	{ name = "pc_classes", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = true, outfit = "Classes" },
+	{ name = "phone_camels", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false, shop = true, outfit = "Camels" },
 	{ name = "pc_settings", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, settings = "Sound" },
 	{ name = "phone_settings", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false, settings = "Gameplay" },
 	{ name = "pc_loading", vw = 1920, vh = 1080, inset = 0, touch = false, loading = true },
@@ -240,6 +242,22 @@ for _, sc in scenes do
 		ShopPanel.fill(r, Shop.ITEMS, 7, function(id)
 			return owned[id] or 0
 		end, Shop.MAX_EACH, 100)
+		if sc.outfit then
+			local Outfit = require("../../src/shared/Ui/OutfitPanel")
+			local Progress = require("../../src/shared/Progress")
+			ShopPanel.setTab(r, sc.outfit)
+			local o = Outfit.build(r.panel, sc.touch, ShopPanel, ShopPanel.bigButton)
+			o.area.Visible = true
+			local states = { "on", "own", "buy", "rank", "rank", "fitted", "poor", "rank" }
+			local list = {}
+			local src = if sc.outfit == "Classes" then { Progress.CLASSES } else { Progress.CAMELS, Progress.GEAR }
+			for _, l in src do
+				for _, it in l do
+					table.insert(list, { id = it.id, name = it.name, perks = it.perks, icon = it.icon or "camel", price = it.price, rank = it.rank, state = states[#list + 1], tag = if sc.outfit == "Camels" then (if l == Progress.GEAR then "GEAR" else "BREED") else nil })
+				end
+			end
+			Outfit.fill(o, list, 2)
+		end
 		local sub = ShopPanel.subtitle(root, sc.touch)
 		sub.pill.Visible = true
 		sub.pill.Position = UDim2.new(0.3, 0, 1, -40)

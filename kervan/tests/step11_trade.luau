@@ -80,7 +80,7 @@ hrp.Parent = char
 Instance.new("Humanoid").Parent = char
 char.PrimaryPart = hrp
 char.Parent = Workspace
-local attrs = { Silver = 0, Thirst = 100, Hunger = 100 }
+local attrs = { Silver = 0, Thirst = 100 }
 local fake = {
 	Name = "TradeTester",
 	DisplayName = "TradeTester",
@@ -161,7 +161,7 @@ end
 at(start.Position + Vector3.new(0, 3, 0))
 ride:PivotTo(CFrame.new(start.Position + Vector3.new(300, 3, 0)))
 local before = ride.Root.Position
-CS.setNeeds(ride, 100, 100)
+CS.setNeeds(ride, 100)
 local okW = CS.whistle(fake)
 check("calling a camel 300 studs away: it comes, it does not jump", okW and (ride.Root.Position - before).Magnitude < 1)
 task.wait(Config.WHISTLE_COOLDOWN + 0.1)
@@ -171,15 +171,15 @@ check("no teleport setting is left", C.WHISTLE_TELEPORT == nil and C.WHISTLE_RAN
 
 -- a camel lies down at zero and gets up when fed ------------------------------------------------------------------
 ride:PivotTo(CFrame.new(start.Position + Vector3.new(8, 3, 0)))
-CS.setNeeds(ride, 0, 60)
-check("no feed left: the camel lies down and will not move", ride:GetAttribute("Down") == true and ride:GetAttribute("NeedSpeed") == 0)
+CS.setNeeds(ride, 0)
+check("empty bar: the camel lies down and will not move", ride:GetAttribute("Down") == true and ride:GetAttribute("NeedSpeed") == 0)
 task.wait(Config.WHISTLE_COOLDOWN + 0.1)
 check("a camel that is down does not answer the call", not CS.whistle(fake))
-CS.setNeeds(ride, 8, 60)
+CS.setNeeds(ride, 8)
 check("a little feed is not enough to get up", ride:GetAttribute("Down") == true, ride:GetAttribute("Feed"))
-CS.setNeeds(ride, 53, 60)
+CS.setNeeds(ride, 53)
 check("fed past 15: it gets up", ride:GetAttribute("Down") == false and ride:GetAttribute("NeedSpeed") == C.GALLOP)
-check("nearly empty: it only crawls", Needs.camelCap(5, 60) == "crawl" and Needs.camelCap(0, 60) == "down" and Needs.camelCap(12, 60, true) == "down" and Needs.camelCap(12, 60, false) == "trot")
+check("nearly empty: it only crawls", Needs.camelCap(5) == "crawl" and Needs.camelCap(0) == "down" and Needs.camelCap(12, true) == "down" and Needs.camelCap(12, false) == "trot")
 
 -- feed and water promised in the next houses ----------------------------------------------------------------------
 local sites = CG.promise("Feed", start.Position, 2)

@@ -393,19 +393,31 @@ local function bindKeys()
 		elseif k == Enum.KeyCode.Backspace or k == Enum.KeyCode.Q or k == Enum.KeyCode.ButtonB then
 			exitScene()
 			return Enum.ContextActionResult.Sink
-		elseif tab ~= "Supplies" then
-			return Enum.ContextActionResult.Pass
+		end
+		local outfit = tab ~= "Supplies"
+		local function go(d)
+			if outfit then
+				OutfitController.move(d)
+			else
+				showItem(index + d)
+			end
+		end
+		if k == Enum.KeyCode.Return or k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonA then
+			if outfit then
+				OutfitController.confirm()
+			else
+				ShopController.buy()
+			end
+			return Enum.ContextActionResult.Sink
 		end
 		if k == Enum.KeyCode.Left or k == Enum.KeyCode.A or k == Enum.KeyCode.DPadLeft then
-			showItem(index - 1)
+			go(-1)
 		elseif k == Enum.KeyCode.Right or k == Enum.KeyCode.D or k == Enum.KeyCode.DPadRight then
-			showItem(index + 1)
+			go(1)
 		elseif k == Enum.KeyCode.Up or k == Enum.KeyCode.W or k == Enum.KeyCode.DPadUp then
-			showItem(index - cols)
+			go(-cols)
 		elseif k == Enum.KeyCode.Down or k == Enum.KeyCode.S or k == Enum.KeyCode.DPadDown then
-			showItem(index + cols)
-		elseif k == Enum.KeyCode.Return or k == Enum.KeyCode.E or k == Enum.KeyCode.ButtonA then
-			ShopController.buy()
+			go(cols)
 		elseif k == Enum.KeyCode.Backspace or k == Enum.KeyCode.Q or k == Enum.KeyCode.ButtonB then
 			exitScene()
 		end
@@ -857,7 +869,7 @@ function ShopController.start()
 		refs.close.Activated:Connect(function()
 			exitScene()
 		end)
-		OutfitController.attach(refs.panel, UIS.TouchEnabled and not UIS.KeyboardEnabled, ShopPanel.HEAD_H, sayKind)
+		OutfitController.attach(refs.panel, UIS.TouchEnabled and not UIS.KeyboardEnabled, sayKind)
 		ShopPanel.setTab(refs, "Supplies")
 		for name, t in refs.tabs do
 			t.button.Activated:Connect(function()

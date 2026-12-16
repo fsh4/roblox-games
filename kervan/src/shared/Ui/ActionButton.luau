@@ -15,12 +15,11 @@ local ActionButton = {}
 
 ActionButton.COLOR = {
 	Thirst = T.water,
-	Hunger = T.food,
 	Health = T.health,
 	Fire = T.ember,
 	Tent = T.tentColor,
 }
-ActionButton.ICON = { Thirst = "water", Hunger = "food", Health = "health", Fire = "fire", Tent = "tent" }
+ActionButton.ICON = { Thirst = "water", Health = "health", Fire = "fire", Tent = "tent" }
 ActionButton.WORD = { Drink = "DRINK", Eat = "EAT", Bandage = "HEAL", Burn = "FIRE", Pitch = "TENT" }
 
 function ActionButton.build(parent, pos, d, touch)
@@ -69,9 +68,9 @@ function ActionButton.fill(r, id, word: string?)
 	if not u then
 		return
 	end
-	local c = ActionButton.COLOR[u.stat] or T.green
+	local c = if u.verb == "Eat" then T.food else ActionButton.COLOR[u.stat] or T.green
 	r.grad.Color = E.ColorSequence.new(c:Lerp(E.Color3.new(1, 1, 1), 0.22), c:Lerp(T.ink, 0.2))
-	r.icon.Image = T.IMG[ActionButton.ICON[u.stat] or "check"]
+	r.icon.Image = T.IMG[if u.verb == "Eat" then "food" else ActionButton.ICON[u.stat] or "check"]
 	r.word.Text = word or ActionButton.WORD[u.verb] or string.upper(u.verb)
 	r.sub.Text = "HOLD"
 end

@@ -236,7 +236,7 @@ function CamelService.spawn(kind, cf, owner, opts)
 		CamelService.fit(model, fit)
 	end
 	if owner then
-		CamelService.setNeeds(model, 100, 100)
+		CamelService.setNeeds(model, 100)
 	end
 	model:SetAttribute("RiderId", 0)
 	model:SetAttribute("LeaderId", 0)
@@ -386,7 +386,8 @@ function CamelService.steer(root, to)
 end
 
 -- one AI / bookkeeping step for one camel
--- feed and water (journey camels with an owner): drain with the road covered, refill at a well, cap the speed
+-- the camel's one bar (journey camels with an owner): food and water both fill it, the road drains it, a well
+-- tops it up, an empty bar slows it and then lays it down
 local WARN = { 30, 10, 0 }
 function CamelService.stepNeeds(st, dt, speed)
 	local model = st.model
@@ -395,57 +396,52 @@ function CamelService.stepNeeds(st, dt, speed)
 	end
 	st.needT = (st.needT or 0) + dt
 	st.needStuds = (st.needStuds or 0) + speed * dt
-	st.needSpeed = math.max(st.needSpeed or 0, speed)
 	if st.needT < 0.5 then
 		return
 	end
 	local temp = Needs.temperature(Workspace:GetAttribute("Hour") or 12, Workspace:GetAttribute("Weather"), Workspace:GetAttribute("WeatherLevel"), false)
 	local cost = Needs.gaitCost(st.needStuds / st.needT, C.WALK, C.GALLOP)
-	local df, dw = Needs.camelDrain(st.needStuds, Journey.KM, cost, temp)
-	local mul = model:GetAttribute("NeedMul") or 1
-	df, dw = df * mul, dw * mul
-	st.needT, st.needStuds, st.needSpeed = 0, 0, 0
-	local feed = math.max(0, (model:GetAttribute("Feed") or 100) - df)
-	local water = math.max(0, (model:GetAttribute("Water") or 100) - dw)
+	local drain = Needs.camelDrain(st.needStuds, Journey.KM, cost, temp) * (model:GetAttribute("NeedMul") or 1)
+	st.needT, st.needStuds = 0, 0
+	local before = model:GetAttribute("Feed") or 100
+	local v = math.max(0, before - drain)
 	for _, w in CollectionService:GetTagged("Well") do
 		if w:IsA("BasePart") and (w.Position - model.Root.Position).Magnitude < 26 then
-			if water < 100 and remotesRef and st.owner and (model:GetAttribute("Water") or 100) < 99 and water + 25 >= 100 then
-				remotesRef.Notify:FireClient(st.owner, "good", "Your camel drank", "water full", "check")
+			if before < 99 and v + 25 >= 100 and remotesRef then
+				remotesRef.Notify:FireClient(st.owner, "good", "Your camel drank", "it is full again", "check")
 			end
-			water = math.min(100, water + 25)
+			v = math.min(100, v + 25)
 			break
 		end
 	end
-	CamelService.setNeeds(model, feed, water)
-	for _, pair in { { "Feed", feed }, { "Water", water } } do
-		local key, v = pair[1], pair[2]
-		local last = st["warned" .. key] or 100
-		for _, lv in WARN do
-			if v <= lv and last > lv and remotesRef and st.owner then
-				local hungry = key == "Feed"
-				local title = if lv == 0 then (if hungry then "Your camel is starving" else "Your camel is parched") else (if hungry then "Your camel is hungry" else "Your camel is thirsty")
-				local text = if lv == 0 then "it can only crawl - " .. (if hungry then "feed it" else "water it") else (if hungry then "feed it a sack or dry grass" else "water it at a well or from a waterskin")
-				remotesRef.Notify:FireClient(st.owner, if lv == 0 then "bad" else "warn", title, text, "warn")
-			end
+	CamelService.setNeeds(model, v)
+	local last = st.warnedFeed or 100
+	for _, lv in WARN do
+		if v <= lv and last > lv and remotesRef then
+			local title = if lv == 0 then "Your camel is exhausted" else "Your camel is getting weak"
+			local text = if lv == 0 then "it can only crawl - give it food or water" else "give it food or water: feed sacks, dry grass, a waterskin"
+			remotesRef.Notify:FireClient(st.owner, if lv == 0 then "bad" else "warn", title, text, "warn")
 		end
-		st["warned" .. key] = v
-		if v < Needs.CAMEL_PROMISE and not st["promised" .. key] then
-			st["promised" .. key] = true
-			if CamelService.onLow then
-				task.spawn(CamelService.onLow, st.owner, key, model.Root.Position)
-			end
-		elseif v > 45 then
-			st["promised" .. key] = nil
+	end
+	st.warnedFeed = v
+	if v < Needs.CAMEL_PROMISE and not st.promised then
+		st.promised = true
+		if CamelService.onLow then
+			task.spawn(CamelService.onLow, st.owner, "Feed", model.Root.Position)
 		end
+	elseif v > 45 then
+		st.promised = nil
 	end
 end
 
-function CamelService.setNeeds(model, feed, water)
-	feed, water = math.clamp(feed, 0, 100), math.clamp(water, 0, 100)
-	model:SetAttribute("Feed", math.floor(feed * 10) / 10)
-	model:SetAttribute("Water", math.floor(water * 10) / 10)
+-- energy 0..100; "Water" mirrors it for older readers
+function CamelService.setNeeds(model, energy)
+	energy = math.clamp(energy, 0, 100)
+	local v = math.floor(energy * 10) / 10
+	model:SetAttribute("Feed", v)
+	model:SetAttribute("Water", v)
 	local wasDown = model:GetAttribute("Down") == true
-	local capName = Needs.camelCap(feed, water, wasDown)
+	local capName = Needs.camelCap(energy, wasDown)
 	local down = capName == "down"
 	local cap = if down then 0 elseif capName == "crawl" then C.WALK * Needs.CAMEL_CRAWL elseif capName == "trot" then C.TROT else C.GALLOP
 	if model:GetAttribute("NeedSpeed") ~= cap then
@@ -459,7 +455,7 @@ function CamelService.setNeeds(model, feed, water)
 				st.whistle = nil
 				CamelService.release(st)
 				lieDown(st)
-				notify(st.owner, "bad", "Your camel lay down", "it will not get up until it eats and drinks")
+				notify(st.owner, "bad", "Your camel lay down", "it will not get up until it eats or drinks")
 			else
 				if st.gait == "Rest" and not st.busy and not st.rider then
 					couchThen(st, function() end)

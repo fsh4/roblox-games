@@ -1082,11 +1082,11 @@ function CargoService.use(player)
 			tell(player, "You are not hurt")
 			return false
 		end
-		hum.Health = math.min(hum.MaxHealth, hum.Health + u.amount * (player:GetAttribute("BandageMul") or 1))
+		hum.Health = math.min(hum.MaxHealth, hum.Health + u.amount * (if id == "Bandage" then player:GetAttribute("BandageMul") or 1 else 1))
 	else
 		local v = player:GetAttribute(u.stat) or 100
 		if v >= 98 then
-			tell(player, if u.stat == "Thirst" then "You are not thirsty" else "You are not hungry")
+			tell(player, "You are not thirsty")
 			return false
 		end
 		player:SetAttribute(u.stat, math.min(100, v + u.amount))
@@ -1120,18 +1120,12 @@ function CargoService.feedCamel(player, from, index)
 	if not f then
 		return false
 	end
-	local v = model:GetAttribute(f.stat) or 100
+	local v = model:GetAttribute("Feed") or 100
 	if v >= 97 then
-		tell(player, if f.stat == "Feed" then "Your camel is not hungry" else "Your camel is not thirsty")
+		tell(player, "Your camel is full")
 		return false
 	end
-	local feed, water = model:GetAttribute("Feed") or 100, model:GetAttribute("Water") or 100
-	if f.stat == "Feed" then
-		feed += f.amount
-	else
-		water += f.amount
-	end
-	CamelService.setNeeds(model, feed, water)
+	CamelService.setNeeds(model, v + f.amount)
 	table.remove(list, index)
 	if from == "Bag" and p.held == index then
 		p.held = 0
@@ -1142,9 +1136,9 @@ function CargoService.feedCamel(player, from, index)
 		publishCamel(model)
 	end
 	publishPerson(player)
-	CargoService.say(string.format("%s %s their camel", player.DisplayName, if f.stat == "Feed" then "fed" else "watered"))
+	CargoService.say(string.format("%s %s their camel", player.DisplayName, if f.word == "WATER" then "watered" else "fed"))
 	if remotes and typeof(player) == "Instance" then
-		remotes.Cargo:FireClient(player, "fed", id, f.stat, f.amount)
+		remotes.Cargo:FireClient(player, "fed", id, if f.word == "WATER" then "Water" else "Feed", f.amount)
 	end
 	return true
 end

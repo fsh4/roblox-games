@@ -1,11 +1,10 @@
 --!strict
--- Water and food on the road. The air temperature follows the sun (cold before dawn, hottest after noon), the
--- weather pushes it up or down, and shade pulls it toward mild. Heat dries you out; cold makes you hungry, and
--- under Camp.COLD it takes your warmth (Camp.luau).
+-- Water and the cold on the road. The air temperature follows the sun (cold before dawn, hottest after noon), the
+-- weather pushes it up or down, and shade pulls it toward mild. Heat dries you out; under COLD_LINE the cold takes
+-- health. The nights get colder the further the caravan goes (chill).
 local Needs = {}
 
 Needs.WATER_MIN = 14 -- minutes from full water to empty at 25 C, walking
-Needs.FOOD_MIN = 22 -- minutes from full food to empty, walking
 Needs.SHADE = 26 -- what shade pulls the air toward
 Needs.WEATHER_TEMP = { Heat = 9, Sandstorm = 3, Storm = -5, Rain = -10 } :: { [string]: number }
 
@@ -21,8 +20,19 @@ function Needs.sunTemp(hour: number): number
 	return t
 end
 
-function Needs.temperature(hour: number, weather: string?, level: number?, sheltered: boolean?): number
-	local t = Needs.sunTemp(hour) + (Needs.WEATHER_TEMP[weather or ""] or 0) * (level or 0)
+-- how hard the nights bite: mild at the start of the road, full cold near the end (0..1 = share of road done)
+Needs.CHILL_START = 0.45
+function Needs.chill(done: number): number
+	return Needs.CHILL_START + (1 - Needs.CHILL_START) * math.clamp(done, 0, 1)
+end
+
+-- chill (Needs.chill) scales how far the night falls under 18 C; nil = full cold
+function Needs.temperature(hour: number, weather: string?, level: number?, sheltered: boolean?, chill: number?): number
+	local t = Needs.sunTemp(hour)
+	if chill and t < 18 then
+		t = 18 - (18 - t) * chill
+	end
+	t += (Needs.WEATHER_TEMP[weather or ""] or 0) * (level or 0)
 	if sheltered then
 		t += (Needs.SHADE - t) * (if t < Needs.SHADE then Needs.ROOF_NIGHT else 0.45)
 	end
@@ -34,31 +44,33 @@ function Needs.heatFactor(temp: number): number
 	return math.clamp(0.55 + (temp - 20) / 22, 0.45, 2.2)
 end
 
--- how fast you get hungry at a temperature (the cold burns food)
-function Needs.coldFactor(temp: number): number
-	return 1 + math.clamp((15 - temp) / 20, 0, 0.6)
-end
-
--- points lost per second: running doubles water and adds half to food, riding saves a little water
-function Needs.rates(temp: number, running: boolean?, riding: boolean?): (number, number)
+-- water points lost per second: running doubles it, riding saves a little
+function Needs.rates(temp: number, running: boolean?, riding: boolean?): number
 	local water = 100 / (Needs.WATER_MIN * 60) * Needs.heatFactor(temp)
-	local food = 100 / (Needs.FOOD_MIN * 60) * Needs.coldFactor(temp)
 	if running then
 		water *= 2
-		food *= 1.5
 	elseif riding then
 		water *= 0.8
 	end
-	return water, food
+	return water
 end
 
--- the camel: feed and water drain with the road it covers (Dead Rails coal). Empty bars slow it to a crawl.
-Needs.CAMEL_FEED_KM = 9 -- km of trotting on a full feed bar
-Needs.CAMEL_WATER_KM = 7 -- km of trotting on full water at 30 C (cooler air: further)
+-- health lost per second in the cold (under Camp's COLD line): a little at first, more the deeper it falls
+Needs.COLD_LINE = 8
+Needs.COLD_HURT = 0.7
+function Needs.coldHurt(temp: number): number
+	if temp >= Needs.COLD_LINE then
+		return 0
+	end
+	return Needs.COLD_HURT * math.clamp((Needs.COLD_LINE - temp) / 8, 0.35, 2)
+end
+
+-- the camel: one bar (food or water fill it) drains with the road it covers, like Dead Rails coal. Empty: it crawls, then lies down.
+Needs.CAMEL_KM = 8 -- km of trotting on a full bar at 25 C (food and water both fill the one bar)
 Needs.CAMEL_LOW = 25 -- below this: no gallop
 Needs.CAMEL_CRAWL = 0.55 -- nearly empty: this share of walking speed, no trot
 Needs.CAMEL_WEAK = 8 -- below this: crawl
-Needs.CAMEL_UP = 15 -- a camel that went down gets up once both bars are back over this
+Needs.CAMEL_UP = 15 -- a camel that went down gets up once its bar is back over this
 Needs.CAMEL_PROMISE = 20 -- below this the next houses are sure to hold what it needs
 
 function Needs.gaitCost(speed: number, walk: number, gallop: number): number
@@ -70,21 +82,19 @@ function Needs.gaitCost(speed: number, walk: number, gallop: number): number
 	return 0.7
 end
 
--- points lost for `studs` of road at a gait cost and temperature (km = studs per km)
-function Needs.camelDrain(studs: number, km: number, cost: number, temp: number): (number, number)
-	local feed = studs / (Needs.CAMEL_FEED_KM * km) * 100 * cost
-	local water = studs / (Needs.CAMEL_WATER_KM * km) * 100 * cost * Needs.heatFactor(temp)
-	return feed, water
+-- points lost for `studs` of road at a gait cost and temperature (km = studs per km); midday heat costs about a third more
+function Needs.camelDrain(studs: number, km: number, cost: number, temp: number): number
+	return studs / (Needs.CAMEL_KM * km) * 100 * cost * (1 + 0.4 * (Needs.heatFactor(temp) - Needs.heatFactor(25)))
 end
 
--- the fastest a camel will go on its bars: "gallop", "trot", "crawl" or "down" (empty: it lies down
--- and will not get up until fed and watered past CAMEL_UP; wasDown keeps it down until then)
-function Needs.camelCap(feed: number, water: number, wasDown: boolean?): string
-	if feed <= 0 or water <= 0 or (wasDown and (feed < Needs.CAMEL_UP or water < Needs.CAMEL_UP)) then
+-- the fastest a camel will go on its bar: "gallop", "trot", "crawl" or "down" (empty: it lies down and will not
+-- get up until fed past CAMEL_UP; wasDown keeps it down until then)
+function Needs.camelCap(energy: number, wasDown: boolean?): string
+	if energy <= 0 or (wasDown and energy < Needs.CAMEL_UP) then
 		return "down"
-	elseif feed < Needs.CAMEL_WEAK or water < Needs.CAMEL_WEAK then
+	elseif energy < Needs.CAMEL_WEAK then
 		return "crawl"
-	elseif feed < Needs.CAMEL_LOW or water < Needs.CAMEL_LOW then
+	elseif energy < Needs.CAMEL_LOW then
 		return "trot"
 	end
 	return "gallop"

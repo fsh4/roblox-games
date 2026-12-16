@@ -133,7 +133,6 @@ local function refreshAll()
 	end
 	tweenBar("Stamina", (player:GetAttribute("Stamina") or 100) / math.max(player:GetAttribute("StaminaMax") or 100, 1))
 	tweenBar("Water", (player:GetAttribute("Thirst") or 100) / 100)
-	tweenBar("Food", (player:GetAttribute("Hunger") or 100) / 100)
 	refs.silverText.Text = Hud.formatNumber(player:GetAttribute("Silver") or 0)
 	local merit = player:GetAttribute("Merit") or 0
 	refs.meritText.Text = "Rank " .. Progress.rank(merit) .. " | " .. Hud.formatNumber(merit)
@@ -145,12 +144,6 @@ local function refreshAll()
 			refs.tempText.Text = string.format("%d\u{00B0}C", t)
 			refs.tempWord.Text = word
 			refs.tempDot.BackgroundColor3 = TEMP_COLOR[key] or T.gold
-		end
-		local warmth = player:GetAttribute("Warmth") or 100
-		if refs.warm then
-			refs.warm.Visible = t ~= nil and warmth < 99
-			refs.warmFill.Size = UDim2.new(math.clamp(warmth / 100, 0, 1), 0, 1, 0)
-			refs.warmFill.BackgroundColor3 = if warmth < 30 then T.health else T.frost
 		end
 	end
 	refreshCamel()
@@ -390,7 +383,7 @@ function HudController.start()
 			refreshCamel()
 		end
 	end)
-	for _, a in { "Stamina", "StaminaMax", "Thirst", "Hunger", "Silver", "Merit", "Exhausted", "Temp", "Warmth" } do
+	for _, a in { "Stamina", "StaminaMax", "Thirst", "Silver", "Merit", "Exhausted", "Temp", "Freezing" } do
 		player:GetAttributeChangedSignal(a):Connect(refreshAll)
 	end
 	player:GetAttributeChangedSignal("Running"):Connect(function()

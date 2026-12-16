@@ -5,142 +5,155 @@ local W = require(if script then script.Parent.Widgets else "./Widgets")
 local UDim2 = E.UDim2
 local V2 = E.Vector2.new
 
--- Yusuf's other two tabs (step 8d): CLASSES and CAMELS (camels, then camel gear). One scrolling list of cards in
--- the shop panel under the header: picture on the left (an icon, or a turning camel for a breed), name and what
--- it does, and one button on the right that says what can be done: BUY with the price, RANK n while locked,
--- TAKE for one you own, or a green TAKING for the one you will ride / play on the road.
+-- Yusuf's CLASSES and CAMELS tabs, laid out like SUPPLIES: picture tiles in a 4-wide grid (under each the price,
+-- the rank it needs, or OWNED), and under the grid the chosen one's name, what it does and one big button.
 local OutfitPanel = {}
 
-OutfitPanel.ROW_H = 104
-OutfitPanel.GAP = 10
-OutfitPanel.PIC = 84
+OutfitPanel.MAX = 8
 
--- parent = the shop panel; top = where the list starts (under the header)
-function OutfitPanel.build(parent, touch, top: number)
-	local refs = { rows = {}, touch = touch }
-	local area = W.box(parent, "OutfitArea", UDim2.new(0, 0, 0, top), UDim2.new(1, 0, 1, -top), T.ink, { tr = 1, z = 22 })
+local function tile(parent, i, x, y, S)
+	local b = W.box(parent, "Tile" .. i, UDim2.new(0, x, 0, y), UDim2.new(0, S, 0, S), T.content, { corner = 10, z = 24, button = true })
+	W.gradient(b, T.content, T.content:Lerp(T.ink, 0.35), 90)
+	local outline = W.stroke(b, T.ink, W.OUTLINE)
+	local ring = W.trim(b, 3, 7, 25, T.brass):FindFirstChildOfClass("UIStroke")
+	local pic = W.box(b, "Pic", UDim2.new(0.5, 0, 0, 6), UDim2.new(0, 80, 0, 78), T.ink, { anchor = V2(0.5, 0), tr = 1, z = 26 })
+	local icon = W.image(pic, "Icon", "pin", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), { z = 26 })
+	local mark = W.image(b, "Mark", "silver", UDim2.new(0.5, -30, 1, -30), UDim2.new(0, 26, 0, 26), { z = 27 })
+	local foot = W.text(b, "Foot", UDim2.new(0.5, -2, 1, -31), UDim2.new(0, 56, 0, 28), "", { font = T.num, size = 22, z = 27, strokeThick = 2.5 })
+	local tick = W.image(b, "Tick", "check", UDim2.new(1, -4, 0, 4), UDim2.new(0, 28, 0, 28), { anchor = V2(1, 0), z = 29 })
+	local shade = W.box(b, "Shade", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), T.ink, { corner = 10, tr = 0.5, z = 28 })
+	return { button = b, outline = outline, ring = ring, pic = pic, icon = icon, mark = mark, foot = foot, tick = tick, shade = shade }
+end
+
+-- parent = the shop panel; P = ShopPanel (sizes); button(...) = ShopPanel's big button maker
+function OutfitPanel.build(parent, touch, P, button)
+	local refs = { tiles = {}, touch = touch }
+	local area = W.box(parent, "OutfitArea", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), T.ink, { tr = 1, z = 22 })
 	area.Visible = false
 	refs.area = area
-	local scroll = W.new("ScrollingFrame", {
-		Name = "List",
-		Position = UDim2.new(0, 12, 0, 8),
-		Size = UDim2.new(1, -24, 1, -20),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.new(0, 0, 0, 0),
-		ScrollBarThickness = 8,
-		ScrollBarImageColor3 = T.brassLight,
-		ScrollingDirection = E.Enum.ScrollingDirection.Y,
-		ClipsDescendants = true,
-		ZIndex = 23,
-	}, area)
-	refs.scroll = scroll
+	local gx = (P.W - (P.COLS * P.TILE + (P.COLS - 1) * P.GAP)) / 2
+	local gy = P.HEAD_H + 14
+	for i = 1, OutfitPanel.MAX do
+		local c, r = (i - 1) % P.COLS, (i - 1) // P.COLS
+		refs.tiles[i] = tile(area, i, gx + c * (P.TILE + P.GAP), gy + r * (P.TILE + P.GAP), P.TILE)
+	end
+	local dy = gy + 2 * P.TILE + P.GAP + 12
+	W.box(area, "Rule2", UDim2.new(0, 16, 0, dy - 7), UDim2.new(1, -32, 0, 2), T.brass, { tr = 0.5, z = 23 })
+	refs.title = W.text(area, "Name", UDim2.new(0, gx, 0, dy), UDim2.new(0, 300, 0, 40), "", { font = T.title, size = 30, color = T.gold, z = 24 })
+	refs.desc = W.text(area, "Perks", UDim2.new(0, gx, 0, dy + 40), UDim2.new(0, 300, 0, 84), "", { font = T.body, size = 17, color = T.sub, z = 24, stroke = false, wrap = true })
+	refs.desc.TextYAlignment = E.Enum.TextYAlignment.Top
+	refs.status = W.text(area, "Status", UDim2.new(1, -gx, 0, dy + 4), UDim2.new(0, 200, 0, 26), "", { font = T.label, size = 17, color = T.muted, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 24 })
+	refs.act, refs.actLabel = button(area, "Act", UDim2.new(1, -gx, 1, -18), 186, touch and 66 or 58, "", T.green, touch and 30 or 28, 24)
 	return refs
 end
 
-local function section(parent, y, text)
-	W.text(parent, "Section", UDim2.new(0, 6, 0, y), UDim2.new(1, -12, 0, 26), text, { font = T.label, size = 17, color = T.gold, z = 24, strokeThick = 2 })
-	return y + 30
-end
+local FOOT = {
+	buy = function(e)
+		return "silver", tostring(e.price), T.cream
+	end,
+	poor = function(e)
+		return "silver", tostring(e.price), T.health
+	end,
+	rank = function(e)
+		return "merit", "R" .. e.rank, T.sub
+	end,
+	own = function()
+		return nil, "OWNED", T.sub
+	end,
+	on = function()
+		return nil, "TAKING", T.green
+	end,
+	fitted = function()
+		return nil, "FITTED", T.green
+	end,
+}
 
--- entry = { id, name, perks = {...}, icon (key) or camel = true, price, rank, state = "buy" | "rank" | "poor" |
--- "own" | "on" | "fitted" }
-local function card(parent, y, w, entry, touch)
-	local P = OutfitPanel
-	local row = W.box(parent, "Row_" .. entry.id, UDim2.new(0, 0, 0, y), UDim2.new(0, w, 0, P.ROW_H), T.content, { corner = 10, z = 24 })
-	W.gradient(row, T.content, T.content:Lerp(T.ink, 0.35), 90)
-	local outline = W.stroke(row, if entry.state == "on" or entry.state == "fitted" then T.gold else T.ink, if entry.state == "on" or entry.state == "fitted" then 3 else W.OUTLINE)
-	local pic = W.box(row, "Pic", UDim2.new(0, 10, 0.5, 0), UDim2.new(0, P.PIC, 0, P.PIC), T.track, { anchor = V2(0, 0.5), corner = 10, z = 25, tr = 0.3 })
-	local view
-	if entry.camel then
-		view = W.new("ViewportFrame", {
-			Name = "View",
-			Size = UDim2.new(1, 0, 1, 0),
-			BackgroundTransparency = 1,
-			Ambient = E.Color3.fromRGB(170, 160, 150),
-			LightColor = E.Color3.fromRGB(255, 240, 220),
-			LightDirection = E.Vector3.new(-0.6, -1, -0.4),
-			ZIndex = 26,
-		}, pic)
-	else
-		W.image(pic, "Icon", entry.icon or "pin", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, 64, 0, 64), { anchor = V2(0.5, 0.5), z = 26 })
+local ACT = {
+	buy = function(e)
+		return "BUY  " .. e.price, T.green, true
+	end,
+	poor = function(e)
+		return "NEED " .. e.price, T.green, false
+	end,
+	rank = function(e)
+		return "RANK " .. e.rank, T.tabOff, false
+	end,
+	own = function()
+		return "TAKE", T.indigo, true
+	end,
+	on = function()
+		return "TAKING", T.green, false
+	end,
+	fitted = function()
+		return "FITTED", T.green, false
+	end,
+}
+
+local STATUS = {
+	buy = "For sale",
+	poor = "Not enough silver",
+	rank = "Needs a higher rank",
+	own = "You own this",
+	on = "Goes with you",
+	fitted = "On every camel",
+}
+
+-- entries = { { id, name, perks, icon, camel (bool), price, rank, state, tag }, ... }; index = the chosen one.
+-- Each used tile gets .entry. Returns whether the big button does something.
+function OutfitPanel.fill(refs, entries, index)
+	for i, t in refs.tiles do
+		local e = entries[i]
+		t.button.Visible = e ~= nil
+		t.entry = e
+		if e then
+			local on = i == index
+			t.ring.Color = if on then T.gold else T.brass
+			t.ring.Thickness = if on then 4 else 2.5
+			t.outline.Color = if on then T.gold else T.ink
+			t.icon.Visible = not e.camel
+			if not e.camel then
+				t.icon.Image = T.IMG[e.icon] or e.icon or ""
+			end
+			local mark, text, color = FOOT[e.state](e)
+			t.mark.Visible = mark ~= nil
+			if mark then
+				t.mark.Image = T.IMG[mark]
+				t.foot.Position = UDim2.new(0.5, -2, 1, -31)
+				t.foot.Size = UDim2.new(0, 56, 0, 28)
+				t.foot.TextXAlignment = E.Enum.TextXAlignment.Left
+				t.foot.TextSize = 22
+			else
+				t.foot.Position = UDim2.new(0, 0, 1, -31)
+				t.foot.Size = UDim2.new(1, 0, 0, 28)
+				t.foot.TextXAlignment = E.Enum.TextXAlignment.Center
+				t.foot.TextSize = 19
+			end
+			t.foot.Text, t.foot.TextColor3 = text, color
+			t.tick.Visible = e.state == "on" or e.state == "fitted"
+			t.shade.Visible = e.state == "rank"
+		end
 	end
-	local locked = entry.state == "rank"
-	local tx = 10 + P.PIC + 12
-	local btnW = if touch then 132 else 122
-	local name = W.text(row, "Name", UDim2.new(0, tx, 0, 8), UDim2.new(1, -tx - btnW - 16, 0, 30), entry.name, { font = T.title, size = 24, color = if locked then T.muted else T.cream, z = 25, strokeThick = 2.5 })
-	local perks = W.text(row, "Perks", UDim2.new(0, tx, 0, 38), UDim2.new(1, -tx - btnW - 16, 0, P.ROW_H - 46), "", { font = T.body, size = 16, color = if locked then T.muted else T.sub, z = 25, stroke = false, wrap = true, rich = true })
-	perks.TextYAlignment = E.Enum.TextYAlignment.Top
+	local e = entries[index]
+	if not e then
+		return false
+	end
+	refs.title.Text = e.name
 	local lines = {}
-	for _, p in entry.perks do
-		table.insert(lines, "\u{2022} " .. p)
+	for _, p in e.perks do
+		table.insert(lines, "- " .. p)
 	end
-	perks.Text = table.concat(lines, "\n")
-
-	local color, label
-	if entry.state == "on" then
-		color, label = T.green, "TAKING"
-	elseif entry.state == "fitted" then
-		color, label = T.green, "FITTED"
-	elseif entry.state == "own" then
-		color, label = T.indigo, "TAKE"
-	elseif entry.state == "rank" then
-		color, label = T.tabOff, "RANK " .. entry.rank
-	elseif entry.state == "poor" then
-		color, label = T.tabOff, tostring(entry.price)
-	else
-		color, label = T.green, "BUY " .. entry.price
+	refs.desc.Text = table.concat(lines, "\n")
+	refs.status.Text = (if e.tag then e.tag .. "  |  " else "") .. STATUS[e.state]
+	refs.status.TextColor3 = if e.state == "on" or e.state == "fitted" then T.green elseif e.state == "rank" or e.state == "poor" then T.health else T.muted
+	local label, color, can = ACT[e.state](e)
+	refs.actLabel.Text = label
+	refs.act.BackgroundColor3 = color
+	local g = refs.act:FindFirstChildOfClass("UIGradient")
+	if g then
+		g.Color = E.ColorSequence.new(color, color:Lerp(T.ink, 0.25))
 	end
-	local h = if touch then 56 else 48
-	local b = W.button(row, "Act", UDim2.new(1, -12, 0.5, 0), UDim2.new(0, btnW, 0, h), color, { anchor = V2(1, 0.5), corner = 12, z = 26 })
-	local l = W.text(b, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), label, { font = T.title, size = if touch then 24 else 22, alignX = E.Enum.TextXAlignment.Center, z = 29 })
-	if entry.state == "poor" or entry.state == "buy" then
-		l.Position = UDim2.new(0, 14, 0, 0)
-		W.image(b, "Coin", "silver", UDim2.new(0, 8, 0.5, 0), UDim2.new(0, 26, 0, 26), { anchor = V2(0, 0.5), z = 29 })
-		if entry.state == "poor" then
-			l.TextColor3 = T.health
-		end
-	end
-	if entry.state == "rank" then
-		W.image(b, "Lock", "merit", UDim2.new(0, 6, 0.5, 0), UDim2.new(0, 24, 0, 24), { anchor = V2(0, 0.5), z = 29 })
-		l.Position = UDim2.new(0, 12, 0, 0)
-		l.TextColor3 = T.sub
-	end
-	if entry.state == "on" or entry.state == "fitted" then
-		W.image(row, "Tick", "check", UDim2.new(0, 4, 0, 4), UDim2.new(0, 26, 0, 26), { z = 28 })
-	end
-	return { row = row, button = b, view = view, entry = entry, outline = outline, name = name }
-end
-
--- groups = { { title, entries }, ... }; returns the cards (refs.rows, each with .button and .entry)
-function OutfitPanel.fill(refs, groups)
-	local P = OutfitPanel
-	for _, r in refs.rows do
-		r.row:Destroy()
-	end
-	for _, c in refs.scroll:GetChildren() do
-		if c.Name == "Section" then
-			c:Destroy()
-		end
-	end
-	table.clear(refs.rows)
-	local w = refs.scroll.AbsoluteSize.X - 14
-	if w < 100 then
-		w = 510
-	end
-	local y = 0
-	for _, g in groups do
-		if g.title then
-			y = section(refs.scroll, y, g.title)
-		end
-		for _, entry in g.entries do
-			table.insert(refs.rows, card(refs.scroll, y, w, entry, refs.touch))
-			y += P.ROW_H + P.GAP
-		end
-		y += 6
-	end
-	refs.scroll.CanvasSize = UDim2.new(0, 0, 0, y)
-	return refs.rows
+	refs.act.BackgroundTransparency = if can then 0 else 0.4
+	return can
 end
 
 return OutfitPanel

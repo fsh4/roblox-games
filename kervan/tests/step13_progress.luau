@@ -188,13 +188,13 @@ A.Character = charA
 DS.attach(B, { Merit = 0, Silver = 0 })
 check("both travellers stand", #LS.alive() == 2 and not LS.isDead(B))
 check("Baran falls of thirst", LS.down(B, "Thirst") and LS.isDead(B) and B:GetAttribute("Dead") == true and B:GetAttribute("DeathCause") == "Died of thirst")
-check("you cannot fall twice", not LS.down(B, "Hunger"))
+check("you cannot fall twice", not LS.down(B, "Warmth"))
 check("one still stands: the caravan goes on", not LS.state.ended and #LS.alive() == 1)
 local merit0 = TS.of(A).meritBefore
 ok, why = LS.revive(A, B)
 task.wait(0.1)
 check("the Healer revives without a bandage, paying 40% health", ok and math.abs(humA.Health - 60) < 0.5 and not LS.isDead(B) and B:GetAttribute("Dead") == false, why)
-check("Baran gets up with water and food", (B:GetAttribute("Thirst") or 0) >= 40 and (B:GetAttribute("Hunger") or 0) >= 40)
+check("Baran gets up with some water", (B:GetAttribute("Thirst") or 0) >= 40)
 check("the revive is counted", TS.of(A).revives == 1 and TS.of(B).deaths == 1)
 LS.down(B, "Warmth")
 LS.dead[B].cf = CFrame.new(base.Position + Vector3.new(500, 0, 0))
@@ -214,7 +214,7 @@ local onWipe = LS.onWipe
 LS.onWipe = function()
 	wiped = true
 end
-LS.down(A, "Hunger")
+LS.down(A, "Thirst")
 LS.down(B, "Thirst")
 task.wait(0.1)
 check("nobody stands: the caravan is lost", LS.state.ended and wiped and Workspace:GetAttribute("CaravanLost") == true)
