@@ -187,6 +187,51 @@ if okRig then
 	end
 end
 
+-- catalog class outfits ---------------------------------------------------------------------------------------------
+local ClassLook = require(Shared.ClassLook)
+local Outfit = require(Shared.Outfit)
+local CLS = require(game:GetService("ServerScriptService").Server.Services.ClassLookService)
+local okLoad, folder = pcall(CLS.load)
+check("the class outfits load from the avatar shop", okLoad and folder ~= nil, folder)
+if okLoad and folder then
+	for _, c in Progress.CLASSES do
+		local f = folder:FindFirstChild(c.id)
+		local want, got = 0, 0
+		for _, slot in ClassLook.SLOTS do
+			want += #(ClassLook.CLASSES[c.id][slot] or {})
+		end
+		for _, a in (f and f:GetChildren() or {}) do
+			if a:IsA("Accessory") then
+				got += 1
+			end
+		end
+		check("class " .. c.id .. ": every catalog accessory loaded", got == want, got .. "/" .. want)
+		if okRig and f then
+			local body = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+			body:PivotTo(info.origin * CFrame.new(0, 5, 0))
+			body.HumanoidRootPart.Anchored = true
+			body.Parent = model
+			local on, far = 0, 0
+			for _, a in f:GetChildren() do
+				if a:IsA("Accessory") then
+					local w = Outfit.wear(body, a)
+					if w then
+						on += 1
+						far = math.max(far, (w.Handle.Position - body.HumanoidRootPart.Position).Magnitude)
+					end
+				end
+			end
+			check("class " .. c.id .. ": the accessories sit on the body", on == got and far < 5, on .. " " .. far)
+			local tool = f:FindFirstChild("Gear")
+			if ClassLook.CLASSES[c.id].gear then
+				check("class " .. c.id .. ": its gear loaded", tool ~= nil)
+				local held = tool and Outfit.hold(body, tool)
+				check("class " .. c.id .. ": the gear sits in the right hand", held ~= nil and (held.Handle.Position - body.RightHand.Position).Magnitude < 3)
+			end
+		end
+	end
+end
+
 -- Yusuf's lines -----------------------------------------------------------------------------------------------------
 for kind, list in Progress.KINDS do
 	for _, it in list do

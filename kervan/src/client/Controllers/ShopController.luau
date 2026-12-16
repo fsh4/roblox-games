@@ -109,6 +109,8 @@ end
 local sub
 local subTicket = 0
 local SCENE_SUB = UDim2.new(0.3, 0, 1, -36)
+local subScale -- UIScale of the subtitle layer
+local placeSub -- keeps the scene subtitle inside the free part of the screen
 local CALL_SUB = UDim2.new(0.5, 0, 1, -120)
 local function say(text)
 	typing += 1
@@ -118,6 +120,9 @@ local function say(text)
 	end
 	subTicket += 1
 	sub.pill.Position = SCENE_SUB
+	if placeSub then
+		placeSub()
+	end
 	sub.pill.Visible = true
 	sub.pill.BackgroundTransparency = 0.25
 	sub.text.TextTransparency = 0
@@ -152,6 +157,7 @@ local function shout(text)
 	typing += 1
 	sub.text.Text = ShopPanel.subtitleText("Yusuf", text)
 	sub.pill.Position = CALL_SUB
+	sub.max.MaxSize = Vector2.new(4000, 4000)
 	sub.pill.Visible = true
 	sub.pill.BackgroundTransparency = 1
 	sub.text.TextTransparency = 1
@@ -236,6 +242,17 @@ local function freePart()
 	return 0.62
 end
 
+function placeSub()
+	if not sub or not subScale then
+		return
+	end
+	local free = freePart()
+	local sg = sub.pill:FindFirstAncestorOfClass("ScreenGui")
+	local width = if sg then sg.AbsoluteSize.X else Workspace.CurrentCamera.ViewportSize.X
+	sub.pill.Position = UDim2.new(free / 2, 0, 1, -36)
+	sub.max.MaxSize = Vector2.new(math.max(220, width * free / subScale.Scale - 90), 4000)
+end
+
 local function sceneCF()
 	local cam = Workspace.CurrentCamera
 	local vs = cam.ViewportSize
@@ -295,6 +312,7 @@ local function buildGui()
 	sl.BackgroundTransparency = 1
 	sl.Parent = sg
 	local su = Instance.new("UIScale")
+	subScale = su
 	su.Parent = sl
 	local function fit2()
 		local sz = sg.AbsoluteSize
@@ -306,6 +324,7 @@ local function buildGui()
 	sg:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit2)
 	sub = ShopPanel.subtitle(sl, touch)
 	sub.pill.Position = CALL_SUB
+	sub.max.MaxSize = Vector2.new(4000, 4000)
 end
 
 local function refresh()

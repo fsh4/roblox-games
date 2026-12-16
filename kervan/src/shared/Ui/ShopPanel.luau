@@ -102,13 +102,17 @@ end
 -- (outside the scene it fades in and out under the middle; in the scene it sits under him, left of the panel)
 function ShopPanel.subtitle(parent, touch)
 	local pill = W.box(parent, "Subtitle", UDim2.new(0.5, 0, 1, touch and -150 or -120), UDim2.new(0, 10, 0, touch and 46 or 40), T.ink, { anchor = V2(0.5, 1), corner = 20, tr = 0.25, z = 3 })
-	pill.AutomaticSize = E.Enum.AutomaticSize.X
+	pill.AutomaticSize = E.Enum.AutomaticSize.XY
 	W.stroke(pill, T.brass, 1.5, 0.35)
-	local pad = W.new("UIPadding", { PaddingLeft = E.UDim.new(0, 18), PaddingRight = E.UDim.new(0, 18) }, pill)
-	local text = W.text(pill, "Text", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), "", { font = T.body, size = touch and 22 or 20, z = 4, rich = true, stroke = false })
-	text.AutomaticSize = E.Enum.AutomaticSize.X
+	local pad = W.new("UIPadding", { PaddingLeft = E.UDim.new(0, 18), PaddingRight = E.UDim.new(0, 18), PaddingTop = E.UDim.new(0, 8), PaddingBottom = E.UDim.new(0, 8) }, pill)
+	local text = W.text(pill, "Text", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 0, touch and 30 or 24), "", { font = T.body, size = touch and 22 or 20, z = 4, rich = true, stroke = false })
+	text.AutomaticSize = E.Enum.AutomaticSize.XY
+	text.TextWrapped = true
+	text.TextXAlignment = E.Enum.TextXAlignment.Left
+	-- the line wraps inside this width (the free part of the screen left of the shop panel)
+	local max = W.new("UISizeConstraint", { MaxSize = E.Vector2.new(4000, 4000) }, text)
 	pill.Visible = false
-	return { pill = pill, text = text, pad = pad }
+	return { pill = pill, text = text, pad = pad, max = max }
 end
 
 function ShopPanel.subtitleText(name, line)

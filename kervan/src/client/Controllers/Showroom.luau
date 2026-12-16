@@ -11,6 +11,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Stage = require(Shared.ShowroomStage)
 local Props = require(Shared.ShowroomProps)
+local Outfit = require(Shared.Outfit)
+local ClassLook = require(Shared.ClassLook)
 local Progress = require(Shared.Progress)
 local Camel = require(Shared.Creatures.Camel)
 local RigAnimator = require(Shared.Creatures.RigAnimator)
@@ -244,11 +246,7 @@ local function avatarSubject(classId: string)
 		return nil
 	end
 	c.Name = "ShowroomTraveller"
-	for _, d in c:GetDescendants() do
-		if d:IsA("Accessory") and (d.AccessoryType == Enum.AccessoryType.Hat or d.AccessoryType == Enum.AccessoryType.Hair) then
-			d:Destroy()
-		end
-	end
+	Outfit.bareHead(c)
 	local hum = c:FindFirstChildOfClass("Humanoid")
 	local root = c:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hum or not root then
@@ -262,21 +260,35 @@ local function avatarSubject(classId: string)
 			d.Anchored = false
 		end
 	end
-	local head = c:FindFirstChild("Head") :: BasePart?
-	local s = math.clamp(if head then head.Size.Y / 1.2 else 1, 0.75, 1.5)
-	for _, p in Props.class(classId, s) do
-		local on = c:FindFirstChild(p.on) :: BasePart?
-		if on then
-			p.part.Anchored = false
-			p.part.CFrame = on.CFrame * p.cf
-			local w = Instance.new("Weld")
-			w.Part0 = on
-			w.Part1 = p.part
-			w.C0 = p.cf
-			w.Parent = p.part
-			p.part.Parent = c
-		else
-			p.part:Destroy()
+	local shop = ReplicatedStorage:FindFirstChild("ClassLook")
+	local look = shop and shop:FindFirstChild(classId)
+	local worn = 0
+	if look then
+		for _, a in look:GetChildren() do
+			if a:IsA("Accessory") and Outfit.wear(c, a) then
+				worn += 1
+			elseif a:IsA("Tool") then
+				Outfit.hold(c, a)
+			end
+		end
+	end
+	if worn == 0 then
+		local head = c:FindFirstChild("Head") :: BasePart?
+		local s = math.clamp(if head then head.Size.Y / 1.2 else 1, 0.75, 1.5)
+		for _, p in Props.class(classId, s) do
+			local on = c:FindFirstChild(p.on) :: BasePart?
+			if on then
+				p.part.Anchored = false
+				p.part.CFrame = on.CFrame * p.cf
+				local w = Instance.new("Weld")
+				w.Part0 = on
+				w.Part1 = p.part
+				w.C0 = p.cf
+				w.Parent = p.part
+				p.part.Parent = c
+			else
+				p.part:Destroy()
+			end
 		end
 	end
 	local lift = standHeight(c)
@@ -366,7 +378,8 @@ function Showroom.present(entry)
 		s.anim:Play(if sameCamel then "Look" else "Roar", false, 0.2)
 		SoundController.play("grunt", 0.55)
 	elseif s.tracks then
-		local pose = s.tracks[Props.POSE[entry.id] or ""]
+		local cl = ClassLook.CLASSES[entry.id]
+		local pose = s.tracks[(cl and cl.pose) or Props.POSE[entry.id] or ""]
 		if pose then
 			task.delay(DROP + 0.1, function()
 				if subject == s then
