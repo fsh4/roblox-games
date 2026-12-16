@@ -14,6 +14,8 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Cargo = require(ReplicatedStorage.Shared.Cargo)
 local Journey = require(ReplicatedStorage.Shared.Journey)
+local Enemies = require(ReplicatedStorage.Shared.Enemies)
+local Outfit = require(ReplicatedStorage.Shared.Outfit)
 
 local CargoService = {}
 
@@ -37,9 +39,9 @@ CargoService.LOOT = {
 	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5, Firewood = 2 },
 	Hamlet = { FeedSack = 3, DryGrass = 2, Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4, Firewood = 2.5, Tent = 0.4 },
 	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5 },
-	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3 },
+	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3, Scimitar = 0.5 },
 	Wreck = { FeedSack = 2, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5 },
-	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1 },
+	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1, Club = 1.5 },
 	WellOasis = { FeedSack = 3, Waterskin = 4, WaterBarrel = 1, Dates = 3, Honey = 1, Pottery = 1 },
 	MarketOasis = { FeedSack = 3, Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
 	MillOasis = { WaterBarrel = 3, Waterskin = 3, FeedSack = 4, Honey = 1, DryGrass = 2 },
@@ -47,7 +49,7 @@ CargoService.LOOT = {
 	Forage = { DryGrass = 3, Brushwood = 3 },
 }
 -- what a chest holds: the site's table plus a better chance at relics and trade goods
-CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1 }
+CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1, Scimitar = 0.6, Flintlock = 0.3 }
 CargoService.EMPTY = { House = 0.3, Hamlet = 0.3, Tent = 0.3, Ruin = 0.4, Wreck = 0.3, Shed = 0.3, Forage = 0.65 }
 -- the first camp teaches the loop: these always lie there (v9: just three, the camel should not fill at the start)
 CargoService.CAMP = { "Waterskin", "Dates", "Carpet" }
@@ -151,6 +153,17 @@ local function weldHandModels(player, p)
 		table.insert(show, p.Bag[p.held])
 	end
 	for _, id in show do
+		local wpn = Enemies.WEAPONS[id]
+		local look = ReplicatedStorage:FindFirstChild("WeaponLook")
+		local tool = wpn and look and look:FindFirstChild(tostring(wpn.gear))
+		if tool and tool:IsA("Tool") then
+			local held = Outfit.hold(ch, tool)
+			if held then
+				held.Name = "Held_" .. id
+				table.insert(p.handModels, held)
+				continue
+			end
+		end
 		local m = Items.build(id)
 		m.Name = "Held_" .. id
 		local pp = m.PrimaryPart
@@ -209,6 +222,48 @@ local function publishPerson(player)
 end
 
 CargoService.publishCamel = publishCamel
+CargoService.publishPerson = publishPerson
+
+-- what a player has in hand: the heavy thing in their arms, else the bag slot they hold
+function CargoService.heldId(player)
+	local p = people[player]
+	if not p then
+		return nil
+	end
+	return p.Carry[1] or (p.held > 0 and p.Bag[p.held]) or nil
+end
+
+-- what the caravan's camels carry, in silver (raiders smell it)
+function CargoService.camelValue()
+	local total = 0
+	for model, rec in camelItems do
+		if model.Parent then
+			for _, id in rec.items do
+				total += Items.value(id)
+			end
+		end
+	end
+	return total
+end
+
+-- a raider's hand in a camel's bags: the dearest thing goes; returns its id
+function CargoService.stealFromCamel(model)
+	local rec = camelItems[model]
+	if not rec or #rec.items == 0 then
+		return nil
+	end
+	local best, bestV = nil, -1
+	for i, id in rec.items do
+		local v = Items.value(id)
+		if v > bestV then
+			best, bestV = i, v
+		end
+	end
+	local id = table.remove(rec.items, best)
+	publishCamel(model)
+	CargoService.say(Cargo.logLine("A raider", "took", id, "from a camel"))
+	return id
+end
 
 -- holders ---------------------------------------------------------------------------------------------------
 

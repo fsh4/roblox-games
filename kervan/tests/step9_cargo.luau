@@ -36,7 +36,7 @@ end
 CS.manual = true -- no camel AI in the test: positions are set by hand
 
 -- items --------------------------------------------------------------------------------------------------
-check("E4 list: 36 things", #Items.LIST == 36, #Items.LIST)
+check("E4 list: 39 things (36 + 3 weapons)", #Items.LIST == 39, #Items.LIST)
 local badLook, maxParts, maxSize = {}, 0, 0
 for _, it in Items.LIST do
 	local ok, m = pcall(Items.build, it.id, { anchored = true })

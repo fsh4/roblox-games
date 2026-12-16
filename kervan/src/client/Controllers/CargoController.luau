@@ -25,6 +25,7 @@ local CamelController = require(script.Parent.CamelController)
 local SoundController = require(script.Parent.SoundController)
 local Dust = require(script.Parent.Dust)
 local NotifyController = require(script.Parent.NotifyController)
+local EnemyController = require(script.Parent.EnemyController)
 
 local player = Players.LocalPlayer
 local CargoController = {}
@@ -329,13 +330,21 @@ local function canUse()
 	return id ~= nil and Cargo.USE[id] ~= nil
 end
 
+local function heldNow()
+	local st = state()
+	return st.carry[1] or (st.held > 0 and st.bag[st.held]) or nil
+end
+
 local toldUsing = false
 local function useBegin()
+	local id = heldNow()
+	if id and EnemyController.weapon(id) then
+		EnemyController.attack(id)
+		return
+	end
 	if canUse() then
 		using = 0.001
 		toldUsing = true
-		local st = state()
-		local id = st.carry[1] or (st.held > 0 and st.bag[st.held]) or nil
 		player:SetAttribute("UsingLocal", id and Cargo.USE[id] and Cargo.USE[id].verb or "")
 		remotes.Cargo:FireServer("using", true)
 	end
@@ -826,6 +835,12 @@ function CargoController.start()
 		if processed then
 			return
 		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 and not (gui and gui.Enabled) then
+			local id = heldNow()
+			if id and EnemyController.weapon(id) then
+				EnemyController.attack(id)
+			end
+		end
 		for i, k in KEYS do
 			if input.KeyCode == k then
 				equip(i)
@@ -835,6 +850,10 @@ function CargoController.start()
 
 	local acc, slow = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
+		local armed = heldNow()
+		if armed and EnemyController.weapon(armed) then
+			HudController.useProgress(EnemyController.reload(armed))
+		end
 		if using > 0 then
 			if not canUse() then
 				useEnd()

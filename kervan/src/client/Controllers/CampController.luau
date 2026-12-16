@@ -272,6 +272,8 @@ local function onEvent(kind: string, pos: any, amount: any, userId: any)
 	elseif kind == "woke" then
 		if pos == "dawn" then
 			push("Dawn", "you slept through the cold night", "good", "moon")
+		elseif pos == "attack" then
+			push("Attacked!", "something woke you in the dark", "bad", "warn")
 		end
 	end
 end

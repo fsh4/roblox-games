@@ -1,0 +1,184 @@
+--!strict
+-- Night enemies (step 8e) and the weapons against them. Raiders are R15 people dressed from the avatar shop
+-- (head scarves, bandit masks, robes) holding real Roblox gear; jackals are a small four-legged rig the clients
+-- animate. Both come only at night, more the further the caravan has come and the more it carries. Fire and a
+-- held torch keep jackals off; raiders go for people and for the camels' bags.
+local Enemies = {}
+
+export type Weapon = { kind: string, damage: number, reach: number, cooldown: number, gear: number, word: string }
+
+Enemies.WEAPONS = {
+	Club = { kind = "melee", damage = 15, reach = 7, cooldown = 0.65, gear = 13206984, word = "ATTACK" },
+	Scimitar = { kind = "melee", damage = 26, reach = 8, cooldown = 0.75, gear = 71037076, word = "ATTACK" },
+	Flintlock = { kind = "shot", damage = 60, reach = 90, cooldown = 2.8, gear = 17237675, word = "SHOOT" },
+} :: { [string]: Weapon }
+Enemies.CONE = 0.35 -- a swing reaches what is in front of you: cos of the half angle
+
+Enemies.RAIDER = {
+	health = 70,
+	walk = 10,
+	run = 17,
+	damage = 12,
+	reach = 5.5,
+	cooldown = 1.3,
+	thief = 0.4, -- share of raiders that go for the camels' bags
+	stealReach = 7,
+	stealTime = 1.6,
+}
+
+Enemies.JACKAL = {
+	health = 30,
+	speed = 21,
+	damage = 7,
+	reach = 4.5,
+	cooldown = 1.1,
+	ring = 17, -- they circle this far out and dart in one at a time
+	fire = 24, -- no jackal comes this close to a burning fire
+	torch = 13, -- or to someone holding a torch
+}
+
+Enemies.SPAWN = { near = 55, far = 80, gone = 150, firstJackals = 0.12, firstRaiders = 0.3 }
+
+-- R15 keyframe clips the server plays on raiders (Roblox's own animation set)
+Enemies.ANIMS = {
+	idle = 507766388,
+	walk = 507777826,
+	run = 507767714,
+	slash = 522635514,
+	lunge = 522638767,
+	aim = 507768375,
+}
+
+-- what raiders wear: every look is real avatar-shop items, picked at random per raider
+Enemies.HATS = {
+	78470819073142, -- black keffiyeh turban
+	16219963028, -- black Arabian head scarf
+	12268509034, -- red Yemeni head scarf
+	92597606520628, -- desert sandblasting hood
+}
+Enemies.FACES = {
+	17695667, -- Desert World Bandit (Roblox)
+	20642008, -- Bandit bandana (Roblox)
+}
+Enemies.CLOTHES = {
+	{ shirt = 10186227415, pants = 106692209080393 },
+	{ shirt = 117233850870346, pants = 106692209080393 },
+}
+Enemies.SKIN = { { 160, 112, 76 }, { 124, 84, 58 }, { 196, 148, 104 } }
+Enemies.RAIDER_GEAR = { 12187431, 71037076, 38326803 } -- scimitars and a tribal spear (Roblox)
+
+-- what falls when an enemy goes down: weights
+Enemies.DROPS = {
+	Raider = { DriedMeat = 3, Waterskin = 2, Bandage = 2, Scimitar = 1, Flintlock = 0.35, [""] = 3 },
+	Jackal = { Fur = 2, [""] = 3 },
+} :: { [string]: { [string]: number } }
+
+local function smooth(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- how many come tonight: share = how far along the road (0..1), chill = how cold the night runs (0..1),
+-- players = people still standing, cargo = silver value of what the camels carry. Returns jackals, raiders.
+function Enemies.budget(share: number, chill: number, players: number, cargo: number): (number, number)
+	players = math.max(1, players)
+	local crowd = 1 + (players - 1) * 0.5
+	local jackals = 0
+	if share >= Enemies.SPAWN.firstJackals then
+		jackals = math.floor(2 + 3 * smooth((share - Enemies.SPAWN.firstJackals) / 0.6) * (0.7 + 0.3 * chill) * crowd + 0.5)
+	end
+	local raiders = 0
+	if share >= Enemies.SPAWN.firstRaiders then
+		local greed = smooth(cargo / 900)
+		raiders = math.floor(1 + (2 * smooth((share - Enemies.SPAWN.firstRaiders) / 0.6) + 2 * greed) * crowd + 0.25)
+	end
+	return math.min(jackals, 8), math.min(raiders, 6)
+end
+
+-- a jackal at pos is afraid when a fire burns near or someone near holds a torch
+function Enemies.afraid(pos: Vector3, fires: { Vector3 }, torches: { Vector3 }): Vector3?
+	for _, f in fires do
+		local d = Vector3.new(pos.X - f.X, 0, pos.Z - f.Z)
+		if d.Magnitude < Enemies.JACKAL.fire then
+			return f
+		end
+	end
+	for _, t in torches do
+		local d = Vector3.new(pos.X - t.X, 0, pos.Z - t.Z)
+		if d.Magnitude < Enemies.JACKAL.torch then
+			return t
+		end
+	end
+	return nil
+end
+
+-- melee: is the target inside the swing (in reach and in front of where you face)?
+function Enemies.inSwing(from: Vector3, look: Vector3, to: Vector3, reach: number): boolean
+	local d = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	local m = d.Magnitude
+	if m > reach then
+		return false
+	end
+	if m < 2 then
+		return true
+	end
+	local f = Vector3.new(look.X, 0, look.Z)
+	if f.Magnitude < 1e-3 then
+		return false
+	end
+	return d.Unit:Dot(f.Unit) >= Enemies.CONE
+end
+
+-- a weighted pick from a drop table with a 0..1 roll; "" means nothing
+function Enemies.pick(weights: { [string]: number }, roll: number): string?
+	local total = 0
+	local keys: { string } = {}
+	for k, w in weights do
+		total += w
+		table.insert(keys, k)
+	end
+	table.sort(keys)
+	local x = roll * total
+	for _, k in keys do
+		x -= weights[k]
+		if x <= 0 then
+			return if k == "" then nil else k
+		end
+	end
+	return nil
+end
+
+-- the jackal rig: parts (size, offset from the root, colour) and the joints the clients drive
+Enemies.JACKAL_PARTS = {
+	{ name = "Body", size = { 1.0, 0.95, 2.3 }, at = { 0, 0.2, 0.15 }, tone = 1, joint = "HumanoidRootPart" },
+	{ name = "Saddle", size = { 0.74, 0.14, 1.9 }, at = { 0, 0.66, 0.15 }, tone = 6, weld = "Body" },
+	{ name = "Belly", size = { 0.8, 0.22, 2.0 }, at = { 0, -0.2, 0.05 }, tone = 2, weld = "Body" },
+	{ name = "Chest", size = { 1.1, 1.15, 1.0 }, at = { 0, 0.3, -1.05 }, tone = 1, joint = "Body", pivot = { 0, 0.3, -0.6 } },
+	{ name = "Ruff", size = { 0.8, 0.7, 0.3 }, at = { 0, 0.05, -1.5 }, tone = 2, weld = "Chest" },
+	{ name = "Neck", size = { 0.66, 0.9, 0.7 }, at = { 0, 0.85, -1.42 }, rot = { -35, 0, 0 }, tone = 1, weld = "Chest" },
+	{ name = "Head", size = { 0.8, 0.75, 0.85 }, at = { 0, 1.32, -1.85 }, tone = 1, joint = "Chest", pivot = { 0, 0.98, -1.5 } },
+	{ name = "Snout", size = { 0.42, 0.36, 0.7 }, at = { 0, 1.2, -2.55 }, tone = 1, weld = "Head" },
+	{ name = "Jaw", size = { 0.36, 0.14, 0.58 }, at = { 0, 0.98, -2.46 }, tone = 2, weld = "Head" },
+	{ name = "Nose", size = { 0.2, 0.16, 0.12 }, at = { 0, 1.3, -2.92 }, tone = 4, weld = "Head" },
+	{ name = "EarL", size = { 0.34, 0.78, 0.12 }, at = { -0.25, 1.98, -1.72 }, rot = { 0, 0, 12 }, tone = 1, weld = "Head" },
+	{ name = "EarR", size = { 0.34, 0.78, 0.12 }, at = { 0.25, 1.98, -1.72 }, rot = { 0, 0, -12 }, tone = 1, weld = "Head" },
+	{ name = "InEarL", size = { 0.2, 0.5, 0.06 }, at = { -0.25, 1.92, -1.79 }, rot = { 0, 0, 12 }, tone = 2, weld = "Head" },
+	{ name = "InEarR", size = { 0.2, 0.5, 0.06 }, at = { 0.25, 1.92, -1.79 }, rot = { 0, 0, -12 }, tone = 2, weld = "Head" },
+	{ name = "EyeL", size = { 0.13, 0.11, 0.06 }, at = { -0.22, 1.44, -2.28 }, tone = 5, weld = "Head" },
+	{ name = "EyeR", size = { 0.13, 0.11, 0.06 }, at = { 0.22, 1.44, -2.28 }, tone = 5, weld = "Head" },
+	{ name = "Tail1", size = { 0.3, 0.3, 0.8 }, at = { 0, 0.45, 1.6 }, tone = 1, joint = "Body", pivot = { 0, 0.55, 1.25 } },
+	{ name = "Tail2", size = { 0.36, 0.36, 0.8 }, at = { 0, 0.25, 2.3 }, tone = 3, joint = "Tail1", pivot = { 0, 0.35, 1.95 } },
+	{ name = "LegFL", size = { 0.26, 1.3, 0.3 }, at = { -0.33, -0.65, -1.1 }, tone = 1, joint = "Chest", pivot = { -0.33, -0.05, -1.1 } },
+	{ name = "LegFR", size = { 0.26, 1.3, 0.3 }, at = { 0.33, -0.65, -1.1 }, tone = 1, joint = "Chest", pivot = { 0.33, -0.05, -1.1 } },
+	{ name = "LegBL", size = { 0.32, 1.3, 0.44 }, at = { -0.33, -0.65, 1.0 }, tone = 1, joint = "Body", pivot = { -0.33, -0.05, 1.0 } },
+	{ name = "LegBR", size = { 0.32, 1.3, 0.44 }, at = { 0.33, -0.65, 1.0 }, tone = 1, joint = "Body", pivot = { 0.33, -0.05, 1.0 } },
+	{ name = "PawFL", size = { 0.22, 0.6, 0.28 }, at = { -0.33, -1.53, -1.13 }, tone = 2, joint = "LegFL", pivot = { -0.33, -1.27, -1.1 } },
+	{ name = "PawFR", size = { 0.22, 0.6, 0.28 }, at = { 0.33, -1.53, -1.13 }, tone = 2, joint = "LegFR", pivot = { 0.33, -1.27, -1.1 } },
+	{ name = "PawBL", size = { 0.24, 0.6, 0.3 }, at = { -0.33, -1.53, 1.04 }, tone = 2, joint = "LegBL", pivot = { -0.33, -1.27, 1.0 } },
+	{ name = "PawBR", size = { 0.24, 0.6, 0.3 }, at = { 0.33, -1.53, 1.04 }, tone = 2, joint = "LegBR", pivot = { 0.33, -1.27, 1.0 } },
+}
+Enemies.JACKAL_TONES = { { 176, 130, 82 }, { 224, 198, 152 }, { 52, 40, 32 }, { 24, 18, 16 }, { 255, 214, 120 }, { 104, 88, 72 } }
+Enemies.JACKAL_ROOT = { 1.0, 1.0, 2.4 } -- the invisible collider every part hangs off
+Enemies.JACKAL_FEET = 1.83 -- the root's centre this far above the ground puts the paws on it
+
+return Enemies

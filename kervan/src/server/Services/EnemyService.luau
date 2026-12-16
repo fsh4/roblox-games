@@ -1,0 +1,962 @@
+-- Step 8e: the night's enemies, owned by the server. Raiders are R15 people dressed from the avatar shop through a
+-- HumanoidDescription, holding real Roblox gear, with Roblox's own R15 clips played on their Animator. Some go for
+-- people, the rest for the camels' bags: they kneel at a camel, take its dearest thing and run; killing a thief drops
+-- it. Jackals come in packs, circle out of reach and dart in one at a time; a burning fire or a held torch keeps them
+-- off. More come the further the caravan has come, the colder the night and the more the camels carry. At dawn
+-- whatever is left melts back into the desert. Players fight back with a club, a scimitar or a flintlock (Fight).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Net = require(Shared.Net)
+local Enemies = require(Shared.Enemies)
+local JackalRig = require(Shared.JackalRig)
+local Outfit = require(Shared.Outfit)
+local Items = require(Shared.Items)
+local Sounds = require(Shared.Sounds)
+
+local EnemyService = {}
+EnemyService.manual = false -- tests: no spawning on its own
+
+local CargoService, CampService, JourneyService, LifeService, RoadService, ClassLookService
+local remotes
+local folder: Folder
+
+local raiders = {} -- model -> record
+local jackals = {} -- model -> record
+local packs = {}
+local S = { night = false, leftJackals = 0, leftRaiders = 0, nextJackals = 0, nextRaiders = 0, cool = {}, kills = {} }
+EnemyService.state = S
+EnemyService.raiders = raiders
+EnemyService.jackals = jackals
+
+local rng = Random.new()
+
+local function pickOf(list)
+	return list[rng:NextInteger(1, #list)]
+end
+
+local function flat(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+
+local function rootOf(player)
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health > 0 and not (LifeService and LifeService.isDead(player)) then
+		return ch:FindFirstChild("HumanoidRootPart") :: BasePart?, hum
+	end
+	return nil, nil
+end
+
+local function standing()
+	local out = {}
+	for _, p in Players:GetPlayers() do
+		local root = rootOf(p)
+		if root then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+
+local function nearestPlayer(pos: Vector3, range: number)
+	local best, bestD = nil, range
+	for _, p in Players:GetPlayers() do
+		local root = rootOf(p)
+		if root then
+			local d = flat(root.Position - pos).Magnitude
+			if d < bestD then
+				best, bestD = p, d
+			end
+		end
+	end
+	return best, bestD
+end
+
+local function sound(part: BasePart, key: string, volume: number, pitch: number?)
+	local list = Sounds.SFX[key]
+	local id = if type(list) == "table" then list[rng:NextInteger(1, #list)] else list
+	if not id then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = Sounds.asset(id)
+	s.Volume = volume
+	s.PlaybackSpeed = (pitch or 1) * (0.92 + rng:NextNumber() * 0.16)
+	s.RollOffMinDistance = 8
+	s.RollOffMaxDistance = 110
+	s.Parent = part
+	s:Play()
+	task.delay(4, s.Destroy, s)
+end
+
+local function notify(player, kind, title, text, icon)
+	if not remotes then
+		return
+	end
+	if player then
+		if typeof(player) == "Instance" and player.Parent then
+			remotes.Notify:FireClient(player, kind, title, text, icon)
+		end
+	else
+		remotes.Notify:FireAllClients(kind, title, text, icon)
+	end
+end
+
+-- enemies walk through camels like players do (the camels' group ignores the players' group)
+local function asPlayers(model: Model)
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			pcall(function()
+				d.CollisionGroup = "Players"
+			end)
+		end
+	end
+end
+
+-- ground below a point, or nil (no floor streamed in there, or a roof)
+local groundParams = RaycastParams.new()
+groundParams.FilterType = Enum.RaycastFilterType.Exclude
+local function ground(pos: Vector3): Vector3?
+	local ignore: { Instance } = { folder }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	local camels = Workspace:FindFirstChild("Camels")
+	if camels then
+		table.insert(ignore, camels)
+	end
+	groundParams.FilterDescendantsInstances = ignore
+	local hit = Workspace:Raycast(pos + Vector3.new(0, 60, 0), Vector3.new(0, -160, 0), groundParams)
+	if hit and hit.Normal.Y > 0.75 then
+		return hit.Position
+	end
+	return nil
+end
+
+-- a spot out in the dark around a player, on open ground
+local function spawnSpot(around: Vector3): Vector3?
+	for _ = 1, 12 do
+		local a = rng:NextNumber() * math.pi * 2
+		local d = rng:NextNumber(Enemies.SPAWN.near, Enemies.SPAWN.far)
+		local at = ground(around + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d))
+		if at and math.abs(at.Y - around.Y) < 25 then
+			return at
+		end
+	end
+	return nil
+end
+
+-- gear ----------------------------------------------------------------------------------------------------------
+
+-- the Roblox gear the weapons and raiders hold, loaded once into ReplicatedStorage.WeaponLook (named by asset id)
+function EnemyService.loadGear()
+	local look = ReplicatedStorage:FindFirstChild("WeaponLook")
+	if look then
+		return look
+	end
+	local f = Instance.new("Folder")
+	f.Name = "WeaponLook"
+	local ids = {}
+	for _, w in Enemies.WEAPONS do
+		ids[w.gear] = true
+	end
+	for _, id in Enemies.RAIDER_GEAR do
+		ids[id] = true
+	end
+	for id in ids do
+		local tool = ClassLookService.gear(id)
+		if tool then
+			tool.Name = tostring(id)
+			tool.Parent = f
+		end
+	end
+	f.Parent = ReplicatedStorage
+	return f
+end
+
+local function gearTool(id: number): Tool?
+	local look = ReplicatedStorage:FindFirstChild("WeaponLook")
+	local t = look and look:FindFirstChild(tostring(id))
+	return if t and t:IsA("Tool") then t else nil
+end
+
+-- raiders -------------------------------------------------------------------------------------------------------
+
+function EnemyService.raiderDescription(): HumanoidDescription
+	local d = Instance.new("HumanoidDescription")
+	d.HatAccessory = tostring(pickOf(Enemies.HATS))
+	d.FaceAccessory = tostring(pickOf(Enemies.FACES))
+	local c = pickOf(Enemies.CLOTHES)
+	d.Shirt = c.shirt
+	d.Pants = c.pants
+	local t = pickOf(Enemies.SKIN)
+	local skin = Color3.fromRGB(t[1], t[2], t[3])
+	d.HeadColor, d.TorsoColor, d.LeftArmColor, d.RightArmColor, d.LeftLegColor, d.RightLegColor = skin, skin, skin, skin, skin, skin
+	d.HeightScale = rng:NextNumber(0.96, 1.06)
+	d.WidthScale = rng:NextNumber(0.95, 1.05)
+	return d
+end
+
+local function loadTracks(hum: Humanoid)
+	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = hum
+	local tracks = {}
+	for name, id in Enemies.ANIMS do
+		local a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. id
+		local ok, track = pcall(animator.LoadAnimation, animator, a)
+		if ok then
+			track.Priority = if name == "slash" or name == "lunge" then Enum.AnimationPriority.Action elseif name == "aim" then Enum.AnimationPriority.Action2 else Enum.AnimationPriority.Movement
+			track.Looped = name == "idle" or name == "walk" or name == "run" or name == "aim"
+			tracks[name] = track
+		end
+	end
+	return tracks
+end
+
+local function setMove(rec, name)
+	if rec.moving == name then
+		return
+	end
+	rec.moving = name
+	for _, k in { "idle", "walk", "run" } do
+		local t = rec.tracks[k]
+		if t then
+			if k == name then
+				t:Play(0.25)
+			elseif t.IsPlaying then
+				t:Stop(0.25)
+			end
+		end
+	end
+end
+
+function EnemyService.spawnRaider(pos: Vector3, opts)
+	opts = opts or {}
+	local ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, EnemyService.raiderDescription(), Enum.HumanoidRigType.R15)
+	if not ok or not model then
+		warn("[Kervan] raider failed: " .. tostring(model))
+		return nil
+	end
+	model.Name = "Raider"
+	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+	if not hum or not root then
+		model:Destroy()
+		return nil
+	end
+	local animate = model:FindFirstChild("Animate")
+	if animate then
+		animate:Destroy()
+	end
+	hum.MaxHealth = Enemies.RAIDER.health
+	hum.Health = Enemies.RAIDER.health
+	hum.WalkSpeed = Enemies.RAIDER.walk
+	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.DisplayWhenDamaged
+	hum.HealthDisplayDistance = 60
+	hum.NameDisplayDistance = 0
+	hum.BreakJointsOnDeath = false
+	local gearId = opts.gear or pickOf(Enemies.RAIDER_GEAR)
+	local tool = gearTool(gearId)
+	if tool then
+		Outfit.hold(model, tool)
+	end
+	model:SetAttribute("Enemy", "Raider")
+	asPlayers(model)
+	local face = opts.face or (if opts.target then flat(opts.target - pos) else Vector3.new(0, 0, -1))
+	if face.Magnitude < 1e-3 then
+		face = Vector3.new(0, 0, -1)
+	end
+	model:PivotTo(CFrame.lookAt(pos + Vector3.new(0, 3, 0), pos + Vector3.new(0, 3, 0) + face.Unit))
+	model.Parent = folder
+	pcall(root.SetNetworkOwner, root, nil)
+	local rec = {
+		kind = "Raider",
+		model = model,
+		hum = hum,
+		root = root,
+		tracks = loadTracks(hum),
+		mode = if opts.thief ~= nil then (if opts.thief then "steal" else "fight") else (if rng:NextNumber() < Enemies.RAIDER.thief then "steal" else "fight"),
+		nextHit = 0,
+		stealT = 0,
+		loot = nil,
+		lastPos = root.Position,
+		stuckT = 0,
+	}
+	raiders[model] = rec
+	setMove(rec, "idle")
+	hum.Died:Connect(function()
+		EnemyService.died(rec)
+	end)
+	if rng:NextNumber() < 0.6 then
+		sound(root, "yell", 0.6, 1.15)
+	end
+	return model, rec
+end
+
+-- what a thief carries rides on its back where everyone can see it
+local function carryLoot(rec, id: string)
+	rec.loot = id
+	rec.model:SetAttribute("Loot", id)
+	local torso = rec.model:FindFirstChild("UpperTorso") :: BasePart?
+	if not torso then
+		return
+	end
+	local m = Items.build(id)
+	m.Name = "Loot"
+	local pp = m.PrimaryPart
+	if pp then
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide = false
+				d.CanQuery = false
+				d.Massless = true
+			end
+		end
+		local size = m:GetExtentsSize()
+		local c0 = CFrame.new(0, -size.Y / 2 + 0.3, torso.Size.Z / 2 + size.Z / 2 + 0.1)
+		m:PivotTo(torso.CFrame * c0)
+		local w = Instance.new("Weld")
+		w.Part0 = torso
+		w.Part1 = pp
+		w.C0 = c0
+		w.C1 = pp.CFrame:Inverse() * m:GetPivot()
+		w.Parent = pp
+		m.Parent = rec.model
+	end
+end
+
+local function camelTargets()
+	local out = {}
+	if not CargoService then
+		return out
+	end
+	for model, r in CargoService.camelItems do
+		local cr = model.Parent and model:FindFirstChild("Root")
+		if cr and #r.items > 0 then
+			table.insert(out, model)
+		end
+	end
+	return out
+end
+
+local function nearestCamel(pos: Vector3)
+	local best, bestD = nil, math.huge
+	for _, model in camelTargets() do
+		local d = flat(model.Root.Position - pos).Magnitude
+		if d < bestD then
+			best, bestD = model, d
+		end
+	end
+	return best, bestD
+end
+
+-- a player takes damage from the night
+local function hurtPlayer(player, amount: number, cause: string)
+	local root, hum = rootOf(player)
+	if not root or not hum then
+		return false
+	end
+	if player:GetAttribute("Sleeping") and CampService and CampService.wake then
+		CampService.wake(player, "attack")
+	end
+	player:SetAttribute("HurtBy", cause)
+	hum:TakeDamage(amount)
+	return true
+end
+EnemyService.hurtPlayer = hurtPlayer
+
+local function face(rec, at: Vector3)
+	local d = flat(at - rec.root.Position)
+	if d.Magnitude > 0.1 then
+		rec.root.CFrame = CFrame.lookAt(rec.root.Position, rec.root.Position + d.Unit)
+	end
+end
+
+local function farFromAll(pos: Vector3, range: number): boolean
+	local _, d = nearestPlayer(pos, range)
+	return d >= range
+end
+
+function EnemyService.stepRaider(rec, dt: number, dawn: boolean)
+	local hum, root = rec.hum, rec.root
+	if hum.Health <= 0 or not root.Parent then
+		return
+	end
+	local pos = root.Position
+	if dawn and rec.mode ~= "flee" then
+		rec.mode = "leave"
+	end
+	if rec.mode == "steal" then
+		local camel, d = nearestCamel(pos)
+		local foe, fd = nearestPlayer(pos, 7)
+		if not camel then
+			rec.mode = "fight"
+		elseif foe and fd < 5 then
+			rec.mode = "fight"
+		elseif d > Enemies.RAIDER.stealReach then
+			rec.stealT = 0
+			hum.WalkSpeed = Enemies.RAIDER.run
+			hum:MoveTo(camel.Root.Position)
+		else
+			hum:MoveTo(pos)
+			face(rec, camel.Root.Position)
+			if rec.stealT == 0 and rec.tracks.lunge then
+				rec.tracks.lunge:Play(0.15)
+			end
+			rec.stealT += dt
+			if rec.stealT >= Enemies.RAIDER.stealTime then
+				local id = CargoService and CargoService.stealFromCamel(camel)
+				if id then
+					carryLoot(rec, id)
+					sound(root, "grab", 0.8)
+					local it = Items.get(id)
+					notify(nil, "bad", "Raider at the camels!", "one took a " .. (if it then it.name else id) .. " - stop him before he gets away", "warn")
+					rec.mode = "flee"
+				else
+					rec.mode = "fight"
+				end
+			end
+		end
+	elseif rec.mode == "fight" then
+		local foe, d = nearestPlayer(pos, 220)
+		if not foe then
+			rec.mode = "leave"
+		else
+			local froot = rootOf(foe) :: BasePart
+			if d > Enemies.RAIDER.reach then
+				hum.WalkSpeed = if d > 18 then Enemies.RAIDER.run else Enemies.RAIDER.walk + 2
+				hum:MoveTo(froot.Position - flat(froot.Position - pos).Unit * 2.5)
+			else
+				hum:MoveTo(pos)
+				face(rec, froot.Position)
+				local now = os.clock()
+				if now >= rec.nextHit then
+					rec.nextHit = now + Enemies.RAIDER.cooldown * rng:NextNumber(0.85, 1.2)
+					if rec.tracks.slash then
+						rec.tracks.slash:Play(0.1)
+					end
+					sound(root, "swing", 0.7)
+					task.delay(0.32, function()
+						if hum.Health <= 0 then
+							return
+						end
+						local r2 = rootOf(foe)
+						if r2 and Enemies.inSwing(root.Position, root.CFrame.LookVector, r2.Position, Enemies.RAIDER.reach + 1.5) then
+							if hurtPlayer(foe, Enemies.RAIDER.damage, "Raider") then
+								sound(r2, "hit", 0.8)
+							end
+						end
+					end)
+				end
+			end
+		end
+	else
+		-- flee (with loot) or leave (dawn, no one left): run away from the nearest player and vanish far out
+		local foe = nearestPlayer(pos, 400)
+		local away = Vector3.new(0, 0, 1)
+		if foe then
+			local froot = rootOf(foe) :: BasePart
+			local v = flat(pos - froot.Position)
+			if v.Magnitude > 0.1 then
+				away = v.Unit
+			end
+		end
+		hum.WalkSpeed = Enemies.RAIDER.run
+		hum:MoveTo(pos + away * 30)
+		if farFromAll(pos, Enemies.SPAWN.gone) then
+			if rec.loot then
+				local it = Items.get(rec.loot)
+				notify(nil, "bad", "The raider got away", "with a " .. (if it then it.name else rec.loot), "warn")
+			end
+			EnemyService.remove(rec)
+			return
+		end
+	end
+	-- stuck on a wall or a step: hop
+	local moved = flat(root.Position - rec.lastPos).Magnitude
+	rec.lastPos = root.Position
+	if hum.MoveDirection.Magnitude > 0.1 and moved < dt * 2 then
+		rec.stuckT += dt
+		if rec.stuckT > 0.8 then
+			hum.Jump = true
+			rec.stuckT = 0
+		end
+	else
+		rec.stuckT = 0
+	end
+	local speed = flat(root.AssemblyLinearVelocity).Magnitude
+	setMove(rec, if speed > 12 then "run" elseif speed > 1.5 then "walk" else "idle")
+	local run = rec.tracks.run
+	if run and rec.moving == "run" then
+		run:AdjustSpeed(math.clamp(speed / 16, 0.8, 1.3))
+	end
+end
+
+-- jackals -------------------------------------------------------------------------------------------------------
+
+function EnemyService.spawnPack(around: Vector3, count: number, target)
+	local at = spawnSpot(around)
+	if not at then
+		return nil
+	end
+	local pack = { members = {}, target = target, lungeT = os.clock() + rng:NextNumber(3, 5), angle = rng:NextNumber() * math.pi * 2, howled = false }
+	for i = 1, count do
+		local off = Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
+		local g = ground(at + off) or at
+		local look = flat(around - g)
+		local cf = CFrame.lookAt(g + Vector3.new(0, Enemies.JACKAL_FEET + 0.2, 0), g + Vector3.new(0, Enemies.JACKAL_FEET + 0.2, 0) + (if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)))
+		local model = JackalRig.build(cf, rng)
+		model:SetAttribute("Enemy", "Jackal")
+		model:SetAttribute("State", "Prowl")
+		model:SetAttribute("Bite", 0)
+		asPlayers(model)
+		model.Parent = folder
+		local root = model.PrimaryPart :: BasePart
+		pcall(root.SetNetworkOwner, root, nil)
+		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+		local rec = { kind = "Jackal", model = model, hum = hum, root = root, pack = pack, slot = i, mode = "circle", modeT = 0, nextHit = 0, lastPos = root.Position, stuckT = 0 }
+		jackals[model] = rec
+		table.insert(pack.members, rec)
+		hum.Died:Connect(function()
+			EnemyService.died(rec)
+		end)
+	end
+	table.insert(packs, pack)
+	return pack
+end
+
+local function torches()
+	local out = {}
+	for _, p in Players:GetPlayers() do
+		local ch = p.Character
+		local root = rootOf(p)
+		if root and ch and ch:FindFirstChild("Held_Torch") then
+			table.insert(out, root.Position)
+		end
+	end
+	return out
+end
+
+local function setState(rec, st: string)
+	if rec.model:GetAttribute("State") ~= st then
+		rec.model:SetAttribute("State", st)
+	end
+end
+
+function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
+	local alive = {}
+	for _, r in pack.members do
+		if r.hum.Health > 0 and r.root.Parent then
+			table.insert(alive, r)
+		end
+	end
+	if #alive == 0 then
+		return false
+	end
+	local troot = pack.target and rootOf(pack.target)
+	if not troot then
+		local any = nil
+		if #alive > 0 then
+			any = nearestPlayer(alive[1].root.Position, 260)
+		end
+		pack.target = any
+		troot = any and rootOf(any)
+	end
+	pack.angle += dt * 0.35
+	local now = os.clock()
+	local centre = if troot then troot.Position else alive[1].root.Position
+	local safe = Enemies.afraid(centre, fires, lit) ~= nil
+	if not pack.howled and troot and flat(alive[1].root.Position - centre).Magnitude < 45 then
+		pack.howled = true
+		local r = alive[1]
+		setState(r, "Howl")
+		r.mode, r.modeT = "howl", 1.6
+		r.hum:MoveTo(r.root.Position)
+		sound(r.root, "jackal", 0.9)
+	end
+	-- one at a time darts in, when the target is out of the light
+	if troot and not safe and now >= pack.lungeT and not dawn then
+		pack.lungeT = now + rng:NextNumber(2.2, 3.8) / math.max(1, #alive * 0.5)
+		local pick = alive[rng:NextInteger(1, #alive)]
+		if pick.mode == "circle" then
+			pick.mode = "lunge"
+			pick.modeT = 2.5
+		end
+	end
+	for _, r in alive do
+		local pos = r.root.Position
+		r.modeT -= dt
+		local scare = Enemies.afraid(pos, fires, lit)
+		if dawn or not troot then
+			r.mode = "leave"
+		elseif scare and r.mode ~= "flee" then
+			r.mode, r.modeT = "flee", 1.8
+			sound(r.root, "jackal", 0.5, 1.4)
+		end
+		if r.mode == "howl" then
+			if r.modeT <= 0 then
+				r.mode = "circle"
+			end
+		elseif r.mode == "flee" then
+			setState(r, "Fear")
+			local from = scare or centre
+			local away = flat(pos - from)
+			away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
+			r.hum.WalkSpeed = Enemies.JACKAL.speed
+			r.hum:MoveTo(pos + away * 14)
+			if r.modeT <= 0 and not scare then
+				r.mode = "circle"
+			end
+		elseif r.mode == "lunge" then
+			setState(r, "Run")
+			local tpos = (troot :: BasePart).Position
+			local d = flat(tpos - pos).Magnitude
+			r.hum.WalkSpeed = Enemies.JACKAL.speed
+			r.hum:MoveTo(tpos)
+			if d <= Enemies.JACKAL.reach and now >= r.nextHit then
+				r.nextHit = now + Enemies.JACKAL.cooldown
+				face(r, tpos)
+				r.model:SetAttribute("Bite", (r.model:GetAttribute("Bite") or 0) + 1)
+				sound(r.root, "snarl", 0.8, 1.1)
+				if hurtPlayer(pack.target, Enemies.JACKAL.damage, "Jackal") then
+					sound(troot :: BasePart, "hit", 0.5, 1.2)
+				end
+				r.mode, r.modeT = "back", 1.4
+			elseif r.modeT <= 0 then
+				r.mode = "circle"
+			end
+		elseif r.mode == "back" then
+			setState(r, "Run")
+			local away = flat(pos - centre)
+			away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
+			r.hum:MoveTo(centre + away * Enemies.JACKAL.ring)
+			if r.modeT <= 0 then
+				r.mode = "circle"
+			end
+		elseif r.mode == "leave" then
+			setState(r, "Run")
+			local away = flat(pos - centre)
+			away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
+			r.hum.WalkSpeed = Enemies.JACKAL.speed
+			r.hum:MoveTo(pos + away * 30)
+			if farFromAll(pos, Enemies.SPAWN.gone) then
+				EnemyService.remove(r)
+				continue
+			end
+		else
+			-- circle: each on its own spot of a slowly turning ring, pushed out of any firelight
+			local a = pack.angle + (r.slot / #pack.members) * math.pi * 2
+			local want = centre + Vector3.new(math.cos(a), 0, math.sin(a)) * Enemies.JACKAL.ring
+			for _, f in fires do
+				local v = flat(want - f)
+				if v.Magnitude < Enemies.JACKAL.fire + 2 then
+					want = f + (if v.Magnitude > 0.1 then v.Unit else Vector3.new(1, 0, 0)) * (Enemies.JACKAL.fire + 3)
+				end
+			end
+			local d = flat(want - pos).Magnitude
+			r.hum.WalkSpeed = if d > 10 then Enemies.JACKAL.speed * 0.8 else 9
+			r.hum:MoveTo(want)
+			setState(r, if d > 10 then "Run" elseif d > 1.5 then "Prowl" else "Watch")
+		end
+		local moved = flat(r.root.Position - r.lastPos).Magnitude
+		r.lastPos = r.root.Position
+		if r.hum.MoveDirection.Magnitude > 0.1 and moved < dt * 2 then
+			r.stuckT += dt
+			if r.stuckT > 0.8 then
+				r.hum.Jump = true
+				r.stuckT = 0
+			end
+		else
+			r.stuckT = 0
+		end
+	end
+	return true
+end
+
+-- hits and deaths -----------------------------------------------------------------------------------------------
+
+function EnemyService.remove(rec)
+	raiders[rec.model] = nil
+	jackals[rec.model] = nil
+	rec.gone = true
+	if rec.model.Parent then
+		rec.model:Destroy()
+	end
+end
+
+function EnemyService.hurt(rec, amount: number, by)
+	if rec.hum.Health <= 0 then
+		return false
+	end
+	rec.lastBy = by
+	rec.hum:TakeDamage(amount)
+	if rec.hum.Health <= 0 then
+		EnemyService.died(rec)
+	else
+		if rec.kind == "Raider" then
+			sound(rec.root, "clang", 0.5)
+			if not rec.loot and rec.mode ~= "leave" then
+				rec.mode = "fight"
+			end
+		else
+			sound(rec.root, "jackal", 0.6, 1.5)
+			rec.mode, rec.modeT = "flee", 1.2
+		end
+	end
+	return true
+end
+
+function EnemyService.died(rec)
+	if rec.dead then
+		return
+	end
+	rec.dead = true
+	local pos = rec.root.Position
+	for _, t in rec.tracks or {} do
+		t:Stop(0.1)
+	end
+	if rec.kind == "Raider" then
+		sound(rec.root, "yell", 0.7, 0.9)
+	else
+		sound(rec.root, "jackal", 0.7, 1.6)
+		rec.model:SetAttribute("State", "Dead")
+	end
+	local drop = Enemies.pick(Enemies.DROPS[rec.kind], rng:NextNumber())
+	if CargoService then
+		local g = ground(pos) or pos
+		if rec.loot then
+			CargoService.spawnLoose(rec.loot, g + Vector3.new(1, 0, 0), { glow = true })
+			notify(nil, "good", "Got it back", "the stolen " .. (Items.get(rec.loot) and Items.get(rec.loot).name or rec.loot) .. " lies where he fell", "check")
+		end
+		if drop then
+			CargoService.spawnLoose(drop, g + Vector3.new(-1, 0, 0.5), { glow = true })
+		end
+	end
+	local by = rec.lastBy
+	if by and typeof(by) == "Instance" then
+		S.kills[by] = (S.kills[by] or 0) + 1
+		by:SetAttribute("Kills", (by:GetAttribute("Kills") or 0) + 1)
+	end
+	task.delay(5, function()
+		if not rec.gone then
+			EnemyService.remove(rec)
+		end
+	end)
+end
+
+-- the player's own blows -----------------------------------------------------------------------------------------
+
+local shotParams = RaycastParams.new()
+shotParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local function recOf(inst: Instance?)
+	while inst and inst ~= folder do
+		if raiders[inst] then
+			return raiders[inst]
+		elseif jackals[inst] then
+			return jackals[inst]
+		end
+		inst = inst.Parent
+	end
+	return nil
+end
+
+-- swing or shoot what you hold toward dir; returns what was hit (a record) or nil
+function EnemyService.attack(player, dir: Vector3)
+	local id = CargoService and CargoService.heldId(player)
+	local w = id and Enemies.WEAPONS[id]
+	local root = rootOf(player)
+	if not w or not root then
+		return nil
+	end
+	local now = os.clock()
+	if (S.cool[player] or 0) > now then
+		return nil
+	end
+	S.cool[player] = now + w.cooldown * 0.9
+	local look = flat(dir)
+	if look.Magnitude < 1e-3 then
+		look = flat(root.CFrame.LookVector)
+	end
+	look = look.Unit
+	local hit = nil
+	if w.kind == "melee" then
+		sound(root, "swing", 0.7)
+		local best, bestD = nil, math.huge
+		for _, list in { raiders, jackals } do
+			for _, r in list do
+				if r.hum.Health > 0 and Enemies.inSwing(root.Position, look, r.root.Position, w.reach + 1) then
+					local d = flat(r.root.Position - root.Position).Magnitude
+					if d < bestD then
+						best, bestD = r, d
+					end
+				end
+			end
+		end
+		if best then
+			EnemyService.hurt(best, w.damage, player)
+			sound(best.root, "hit", 0.9)
+			hit = best
+		end
+	else
+		local head = player.Character and player.Character:FindFirstChild("Head") :: BasePart?
+		local from = if head then head.Position else root.Position + Vector3.new(0, 1.5, 0)
+		local d = if dir.Magnitude > 1e-3 then dir.Unit else look
+		shotParams.FilterDescendantsInstances = { player.Character :: Instance, Workspace:FindFirstChild("Camels") or folder }
+		local r = Workspace:Raycast(from, d * w.reach, shotParams)
+		local to = if r then r.Position else from + d * w.reach
+		sound(root, "shot", 1)
+		local rec = r and recOf(r.Instance)
+		if rec then
+			EnemyService.hurt(rec, w.damage, player)
+			hit = rec
+		end
+		if remotes then
+			remotes.Fight:FireAllClients("shot", player, from, to)
+		end
+	end
+	return hit
+end
+
+-- spawning -------------------------------------------------------------------------------------------------------
+
+local function share(): number
+	local js = JourneyService and JourneyService.state
+	if js and js.length and js.length > 0 then
+		return math.clamp(js.progress / js.length, 0, 1)
+	end
+	return 0
+end
+
+function EnemyService.tonight()
+	local ppl = #standing()
+	return Enemies.budget(share(), Workspace:GetAttribute("Chill") or 0, ppl, if CargoService then CargoService.camelValue() else 0)
+end
+
+local function spawnStep()
+	local h = Workspace:GetAttribute("Hour") or 12
+	local night = RoadService.isNight(h)
+	local now = os.clock()
+	if night and not S.night then
+		S.leftJackals, S.leftRaiders = EnemyService.tonight()
+		S.nextJackals = now + rng:NextNumber(20, 40)
+		S.nextRaiders = now + rng:NextNumber(45, 80)
+		if S.leftJackals + S.leftRaiders > 0 then
+			notify(nil, "warn", "Eyes in the dark", if S.leftRaiders > 0 then "raiders and jackals roam tonight - keep a fire, keep a weapon" else "jackals prowl tonight - keep a fire going", "eye")
+		end
+	end
+	S.night = night
+	if not night then
+		return
+	end
+	local ppl = standing()
+	if #ppl == 0 then
+		return
+	end
+	if S.leftJackals > 0 and now >= S.nextJackals then
+		local target = ppl[rng:NextInteger(1, #ppl)]
+		local root = rootOf(target)
+		local n = math.min(S.leftJackals, rng:NextInteger(2, 4))
+		if root and EnemyService.spawnPack(root.Position, n, target) then
+			S.leftJackals -= n
+		end
+		S.nextJackals = now + rng:NextNumber(30, 55)
+	end
+	if S.leftRaiders > 0 and now >= S.nextRaiders then
+		local target = ppl[rng:NextInteger(1, #ppl)]
+		local root = rootOf(target)
+		local n = math.min(S.leftRaiders, rng:NextInteger(1, 3))
+		local at = root and spawnSpot(root.Position)
+		if root and at then
+			S.leftRaiders -= n
+			for i = 1, n do
+				local p = (ground(at + Vector3.new(i * 3, 0, rng:NextNumber(-3, 3))) or at)
+				task.spawn(EnemyService.spawnRaider, p, { target = root.Position })
+			end
+			notify(nil, "bad", "Raiders!", "riders out of the dark - guard the camels", "warn")
+		end
+		S.nextRaiders = now + rng:NextNumber(50, 90)
+	end
+end
+
+function EnemyService.step(dt: number)
+	local h = Workspace:GetAttribute("Hour") or 12
+	local dawn = RoadService ~= nil and not RoadService.isNight(h)
+	for _, rec in raiders do
+		if not rec.dead then
+			local ok, err = pcall(EnemyService.stepRaider, rec, dt, dawn)
+			if not ok then
+				warn("[Kervan] raider: " .. tostring(err))
+			end
+		end
+	end
+	local fires = if CampService then CampService.burning() else {}
+	local lit = torches()
+	for i = #packs, 1, -1 do
+		local ok, more = pcall(EnemyService.stepPack, packs[i], dt, dawn, fires, lit)
+		if not ok then
+			warn("[Kervan] jackals: " .. tostring(more))
+		end
+		if not ok or not more then
+			table.remove(packs, i)
+		end
+	end
+	if not EnemyService.manual then
+		spawnStep()
+	end
+end
+
+function EnemyService.clear()
+	for _, list in { raiders, jackals } do
+		for _, rec in list do
+			EnemyService.remove(rec)
+		end
+	end
+	table.clear(packs)
+end
+
+function EnemyService.start()
+	if not Config.isJourney() then
+		return
+	end
+	remotes = Net.server()
+	CargoService = require(script.Parent.CargoService)
+	CampService = require(script.Parent.CampService)
+	JourneyService = require(script.Parent.JourneyService)
+	LifeService = require(script.Parent.LifeService)
+	RoadService = require(script.Parent.RoadService)
+	ClassLookService = require(script.Parent.ClassLookService)
+	folder = Workspace:FindFirstChild("Enemies") :: Folder or Instance.new("Folder")
+	folder.Name = "Enemies"
+	folder.Parent = Workspace
+	task.spawn(EnemyService.loadGear)
+	remotes.Fight.OnServerEvent:Connect(function(player, action, dir)
+		if action == "attack" and typeof(dir) == "Vector3" and dir.Magnitude < 1e4 and dir.X == dir.X then
+			EnemyService.attack(player, dir)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(p)
+		S.cool[p] = nil
+		S.kills[p] = nil
+	end)
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.2 then
+			return
+		end
+		EnemyService.step(acc)
+		acc = 0
+	end)
+end
+
+return EnemyService

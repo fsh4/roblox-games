@@ -34,6 +34,10 @@ Items.LIST = {
 	{ id = "Cover", name = "Saddle Cover", group = "Tool", slots = 1, kg = 3, value = 6, shape = "folded", color = { 44, 79, 138 } },
 	{ id = "Tent", name = "Tent", group = "Tool", slots = 2, kg = 12, value = 25, shape = "bigroll", color = { 226, 210, 176 } },
 	{ id = "FirePot", name = "Fire Pot", group = "Tool", slots = 1, kg = 2, value = 10, small = true, shape = "firepot", color = { 150, 84, 50 } },
+	-- weapons (step 8e): held in the hand they show the real Roblox gear (Enemies.WEAPONS); these are the looks on the ground
+	{ id = "Club", name = "Wooden Club", group = "Weapon", slots = 1, kg = 3, value = 6, small = true, shape = "club", color = { 120, 84, 52 } },
+	{ id = "Scimitar", name = "Scimitar", group = "Weapon", slots = 1, kg = 3, value = 30, small = true, shape = "scimitar", color = { 196, 200, 206 } },
+	{ id = "Flintlock", name = "Flintlock Pistol", group = "Weapon", slots = 1, kg = 2, value = 60, small = true, shape = "pistol", color = { 92, 62, 40 } },
 	-- trade goods
 	{ id = "Salt", name = "Salt Block", group = "Trade", slots = 1, kg = 15, value = { 12, 40 }, shape = "block", color = { 240, 236, 226 } },
 	{ id = "Spice", name = "Spice Pouch", group = "Trade", slots = 1, kg = 3, value = { 20, 50 }, small = true, shape = "pouch", color = { 214, 120, 36 } },
@@ -430,6 +434,37 @@ local function shapes(add, it)
 		cy("Grip", 0.4, 0.16, 0, 0.32, 0, LEATHER)
 		cy("Wrap", 0.06, 0.18, 0, 0.32, 0, GOLD, 0.8)
 		ball("Pommel", 0.24, 0, 0.1, 0, GOLD)
+	elseif s == "club" then
+		cy("Main", 1.1, 0.42, 0, 1.55, 0, col)
+		ball("Head", 0.62, 0, 2.05, 0, col, 1.05)
+		cy("Shaft", 1.1, 0.24, 0, 0.6, 0, col, 0.9)
+		cy("Band", 0.1, 0.46, 0, 1.2, 0, LEATHER)
+		cy("Grip", 0.45, 0.28, 0, 0.3, 0, LEATHER)
+		for k = 1, 4 do
+			local a = math.rad(k * 90)
+			ball("Knot" .. k, 0.16, math.cos(a) * 0.26, 1.7, math.sin(a) * 0.26, col, 0.8)
+		end
+	elseif s == "scimitar" then
+		bx("Main", 0.28, 1.0, 0.07, 0, 1.15, 0, col)
+		bx("Curve", 0.26, 0.72, 0.07, 0.06, 1.99, 0, col, 1, nil, CF.Angles(0, 0, math.rad(-10)))
+		bx("Bend", 0.22, 0.52, 0.07, 0.216, 2.57, 0, col, 1.04, nil, CF.Angles(0, 0, math.rad(-22)))
+		bx("Tip", 0.15, 0.32, 0.07, 0.406, 2.91, 0, col, 1.08, nil, CF.Angles(0, 0, math.rad(-40)))
+		bx("Fuller", 0.06, 0.9, 0.08, -0.04, 1.2, 0, col, 0.8)
+		bx("Guard", 0.7, 0.12, 0.18, 0, 0.6, 0, GOLD)
+		ball("GuardL", 0.16, -0.36, 0.6, 0, GOLD, 0.9)
+		ball("GuardR", 0.16, 0.36, 0.6, 0, GOLD, 0.9)
+		cy("Grip", 0.42, 0.16, 0, 0.34, 0, LEATHER)
+		ball("Pommel", 0.22, 0, 0.1, 0, GOLD)
+	elseif s == "pistol" then
+		cz("Main", 1.2, 0.2, 0, 0.75, -0.25, IRON)
+		cz("Muzzle", 0.12, 0.26, 0, 0.75, -0.84, IRON, 0.8)
+		bx("Stock", 0.24, 0.24, 0.9, 0, 0.62, 0.2, col)
+		bx("Butt", 0.26, 0.62, 0.3, 0, 0.3, 0.6, col, 1, nil, CF.Angles(math.rad(-18), 0, 0))
+		ball("Cap", 0.3, 0, 0.06, 0.66, GOLD)
+		bx("Lock", 0.08, 0.2, 0.3, 0.13, 0.78, 0.25, GOLD, 0.9)
+		bx("Hammer", 0.06, 0.24, 0.08, 0.13, 0.95, 0.38, IRON, 1.2, nil, CF.Angles(math.rad(-25), 0, 0))
+		bx("Trigger", 0.05, 0.16, 0.08, 0, 0.46, 0.25, IRON)
+		bx("Band", 0.26, 0.26, 0.08, 0, 0.75, -0.45, GOLD)
 	elseif s == "scroll" then
 		cx("Main", 1.1, 0.34, 0, 0.18, 0, col)
 		cx("Rod", 1.36, 0.12, 0, 0.18, 0, WOOD)

@@ -2,12 +2,13 @@ local E = require(if script then script.Parent.Env else "./Env")
 local T = require(if script then script.Parent.Theme else "./Theme")
 local W = require(if script then script.Parent.Widgets else "./Widgets")
 local Cargo = require(if script then script.Parent.Parent.Cargo else "../Cargo")
+local Enemies = require(if script then script.Parent.Parent.Enemies else "../Enemies")
 
 local UDim2 = E.UDim2
 local V2 = E.Vector2.new
 local Center = E.Enum.TextXAlignment.Center
 
--- the USE button (v10, v11 white rim): shows only while you hold something usable. A round colour button - water blue
+-- the USE button (v10, v11 white rim): shows only while you hold something usable or a weapon (ATTACK / SHOOT, tap). A round colour button - water blue
 -- DRINK, orange EAT, red HEAL - with the matching icon, the word and HOLD under it. Phones: in the button arc
 -- around the jump button (HudController places it). PC: bottom right with its F key. While held, a light
 -- disc grows inside until the thing is used.
@@ -63,6 +64,16 @@ end
 
 -- id = what you hold (nil hides the button); word overrides the label (ADD WOOD by a fire)
 function ActionButton.fill(r, id, word: string?)
+	local w = id and Enemies.WEAPONS[id]
+	if w then
+		r.button.Visible = true
+		local c = T.health
+		r.grad.Color = E.ColorSequence.new(c:Lerp(E.Color3.new(1, 1, 1), 0.22), c:Lerp(T.ink, 0.2))
+		r.icon.Image = T.IMG.skull
+		r.word.Text = word or w.word
+		r.sub.Text = "TAP"
+		return
+	end
 	local u = id and Cargo.USE[id]
 	r.button.Visible = u ~= nil
 	if not u then

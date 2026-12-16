@@ -32,7 +32,7 @@ local function accessories(look)
 	return out
 end
 
-local function gear(id)
+function ClassLookService.gear(id)
 	local ok, asset = pcall(InsertService.LoadAsset, InsertService, id)
 	if not ok then
 		warn("[Kervan] class gear failed: " .. tostring(asset))
@@ -66,7 +66,7 @@ function ClassLookService.load()
 			a.Parent = f
 		end
 		if look.gear then
-			local t = gear(look.gear)
+			local t = ClassLookService.gear(look.gear)
 			if t then
 				t.Name = "Gear"
 				t.Parent = f

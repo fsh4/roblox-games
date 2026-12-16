@@ -1,0 +1,326 @@
+--!strict
+-- The night's enemies as each player sees them, and the player's own blows. Jackals are animated here, procedurally,
+-- by writing their Motor6D Transforms every frame from how fast they move and what the server says they are doing
+-- (State: Prowl, Watch, Run, Howl, Fear, Dead; Bite counts up on each bite): a diagonal trot that turns into a
+-- bounding gallop, a crouch while they watch, the head thrown back to howl, tail tucked when the fire scares them.
+-- Raiders need nothing here: the server plays Roblox's R15 clips on them. Attacking: tap the USE button (it reads
+-- ATTACK or SHOOT), press F or click; the swing or shot plays on your own avatar and the server decides the hit.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Net = require(Shared.Net)
+local Enemies = require(Shared.Enemies)
+
+local EnemyController = {}
+
+local player = Players.LocalPlayer
+local remotes: any
+local animTracks: { [string]: AnimationTrack } = {}
+local animOwner: Humanoid? = nil
+local readyAt = 0
+local swingN = 0
+
+type Jackal = {
+	model: Model,
+	root: BasePart,
+	motors: { [string]: Motor6D },
+	phase: number,
+	speed: number,
+	bite: number,
+	biteT: number,
+	blend: { [string]: number },
+	seed: number,
+}
+local jackals: { [Model]: Jackal } = {}
+
+local function approach(a: number, b: number, rate: number, dt: number): number
+	return a + (b - a) * math.min(1, rate * dt)
+end
+
+local function track(model: Model)
+	if jackals[model] or model:GetAttribute("Enemy") ~= "Jackal" then
+		return
+	end
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local motors: { [string]: Motor6D } = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") then
+			motors[d.Name] = d
+		end
+	end
+	jackals[model] = {
+		model = model,
+		root = root,
+		motors = motors,
+		phase = math.random() * math.pi * 2,
+		speed = 0,
+		bite = (model:GetAttribute("Bite") :: number?) or 0,
+		biteT = 0,
+		blend = { howl = 0, fear = 0, crouch = 0, dead = 0 },
+		seed = math.random() * 10,
+	}
+end
+
+local function set(j: Jackal, name: string, cf: CFrame)
+	local m = j.motors[name]
+	if m then
+		m.Transform = cf
+	end
+end
+
+local function animate(j: Jackal, dt: number, t: number)
+	local st = (j.model:GetAttribute("State") :: string?) or "Prowl"
+	local v = j.root.AssemblyLinearVelocity
+	j.speed = approach(j.speed, Vector3.new(v.X, 0, v.Z).Magnitude, 8, dt)
+	local b = j.blend
+	b.howl = approach(b.howl, if st == "Howl" then 1 else 0, 5, dt)
+	b.fear = approach(b.fear, if st == "Fear" then 1 else 0, 6, dt)
+	b.crouch = approach(b.crouch, if st == "Watch" then 1 else 0, 4, dt)
+	b.dead = approach(b.dead, if st == "Dead" then 1 else 0, 6, dt)
+	local n = (j.model:GetAttribute("Bite") :: number?) or 0
+	if n ~= j.bite then
+		j.bite = n
+		j.biteT = 0.35
+	end
+	j.biteT = math.max(0, j.biteT - dt)
+	local bite = if j.biteT > 0 then math.sin((1 - j.biteT / 0.35) * math.pi) else 0
+
+	local sp = j.speed
+	local gallop = math.clamp((sp - 13) / 5, 0, 1)
+	local cps = 0.7 + sp * 0.11
+	j.phase = (j.phase + dt * cps * math.pi * 2) % (math.pi * 2)
+	local p = j.phase
+	local amp = math.clamp(sp / 12, 0, 1) * (1 - b.dead)
+	local swing = 0.55 + 0.25 * gallop
+	-- trot: diagonal pairs; gallop: front pair together, back pair together, half a cycle apart
+	local offs: { [string]: number } = {
+		LegFL = 0,
+		LegBR = (1 - gallop) * 0 + gallop * (math.pi + 0.35),
+		LegFR = (1 - gallop) * math.pi + gallop * 0.3,
+		LegBL = (1 - gallop) * math.pi + gallop * (math.pi + 0.05),
+	}
+	for leg, off in offs do
+		local a = math.sin(p + off) * swing * amp
+		local knee = math.max(0, math.sin(p + off + math.pi / 2)) * 0.9 * amp
+		local front = string.sub(leg, 4, 4) == "F"
+		local crouch = b.crouch * (if front then 0.25 else -0.35) + b.fear * (if front then 0.15 else -0.3)
+		set(j, leg, CFrame.Angles(a + crouch + b.dead * (if front then 0.9 else -0.9), 0, 0))
+		set(j, "Paw" .. string.sub(leg, 4, 5), CFrame.Angles((if front then -knee else knee) - crouch * 0.6, 0, 0))
+	end
+	local bob = math.abs(math.sin(p)) * 0.12 * amp
+	local idle = math.sin(t * 2.1 + j.seed) * 0.03 * (1 - amp)
+	local pitch = math.sin(p * 2) * 0.06 * gallop * amp
+	set(j, "Body", CFrame.new(0, bob - b.crouch * 0.28 - b.fear * 0.2 + idle, 0) * CFrame.Angles(pitch - b.howl * 0.12, 0, 0))
+	set(j, "Chest", CFrame.Angles(b.howl * 0.3 - bite * 0.15 + math.sin(p + 0.6) * 0.05 * amp, 0, 0))
+	local sniff = math.sin(t * 1.7 + j.seed) * 0.12 * (1 - amp) * (1 - b.howl)
+	local headPitch = b.howl * 1.0 - b.fear * 0.35 - b.crouch * 0.25 - bite * 0.45 - math.sin(p) * 0.08 * amp
+	set(j, "Head", CFrame.Angles(headPitch, sniff + math.sin(t * 0.9 + j.seed) * 0.15 * b.crouch, 0))
+	local wag = math.sin(t * (if st == "Watch" then 9 else 5) + j.seed) * (0.15 + 0.3 * b.crouch) * (1 - b.fear)
+	set(j, "Tail1", CFrame.Angles(0.45 * (1 - gallop) + b.fear * 0.6 - 0.15 * gallop + b.dead * 0.3, wag, 0))
+	set(j, "Tail2", CFrame.Angles(b.fear * 0.4 + math.sin(p + 1) * 0.15 * amp, wag * 0.6, 0))
+end
+
+-- the flintlock's flash, smoke and the line of the shot, for everyone
+local function shotFx(from: Vector3, to: Vector3)
+	local d = to - from
+	if d.Magnitude < 0.5 then
+		return
+	end
+	local beam = Instance.new("Part")
+	beam.Anchored = true
+	beam.CanCollide = false
+	beam.CanQuery = false
+	beam.CanTouch = false
+	beam.CastShadow = false
+	beam.Material = Enum.Material.Neon
+	beam.Color = Color3.fromRGB(255, 214, 140)
+	beam.Size = Vector3.new(0.08, 0.08, d.Magnitude)
+	beam.CFrame = CFrame.lookAt(from + d / 2, to)
+	beam.Transparency = 0.2
+	beam.Parent = Workspace
+	local flash = Instance.new("Part")
+	flash.Anchored = true
+	flash.CanCollide = false
+	flash.CanQuery = false
+	flash.CanTouch = false
+	flash.Shape = Enum.PartType.Ball
+	flash.Material = Enum.Material.Neon
+	flash.Color = Color3.fromRGB(255, 190, 90)
+	flash.Size = Vector3.new(1.1, 1.1, 1.1)
+	flash.CFrame = CFrame.new(from + d.Unit * 1.2)
+	flash.Parent = Workspace
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 180, 90)
+	light.Range = 18
+	light.Brightness = 4
+	light.Parent = flash
+	local smoke = Instance.new("Smoke")
+	smoke.Color = Color3.fromRGB(200, 196, 186)
+	smoke.Opacity = 0.35
+	smoke.RiseVelocity = 2
+	smoke.Size = 1.5
+	smoke.Parent = flash
+	task.delay(0.06, function()
+		beam:Destroy()
+		light.Enabled = false
+		flash.Transparency = 1
+		smoke.Enabled = false
+	end)
+	task.delay(2, flash.Destroy, flash)
+end
+
+-- your own avatar's swing or aim (it replicates: your client owns your character's animations)
+local function play(name: string)
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hum then
+		return
+	end
+	if animOwner ~= hum then
+		animOwner = hum
+		table.clear(animTracks)
+	end
+	local tr = animTracks[name]
+	if not tr then
+		local animator = hum:FindFirstChildOfClass("Animator")
+		if not animator then
+			return
+		end
+		local a = Instance.new("Animation")
+		a.AnimationId = "rbxassetid://" .. tostring((Enemies.ANIMS :: any)[name])
+		tr = animator:LoadAnimation(a)
+		tr.Priority = Enum.AnimationPriority.Action
+		animTracks[name] = tr
+	end
+	tr:Play(0.08)
+	if name == "aim" then
+		task.delay(0.55, function()
+			tr:Stop(0.2)
+		end)
+	end
+end
+
+-- where you aim: the mouse on a PC, the middle of the screen on a phone or pad
+local aimParams = RaycastParams.new()
+aimParams.FilterType = Enum.RaycastFilterType.Exclude
+local function aimDir(): Vector3?
+	local ch = player.Character
+	local head = ch and ch:FindFirstChild("Head") :: BasePart?
+	local cam = Workspace.CurrentCamera
+	if not head or not cam then
+		return nil
+	end
+	local ray
+	if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
+		local m = UserInputService:GetMouseLocation()
+		ray = cam:ViewportPointToRay(m.X, m.Y)
+	else
+		local v = cam.ViewportSize
+		ray = cam:ViewportPointToRay(v.X / 2, v.Y / 2)
+	end
+	aimParams.FilterDescendantsInstances = { ch :: Instance }
+	local hit = Workspace:Raycast(ray.Origin, ray.Direction * 300, aimParams)
+	local point = if hit then hit.Position else ray.Origin + ray.Direction * 300
+	local d = point - head.Position
+	if d.Magnitude < 1 then
+		return cam.CFrame.LookVector
+	end
+	return d.Unit
+end
+
+function EnemyController.weapon(id: string?)
+	return if id then Enemies.WEAPONS[id] else nil
+end
+
+-- strike with what you hold; returns true when the blow went out
+function EnemyController.attack(id: string): boolean
+	local w = Enemies.WEAPONS[id]
+	local now = os.clock()
+	if not w or now < readyAt or player:GetAttribute("Dead") then
+		return false
+	end
+	local dir = aimDir()
+	if not dir then
+		return false
+	end
+	readyAt = now + w.cooldown
+	local ch = player.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local flatDir = Vector3.new(dir.X, 0, dir.Z)
+	if root and flatDir.Magnitude > 0.1 then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + flatDir.Unit)
+	end
+	if w.kind == "shot" then
+		play("aim")
+	else
+		swingN += 1
+		play(if swingN % 3 == 0 then "lunge" else "slash")
+	end
+	remotes.Fight:FireServer("attack", dir)
+	return true
+end
+
+-- 0..1 how far the weapon is from ready (the USE ring shows it while reloading)
+function EnemyController.reload(id: string?): number
+	local w = id and Enemies.WEAPONS[id]
+	if not w then
+		return 0
+	end
+	return math.clamp((readyAt - os.clock()) / w.cooldown, 0, 1)
+end
+
+function EnemyController.start()
+	remotes = Net.client()
+	remotes.Fight.OnClientEvent:Connect(function(kind, _who, from, to)
+		if kind == "shot" and typeof(from) == "Vector3" and typeof(to) == "Vector3" then
+			shotFx(from, to)
+		end
+	end)
+	local function watch(f: Instance)
+		for _, m in f:GetChildren() do
+			if m:IsA("Model") then
+				track(m)
+			end
+		end
+		f.ChildAdded:Connect(function(m)
+			if m:IsA("Model") then
+				task.defer(track, m)
+			end
+		end)
+		f.ChildRemoved:Connect(function(m)
+			if m:IsA("Model") then
+				jackals[m] = nil
+			end
+		end)
+	end
+	local f = Workspace:FindFirstChild("Enemies")
+	if f then
+		watch(f)
+	end
+	Workspace.ChildAdded:Connect(function(c)
+		if c.Name == "Enemies" and c:IsA("Folder") then
+			watch(c)
+		end
+	end)
+	RunService.PreSimulation:Connect(function(dt)
+		local cam = Workspace.CurrentCamera
+		local eye = if cam then cam.CFrame.Position else Vector3.zero
+		local t = os.clock()
+		for m, j in jackals do
+			if not m.Parent then
+				jackals[m] = nil
+			elseif (j.root.Position - eye).Magnitude < 220 then
+				animate(j, dt, t)
+			end
+		end
+	end)
+end
+
+return EnemyController

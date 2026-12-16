@@ -243,6 +243,18 @@ function CampService.stepFires(dt)
 	end
 end
 
+-- where fires burn now (jackals keep away from them)
+function CampService.burning()
+	local out = {}
+	for model, rec in fires do
+		local ash = model.PrimaryPart
+		if ash and rec.fuel > 0 then
+			table.insert(out, ash.Position)
+		end
+	end
+	return out
+end
+
 -- degrees of warmth a player gets: the best fire in full, a third of the others, plus a held torch or fire pot and
 -- the camel under you
 function CampService.heatFor(player, root, hum)

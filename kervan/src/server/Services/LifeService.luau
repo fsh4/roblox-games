@@ -57,6 +57,8 @@ end
 local CAUSE = {
 	Thirst = "Died of thirst",
 	Warmth = "Froze in the night",
+	Raider = "Cut down by raiders",
+	Jackal = "Torn apart by jackals",
 }
 function LifeService.causeText(cause: string?): string
 	return cause and CAUSE[cause] or "Fell on the Sand Road"

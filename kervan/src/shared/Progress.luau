@@ -49,8 +49,8 @@ Progress.CLASSES = {
 	},
 	{
 		id = "Guard", name = "Guard", price = 250, rank = 4, icon = "shield",
-		perks = { "150 health instead of 100", "Loses body heat 30% slower" },
-		start = { "Firewood" },
+		perks = { "150 health and a scimitar to start", "Loses body heat 30% slower" },
+		start = { "Firewood", "Scimitar" },
 		health = 150, chill = 0.7,
 	},
 	{

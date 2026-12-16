@@ -58,6 +58,7 @@ T.GROUP = {
 	Tool = rgb(128, 138, 152),
 	Trade = rgb(232, 168, 40),
 	Relic = rgb(168, 92, 222),
+	Weapon = rgb(196, 70, 58),
 }
 
 T.IMG = {
