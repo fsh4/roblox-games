@@ -41,6 +41,22 @@ Shop.LINES = {
 	rank = { "Not yet, friend. Earn your name on the road first.", "The road decides who is ready. Come back later." },
 }
 
+-- what Yusuf says when a breed, a piece of gear or a class comes onto the showroom table
+Shop.ITEM_LINES = {
+	Desert = "The Desert Camel. Not fast, not proud, but it never gives up on you.",
+	Hejin = "A racing hejin! Light as the wind. It carries less, but nobody catches you.",
+	Hauler = "The Highland Hauler. Thick wool, broad back. It walks slow and carries a house.",
+	Royal = "The White Royal... a camel for sultans. Fast, hardy, and it eats like a bird.",
+	Bell = "Hang this bell on its neck and your camel hears you from far away.",
+	Cover = "A good saddle cover. Heavy loads sit easy on its back.",
+	Saddlebags = "Big saddlebags! Four more slots for your trade goods.",
+	Traveler = "The Traveler. Nothing special, but an extra waterskin never hurt anyone.",
+	Cameleer = "A Cameleer knows camels. Yours will eat less and come when you call.",
+	Scout = "The Scout runs far and fast. Good eyes, good legs.",
+	Guard = "A Guard! Strong as a wall, and the cold hardly touches you.",
+	Healer = "The Healer carries bandages and brings friends back from the sand.",
+}
+
 function Shop.line(kind: string): string
 	local list = Shop.LINES[kind]
 	return list[math.random(1, #list)]

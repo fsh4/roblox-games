@@ -22,6 +22,7 @@ local kind = nil -- "Classes" | "Camels" | nil (hidden)
 local chosen = {} -- kind -> index
 local list = {}
 local say = nil
+local onShow = nil -- (entry, picked) the chosen tile, for the showroom
 
 local function owned(k)
 	local set = {}
@@ -133,6 +134,9 @@ local function draw()
 		chosen[kind] = i
 	end
 	OutfitPanel.fill(refs, list, i)
+	if onShow then
+		onShow(list[i], false)
+	end
 	for n, t in refs.tiles do
 		local e = list[n]
 		if e and e.camel then
@@ -153,6 +157,9 @@ function OutfitController.select(i)
 		chosen[kind] = i
 		SoundController.play("click", 0.4)
 		draw()
+		if onShow then
+			onShow(list[i], true)
+		end
 	end
 end
 
@@ -194,10 +201,15 @@ function OutfitController.isOpen()
 	return kind ~= nil
 end
 
--- panel = the shop panel; sayKind(lineKind) speaks a Shop.LINES line
-function OutfitController.attach(panel, touch, sayKind)
+function OutfitController.current()
+	return kind and list[chosen[kind] or 1]
+end
+
+-- panel = the shop panel; sayKind(lineKind) speaks a Shop.LINES line; shown(entry, picked) follows the chosen tile
+function OutfitController.attach(panel, touch, sayKind, shown)
 	remotes = Net.client()
 	say = sayKind
+	onShow = shown
 	refs = OutfitPanel.build(panel, touch, ShopPanel, ShopPanel.bigButton)
 	for i, t in refs.tiles do
 		t.button.Activated:Connect(function()

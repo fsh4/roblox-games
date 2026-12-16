@@ -24,6 +24,7 @@ local MerchantFace = require(script.Parent.MerchantFace)
 local MerchantRig = require(script.Parent.MerchantRig)
 local SoundController = require(script.Parent.SoundController)
 local OutfitController = require(script.Parent.OutfitController)
+local Showroom = require(script.Parent.Showroom)
 
 local player = Players.LocalPlayer
 
@@ -43,6 +44,7 @@ local merchant, root, hum, spot, station, items, display
 local shownCF, hiddenCF
 local face
 local tracks = {}
+local homeFace, homeTracks -- the stall Yusuf; face / tracks point at the showroom copy while it is shown
 local state = "hidden" -- hidden | rising | up | scene | lowering
 local index = 1
 local tab = "Supplies"
@@ -226,15 +228,20 @@ end
 -- camera: straight in front of the stall, looking along the stall's axis; moved sideways (not turned) so the
 -- whole stall - shelves, merchant and tray - sits in the free part of the screen left of the panel
 local SCENE_FOV = 24 -- narrow lens from further back: the sideways shift reads as straight-on
+local function freePart()
+	local vs = Workspace.CurrentCamera.ViewportSize
+	if refs and refs.panel and refs.panel.AbsoluteSize.X > 0 then
+		return math.clamp((refs.panel.AbsolutePosition.X + gui.AbsolutePosition.X) / vs.X, 0.3, 1)
+	end
+	return 0.62
+end
+
 local function sceneCF()
 	local cam = Workspace.CurrentCamera
 	local vs = cam.ViewportSize
 	local tanV = math.tan(math.rad(SCENE_FOV) / 2)
 	local tanH = tanV * vs.X / math.max(vs.Y, 1)
-	local free = 0.62
-	if refs and refs.panel and refs.panel.AbsoluteSize.X > 0 then
-		free = math.clamp((refs.panel.AbsolutePosition.X + gui.AbsolutePosition.X) / vs.X, 0.3, 1)
-	end
+	local free = freePart()
 	local fwd = shownCF.LookVector -- toward the buyer
 	local camRight = -shownCF.RightVector
 	local centre = (shownCF * CFrame.new(0, 0, -0.6)).Position
@@ -344,8 +351,12 @@ local function sayKind(k)
 	face:Set(if good then "happy" elseif k == "poor" then "sad" else "surprise")
 	if k == "outfit" then
 		play(if math.random() < 0.5 then "cheer" else "laugh")
+		Showroom.celebrate()
+	elseif k == "take" then
+		play("cheer")
+		Showroom.celebrate()
 	elseif k == "classes" or k == "camels" then
-		play("point")
+		play("wave")
 	end
 	say(Shop.line(k))
 	task.delay(1.7, function()
@@ -355,21 +366,90 @@ local function sayKind(k)
 	end)
 end
 
+-- Yusuf presents the tile that came onto the showroom table
+local function sayItem(e)
+	local line = e and Shop.ITEM_LINES[e.id]
+	if state ~= "scene" or not line or not Showroom.active() then
+		return
+	end
+	react += 1
+	local my = react
+	local rare = e.price and e.price >= 1000
+	face:Set(if rare then "surprise" else "happy")
+	play(if rare then "cheer" else "point")
+	say(line)
+	task.delay(1.8, function()
+		if react == my and state == "scene" then
+			face:Set("smile")
+		end
+	end)
+end
+
+local function useActor(stage)
+	if stage and Showroom.face then
+		face, tracks = Showroom.face, Showroom.tracks
+	else
+		face, tracks = homeFace, homeTracks
+	end
+end
+
+local function snapCamera()
+	local cam = Workspace.CurrentCamera
+	if cam.CameraType == Enum.CameraType.Scriptable then
+		cam.CFrame = if Showroom.active() then Showroom.camera(SCENE_FOV, freePart()) else sceneCF()
+	end
+end
+
 function setTab(name, quiet)
 	if name == tab then
 		return
 	end
 	tab = name
 	ShopPanel.setTab(refs, name)
-	OutfitController.show(if name == "Supplies" then nil else name)
 	if not quiet then
 		SoundController.play("click", 0.45)
-		if name == "Classes" then
-			sayKind("classes")
-		elseif name == "Camels" then
-			sayKind("camels")
-		end
 	end
+	if name == "Supplies" then
+		OutfitController.show(nil)
+		if Showroom.active() then
+			typing += 1
+			Showroom.fade(function()
+				Showroom.close()
+				useActor(false)
+				snapCamera()
+				if tab == "Supplies" and state == "scene" then
+					say(Shop.line("browse"))
+				end
+			end)
+		end
+		return
+	end
+	if state ~= "scene" then
+		OutfitController.show(name)
+		return
+	end
+	typing += 1
+	Showroom.fade(function()
+		if tab ~= name or state ~= "scene" then
+			return
+		end
+		Showroom.open(name)
+		useActor(true)
+		OutfitController.show(name)
+		snapCamera()
+		local my = react
+		task.delay(0.35, function()
+			if react == my and tab == name then
+				sayKind(if name == "Classes" then "classes" else "camels")
+				local e = OutfitController.current()
+				task.delay(2.6, function()
+					if tab == name and state == "scene" and react == my + 1 then
+						sayItem(e)
+					end
+				end)
+			end
+		end)
+	end)
 end
 
 local function cycleTab(dir)
@@ -679,7 +759,8 @@ local function enterScene()
 	end)
 end
 
-function exitScene()
+local leaving = false
+local function leaveScene()
 	ContextActionService:UnbindAction("ShopNav")
 	SoundController.play("click", 0.45)
 	setHud(false)
@@ -699,6 +780,27 @@ function exitScene()
 	face:Set("happy")
 	play("wave")
 	shout(Shop.line("bye"))
+end
+
+function exitScene()
+	if leaving or state ~= "scene" then
+		return
+	end
+	if not Showroom.active() then
+		leaveScene()
+		return
+	end
+	leaving = true
+	ContextActionService:UnbindAction("ShopNav")
+	Showroom.fade(function()
+		leaving = false
+		Showroom.close()
+		useActor(false)
+		tab = "Supplies"
+		ShopPanel.setTab(refs, "Supplies")
+		OutfitController.show(nil)
+		leaveScene()
+	end)
 end
 
 function ShopController.buy()
@@ -767,11 +869,15 @@ local function step(dt)
 	end
 	stepMerchant(dt)
 	stepGoods(dt, clock)
-	face:Step(dt)
+	if homeFace then
+		homeFace:Step(dt)
+	end
+	Showroom.step(dt)
 	if state == "scene" then
 		local cam = Workspace.CurrentCamera
 		if cam.CameraType == Enum.CameraType.Scriptable then
-			cam.CFrame = cam.CFrame:Lerp(sceneCF(), math.min(1, dt * 3))
+			local want = if Showroom.active() then Showroom.camera(SCENE_FOV, freePart()) else sceneCF()
+			cam.CFrame = cam.CFrame:Lerp(want, math.min(1, dt * 3))
 		end
 	end
 	local r = hrp()
@@ -854,6 +960,8 @@ function ShopController.start()
 		shownCF = hiddenCF * CFrame.new(0, depth, 0)
 		face = MerchantFace.new(merchant:FindFirstChild("Head"))
 		loadTracks()
+		homeFace, homeTracks = face, tracks
+		Showroom.init(merchant, ShopController.ANIMS)
 		play("idle")
 		rig = MerchantRig.new(merchant)
 		addSparkle()
@@ -869,7 +977,14 @@ function ShopController.start()
 		refs.close.Activated:Connect(function()
 			exitScene()
 		end)
-		OutfitController.attach(refs.panel, UIS.TouchEnabled and not UIS.KeyboardEnabled, sayKind)
+		OutfitController.attach(refs.panel, UIS.TouchEnabled and not UIS.KeyboardEnabled, sayKind, function(e, picked)
+			if Showroom.active() then
+				Showroom.present(e)
+				if picked then
+					sayItem(e)
+				end
+			end
+		end)
 		ShopPanel.setTab(refs, "Supplies")
 		for name, t in refs.tabs do
 			t.button.Activated:Connect(function()
