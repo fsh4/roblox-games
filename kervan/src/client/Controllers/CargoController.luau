@@ -368,7 +368,7 @@ end
 -- LOAD / FEED / WATER by your camel: what you hold feeds it if it is hungry for it, else goes on its back; holding
 -- nothing, a hungry or thirsty camel eats from its own bags
 local function needs(camel, stat)
-	return (camel:GetAttribute(stat) or 100) < 97
+	return Cargo.camelWants(camel:GetAttribute("Feed") :: number?, camel:GetAttribute("Wound") :: number?, stat)
 end
 
 local function loadable()
@@ -386,10 +386,18 @@ local function loadable()
 	if from then
 		local id = st[string.lower(from)][i]
 		local f = Cargo.CAMEL_FOOD[id]
-		if f and needs(camel, "Feed") then
+		if f and needs(camel, f.stat) then
 			return "feed", from, i, f.word
 		end
 		return "move", from, i, "LOAD"
+	end
+	if needs(camel, "Wound") and (camel:GetAttribute("Wound") or 0) >= 30 then
+		for k, id in st.camel.items do
+			local f = Cargo.CAMEL_FOOD[id]
+			if f and f.stat == "Wound" then
+				return "feed", "Camel", k, f.word
+			end
+		end
 	end
 	if (camel:GetAttribute("Feed") or 100) < 60 then
 		for _, want in { "FEED", "WATER" } do
@@ -761,13 +769,20 @@ function CargoController.start()
 		elseif kind == "got" and type(data) == "string" then
 			onGot(data, a)
 		elseif kind == "fed" and type(data) == "string" then
-			SoundController.play(if a == "Feed" then "chew" else "gulp", 0.6, 0.8)
+			SoundController.play(if a == "Feed" then "chew" elseif a == "Wound" then "rustle" else "gulp", 0.6, 0.8)
 			local camel = myCamel()
-			local root = camel and camel:FindFirstChild("Root")
+			local root = camel and camel:FindFirstChild("Root") :: BasePart?
 			if root then
 				SoundController.playAt(root, "grunt", 0.45)
+				if a == "Wound" then
+					Dust.glint(root.Position + Vector3.new(0, 2, 0), Color3.fromRGB(120, 230, 190))
+				end
 			end
-			toast(if a == "Feed" then "Your camel ate" else "Your camel drank", string.format("+%d energy", b or 0), "good")
+			if a == "Wound" then
+				toast("You treated your camel", string.format("-%d wounds", b or 0), "good")
+			else
+				toast(if a == "Feed" then "Your camel ate" else "Your camel drank", string.format("+%d energy", b or 0), "good")
+			end
 			refresh()
 		elseif kind == "used" and type(data) == "string" then
 			onUsed(data, a)

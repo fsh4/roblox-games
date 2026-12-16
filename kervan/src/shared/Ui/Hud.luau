@@ -94,6 +94,9 @@ function Hud.build(gui, opts)
 		W.image(cp, "Icon", "camel", UDim2.new(0, 17, 0.5, 0), UDim2.new(0, 22, 0, 22), { anchor = V2(0.5, 0.5), z = 6 })
 		local track = W.box(cp, "Feed", UDim2.new(0, 34, 0.5, 0), UDim2.new(0, 74, 0, 12), T.ink, { anchor = V2(0, 0.5), corner = 6, z = 5, tr = 0.35 })
 		refs.camelBars = { Feed = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), T.food, { corner = 6, z = 6 }) }
+		local hurt = W.box(cp, "Wound", UDim2.new(0, 34, 0.5, 10), UDim2.new(0, 74, 0, 4), T.ink, { anchor = V2(0, 0.5), corner = 2, z = 5, tr = 0.35 })
+		refs.camelWound = W.box(hurt, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), T.health, { corner = 2, z = 6 })
+		hurt.Visible = false
 		refs.camelNeeds = cp
 	end
 

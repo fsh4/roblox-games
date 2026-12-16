@@ -100,6 +100,22 @@ function Needs.camelCap(energy: number, wasDown: boolean?): string
 	return "gallop"
 end
 
+-- 8d2 camel wounds (thorn scrub, scorpions), 0..100: from WOUND_SLOW the camel cannot gallop, at WOUND_DOWN it lies
+-- down until treated with Camel Medicine; wounds also make it tire and thirst faster
+Needs.WOUND_SLOW = 50
+Needs.WOUND_DOWN = 100
+function Needs.woundCap(cap: string, wound: number): string
+	if wound >= Needs.WOUND_DOWN then
+		return "down"
+	elseif wound >= Needs.WOUND_SLOW and cap == "gallop" then
+		return "trot"
+	end
+	return cap
+end
+function Needs.woundDrain(wound: number): number
+	return 1 + math.clamp(wound, 0, 100) / 200
+end
+
 -- a word and a colour key for the HUD
 function Needs.feel(temp: number): (string, string)
 	if temp >= 40 then

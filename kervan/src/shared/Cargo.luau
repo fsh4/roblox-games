@@ -295,7 +295,16 @@ Cargo.CAMEL_FOOD = {
 	Dates = { stat = "Feed", amount = 8, word = "FEED" },
 	Waterskin = { stat = "Feed", amount = 30, word = "WATER" },
 	WaterBarrel = { stat = "Feed", amount = 70, word = "WATER" },
+	Medicine = { stat = "Wound", amount = 60, word = "TREAT" },
 }
+
+-- does the camel want this (stat "Feed": not full; "Wound": hurt)
+function Cargo.camelWants(feed: number?, wound: number?, stat: string): boolean
+	if stat == "Wound" then
+		return (wound or 0) > 3
+	end
+	return (feed or 100) < 97
+end
 
 -- one line for a held thing: "Hold to drink  +40 water"
 function Cargo.useText(id: string?): string?

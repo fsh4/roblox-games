@@ -154,11 +154,12 @@ Journey.BUILDINGS = {
 	{ "Shed", 10, 11, 2 },
 	{ "Fallen", 9, 12, 2 },
 } :: { { any } }
-Journey.ROADSIDE = { { "Bush", 26 }, { "Rock", 22 }, { "Cactus", 18 }, { "Skull", 8 }, { "Cairn", 8 } }
+Journey.ROADSIDE = { { "Bush", 22 }, { "Thorns", 14 }, { "Rock", 20 }, { "Cactus", 16 }, { "Skull", 8 }, { "Cairn", 8 } }
+Journey.THORN_RADIUS = { 2.6, 2.9 } -- by variant: a camel's centre this close is in the scrub
 -- the second row, further out: low stepped dunes and now and then a palm grove
 Journey.BACKDROP = { { "Dune", 60, 40 }, { "Grove", 8, 16 } }
 Journey.VARIANTS = {
-	House = 3, Hamlet = 2, Tent = 3, Ruin = 2, Wreck = 2, Fallen = 2, Shed = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3,
+	House = 3, Hamlet = 2, Tent = 3, Ruin = 2, Wreck = 2, Fallen = 2, Shed = 2, Bush = 3, Thorns = 2, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3,
 }
 Journey.BANDS = { building = { 22, 70 }, landmark = { 50, 90 }, roadside = { 12, 40 }, backdrop = { 130, 220 } }
 

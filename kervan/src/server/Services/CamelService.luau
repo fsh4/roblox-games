@@ -401,7 +401,7 @@ function CamelService.stepNeeds(st, dt, speed)
 	end
 	local temp = Needs.temperature(Workspace:GetAttribute("Hour") or 12, Workspace:GetAttribute("Weather"), Workspace:GetAttribute("WeatherLevel"), false)
 	local cost = Needs.gaitCost(st.needStuds / st.needT, C.WALK, C.GALLOP)
-	local drain = Needs.camelDrain(st.needStuds, Journey.KM, cost, temp) * (model:GetAttribute("NeedMul") or 1)
+	local drain = Needs.camelDrain(st.needStuds, Journey.KM, cost, temp) * (model:GetAttribute("NeedMul") or 1) * Needs.woundDrain(model:GetAttribute("Wound") or 0)
 	st.needT, st.needStuds = 0, 0
 	local before = model:GetAttribute("Feed") or 100
 	local v = math.max(0, before - drain)
@@ -434,6 +434,33 @@ function CamelService.stepNeeds(st, dt, speed)
 	end
 end
 
+-- wounds 0..100 (thorns, scorpions); the speed cap follows. Returns the new value
+function CamelService.setWound(model, wound: number): number
+	local v = math.floor(math.clamp(wound, 0, 100) + 0.5)
+	model:SetAttribute("Wound", v)
+	CamelService.setNeeds(model, model:GetAttribute("Feed") or 100)
+	return v
+end
+
+-- a fresh hurt on the camel: wound it, flinch, tell the owner once in a while
+function CamelService.hurt(model, amount: number, cause: string)
+	local st = camels[model]
+	if not st then
+		return 0
+	end
+	local before = model:GetAttribute("Wound") or 0
+	local v = CamelService.setWound(model, before + amount)
+	model:SetAttribute("Hurt", (model:GetAttribute("Hurt") or 0) + 1)
+	local now = os.clock()
+	if st.owner and (st.toldHurt or 0) < now then
+		st.toldHurt = now + 12
+		local title = if cause == "Scorpion" then "A scorpion stung your camel" else "Thorns cut your camel"
+		local text = if v >= Needs.WOUND_SLOW then "it is badly hurt and cannot run - Camel Medicine heals it" else "keep off the thorn scrub - Camel Medicine heals wounds"
+		notify(st.owner, if v >= Needs.WOUND_SLOW then "bad" else "warn", title, text)
+	end
+	return v
+end
+
 -- energy 0..100; "Water" mirrors it for older readers
 function CamelService.setNeeds(model, energy)
 	energy = math.clamp(energy, 0, 100)
@@ -441,7 +468,9 @@ function CamelService.setNeeds(model, energy)
 	model:SetAttribute("Feed", v)
 	model:SetAttribute("Water", v)
 	local wasDown = model:GetAttribute("Down") == true
-	local capName = Needs.camelCap(energy, wasDown)
+	local wound = model:GetAttribute("Wound") or 0
+	local hunger = Needs.camelCap(energy, wasDown and model:GetAttribute("DownWhy") ~= "Wound")
+	local capName = Needs.woundCap(hunger, wound)
 	local down = capName == "down"
 	local cap = if down then 0 elseif capName == "crawl" then C.WALK * Needs.CAMEL_CRAWL elseif capName == "trot" then C.TROT else C.GALLOP
 	if model:GetAttribute("NeedSpeed") ~= cap then
@@ -449,13 +478,18 @@ function CamelService.setNeeds(model, energy)
 	end
 	if down ~= wasDown then
 		model:SetAttribute("Down", down)
+		model:SetAttribute("DownWhy", if down then (if hunger == "down" then "Hunger" else "Wound") else nil)
 		local st = camels[model]
 		if st then
 			if down then
 				st.whistle = nil
 				CamelService.release(st)
 				lieDown(st)
-				notify(st.owner, "bad", "Your camel lay down", "it will not get up until it eats or drinks")
+				if hunger == "down" then
+					notify(st.owner, "bad", "Your camel lay down", "it will not get up until it eats or drinks")
+				else
+					notify(st.owner, "bad", "Your camel lay down", "its wounds are too bad - treat it with Camel Medicine")
+				end
 			else
 				if st.gait == "Rest" and not st.busy and not st.rider then
 					couchThen(st, function() end)

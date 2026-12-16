@@ -125,6 +125,11 @@ Config.CARAVAN = {
 }
 
 -- lobby (Kervan Hani) vs journey servers: survival HUD, running and the camel call exist only on a journey
+-- Robux developer products (made through Open Cloud on this universe)
+Config.PRODUCTS = {
+	SelfRevive = 3746878221, -- 19 Robux: get up on your own once a caravan, with full health
+}
+
 function Config.isJourney(): boolean
 	return game:GetService("Workspace"):GetAttribute("Mode") == "Journey"
 end

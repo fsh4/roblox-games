@@ -33,6 +33,8 @@ function DataService.defaultProfile()
 		Stats = { Joins = 0, PlayTime = 0, Runs = 0, Delivered = 0, BestKm = 0, Arrivals = 0, Nights = 0, Fires = 0, Revives = 0, Deaths = 0, Earned = 0 },
 		Supplies = {},
 		Tutorial = false,
+		ReviveCredits = 0,
+		Receipts = {},
 		Created = os.time(),
 	}
 	for k, v in Progress.defaults() do
@@ -125,6 +127,7 @@ local function publish(player, data)
 	player:SetAttribute("Rank", (Progress.rank(data.Merit)))
 	player:SetAttribute("Class", data.Class)
 	player:SetAttribute("CamelBreed", data.Camel)
+	player:SetAttribute("ReviveCredits", data.ReviveCredits)
 	for kind in Progress.KINDS do
 		local ids = {}
 		for id in data.Owned[kind] do

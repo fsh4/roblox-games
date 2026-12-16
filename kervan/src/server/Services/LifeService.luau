@@ -2,6 +2,8 @@
 -- the player watches the others. A friend can bring them back by holding Revive at the body with a bandage
 -- (a Healer needs none: it costs 40% of the Healer's own health). The revived get up where they fell, weak.
 -- If nobody is left standing the caravan is lost. In the Han nothing of this applies.
+-- 8d2: once a caravan a fallen player may get up on their own (Self Revive, 19 Robux, or a revive they saved).
+-- When everyone is down the caravan waits GRACE seconds for that before it is lost.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -16,13 +18,16 @@ LifeService.REVIVE_RANGE = 9
 LifeService.REVIVE_HEALTH = 0.4 -- share of max health you get up with
 LifeService.HEALER_COST = 0.4 -- share of the Healer's current health a bandage-free revive takes
 LifeService.HEALER_MIN = 30 -- a Healer weaker than this cannot pay it
+LifeService.GRACE = 20 -- everyone is down: seconds left to get up on your own
+LifeService.GRACE_SHOP = 45 -- the purchase window is open: this long
+LifeService.RAGDOLL_TIME = 1.4
 
 local dead = {} -- player -> { cause, cf, t }
-local S = { ended = false }
+local S = { ended = false, grace = 0, graceUntil = nil }
 LifeService.dead = dead
 LifeService.state = S
 
-local remotes, CargoService, JourneyService, PlayerService
+local remotes, CargoService, JourneyService, PlayerService, DataService
 
 -- the people on this road (tests put fake players in here)
 function LifeService.roster()
@@ -54,6 +59,12 @@ local function notify(player, kind, title, text, icon)
 	end
 end
 
+local function endGrace()
+	S.grace += 1
+	S.graceUntil = nil
+	Workspace:SetAttribute("WipeAt", nil)
+end
+
 local CAUSE = {
 	Thirst = "Died of thirst",
 	Warmth = "Froze in the night",
@@ -64,7 +75,43 @@ function LifeService.causeText(cause: string?): string
 	return cause and CAUSE[cause] or "Fell on the Sand Road"
 end
 
--- the body: lie it flat on the ground, anchored, with a Revive prompt for the others
+-- the body goes limp: every limb joint swaps its Motor6D for a ball socket with limits, so it folds where it falls
+function LifeService.ragdoll(character)
+	for _, m in character:GetDescendants() do
+		if m:IsA("Motor6D") and m.Name ~= "Root" and m.Part0 and m.Part1 then
+			local a0 = Instance.new("Attachment")
+			a0.Name = "Rag0"
+			a0.CFrame = m.C0
+			a0.Parent = m.Part0
+			local a1 = Instance.new("Attachment")
+			a1.Name = "Rag1"
+			a1.CFrame = m.C1
+			a1.Parent = m.Part1
+			local b = Instance.new("BallSocketConstraint")
+			b.Name = "Rag"
+			b.Attachment0, b.Attachment1 = a0, a1
+			b.LimitsEnabled = true
+			b.TwistLimitsEnabled = true
+			b.UpperAngle = if m.Name == "Neck" or m.Name == "Waist" then 30 else 70
+			b.TwistLowerAngle, b.TwistUpperAngle = -40, 40
+			b.Parent = m.Part1
+			m.Enabled = false
+		end
+	end
+	for _, d in character:GetDescendants() do
+		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+			d.CanCollide = d.Transparency < 1 and d.Size.Magnitude > 0.8
+		end
+	end
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.PlatformStand = true
+	end
+	return true
+end
+
+-- the body: lie it flat on the ground, anchored, with a Revive prompt for the others. A ragdolled body stays as it
+-- fell (anchored where it lies); one that was not is laid flat
 local function layBody(player, character)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root then
@@ -88,14 +135,17 @@ local function layBody(player, character)
 		look = Vector3.zAxis
 	end
 	local flatCF = CFrame.lookAt(Vector3.new(pos.X, y + 0.55, pos.Z), Vector3.new(pos.X, y + 0.55, pos.Z) + look.Unit)
+	local limp = character:FindFirstChild("Rag", true) ~= nil and hit ~= nil and pos.Y - y < 4
 	for _, d in character:GetDescendants() do
 		if d:IsA("BasePart") then
-			d.Anchored = d == root
+			d.Anchored = limp or d == root
 			d.CanCollide = false
 		end
 	end
 	root.Anchored = true
-	character:PivotTo(flatCF * CFrame.Angles(math.rad(-90), 0, 0))
+	if not limp then
+		character:PivotTo(flatCF * CFrame.Angles(math.rad(-90), 0, 0))
+	end
 	local rec = dead[player]
 	if rec then
 		rec.cf = flatCF
@@ -137,7 +187,8 @@ function LifeService.down(player, cause: string?)
 	notify(nil, "bad", player.DisplayName .. " has fallen", "hold Revive at the body with a bandage", "warn")
 	if typeof(player) == "Instance" and player.Character then
 		local ch = player.Character
-		task.delay(1.2, function()
+		pcall(LifeService.ragdoll, ch)
+		task.delay(LifeService.RAGDOLL_TIME, function()
 			if dead[player] and ch.Parent then
 				layBody(player, ch)
 			end
@@ -190,6 +241,7 @@ function LifeService.revive(by, target)
 	end
 	local rec = dead[target]
 	dead[target] = nil
+	endGrace()
 	target:SetAttribute("Dead", false)
 	target:SetAttribute("DeathCause", nil)
 	target:SetAttribute("Thirst", math.max(target:GetAttribute("Thirst") or 0, 40))
@@ -203,8 +255,76 @@ function LifeService.revive(by, target)
 	return true, nil
 end
 
+-- can this fallen player still get up on their own this caravan?
+function LifeService.canSelf(player): boolean
+	local real = typeof(player) == "Instance" or (type(player) == "table" and player.Store == true)
+	return not S.ended and dead[player] ~= nil and real and player:GetAttribute("SelfRevived") ~= true
+end
+
+-- get up alone (a bought or saved revive): full health, where you fell. Returns ok
+function LifeService.selfRevive(player): boolean
+	if not LifeService.canSelf(player) then
+		return false
+	end
+	local rec = dead[player]
+	dead[player] = nil
+	endGrace()
+	player:SetAttribute("SelfRevived", true)
+	player:SetAttribute("Dead", false)
+	player:SetAttribute("DeathCause", nil)
+	player:SetAttribute("Thirst", math.max(player:GetAttribute("Thirst") or 0, 60))
+	notify(nil, "good", player.DisplayName .. " got back up", "a second chance on the Sand Road", "check")
+	if typeof(player) == "Instance" then
+		LifeService.respawn(player, rec and rec.cf, true)
+	end
+	return true
+end
+
+-- the Get Up button: use a saved revive, or open the purchase (the shop sets LifeService.prompt)
+function LifeService.requestSelf(player)
+	if not LifeService.canSelf(player) then
+		return false
+	end
+	if DataService and (player:GetAttribute("ReviveCredits") or 0) > 0 then
+		local used = false
+		DataService.change(player, function(d)
+			if d.ReviveCredits > 0 then
+				d.ReviveCredits -= 1
+				used = true
+			end
+		end)
+		if used then
+			return LifeService.selfRevive(player)
+		end
+	end
+	if LifeService.prompt then
+		LifeService.hold(LifeService.GRACE_SHOP)
+		LifeService.prompt(player)
+		return true
+	end
+	return false
+end
+
+-- keep a waiting wipe open at least this long from now
+function LifeService.hold(seconds: number)
+	if not S.graceUntil then
+		return
+	end
+	local untilT = os.clock() + seconds
+	S.grace += 1
+	local token = S.grace
+	S.graceUntil = untilT
+	Workspace:SetAttribute("WipeAt", Workspace:GetServerTimeNow() + seconds)
+	task.delay(seconds, function()
+		if S.grace == token then
+			S.graceUntil = nil
+			LifeService.checkWipe(true)
+		end
+	end)
+end
+
 -- a new body where the old one lay
-function LifeService.respawn(player, cf)
+function LifeService.respawn(player, cf, full: boolean?)
 	if JourneyService and cf then
 		JourneyService.spawnAt = JourneyService.spawnAt or {}
 		JourneyService.spawnAt[player] = cf + Vector3.new(0, 3, 0)
@@ -220,22 +340,37 @@ function LifeService.respawn(player, cf)
 	end
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if hum then
-		hum.Health = hum.MaxHealth * LifeService.REVIVE_HEALTH
+		hum.Health = hum.MaxHealth * (if full then 1 else LifeService.REVIVE_HEALTH)
 	end
 	if PlayerService and PlayerService.markTeleport then
 		PlayerService.markTeleport(player, 2)
 	end
 end
 
--- nobody standing: the caravan is lost
-function LifeService.checkWipe()
+-- nobody standing: the caravan is lost (after a grace while someone can still get up on their own)
+function LifeService.checkWipe(force: boolean?)
 	if S.ended then
 		return false
 	end
 	local roster = LifeService.roster()
 	if #roster == 0 or #LifeService.alive() > 0 then
+		endGrace()
 		return false
 	end
+	if not force then
+		if S.graceUntil then
+			return false
+		end
+		for _, p in roster do
+			if LifeService.canSelf(p) then
+				S.graceUntil = os.clock()
+				LifeService.hold(LifeService.GRACE)
+				notify(nil, "bad", "Everyone has fallen", "the caravan is lost unless someone gets back up", "warn")
+				return false
+			end
+		end
+	end
+	endGrace()
 	S.ended = true
 	Workspace:SetAttribute("CaravanLost", true)
 	notify(nil, "bad", "The caravan is lost", "nobody is left standing on the Sand Road", "warn")
@@ -278,6 +413,7 @@ function LifeService.start()
 	CargoService = require(script.Parent.CargoService)
 	JourneyService = require(script.Parent.JourneyService)
 	PlayerService = require(script.Parent.PlayerService)
+	DataService = require(script.Parent.DataService)
 	Players.CharacterAutoLoads = false
 	local function added(player)
 		player.CharacterAdded:Connect(function(c)
@@ -307,6 +443,8 @@ function LifeService.start()
 			if LifeService.onLeave then
 				LifeService.onLeave(player)
 			end
+		elseif action == "selfrevive" then
+			LifeService.requestSelf(player)
 		end
 	end)
 end

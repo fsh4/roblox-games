@@ -152,7 +152,8 @@ const ICONS = {
     <path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>`,
 };
 
-(async () => {
+module.exports = { ICONS };
+if (require.main === module) (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 256, height: 256 } });

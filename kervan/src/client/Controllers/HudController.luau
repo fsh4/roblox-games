@@ -114,6 +114,12 @@ local function refreshCamel()
 				fill.Size = UDim2.new(math.clamp(v, 0, 1), 0, 1, 0)
 				fill.BackgroundTransparency = if v < 0.25 then 0.15 + 0.35 * (math.sin(os.clock() * 8) * 0.5 + 0.5) else 0
 			end
+			local w = math.clamp(((camel:GetAttribute("Wound") :: number?) or 0) / 100, 0, 1)
+			if refs.camelWound then
+				local track = refs.camelWound.Parent :: GuiObject
+				track.Visible = w > 0.01
+				refs.camelWound.Size = UDim2.new(w, 0, 1, 0)
+			end
 		end
 	end
 end

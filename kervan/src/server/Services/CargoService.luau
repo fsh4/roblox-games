@@ -41,7 +41,7 @@ CargoService.LOOT = {
 	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5 },
 	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3, Scimitar = 0.5 },
 	Wreck = { FeedSack = 2, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5 },
-	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 2, Bandage = 1.5, Club = 0.8, Rope = 1, Torch = 1, Silk = 0.4 },
+	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 2, Bandage = 1.5, Medicine = 1, Club = 0.8, Rope = 1, Torch = 1, Silk = 0.4 },
 	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1, Club = 1.5 },
 	WellOasis = { FeedSack = 3, Waterskin = 4, WaterBarrel = 1, Dates = 3, Honey = 1, Pottery = 1 },
 	MarketOasis = { FeedSack = 3, Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
@@ -1177,11 +1177,16 @@ function CargoService.feedCamel(player, from, index)
 		return false
 	end
 	local v = model:GetAttribute("Feed") or 100
-	if v >= 97 then
-		tell(player, "Your camel is full")
+	local wound = model:GetAttribute("Wound") or 0
+	if not Cargo.camelWants(v, wound, f.stat) then
+		tell(player, if f.stat == "Wound" then "Your camel has no wounds" else "Your camel is full")
 		return false
 	end
-	CamelService.setNeeds(model, v + f.amount)
+	if f.stat == "Wound" then
+		CamelService.setWound(model, wound - f.amount)
+	else
+		CamelService.setNeeds(model, v + f.amount)
+	end
 	table.remove(list, index)
 	if from == "Bag" and p.held == index then
 		p.held = 0
@@ -1192,9 +1197,10 @@ function CargoService.feedCamel(player, from, index)
 		publishCamel(model)
 	end
 	publishPerson(player)
-	CargoService.say(string.format("%s %s their camel", player.DisplayName, if f.word == "WATER" then "watered" else "fed"))
+	local how = if f.stat == "Wound" then "Wound" elseif f.word == "WATER" then "Water" else "Feed"
+	CargoService.say(string.format("%s %s their camel", player.DisplayName, if how == "Wound" then "treated" elseif how == "Water" then "watered" else "fed"))
 	if remotes and typeof(player) == "Instance" then
-		remotes.Cargo:FireClient(player, "fed", id, if f.word == "WATER" then "Water" else "Feed", f.amount)
+		remotes.Cargo:FireClient(player, "fed", id, how, f.amount)
 	end
 	return true
 end

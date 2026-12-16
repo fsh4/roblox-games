@@ -54,6 +54,9 @@ Enemies.ANIMS = {
 	slash = 522635514,
 	lunge = 522638767,
 	aim = 507768375,
+	-- 8d2: our own R15 punch clips (tools/anim/punch.luau, uploaded through Open Cloud)
+	punch1 = 100110439016675, -- right jab
+	punch2 = 132728231705297, -- left hook
 }
 
 -- what raiders wear: every look is real avatar-shop items, picked at random per raider
@@ -78,7 +81,22 @@ Enemies.RAIDER_GEAR = { 12187431, 71037076, 38326803 } -- scimitars and a tribal
 Enemies.DROPS = {
 	Raider = { DriedMeat = 3, Waterskin = 2, Bandage = 2, FeedSack = 2, Scimitar = 1, Flintlock = 0.35, [""] = 2 },
 	Jackal = { Fur = 2, DryGrass = 2, FeedSack = 1, DriedMeat = 1.5, [""] = 1.5 },
+	Scorpion = { [""] = 1 },
 } :: { [string]: { [string]: number } }
+
+-- 8d2: the day's scorpions (they sting camels, not people)
+Enemies.SCORPION = {
+	notice = 11, -- a camel this close wakes it
+	reach = 3.4, -- sting range to the camel's centre
+	lose = 34, -- the camel got this far: give up
+	chase = 14, -- seconds of chasing at most
+	cooldown = 1.6,
+	stings = 2,
+	wound = 22,
+	life = 90, -- an unnoticed one goes after this (if nobody is near)
+	every = { 70, 120 },
+	max = 3,
+}
 
 local function smooth(x: number): number
 	x = math.clamp(x, 0, 1)

@@ -15,7 +15,14 @@ local DataService = require(script.Parent.DataService)
 
 local ProgressService = {}
 
-ProgressService.BADGES = {} -- achievement id -> Roblox badge id (made on the Creator Dashboard)
+-- achievement id -> Roblox badge id. Made through Open Cloud (legacy badges API); 5 are free per day, the rest follow
+ProgressService.BADGES = {
+	FirstSteps = 4253374494199325,
+	NightOwl = 1906912290871871,
+	Firekeeper = 1132874144013137,
+	GoodFriend = 3702322111754152,
+	BlueDome = 1238870003701829,
+}
 ProgressService.COOLDOWN = 0.3
 
 local remotes

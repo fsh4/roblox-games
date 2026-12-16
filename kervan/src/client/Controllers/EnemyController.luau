@@ -336,7 +336,7 @@ function EnemyController.punch(): boolean
 		root.CFrame = CFrame.lookAt(root.Position, root.Position + flatDir.Unit)
 	end
 	punchN += 1
-	play(if punchN % 2 == 1 then "lunge" else "slash", 1.7)
+	play(if punchN % 2 == 1 then "punch1" else "punch2", 1.1)
 	remotes.Fight:FireServer("punch", dir)
 	return true
 end

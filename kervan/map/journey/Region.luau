@@ -575,6 +575,37 @@ local function bush(v)
 	return k
 end
 
+local function thorns(v)
+	-- thorn scrub (8d2): a low dark tangle of red-brown canes bristling with pale spikes, a few red berries.
+	-- Nothing collides; a camel pushed through it is cut (the server knows where every one stands)
+	local k = Kit.prop("Thorns")
+	local rng = Rng.new(300 + v)
+	local cane, caneD = P.madder.d, P.wood.d
+	local spike = P.stone.l
+	local w = 2.6 + v * 0.5
+	for i = 1, 14 + v * 4 do
+		local a = rng:range(0, 360)
+		local r = rng:range(0, w * 0.45)
+		local x, z = cos(rad(a)) * r, sin(rad(a)) * r
+		local h = rng:range(1.5, 3.1)
+		local lean = rng:range(20, 60)
+		local col = if i % 3 == 0 then caneD else cane
+		k:block(col, 0.16, h, 0.16, x, h * 0.42, z, a + 90, { pitch = lean * (if i % 2 == 0 then 1 else -1), smooth = true })
+		for j = 1, 3 do
+			local t = j / 4
+			local sx = x + rng:range(-0.25, 0.25)
+			local sz = z + rng:range(-0.25, 0.25)
+			k:wedge(spike, 0.06, 0.38, 0.12, sx, h * 0.42 * (0.4 + t * 1.2), sz, rng:range(0, 360), { pitch = rng:range(-70, 70), smooth = true })
+		end
+	end
+	for _ = 1, 3 + v do
+		local a = rng:range(0, 360)
+		local r = rng:range(0.3, w * 0.4)
+		k:ball(P.madder.m, 0.3, cos(rad(a)) * r, rng:range(0.8, 1.8), sin(rad(a)) * r)
+	end
+	return k
+end
+
 local function rock(v)
 	return J.rock(200 + v, 0.8 + v * 0.35)
 end
@@ -786,6 +817,7 @@ local VARIANT = {
 	Wreck = wreck,
 	Fallen = fallen,
 	Bush = bush,
+	Thorns = thorns,
 	Rock = rock,
 	Cactus = cactus,
 	Skull = skull,
@@ -793,9 +825,9 @@ local VARIANT = {
 	Dune = dune,
 	Grove = grove,
 }
-local VARIANTS = { House = 3, Ruin = 2, Tent = 3, Shed = 2, Hamlet = 2, Wreck = 2, Fallen = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3 }
+local VARIANTS = { House = 3, Ruin = 2, Tent = 3, Shed = 2, Hamlet = 2, Wreck = 2, Fallen = 2, Bush = 3, Thorns = 2, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3 }
 -- no collisions at all (soft clutter, far dunes)
-local NO_COLLIDE = { Bush = true, Skull = true, Dune = true }
+local NO_COLLIDE = { Bush = true, Thorns = true, Skull = true, Dune = true }
 -- camels walk through these whole (small roadside clutter) and through any low, small part of the others
 local CAMEL_PASS = { Rock = true, Cairn = true, Wreck = true, Cactus = true, Fallen = true }
 local PASS = "CamelPass"

@@ -179,6 +179,19 @@ for _, sc in scenes do
 	if hud.use then
 		ActionButton.fill(hud.use, if sc.tutorial then nil else "Waterskin")
 	end
+	if sc.journey and not sc.tutorial then
+		if hud.punch then
+			hud.punch.button.Visible = true
+		end
+		if hud.camelWound then
+			hud.camelWound.Parent.Visible = true
+			hud.camelWound.Size = UDim2.new(0.45, 0, 1, 0)
+		end
+		if hud.load then
+			hud.load.button.Visible = true
+			hud.load.word.Text = "TREAT"
+		end
+	end
 	if hud.run then
 		-- same fallback as HudController: Roblox's small-screen jump button, 70 pt, centre 60 / 55 pt in from the corner
 		Hud.placeTouch(hud, -60 / scale, -55 / scale, 70 / scale)

@@ -1,12 +1,15 @@
 -- Dead on the road (step 8d): black bars close in, a skull, YOU DIED and how; the camera follows the travellers still
 -- standing (arrows / A-D / L1-R1 / the side buttons switch). A friend can bring you back with a bandage; you can
 -- also leave the caravan (tap twice) and go back to the Han. Your own body's Revive prompt is hidden from you.
+-- 8d2: once a caravan GET UP brings you back alone (a saved revive, or 19 Robux); while everyone is down a countdown
+-- shows how long the caravan waits for it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -113,6 +116,14 @@ local function build()
 	refs.right.Activated:Connect(function()
 		watch(1)
 	end)
+	refs.getUp = W.button(layer, "GetUp", UDim2.new(1, -24, 1, if touch then -96 else -88), UDim2.new(0, if touch then 250 else 230, 0, if touch then 60 else 52), T.green, { anchor = Vector2.new(1, 1), corner = 14, z = 6 })
+	refs.getUpLabel = W.text(refs.getUp, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "GET UP", { font = T.title, size = 22, alignX = Enum.TextXAlignment.Center, z = 9 })
+	refs.getUp.Activated:Connect(function()
+		if player:GetAttribute("SelfRevived") ~= true then
+			remotes.Life:FireServer("selfrevive")
+			SoundController.play("click", 0.5)
+		end
+	end)
 	refs.leave.Activated:Connect(function()
 		if os.clock() < leaveArmed then
 			remotes.Life:FireServer("leave")
@@ -148,8 +159,36 @@ local function bind(on)
 	end
 end
 
+-- GET UP: the saved revive is free, otherwise the price; gone once used this caravan
+function LifeController.getUpText(credits: number, used: boolean): string?
+	if used then
+		return nil
+	end
+	return if credits > 0 then "GET UP  (SAVED)" else "GET UP  R$ 19"
+end
+
+local function refreshGetUp()
+	local text = LifeController.getUpText((player:GetAttribute("ReviveCredits") :: number?) or 0, player:GetAttribute("SelfRevived") == true)
+	refs.getUp.Visible = text ~= nil
+	if text then
+		refs.getUpLabel.Text = text
+	end
+end
+
+local function countdown()
+	if not gui.Enabled then
+		return
+	end
+	local at = Workspace:GetAttribute("WipeAt") :: number?
+	if at then
+		local left = math.max(0, math.ceil(at - Workspace:GetServerTimeNow()))
+		refs.hint.Text = string.format("Everyone is down - the caravan is lost in %d s unless someone gets up", left)
+	end
+end
+
 local function show(dead)
 	if dead then
+		refreshGetUp()
 		refs.cause.Text = player:GetAttribute("DeathCause") or ""
 		refs.leaveLabel.Text = "LEAVE CARAVAN"
 		gui.Enabled = true
@@ -197,6 +236,16 @@ function LifeController.start()
 	build()
 	player:GetAttributeChangedSignal("Dead"):Connect(function()
 		show(player:GetAttribute("Dead") == true)
+	end)
+	player:GetAttributeChangedSignal("ReviveCredits"):Connect(refreshGetUp)
+	player:GetAttributeChangedSignal("SelfRevived"):Connect(refreshGetUp)
+	local tick = 0
+	RunService.Heartbeat:Connect(function(dt)
+		tick += dt
+		if tick >= 0.25 then
+			tick = 0
+			countdown()
+		end
 	end)
 	Workspace.DescendantAdded:Connect(function(d)
 		if d:IsA("ProximityPrompt") and d:GetAttribute("NotFor") == player.UserId then

@@ -14,6 +14,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Enemies = require(Shared.Enemies)
 local JackalRig = require(Shared.JackalRig)
+local ScorpionRig = require(Shared.ScorpionRig)
 local Outfit = require(Shared.Outfit)
 local Items = require(Shared.Items)
 local Sounds = require(Shared.Sounds)
@@ -21,17 +22,19 @@ local Sounds = require(Shared.Sounds)
 local EnemyService = {}
 EnemyService.manual = false -- tests: no spawning on its own
 
-local CargoService, CampService, JourneyService, LifeService, RoadService, ClassLookService, PlayerService
+local CargoService, CampService, JourneyService, LifeService, RoadService, ClassLookService, PlayerService, CamelService
 local remotes
 local folder: Folder
 
 local raiders = {} -- model -> record
 local jackals = {} -- model -> record
+local critters = {} -- model -> record (8d2 scorpions: they go for the camels' legs)
 local packs = {}
 local S = { night = false, leftJackals = 0, leftRaiders = 0, nextJackals = 0, nextRaiders = 0, cool = {}, kills = {} }
 EnemyService.state = S
 EnemyService.raiders = raiders
 EnemyService.jackals = jackals
+EnemyService.critters = critters
 
 local rng = Random.new()
 
@@ -208,7 +211,8 @@ local function loadTracks(hum: Humanoid)
 	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = hum
 	local tracks = {}
-	for name, id in Enemies.ANIMS do
+	for _, name in { "idle", "walk", "run", "slash", "lunge", "aim" } do
+		local id = Enemies.ANIMS[name]
 		local a = Instance.new("Animation")
 		a.AnimationId = "rbxassetid://" .. id
 		local ok, track = pcall(animator.LoadAnimation, animator, a)
@@ -686,11 +690,141 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 	return true
 end
 
+-- scorpions (8d2) ------------------------------------------------------------------------------------------------
+-- By day a scorpion waits in the sand; a camel passing close makes it scuttle in and sting (a wound, Camel Medicine
+-- heals it). After two stings, a long chase or a lost target it goes off and is gone.
+
+local function allCamels()
+	local out = {}
+	for model in (if CamelService then CamelService.camels else {}) :: any do
+		if model.Parent and model:FindFirstChild("Root") and model:GetAttribute("Ambient") ~= true then
+			table.insert(out, model)
+		end
+	end
+	return out
+end
+
+local function nearestAnyCamel(pos: Vector3)
+	local best, bestD = nil, math.huge
+	for _, model in allCamels() do
+		local d = flat(model.Root.Position - pos).Magnitude
+		if d < bestD then
+			best, bestD = model, d
+		end
+	end
+	return best, bestD
+end
+
+function EnemyService.spawnScorpion(at: Vector3, face: Vector3?)
+	local look = if face then flat(face - at) else Vector3.new(0, 0, -1)
+	if look.Magnitude < 0.1 then
+		look = Vector3.new(0, 0, -1)
+	end
+	local p = at + Vector3.new(0, ScorpionRig.FEET + 0.05, 0)
+	local model = ScorpionRig.build(CFrame.lookAt(p, p + look.Unit), rng)
+	model:SetAttribute("Enemy", "Scorpion")
+	model:SetAttribute("State", "Wait")
+	model:SetAttribute("Sting", 0)
+	asPlayers(model)
+	model.Parent = folder
+	local root = model.PrimaryPart :: BasePart
+	pcall(root.SetNetworkOwner, root, nil)
+	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local rec = { kind = "Scorpion", model = model, hum = hum, root = root, mode = "wait", modeT = 0, stings = 0, nextHit = 0, born = os.clock() }
+	critters[model] = rec
+	hum.Died:Connect(function()
+		EnemyService.died(rec)
+	end)
+	return rec
+end
+
+function EnemyService.stepScorpion(rec, dt: number)
+	local pos = rec.root.Position
+	local camel, cd = nearestAnyCamel(pos)
+	rec.modeT -= dt
+	if rec.mode == "wait" then
+		if camel and cd < Enemies.SCORPION.notice then
+			rec.mode, rec.modeT, rec.target = "chase", Enemies.SCORPION.chase, camel
+			setState(rec, "Chase")
+			rec.hum:MoveTo(camel.Root.Position)
+		elseif os.clock() - rec.born > Enemies.SCORPION.life and farFromAll(pos, 120) then
+			EnemyService.remove(rec)
+		end
+		return true
+	elseif rec.mode == "chase" then
+		local t = rec.target
+		local troot = t and t.Parent and t:FindFirstChild("Root") :: BasePart?
+		if not troot or rec.modeT <= 0 or flat(troot.Position - pos).Magnitude > Enemies.SCORPION.lose then
+			rec.mode, rec.modeT = "leave", 6
+			setState(rec, "Leave")
+			return true
+		end
+		local d = flat(troot.Position - pos).Magnitude
+		rec.hum:MoveTo(troot.Position)
+		if d < Enemies.SCORPION.reach and os.clock() >= rec.nextHit then
+			rec.nextHit = os.clock() + Enemies.SCORPION.cooldown
+			rec.stings += 1
+			rec.model:SetAttribute("Sting", rec.stings)
+			sound(rec.root, "hit", 0.6, 1.4)
+			if CamelService then
+				CamelService.hurt(t, Enemies.SCORPION.wound, "Scorpion")
+			end
+			if rec.stings >= Enemies.SCORPION.stings then
+				rec.mode, rec.modeT = "leave", 6
+				setState(rec, "Leave")
+			end
+		end
+		return true
+	end
+	-- leave: run off away from the camels, then go
+	local away = if camel then flat(pos - camel.Root.Position) else Vector3.new(1, 0, 0)
+	rec.hum:MoveTo(pos + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)) * 20)
+	if rec.modeT <= 0 then
+		EnemyService.remove(rec)
+	end
+	return true
+end
+
+-- one now and then by day, waiting in the sand ahead of a moving camel
+function EnemyService.scorpionStep(now: number)
+	if now < (S.nextScorpion or 0) then
+		return nil
+	end
+	S.nextScorpion = now + rng:NextNumber(Enemies.SCORPION.every[1], Enemies.SCORPION.every[2])
+	local n = 0
+	for _ in critters do
+		n += 1
+	end
+	if n >= Enemies.SCORPION.max then
+		return nil
+	end
+	local list = allCamels()
+	local moving = {}
+	for _, m in list do
+		local r = m:FindFirstChild("Root") :: BasePart?
+		if r and flat(r.AssemblyLinearVelocity).Magnitude > 4 then
+			table.insert(moving, r)
+		end
+	end
+	if #moving == 0 then
+		return nil
+	end
+	local r = moving[rng:NextInteger(1, #moving)]
+	local fwd = flat(r.AssemblyLinearVelocity).Unit
+	local side = Vector3.new(-fwd.Z, 0, fwd.X) * (if rng:NextNumber() < 0.5 then -1 else 1)
+	local at = ground(r.Position + fwd * rng:NextNumber(35, 55) + side * rng:NextNumber(2, 7))
+	if not at then
+		return nil
+	end
+	return EnemyService.spawnScorpion(at, r.Position)
+end
+
 -- hits and deaths -----------------------------------------------------------------------------------------------
 
 function EnemyService.remove(rec)
 	raiders[rec.model] = nil
 	jackals[rec.model] = nil
+	critters[rec.model] = nil
 	rec.gone = true
 	if rec.model.Parent then
 		rec.model:Destroy()
@@ -711,6 +845,8 @@ function EnemyService.hurt(rec, amount: number, by)
 			if not rec.loot and rec.mode ~= "leave" then
 				rec.mode = "fight"
 			end
+		elseif rec.kind == "Scorpion" then
+			sound(rec.root, "hit", 0.5, 1.8)
 		else
 			sound(rec.root, "jackal", 0.6, 1.5)
 			if rng:NextNumber() < 0.4 then
@@ -737,6 +873,9 @@ function EnemyService.died(rec)
 	end
 	if rec.kind == "Raider" then
 		sound(rec.root, "yell", 0.7, 0.9)
+	elseif rec.kind == "Scorpion" then
+		sound(rec.root, "hit", 0.6, 2)
+		rec.model:SetAttribute("State", "Dead")
 	else
 		sound(rec.root, "jackal", 0.7, 1.6)
 		rec.model:SetAttribute("State", "Dead")
@@ -775,6 +914,8 @@ local function recOf(inst: Instance?)
 			return raiders[inst]
 		elseif jackals[inst] then
 			return jackals[inst]
+		elseif critters[inst] then
+			return critters[inst]
 		end
 		inst = inst.Parent
 	end
@@ -784,7 +925,7 @@ end
 -- the nearest living enemy to a spot, and how far
 function EnemyService.nearest(pos: Vector3)
 	local best, bestD = nil, math.huge
-	for _, list in { raiders, jackals } do
+	for _, list in { raiders, jackals, critters } do
 		for _, r in list do
 			if r.hum.Health > 0 then
 				local d = flat(r.root.Position - pos).Magnitude
@@ -826,7 +967,7 @@ function EnemyService.attack(player, dir: Vector3, fist: boolean?)
 	if w.kind == "melee" then
 		sound(root, "swing", 0.7)
 		local best, bestD = nil, math.huge
-		for _, list in { raiders, jackals } do
+		for _, list in { raiders, jackals, critters } do
 			for _, r in list do
 				if r.hum.Health > 0 and Enemies.inSwing(root.Position, look, r.root.Position, w.reach + 1) then
 					local d = flat(r.root.Position - root.Position).Magnitude
@@ -955,13 +1096,24 @@ function EnemyService.step(dt: number)
 			table.remove(packs, i)
 		end
 	end
+	for _, rec in critters do
+		if not rec.dead then
+			local ok, err = pcall(EnemyService.stepScorpion, rec, dt)
+			if not ok then
+				warn("[Kervan] scorpion: " .. tostring(err))
+			end
+		end
+	end
 	if not EnemyService.manual then
 		spawnStep()
+		if dawn then
+			EnemyService.scorpionStep(os.clock())
+		end
 	end
 end
 
 function EnemyService.clear()
-	for _, list in { raiders, jackals } do
+	for _, list in { raiders, jackals, critters } do
 		for _, rec in list do
 			EnemyService.remove(rec)
 		end
@@ -981,6 +1133,7 @@ function EnemyService.start()
 	LifeService = require(script.Parent.LifeService)
 	RoadService = require(script.Parent.RoadService)
 	ClassLookService = require(script.Parent.ClassLookService)
+	CamelService = require(script.Parent.CamelService)
 	folder = Workspace:FindFirstChild("Enemies") :: Folder or Instance.new("Folder")
 	folder.Name = "Enemies"
 	folder.Parent = Workspace
