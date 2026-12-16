@@ -176,7 +176,7 @@ local KEYS = {
 	day = { b = 2.3, amb = Color3.fromRGB(120, 106, 96), out = Color3.fromRGB(150, 134, 118), tint = Color3.fromRGB(255, 246, 232), sat = 0.1, con = 0.08, bri = -0.02, atmo = Color3.fromRGB(226, 208, 182), decay = Color3.fromRGB(206, 164, 116), haze = 1.1, cloud = Color3.fromRGB(250, 244, 234) },
 	gold = { b = 2.6, amb = Color3.fromRGB(124, 96, 80), out = Color3.fromRGB(166, 126, 98), tint = Color3.fromRGB(255, 232, 204), sat = 0.18, con = 0.12, bri = 0.0, atmo = Color3.fromRGB(246, 206, 160), decay = Color3.fromRGB(222, 140, 84), haze = 1.3, cloud = Color3.fromRGB(255, 216, 176) },
 	dusk = { b = 1.9, amb = Color3.fromRGB(116, 82, 70), out = Color3.fromRGB(150, 100, 82), tint = Color3.fromRGB(255, 216, 176), sat = 0.2, con = 0.14, bri = -0.01, atmo = Color3.fromRGB(232, 164, 112), decay = Color3.fromRGB(168, 92, 62), haze = 1.6, cloud = Color3.fromRGB(242, 168, 120) },
-	night = { b = 0.85, amb = Color3.fromRGB(70, 80, 118), out = Color3.fromRGB(90, 104, 150), tint = Color3.fromRGB(200, 214, 255), sat = 0.0, con = 0.1, bri = -0.02, atmo = Color3.fromRGB(78, 90, 132), decay = Color3.fromRGB(34, 42, 78), haze = 0.6, cloud = Color3.fromRGB(70, 80, 112) },
+	night = { b = 0.6, amb = Color3.fromRGB(52, 60, 92), out = Color3.fromRGB(66, 78, 118), tint = Color3.fromRGB(190, 204, 250), sat = -0.08, con = 0.16, bri = -0.04, atmo = Color3.fromRGB(58, 68, 104), decay = Color3.fromRGB(24, 30, 60), haze = 1.4, cloud = Color3.fromRGB(56, 64, 92), dens = 0.36 },
 }
 
 -- weather on top of the hour (WeatherService): k = brightness factor, the rest pulled toward these at full strength
@@ -250,7 +250,8 @@ function RoadService.light(h)
 		end
 	end
 	if atmo then
-		atmo.Density = lerp(BASE_DENSITY, if wk then wk.density else BASE_DENSITY, lv)
+		local base = lerp(A.dens or BASE_DENSITY, B.dens or BASE_DENSITY, t)
+		atmo.Density = lerp(base, if wk then wk.density else base, lv)
 	end
 	local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
 	if clouds then
@@ -316,10 +317,15 @@ function RoadService.step(dt)
 		if not night and RoadService.onDawn then
 			RoadService.onDawn()
 		end
+		-- v22: dusk and dawn get the big banner, numbered like a count of what you lived through
 		if night then
-			notify(nil, "info", "Night falls", if (Workspace:GetAttribute("Chill") or 1) < 0.6 then "a mild night - rest by a fire if you can" else "a cold night is coming: make a fire or pitch a tent", "moon")
+			S.nights = (S.nights or 0) + 1
+			Workspace:SetAttribute("Night", S.nights)
+			notify(nil, "announce", "NIGHT " .. S.nights, if (Workspace:GetAttribute("Chill") or 1) < 0.6 then "Stay in the light. Something is out there." else "A cold night. Make a fire, stay in the light.", "night")
 		else
-			notify(nil, "good", "Dawn", "a new day on the Sand Road")
+			local js = JourneyService.state
+			local left = if js.length and js.length > 0 then math.max(0, js.length - js.progress) / 600 else 0
+			notify(nil, "announce", "DAY " .. ((S.nights or 0) + 1), string.format("You made it. %.1f km to Blue Dome City.", left), "day")
 		end
 	end
 	S.night = night

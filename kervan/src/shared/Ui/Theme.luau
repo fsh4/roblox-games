@@ -92,6 +92,7 @@ T.IMG = {
 	cross = "rbxassetid://78538362167695",
 	trophy = "rbxassetid://103556115772532",
 	skull = "rbxassetid://129023656760440",
+	fist = "rbxassetid://102295323995207",
 	item_water = "rbxassetid://137924817919024",
 	item_feed = "rbxassetid://85763995655095",
 	item_rope = "rbxassetid://133892070189746",

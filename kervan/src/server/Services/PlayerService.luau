@@ -77,6 +77,19 @@ function PlayerService.record(player)
 	return records[player]
 end
 
+-- v22: a punch (or any effort) costs stamina; false when there is not enough
+function PlayerService.spendStamina(player, amount: number): boolean
+	local rec = records[player]
+	local st = rec and rec.state
+	if not st or st.exhausted or st.stamina < amount then
+		return false
+	end
+	st.stamina -= amount
+	st.rest = 0
+	player:SetAttribute("Stamina", math.floor(st.stamina + 0.5))
+	return true
+end
+
 local function setAttr(player, name, value)
 	if player:GetAttribute(name) ~= value then
 		player:SetAttribute(name, value)

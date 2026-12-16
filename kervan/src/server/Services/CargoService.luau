@@ -41,6 +41,7 @@ CargoService.LOOT = {
 	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5 },
 	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3, Scimitar = 0.5 },
 	Wreck = { FeedSack = 2, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5 },
+	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 2, Bandage = 1.5, Club = 0.8, Rope = 1, Torch = 1, Silk = 0.4 },
 	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1, Club = 1.5 },
 	WellOasis = { FeedSack = 3, Waterskin = 4, WaterBarrel = 1, Dates = 3, Honey = 1, Pottery = 1 },
 	MarketOasis = { FeedSack = 3, Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
@@ -50,7 +51,7 @@ CargoService.LOOT = {
 }
 -- what a chest holds: the site's table plus a better chance at relics and trade goods
 CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1, Scimitar = 0.6, Flintlock = 0.3 }
-CargoService.EMPTY = { House = 0.3, Hamlet = 0.3, Tent = 0.3, Ruin = 0.4, Wreck = 0.3, Shed = 0.3, Forage = 0.65 }
+CargoService.EMPTY = { House = 0.3, Hamlet = 0.3, Tent = 0.3, Ruin = 0.4, Wreck = 0.3, Fallen = 0.3, Shed = 0.3, Forage = 0.65 }
 -- the first camp teaches the loop: these always lie there (v9: just three, the camel should not fill at the start)
 CargoService.CAMP = { "Waterskin", "Dates", "Carpet" }
 local FORAGE = { Bush = true }

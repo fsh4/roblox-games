@@ -61,6 +61,17 @@ end
 check("three weapons, each a light bag item", wOk)
 check("a club is weak and quick, a flintlock strong and slow", Enemies.WEAPONS.Club.damage < Enemies.WEAPONS.Scimitar.damage and Enemies.WEAPONS.Flintlock.damage > Enemies.WEAPONS.Scimitar.damage and Enemies.WEAPONS.Flintlock.cooldown > Enemies.WEAPONS.Club.cooldown * 3)
 check("a club kills a jackal in two blows, a flintlock a raider in two shots", Enemies.WEAPONS.Club.damage * 2 >= Enemies.JACKAL.health and Enemies.WEAPONS.Flintlock.damage * 2 >= Enemies.RAIDER.health)
+-- v22: they hurt more and keep at it; bare hands are weaker than any weapon and cost breath; kills drop feed
+check("v22: a jackal bite and a raider cut hurt (12+ / 18+)", Enemies.JACKAL.damage >= 12 and Enemies.RAIDER.damage >= 18, Enemies.JACKAL.damage .. "/" .. Enemies.RAIDER.damage)
+check("v22: a jackal keeps biting more often than it backs off and chases for seconds", Enemies.JACKAL.stay >= 0.5 and Enemies.JACKAL.chase >= 5)
+check("v22: a punch is weaker than a club and costs stamina", Enemies.FIST.damage < Enemies.WEAPONS.Club.damage and Enemies.FIST.kind == "melee" and Enemies.FIST_STAMINA > 0 and Enemies.FIST_SHOW >= 10 and Enemies.FIST_SHOW <= 16)
+check("v22: dead jackals and raiders can drop camel feed", (Enemies.DROPS.Jackal.FeedSack or 0) > 0 and (Enemies.DROPS.Jackal.DryGrass or 0) > 0 and (Enemies.DROPS.Raider.FeedSack or 0) > 0)
+local Journey = require(ReplicatedStorage.Shared.Journey)
+local hasFallen = false
+for _, b in Journey.BUILDINGS do
+	hasFallen = hasFallen or b[1] == "Fallen"
+end
+check("v22: fallen caravans lie by the road, with loot", hasFallen and CG.LOOT.Fallen ~= nil)
 check("traders sell all three", Trade.buyPrice("Club", "WellOasis") ~= nil and Trade.buyPrice("Scimitar", "MarketOasis") ~= nil and Trade.buyPrice("Flintlock", "MillOasis") ~= nil)
 check("clubs in sheds, scimitars in ruins and chests", (CG.LOOT.Shed.Club or 0) > 0 and (CG.LOOT.Ruin.Scimitar or 0) > 0 and (CG.CHEST.Flintlock or 0) > 0)
 check("the Guard starts with a scimitar", table.find(Progress.BY.Classes.Guard.start, "Scimitar") ~= nil)
@@ -313,7 +324,7 @@ if pack then
 
 	local victim = pack.members[1]
 	ES.hurt(victim, 10, nil)
-	check("a hurt jackal yelps and runs", victim.mode == "flee")
+	check("v22: a hurt jackal yelps and runs, or turns on you", victim.mode == "flee" or victim.mode == "lunge", victim.mode)
 	ES.hurt(victim, 999, nil)
 	task.wait(0.3)
 	check("killed, it lies dead", victim.model:GetAttribute("State") == "Dead" and victim.dead == true)

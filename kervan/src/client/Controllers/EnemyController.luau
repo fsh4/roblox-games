@@ -5,6 +5,8 @@
 -- bounding gallop, a crouch while they watch, the head thrown back to howl, tail tucked when the fire scares them.
 -- Raiders need nothing here: the server plays Roblox's R15 clips on them. Attacking: tap the USE button (it reads
 -- ATTACK or SHOOT), press F or click; the swing or shot plays on your own avatar and the server decides the hit.
+-- v22: with no weapon in hand and an enemy close, the PUNCH button (V, or click) throws a jab or a hook; it costs
+-- stamina, the server checks it and decides the hit.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -14,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
 local Enemies = require(Shared.Enemies)
+local Dust = require(script.Parent.Dust)
 
 local EnemyController = {}
 
@@ -23,6 +26,7 @@ local animTracks: { [string]: AnimationTrack } = {}
 local animOwner: Humanoid? = nil
 local readyAt = 0
 local swingN = 0
+local punchN = 0
 
 type Jackal = {
 	model: Model,
@@ -177,7 +181,7 @@ local function shotFx(from: Vector3, to: Vector3)
 end
 
 -- your own avatar's swing or aim (it replicates: your client owns your character's animations)
-local function play(name: string)
+local function play(name: string, speed: number?)
 	local ch = player.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 	if not hum then
@@ -199,7 +203,8 @@ local function play(name: string)
 		tr.Priority = Enum.AnimationPriority.Action
 		animTracks[name] = tr
 	end
-	tr:Play(0.08)
+	tr:Play(0.06)
+	tr:AdjustSpeed(speed or 1)
 	if name == "aim" then
 		task.delay(0.55, function()
 			tr:Stop(0.2)
@@ -267,6 +272,107 @@ function EnemyController.attack(id: string): boolean
 	return true
 end
 
+-- the nearest living enemy and how far it is (flat), from your character
+function EnemyController.nearest(): (Model?, number)
+	local ch = player.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local f = Workspace:FindFirstChild("Enemies")
+	if not root or not f then
+		return nil, math.huge
+	end
+	local best, bestD = nil, math.huge
+	for _, m in f:GetChildren() do
+		if m:IsA("Model") then
+			local hum = m:FindFirstChildOfClass("Humanoid")
+			local r = m.PrimaryPart
+			if hum and r and hum.Health > 0 then
+				local v = r.Position - root.Position
+				local d = Vector3.new(v.X, 0, v.Z).Magnitude
+				if d < bestD then
+					best, bestD = m, d
+				end
+			end
+		end
+	end
+	return best, bestD
+end
+
+-- a punch can go now: no weapon in hand (held), an enemy close, breath left
+function EnemyController.canPunch(held: string?): boolean
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if (held and Enemies.WEAPONS[held]) or player:GetAttribute("Dead") or not hum or hum.Sit then
+		return false
+	end
+	local _, d = EnemyController.nearest()
+	return d <= Enemies.FIST_SHOW
+end
+
+function EnemyController.punch(): boolean
+	local now = os.clock()
+	if now < readyAt or player:GetAttribute("Dead") then
+		return false
+	end
+	if player:GetAttribute("Exhausted") or ((player:GetAttribute("Stamina") :: number?) or 0) < Enemies.FIST_STAMINA then
+		return false
+	end
+	local ch = player.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return false
+	end
+	local target, d = EnemyController.nearest()
+	local dir: Vector3? = nil
+	if target and target.PrimaryPart and d <= Enemies.FIST.reach + 3 then
+		local v = target.PrimaryPart.Position - root.Position
+		dir = if v.Magnitude > 0.1 then v.Unit else nil
+	end
+	dir = dir or aimDir()
+	if not dir then
+		return false
+	end
+	readyAt = now + Enemies.FIST.cooldown
+	local flatDir = Vector3.new(dir.X, 0, dir.Z)
+	if flatDir.Magnitude > 0.1 then
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + flatDir.Unit)
+	end
+	punchN += 1
+	play(if punchN % 2 == 1 then "lunge" else "slash", 1.7)
+	remotes.Fight:FireServer("punch", dir)
+	return true
+end
+
+-- the PUNCH button: shown while a punch makes sense, dark while it gets ready again
+function EnemyController.punchButton(r, held: string?)
+	if not r then
+		return
+	end
+	local show = EnemyController.canPunch(held)
+	r.button.Visible = show
+	if show then
+		local k = math.clamp((readyAt - os.clock()) / Enemies.FIST.cooldown, 0, 1)
+		local tired = player:GetAttribute("Exhausted") or ((player:GetAttribute("Stamina") :: number?) or 0) < Enemies.FIST_STAMINA
+		r.cool.Size = UDim2.new(1, 0, if tired then 1 else k, 0)
+	end
+end
+
+local function shake(power: number)
+	local cam = Workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local t0 = os.clock()
+	local conn: RBXScriptConnection
+	conn = RunService.PreRender:Connect(function()
+		local t = os.clock() - t0
+		if t > 0.18 then
+			conn:Disconnect()
+			return
+		end
+		local k = power * (1 - t / 0.18)
+		cam.CFrame = cam.CFrame * CFrame.Angles(math.rad(math.sin(t * 90) * k), math.rad(math.cos(t * 70) * k), 0)
+	end)
+end
+
 -- 0..1 how far the weapon is from ready (the USE ring shows it while reloading)
 function EnemyController.reload(id: string?): number
 	local w = id and Enemies.WEAPONS[id]
@@ -281,6 +387,11 @@ function EnemyController.start()
 	remotes.Fight.OnClientEvent:Connect(function(kind, _who, from, to)
 		if kind == "shot" and typeof(from) == "Vector3" and typeof(to) == "Vector3" then
 			shotFx(from, to)
+		elseif kind == "hit" and typeof(from) == "Vector3" then
+			Dust.hit(from + Vector3.new(0, 0.6, 0), if to == "Jackal" then Color3.fromRGB(120, 34, 28) else nil)
+			if _who == player then
+				shake(0.6)
+			end
 		end
 	end)
 	local function watch(f: Instance)

@@ -12,15 +12,20 @@ Enemies.WEAPONS = {
 	Scimitar = { kind = "melee", damage = 26, reach = 8, cooldown = 0.75, gear = 71037076, word = "ATTACK" },
 	Flintlock = { kind = "shot", damage = 60, reach = 90, cooldown = 2.8, gear = 17237675, word = "SHOOT" },
 } :: { [string]: Weapon }
+-- v22: bare hands when nothing in hand is a weapon. The PUNCH button shows when an enemy is this close; each
+-- punch costs stamina.
+Enemies.FIST = { kind = "melee", damage = 8, reach = 5.5, cooldown = 0.5, gear = 0, word = "PUNCH" } :: Weapon
+Enemies.FIST_STAMINA = 9
+Enemies.FIST_SHOW = 15
 Enemies.CONE = 0.35 -- a swing reaches what is in front of you: cos of the half angle
 
 Enemies.RAIDER = {
 	health = 70,
 	walk = 10,
 	run = 17,
-	damage = 12,
+	damage = 19,
 	reach = 5.5,
-	cooldown = 1.3,
+	cooldown = 1.1,
 	thief = 0.4, -- share of raiders that go for the camels' bags
 	stealReach = 7,
 	stealTime = 1.6,
@@ -29,10 +34,12 @@ Enemies.RAIDER = {
 Enemies.JACKAL = {
 	health = 30,
 	speed = 21,
-	damage = 7,
+	damage = 13,
 	reach = 4.5,
-	cooldown = 1.1,
-	ring = 17, -- they circle this far out and dart in one at a time
+	cooldown = 0.85,
+	ring = 15, -- they circle this far out and dart in
+	chase = 7, -- seconds a lunging jackal keeps after its target before it circles again
+	stay = 0.7, -- chance a jackal keeps biting instead of backing off after a bite
 	fire = 24, -- no jackal comes this close to a burning fire
 	torch = 13, -- or to someone holding a torch
 }
@@ -69,8 +76,8 @@ Enemies.RAIDER_GEAR = { 12187431, 71037076, 38326803 } -- scimitars and a tribal
 
 -- what falls when an enemy goes down: weights
 Enemies.DROPS = {
-	Raider = { DriedMeat = 3, Waterskin = 2, Bandage = 2, Scimitar = 1, Flintlock = 0.35, [""] = 3 },
-	Jackal = { Fur = 2, [""] = 3 },
+	Raider = { DriedMeat = 3, Waterskin = 2, Bandage = 2, FeedSack = 2, Scimitar = 1, Flintlock = 0.35, [""] = 2 },
+	Jackal = { Fur = 2, DryGrass = 2, FeedSack = 1, DriedMeat = 1.5, [""] = 1.5 },
 } :: { [string]: { [string]: number } }
 
 local function smooth(x: number): number

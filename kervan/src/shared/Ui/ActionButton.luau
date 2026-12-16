@@ -45,17 +45,37 @@ function ActionButton.build(parent, pos, d, touch)
 end
 
 -- LOAD: shows while you stand by your camel holding something; tap (or R) puts it on the camel
-function ActionButton.buildLoad(parent, pos, d, touch)
+function ActionButton.buildLoad(parent, pos, d, touch, key: string?, name: string?)
 	local r = {}
-	local b = W.box(parent, "LoadButton", pos, UDim2.new(0, d, 0, d), T.gold, { anchor = V2(0.5, 0.5), corner = d, z = 7, button = true })
+	local b = W.box(parent, name or "LoadButton", pos, UDim2.new(0, d, 0, d), T.gold, { anchor = V2(0.5, 0.5), corner = d, z = 7, button = true })
 	W.gradient(b, T.gold:Lerp(E.Color3.new(1, 1, 1), 0.2), T.gold:Lerp(T.ink, 0.25), 90)
 	W.stroke(b, T.cream, 2.5, 0.2)
 	r.icon = W.image(b, "Icon", "camel", UDim2.new(0.5, 0, 0.34, 0), UDim2.new(0, math.floor(d * 0.4), 0, math.floor(d * 0.4)), { anchor = V2(0.5, 0.5), z = 10 })
 	r.word = W.text(b, "Label", UDim2.new(0, 0, 0.72, 0), UDim2.new(1, 0, 0, math.floor(d * 0.24)), "LOAD", { anchor = V2(0, 0.5), font = T.title, size = math.floor(d * 0.22), alignX = Center, z = 10, strokeThick = 1.5 })
 	if not touch then
-		local key = W.box(b, "Key", UDim2.new(0.5, 0, 0, -2), UDim2.new(0, 26, 0, 24), T.cream, { anchor = V2(0.5, 0.5), corner = 6, z = 11 })
-		W.stroke(key, T.ink, 1.5, 0.3)
-		W.text(key, "K", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "R", { font = T.num, size = 16, color = T.ink, alignX = Center, z = 12, stroke = false })
+		local cap = W.box(b, "Key", UDim2.new(0.5, 0, 0, -2), UDim2.new(0, 26, 0, 24), T.cream, { anchor = V2(0.5, 0.5), corner = 6, z = 11 })
+		W.stroke(cap, T.ink, 1.5, 0.3)
+		W.text(cap, "K", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), key or "R", { font = T.num, size = 16, color = T.ink, alignX = Center, z = 12, stroke = false })
+	end
+	r.button = b
+	b.Visible = false
+	return r
+end
+
+-- v22: the PUNCH button, shown when an enemy is close and nothing in hand is a weapon
+function ActionButton.buildPunch(parent, pos, d, touch)
+	local r = {}
+	local c = T.health
+	local b = W.box(parent, "PunchButton", pos, UDim2.new(0, d, 0, d), c, { anchor = V2(0.5, 0.5), corner = d, z = 7, button = true })
+	W.gradient(b, c:Lerp(E.Color3.new(1, 1, 1), 0.2), c:Lerp(T.ink, 0.3), 90)
+	W.stroke(b, T.cream, 2.5, 0.2)
+	r.icon = W.image(b, "Icon", "fist", UDim2.new(0.5, 0, 0.38, 0), UDim2.new(0, math.floor(d * 0.5), 0, math.floor(d * 0.5)), { anchor = V2(0.5, 0.5), z = 10 })
+	r.word = W.text(b, "Label", UDim2.new(0, 0, 0.76, 0), UDim2.new(1, 0, 0, math.floor(d * 0.22)), "PUNCH", { anchor = V2(0, 0.5), font = T.title, size = math.floor(d * 0.2), alignX = Center, z = 10, strokeThick = 1.5 })
+	r.cool = W.box(b, "Cool", UDim2.new(0, 0, 1, 0), UDim2.new(1, 0, 0, 0), T.ink, { anchor = V2(0, 1), corner = d, z = 11, tr = 0.45 })
+	if not touch then
+		local cap = W.box(b, "Key", UDim2.new(0.5, 0, 0, -2), UDim2.new(0, 26, 0, 24), T.cream, { anchor = V2(0.5, 0.5), corner = 6, z = 12 })
+		W.stroke(cap, T.ink, 1.5, 0.3)
+		W.text(cap, "K", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "V", { font = T.num, size = 16, color = T.ink, alignX = Center, z = 13, stroke = false })
 	end
 	r.button = b
 	b.Visible = false

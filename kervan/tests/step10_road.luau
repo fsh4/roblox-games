@@ -221,17 +221,13 @@ check("PC: the route pill fits the row and leaves room for the gear", f.w == 400
 local fp = TopBar.frame(560, 54, true, 241, 844)
 check("phone: the pill fits the free part of the row, a little left of the middle", fp.cx + 241 < 844 / 2 and fp.cx - fp.w / 2 >= 0 and fp.cx + fp.w / 2 <= 560 - fp.gear - 10 and fp.w >= 280 and fp.h <= 32 and fp.y + fp.h <= 54, string.format("%.0f..%.0f h%d", fp.cx - fp.w / 2, fp.cx + fp.w / 2, fp.h))
 local gui = Instance.new("ScreenGui")
-local okB, bar = pcall(TopBar.build, gui, f, Hud.STOPS)
-check("route pill sits inside the Roblox row", okB and bar.panel.Position.Y.Offset >= 0 and bar.bottom <= 58 and #bar.pips == 5, bar)
-if okB then
-	Hud.routeProgress(bar, 13.3, 36)
-	local TT = require(Shared.Ui.Theme)
-	check("route marker and pips follow the km", math.abs(bar.marker.Position.X.Scale - 0.37) < 0.01 and bar.pips[2].pip.BackgroundColor3 == TT.gold and bar.pips[3].pip.BackgroundTransparency == 0 and bar.pips[4].pip.BackgroundTransparency > 0.3)
-end
 local okG, gear = pcall(TopBar.gear, gui, f)
 check("settings button sits in the top row", okG and gear.Name == "SettingsButton" and gear.Position.X.Scale == 1)
-local okN, holder = pcall(TopBar.banner, gui, { title = "Dates loaded", text = "camel 1/12", kind = "camel" }, 1, true)
-check("a notice is one line with an image icon", okN and holder.Card:FindFirstChild("Icon") and holder.Card.Icon:IsA("ImageLabel") and string.find(holder.Card.Title.Text, "camel 1/12", 1, true) ~= nil and holder.Size.Y.Offset <= 34)
+local okN, holder = pcall(TopBar.banner, gui, { title = "Hello there, a very long notice title that used to be cut", text = "camel 1/12", kind = "camel" }, 1, true)
+local card = okN and holder.Card
+check("v22: a notice is a wrapping card with a ring icon, title and detail, never cut", okN and card.Ring:FindFirstChild("Icon") and card.Ring.Icon:IsA("ImageLabel") and card.Text.Title.TextWrapped and card.Text.Title.TextTruncate == Enum.TextTruncate.None and card.Text.Detail.Text == "camel 1/12" and holder.AutomaticSize == Enum.AutomaticSize.Y)
+local okS, stackBox = pcall(TopBar.stack, gui, 6, TopBar.noticeWidth(false))
+check("v22: notices stack at the top middle", okS and stackBox.AnchorPoint.X == 0.5 and stackBox.Position.X.Scale == 0.5 and stackBox.Size.X.Offset >= 360)
 local okO, obj = pcall(TopBar.tracker, gui, 16, Hud.TRACKER_Y)
 if okO then
 	TopBar.setTracker(obj, 2, 8, "Hold the Waterskin", "Press 1")

@@ -61,6 +61,10 @@ Sounds.SFX = {
 	jackal = { 9113956516, 9113951307, 9113951414, 9113950972 },
 	swing = { 9120972321, 9120972444, 9120972323, 9120972724 },
 	hit = { 9117969687, 9117969717 },
+	punch = { 9113520892, 9113520887 },
+	zip = { 9113259885, 9113668290 },
+	buckle = 9113243990,
+	howl = { 9120789596, 9120790529, 9120789309 },
 	clang = { 9119072660, 9119072674 },
 	shot = 9112912106,
 	snarl = { 9120790555, 9120790847 },
@@ -74,6 +78,8 @@ Sounds.TORCH = 9120193895
 -- 8c camp: the fire's loop, sleep and the jackals out in the dark (the fire catching and the tent cloth are SFX)
 Sounds.FIRE = 9112780193
 Sounds.SNORE = 9113587030
+-- v22: the low dread bed under a night with enemies close
+Sounds.DREAD = { 9112775629, 9112795571 }
 
 function Sounds.asset(id: number): string
 	return "rbxassetid://" .. tostring(id)

@@ -688,6 +688,65 @@ local function wreck(v)
 	return k
 end
 
+-- v22 a fallen caravan (Dead Rails roadside dead): a camel's bleached bones, its cart on its side, the load
+-- spilled, a stone grave with a stick cross. Something worth taking is still there (a Loot spot).
+local function fallen(v)
+	local k = Kit.prop("Fallen")
+	local rng = Rng.new(900 + v)
+	local bone = P.cream
+	local old = P.sand.ml
+	local yaw = 20 + v * 25
+	-- the camel: spine along the ground, ribs arching over it, the neck out to the skull
+	for i = 0, 7 do
+		k:block(if i % 2 == 0 then bone else old, 0.7, 0.6, 0.85, 0, 0.35, -3 + i * 0.9, yaw, { smooth = true })
+	end
+	for i = 0, 5 do
+		local z = -2.4 + i * 0.85
+		local h = 1.9 - math.abs(i - 2.5) * 0.22
+		for _, sd in { -1, 1 } do
+			k:block(bone, 0.22, h, 0.22, sd * 0.75, h / 2 + 0.1, z, yaw, { roll = sd * -22, smooth = true })
+			k:block(bone, 0.2, 0.2, 0.2, sd * 0.42, h + 0.05, z, yaw, { smooth = true })
+		end
+	end
+	for i = 1, 4 do
+		k:block(bone, 0.45, 0.45, 0.8, 0.3 * i, 0.3 + i * 0.12, 4 + i * 0.7, yaw, { pitch = -12, smooth = true })
+	end
+	k:block(bone, 1.1, 0.9, 1.6, 1.4, 0.55, 7.2, yaw + 40, { smooth = true })
+	k:block(bone, 0.8, 0.6, 1.2, 1.6, 0.4, 8.3, yaw + 40, { smooth = true })
+	k:block(P.ink, 0.3, 0.3, 0.2, 1.05, 0.75, 7.0, yaw + 40, { smooth = true })
+	for i = 1, 4 do
+		k:block(bone, 0.3, 0.3, 2.6, rng:range(-3.5, 3.5), 0.18, rng:range(-4, 4), rng:range(0, 180), { smooth = true })
+	end
+	-- the cart, on its side, one wheel still turning in the wind
+	k:block(P.wood.m, 0.4, 3.2, 6.5, -5.2, 1.6, -1, 8, { roll = 78 })
+	k:block(P.wood.d, 3.2, 0.3, 6.5, -6.4, 0.2, -1, 8)
+	k:raw("Cylinder", Vector3.new(0.45, 3.6, 3.6), CFrame.new(-4.6, 3.2, 1.2) * CFrame.Angles(rad(90), 0, 0), P.wood.d)
+	k:raw("Cylinder", Vector3.new(0.45, 3.6, 3.6), CFrame.new(-8.6, 0.25, 3.8) * CFrame.Angles(0, rad(40), rad(88)), P.wood.d)
+	k:merge(C.crate(30 + v), -2.6, 0, -4.4, 35)
+	k:merge(C.sack(P.saffron.d), -3.4, 0, 2.6)
+	k:block(P.madder.d, 2.6, 0.08, 1.8, -1.4, 0.05, 3.6, 25)
+	-- the grave
+	local gx, gz = 5.5, -3.5
+	for i = 1, 6 do
+		local a = i / 6 * math.pi * 2
+		k:chamfer(if i % 2 == 0 then P.stone.m else P.stone.d, 0.9, 0.5, 0.8, gx + cos(a) * 1.3, 0, gz + sin(a) * 0.8, 0.15, i * 40)
+	end
+	k:block(P.sand.md, 2.2, 0.5, 1.4, gx, 0.25, gz, 0)
+	k:block(P.wood.d, 0.25, 2.8, 0.25, gx + 1.4, 1.4, gz, 0, { roll = 6 })
+	k:block(P.wood.d, 1.3, 0.22, 0.22, gx + 1.45, 2.1, gz, 0, { roll = 6 })
+	if v == 2 then
+		-- the cold camp they made last: a ring of black stones and burnt sticks
+		for i = 1, 7 do
+			local a = i / 7 * math.pi * 2
+			k:chamfer(P.ink, 0.6, 0.35, 0.6, 3 + cos(a) * 1.1, 0, 4.5 + sin(a) * 1.1, 0.1, i * 30)
+		end
+		k:cylX(P.ink, 2, 0.35, 3, 0.25, 4.5, 30)
+		k:cylX(P.wood.d, 1.8, 0.3, 3.2, 0.3, 4.4, 110)
+	end
+	k:anchor("Loot", -1.5, 1.2, 0.5, 0, { Tier = 1 })
+	return k
+end
+
 -- far out --------------------------------------------------------------------------------------------------------
 
 -- low stepped stud dunes like the concept's: three or four flat terraces, each smaller and lighter
@@ -725,6 +784,7 @@ local VARIANT = {
 	Shed = shed,
 	Hamlet = hamlet,
 	Wreck = wreck,
+	Fallen = fallen,
 	Bush = bush,
 	Rock = rock,
 	Cactus = cactus,
@@ -733,11 +793,11 @@ local VARIANT = {
 	Dune = dune,
 	Grove = grove,
 }
-local VARIANTS = { House = 3, Ruin = 2, Tent = 3, Shed = 2, Hamlet = 2, Wreck = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3 }
+local VARIANTS = { House = 3, Ruin = 2, Tent = 3, Shed = 2, Hamlet = 2, Wreck = 2, Fallen = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3 }
 -- no collisions at all (soft clutter, far dunes)
 local NO_COLLIDE = { Bush = true, Skull = true, Dune = true }
 -- camels walk through these whole (small roadside clutter) and through any low, small part of the others
-local CAMEL_PASS = { Rock = true, Cairn = true, Wreck = true, Cactus = true }
+local CAMEL_PASS = { Rock = true, Cairn = true, Wreck = true, Cactus = true, Fallen = true }
 local PASS = "CamelPass"
 local SIGNS = { WellOasis = "WELL OASIS", MarketOasis = "MARKET OASIS", MillOasis = "MILL OASIS" }
 

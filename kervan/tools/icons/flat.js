@@ -143,6 +143,11 @@ const ICONS = {
     <ellipse cx="164" cy="122" rx="26" ry="28" fill="${INK}"/>
     <path d="M128 150 L 114 176 L 142 176 Z" fill="${INK}"/>
     <path d="M104 230 L 104 204 M128 230 L 128 204 M152 230 L 152 204" stroke="${INK}" stroke-width="8"/>`,
+  fist: `<defs>${grad('g', '#f2c79a', '#c98a5a')}</defs>
+    <path d="M60 96 C 60 70 76 58 94 62 C 98 46 114 40 128 46 C 136 34 156 34 166 46 C 180 40 200 48 200 68 L 206 136 C 208 186 182 222 134 222 L 112 222 C 80 222 58 198 58 166 Z" fill="url(#g)" ${o}/>
+    <path d="M94 62 L 98 112 M128 46 L 132 108 M166 46 L 166 110" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>
+    <path d="M56 130 C 70 116 116 116 150 130 C 160 136 158 154 146 156 L 96 156" fill="url(#g)" ${o}/>
+    ${shine('M72 82 C 76 70 86 68 90 76 C 86 84 80 92 76 98 C 70 96 70 88 72 82 Z')}`,
   chev: `<path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="${INK}" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
     <path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>`,
 };

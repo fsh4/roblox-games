@@ -225,18 +225,12 @@ function HudController.buildTop()
 	barRoot.Parent = top
 	local f = HudController.topFrame()
 	refs.gear = TopBar.gear(barRoot, f)
-	if journey() then
-		refs.journey = TopBar.build(barRoot, f, Hud.STOPS)
-		refs.journey.home = refs.home
-	else
-		refs.journey = nil
-	end
 	topRoot = Instance.new("Frame")
 	topRoot.Name = "Root"
 	topRoot.BackgroundTransparency = 1
 	topRoot.Size = UDim2.fromScale(1, 1)
 	topRoot.Parent = notice
-	HudController.noticeAt = { right = 10, y = 8 }
+	HudController.noticeAt = { y = 6 }
 	HudController.topRoot = topRoot
 	HudController.barRoot = barRoot
 	for _, fn in HudController.topListeners do
@@ -251,20 +245,10 @@ function HudController.caravanCommand(action)
 	remotes.Katar:FireServer(action)
 end
 
--- km counter and status line (journey only)
+-- the RETURN button once the city is reached (journey only; v22 has no route pill)
 local function refreshJourney()
-	local j = refs and refs.journey
-	if not j then
-		return
-	end
-	local km = Workspace:GetAttribute("JourneyKm") or 0
-	local total = math.floor((Workspace:GetAttribute("JourneyLength") or 21600) / 600 + 0.5)
-	j.km.Text = string.format("%.1f / %d km", km, total)
-	Hud.routeProgress(j, km, total)
-	local state = Workspace:GetAttribute("CaravanState") or "OnRoad"
-	j.status.Text = Hud.caravanStatus(state, Workspace:GetAttribute("NextPlace") or "", Workspace:GetAttribute("NextPlaceKm") or 0)
-	if j.home then
-		j.home.Visible = state == "Arrived"
+	if refs and refs.home and journey() then
+		refs.home.Visible = (Workspace:GetAttribute("CaravanState") or "OnRoad") == "Arrived"
 	end
 end
 HudController.refreshJourney = refreshJourney

@@ -1,7 +1,7 @@
 -- Cargo on the client (journey only, v8): dresses every camel's look with what it carries (from the camel's
 -- Cargo attribute, moving with the body), runs the hotbar (bag 1-4, hold F to use, G drop, CAMEL) and the camel
--- window (B) with its open/close motion, the flying icon of every move, notices and sounds; shows the log
--- lines as a short feed at the right edge and the server's warnings as notices.
+-- window (B) with its open/close motion, the flying icon of every move, notices and sounds; keeps the server log
+-- for the bag panel and shows the server warnings as notices.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -33,7 +33,6 @@ local CargoController = {}
 local remotes
 local dressed = {} -- look -> { sig, parts }
 local gui, root, uiScale, refs
-local feed
 local hintedBag, hintedCarry, hintedUse = false, false, false
 local fx -- top ScreenGui for toasts and flying icons
 local pendingFrom -- the tile (absolute position, size) of the last tapped thing
@@ -313,14 +312,16 @@ local function drop()
 	else
 		return
 	end
-	SoundController.play("pop", 0.35, 0.7)
+	SoundController.play("cloth", 0.4, 0.9)
+	SoundController.play("pop", 0.25, 0.6)
 end
 
 local function equip(i)
 	local st = state()
 	if st.bag[i] then
 		remotes.Cargo:FireServer("equip", i)
-		SoundController.play("click", 0.35, if st.held == i then 0.85 else 1.15)
+		SoundController.play("click", 0.3, if st.held == i then 0.85 else 1.15)
+		SoundController.play("rustle", 0.3, 1.2)
 	end
 end
 
@@ -403,6 +404,23 @@ local function loadable()
 	return nil
 end
 
+-- v22: when the main button feeds the camel with what you hold, a second LOAD button puts it on its back instead
+local function altLoadable()
+	local action, from, i = loadable()
+	if action == "feed" and from ~= "Camel" then
+		return from, i
+	end
+	return nil
+end
+
+local function loadAlt()
+	local from, i = altLoadable()
+	if from then
+		remotes.Cargo:FireServer("move", from, i, "Camel")
+		SoundController.play("click", 0.4, 1.1)
+	end
+end
+
 local function loadHeld()
 	local action, from, i = loadable()
 	if action == "feed" then
@@ -426,6 +444,15 @@ local function wireLoad()
 	l.button.Visible = action ~= nil
 	if label and l.word.Text ~= label then
 		l.word.Text = label
+	end
+	local alt = HudController.refs.loadAlt
+	if alt then
+		if not alt.button:GetAttribute("Bound") then
+			alt.button:SetAttribute("Bound", true)
+			alt.button.Activated:Connect(loadAlt)
+			alt.icon.Image = T.IMG.bag
+		end
+		alt.button.Visible = altLoadable() ~= nil
 	end
 end
 
@@ -503,7 +530,7 @@ local function close()
 		return
 	end
 	closing = true
-	SoundController.play("click", 0.4, 0.8)
+	SoundController.play("zip", 0.35, 1.25)
 	local sc = refs and refs.panel:FindFirstChild("Pop")
 	if sc then
 		TweenService:Create(sc, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.85 }):Play()
@@ -569,7 +596,8 @@ local function open()
 	closing = false
 	player:SetAttribute("BagOpened", (player:GetAttribute("BagOpened") or 0) + 1)
 	TweenService:Create(pop, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	SoundController.play("pop", 0.35, 1.25)
+	SoundController.play("buckle", 0.4, 1.1)
+	SoundController.play("rustle", 0.3, 0.9)
 	refresh()
 	if not state().camel.reach then
 		player:SetAttribute("CamelRingUntil", os.clock() + 8)
@@ -599,7 +627,17 @@ local function onMoved(id, from, to)
 	if not it then
 		return
 	end
-	SoundController.play("pop", 0.3, if to == "Camel" then 0.9 else 1.3)
+	if to == "Camel" then
+		SoundController.play("buckle", 0.4, 0.9)
+		SoundController.play("thud", 0.25, 1.2)
+		local camel = myCamel()
+		local body = camel and camel:FindFirstChild("Root")
+		if body and body:IsA("BasePart") then
+			Dust.glint(body.Position + Vector3.new(0, 2, 0))
+		end
+	else
+		SoundController.play("zip", 0.3, 1.3)
+	end
 	if to == "Camel" then
 		local n = #Cargo.decode((myCamel() and myCamel():GetAttribute("Cargo")) or "")
 		toast(it.name .. " loaded", string.format("camel %d/%d", n, Cargo.holder("Camel", myCamel()).slots), "camel")
@@ -641,7 +679,12 @@ local function onGot(id, where)
 	if not it then
 		return
 	end
-	SoundController.play("click", 0.45, 1.3)
+	SoundController.play("grab", 0.45, 1.1)
+	SoundController.play("click", 0.3, 1.35)
+	local me = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if me and me:IsA("BasePart") then
+		Dust.glint(me.Position + Vector3.new(0, 0.5, 0))
+	end
 	local h = hotbarRefs()
 	if where == "Bag" then
 		local bag = Cargo.decode(player:GetAttribute("Bag"))
@@ -678,86 +721,17 @@ local function onUsed(id, text)
 	toast(it.name .. " used", text, if u.stat == "Thirst" then "water" else "good", if u.stat == "Thirst" then "water" else "health")
 end
 
--- the feed: the last few log lines, small, at the right edge, fading out --------------------------------------------------
-
-local function buildFeed()
-	local g = Instance.new("ScreenGui")
-	g.Name = "KervanCargoFeed"
-	g.ResetOnSpawn = false
-	g.DisplayOrder = 3
-	g.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
-	g.Parent = player:WaitForChild("PlayerGui")
-	local box = Instance.new("Frame")
-	box.Name = "Feed"
-	box.BackgroundTransparency = 1
-	box.AnchorPoint = Vector2.new(1, 0)
-	box.Position = UDim2.new(1, -12, 0.3, 0)
-	box.Size = UDim2.new(0, 320, 0, 66)
-	box.Parent = g
-	local list = Instance.new("UIListLayout")
-	list.VerticalAlignment = Enum.VerticalAlignment.Top
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Right
-	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 2)
-	list.Parent = box
-	return box
-end
-
-local order = 0
-local function pushFeed(line)
-	if not feed then
-		return
-	end
-	order += 1
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.new(1, 0, 0, 20)
-	t.LayoutOrder = order
-	t.FontFace = T.body
-	t.TextSize = 14
-	t.TextColor3 = T.cream
-	t.TextStrokeColor3 = T.ink
-	t.TextStrokeTransparency = 0.3
-	t.TextXAlignment = Enum.TextXAlignment.Right
-	t.Text = line
-	t.Parent = feed
-	local labels = {}
-	for _, c in feed:GetChildren() do
-		if c:IsA("TextLabel") then
-			table.insert(labels, c)
-		end
-	end
-	table.sort(labels, function(a, b)
-		return a.LayoutOrder < b.LayoutOrder
-	end)
-	while #labels > 3 do
-		table.remove(labels, 1):Destroy()
-	end
-	task.delay(7, function()
-		if t.Parent then
-			for k = 1, 10 do
-				t.TextTransparency = k / 10
-				t.TextStrokeTransparency = 0.3 + 0.7 * k / 10
-				task.wait(0.05)
-			end
-			t:Destroy()
-		end
-	end)
-end
-
 function CargoController.start()
 	if not Config.isJourney() then
 		return
 	end
 	remotes = Net.client()
-	feed = buildFeed()
 	remotes.Cargo.OnClientEvent:Connect(function(kind: string, data: any, a: any, b: any)
 		if kind == "log" and type(data) == "string" then
 			table.insert(log, data)
 			while #log > 30 do
 				table.remove(log, 1)
 			end
-			pushFeed(data)
 			refresh()
 		elseif kind == "msg" and type(data) == "string" then
 			toast(data, nil, "warn")
@@ -772,9 +746,10 @@ function CargoController.start()
 		elseif kind == "dropped" and typeof(data) == "Instance" and data:IsA("Model") and typeof(a) == "Vector3" then
 			local model = data
 			Dust.fall(model, 3.2, function()
-				Dust.burst(a, 1)
+				Dust.burst(a, 1.3)
 				if model.PrimaryPart then
-					SoundController.playAt(model.PrimaryPart, "thud", 0.7, 60)
+					SoundController.playAt(model.PrimaryPart, "thud", 0.8, 60)
+					SoundController.playAt(model.PrimaryPart, "rustle", 0.35, 40)
 				end
 			end)
 		elseif kind == "taken" and typeof(data) == "Vector3" then
@@ -830,6 +805,20 @@ function CargoController.start()
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonL1)
+	ContextActionService:BindAction("KervanLoadAlt", function(_, inputState)
+		if inputState == Enum.UserInputState.Begin and altLoadable() then
+			loadAlt()
+			return Enum.ContextActionResult.Sink
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.E, Enum.KeyCode.DPadLeft)
+	ContextActionService:BindAction("KervanPunch", function(_, inputState)
+		if inputState == Enum.UserInputState.Begin and EnemyController.canPunch(heldNow()) then
+			EnemyController.punch()
+			return Enum.ContextActionResult.Sink
+		end
+		return Enum.ContextActionResult.Pass
+	end, false, Enum.KeyCode.V, Enum.KeyCode.ButtonL2)
 	local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
@@ -839,6 +828,8 @@ function CargoController.start()
 			local id = heldNow()
 			if id and EnemyController.weapon(id) then
 				EnemyController.attack(id)
+			elseif EnemyController.canPunch(id) then
+				EnemyController.punch()
 			end
 		end
 		for i, k in KEYS do
@@ -853,6 +844,17 @@ function CargoController.start()
 		local armed = heldNow()
 		if armed and EnemyController.weapon(armed) then
 			HudController.useProgress(EnemyController.reload(armed))
+		end
+		local refsNow = HudController.refs
+		local punch = refsNow and refsNow.punch
+		if punch then
+			if not punch.button:GetAttribute("Bound") then
+				punch.button:SetAttribute("Bound", true)
+				punch.button.Activated:Connect(function()
+					EnemyController.punch()
+				end)
+			end
+			EnemyController.punchButton(punch, armed)
 		end
 		if using > 0 then
 			if not canUse() then

@@ -1,5 +1,5 @@
--- notifications (v11): one-line glass pills slide in at the top right under the Roblox row, newest on top, at most 3 (2 on phones),
--- a few seconds each. announce() is the big place banner ("WELL OASIS").
+-- notifications (v22): cards drop in at the top middle under the Roblox row, newest on top, at most 3 (2 on phones),
+-- a few seconds each; title and detail wrap instead of being cut. announce() is the big place banner ("WELL OASIS").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -16,7 +16,7 @@ local NotifyController = {}
 
 local box
 local order = 0
-local live = {}
+local live: { any } = {}
 local lastKey, lastAt = nil, 0
 local announceBox
 
@@ -28,8 +28,8 @@ local function place(root)
 	if box then
 		box:Destroy()
 	end
-	local at = HudController.noticeAt or { right = 10, y = 8 }
-	box = TopBar.stack(root, at.right, at.y, TopBar.noticeWidth(touch()))
+	local at = HudController.noticeAt or { y = 6 }
+	box = TopBar.stack(root, at.y, TopBar.noticeWidth(touch()))
 	live = {}
 end
 
@@ -44,7 +44,7 @@ local function remove(entry)
 	end
 	local card = entry.card
 	if card and card.Parent then
-		TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(0, 70, 0, 0) }):Play()
+		TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(0, 0, 0, -16) }):Play()
 		for _, d in card:GetDescendants() do
 			if d:IsA("TextLabel") then
 				TweenService:Create(d, TweenInfo.new(0.2), { TextTransparency = 1 }):Play()
@@ -78,20 +78,29 @@ function NotifyController.push(title, text, kind, icon, seconds)
 	local now = os.clock()
 	if lastKey == title and now - lastAt < 1 and live[1] then
 		lastAt = now
-		live[1].until_ = now + (seconds or 3.2)
+		live[1].until_ = now + (seconds or 3.8)
 		return
 	end
 	lastKey, lastAt = title, now
 	order -= 1
 	local holder, card = TopBar.banner(box, { title = title, text = text, kind = kind, icon = icon }, order, touch())
-	local entry = { holder = holder, card = card, until_ = now + (seconds or 3.2) }
+	local entry = { holder = holder, card = card, until_ = now + (seconds or 3.8) }
 	table.insert(live, 1, entry)
-	card.Position = UDim2.new(0, 80, 0, 0)
-	TweenService:Create(card, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Position = UDim2.new(0, 0, 0, 0) }):Play()
+	card.Position = UDim2.new(0, 0, 0, -18)
+	card.BackgroundTransparency = 1
+	TweenService:Create(card, TweenInfo.new(0.32, Enum.EasingStyle.Back), { Position = UDim2.new(0, 0, 0, 0) }):Play()
+	TweenService:Create(card, TweenInfo.new(0.2), { BackgroundTransparency = 0.22 }):Play()
+	local ring = card:FindFirstChild("Ring")
+	if ring then
+		local sc = Instance.new("UIScale")
+		sc.Scale = 0.4
+		sc.Parent = ring
+		TweenService:Create(sc, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
 	while #live > (if touch() then TopBar.MAX_NOTICES.touch else TopBar.MAX_NOTICES.pc) do
 		remove(live[#live])
 	end
-	task.delay(seconds or 3.2, function()
+	task.delay(seconds or 3.8, function()
 		local function check()
 			if entry.gone then
 				return
@@ -176,7 +185,13 @@ function NotifyController.start()
 	if remotes.Notify then
 		remotes.Notify.OnClientEvent:Connect(function(kind, title, text, icon)
 			if kind == "announce" then
-				NotifyController.announce(title, text)
+				if icon == "night" then
+					NotifyController.announce(title, text, T.madder, "howl")
+				elseif icon == "day" then
+					NotifyController.announce(title, text, T.gold, "sparkle")
+				else
+					NotifyController.announce(title, text)
+				end
 			else
 				NotifyController.push(title, text, kind, icon)
 			end

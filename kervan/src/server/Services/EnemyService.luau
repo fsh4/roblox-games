@@ -21,7 +21,7 @@ local Sounds = require(Shared.Sounds)
 local EnemyService = {}
 EnemyService.manual = false -- tests: no spawning on its own
 
-local CargoService, CampService, JourneyService, LifeService, RoadService, ClassLookService
+local CargoService, CampService, JourneyService, LifeService, RoadService, ClassLookService, PlayerService
 local remotes
 local folder: Folder
 
@@ -397,10 +397,10 @@ function EnemyService.stepRaider(rec, dt: number, dawn: boolean)
 	end
 	if rec.mode == "steal" then
 		local camel, d = nearestCamel(pos)
-		local foe, fd = nearestPlayer(pos, 7)
+		local foe, fd = nearestPlayer(pos, 12)
 		if not camel then
 			rec.mode = "fight"
-		elseif foe and fd < 5 then
+		elseif foe and fd < 10 then
 			rec.mode = "fight"
 		elseif d > Enemies.RAIDER.stealReach then
 			rec.stealT = 0
@@ -583,13 +583,13 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 		r.hum:MoveTo(r.root.Position)
 		sound(r.root, "jackal", 0.9)
 	end
-	-- one at a time darts in, when the target is out of the light
+	-- v22: out of the light they come in fast and keep at it; the pack sends another before the last is done
 	if troot and not safe and now >= pack.lungeT and not dawn then
-		pack.lungeT = now + rng:NextNumber(2.2, 3.8) / math.max(1, #alive * 0.5)
+		pack.lungeT = now + rng:NextNumber(1.1, 2) / math.max(1, #alive * 0.5)
 		local pick = alive[rng:NextInteger(1, #alive)]
 		if pick.mode == "circle" then
 			pick.mode = "lunge"
-			pick.modeT = 2.5
+			pick.modeT = Enemies.JACKAL.chase
 		end
 	end
 	for _, r in alive do
@@ -630,8 +630,12 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 				if hurtPlayer(pack.target, Enemies.JACKAL.damage, "Jackal") then
 					sound(troot :: BasePart, "hit", 0.5, 1.2)
 				end
-				r.mode, r.modeT = "back", 1.4
-			elseif r.modeT <= 0 then
+				if rng:NextNumber() < Enemies.JACKAL.stay then
+					r.modeT = math.max(r.modeT, Enemies.JACKAL.chase * 0.6)
+				else
+					r.mode, r.modeT = "back", 0.7
+				end
+			elseif r.modeT <= 0 or safe then
 				r.mode = "circle"
 			end
 		elseif r.mode == "back" then
@@ -709,7 +713,14 @@ function EnemyService.hurt(rec, amount: number, by)
 			end
 		else
 			sound(rec.root, "jackal", 0.6, 1.5)
-			rec.mode, rec.modeT = "flee", 1.2
+			if rng:NextNumber() < 0.4 then
+				rec.mode, rec.modeT = "flee", 0.6
+			else
+				rec.mode, rec.modeT = "lunge", Enemies.JACKAL.chase
+				if typeof(by) == "Instance" and by:IsA("Player") and rec.pack then
+					rec.pack.target = by
+				end
+			end
 		end
 	end
 	return true
@@ -770,16 +781,39 @@ local function recOf(inst: Instance?)
 	return nil
 end
 
--- swing or shoot what you hold toward dir; returns what was hit (a record) or nil
-function EnemyService.attack(player, dir: Vector3)
+-- the nearest living enemy to a spot, and how far
+function EnemyService.nearest(pos: Vector3)
+	local best, bestD = nil, math.huge
+	for _, list in { raiders, jackals } do
+		for _, r in list do
+			if r.hum.Health > 0 then
+				local d = flat(r.root.Position - pos).Magnitude
+				if d < bestD then
+					best, bestD = r, d
+				end
+			end
+		end
+	end
+	return best, bestD
+end
+
+-- swing or shoot what you hold toward dir; with fist, punch when nothing held is a weapon (costs stamina).
+-- Returns what was hit (a record) or nil
+function EnemyService.attack(player, dir: Vector3, fist: boolean?)
 	local id = CargoService and CargoService.heldId(player)
 	local w = id and Enemies.WEAPONS[id]
+	if not w and fist then
+		w = Enemies.FIST
+	end
 	local root = rootOf(player)
 	if not w or not root then
 		return nil
 	end
 	local now = os.clock()
 	if (S.cool[player] or 0) > now then
+		return nil
+	end
+	if w == Enemies.FIST and not (PlayerService and PlayerService.spendStamina(player, Enemies.FIST_STAMINA)) then
 		return nil
 	end
 	S.cool[player] = now + w.cooldown * 0.9
@@ -862,7 +896,17 @@ local function spawnStep()
 	if #ppl == 0 then
 		return
 	end
+	-- v22: they are heard before they are seen
+	if remotes and S.leftJackals > 0 and not S.cuedJ and now >= S.nextJackals - 7 then
+		S.cuedJ = true
+		remotes.Fight:FireAllClients("cue", nil, "jackal")
+	end
+	if remotes and S.leftRaiders > 0 and not S.cuedR and now >= S.nextRaiders - 7 then
+		S.cuedR = true
+		remotes.Fight:FireAllClients("cue", nil, "raider")
+	end
 	if S.leftJackals > 0 and now >= S.nextJackals then
+		S.cuedJ = false
 		local target = ppl[rng:NextInteger(1, #ppl)]
 		local root = rootOf(target)
 		local n = math.min(S.leftJackals, rng:NextInteger(2, 4))
@@ -872,6 +916,7 @@ local function spawnStep()
 		S.nextJackals = now + rng:NextNumber(30, 55)
 	end
 	if S.leftRaiders > 0 and now >= S.nextRaiders then
+		S.cuedR = false
 		local target = ppl[rng:NextInteger(1, #ppl)]
 		local root = rootOf(target)
 		local n = math.min(S.leftRaiders, rng:NextInteger(1, 3))
@@ -931,6 +976,7 @@ function EnemyService.start()
 	remotes = Net.server()
 	CargoService = require(script.Parent.CargoService)
 	CampService = require(script.Parent.CampService)
+	PlayerService = require(script.Parent.PlayerService)
 	JourneyService = require(script.Parent.JourneyService)
 	LifeService = require(script.Parent.LifeService)
 	RoadService = require(script.Parent.RoadService)
@@ -940,8 +986,8 @@ function EnemyService.start()
 	folder.Parent = Workspace
 	task.spawn(EnemyService.loadGear)
 	remotes.Fight.OnServerEvent:Connect(function(player, action, dir)
-		if action == "attack" and typeof(dir) == "Vector3" and dir.Magnitude < 1e4 and dir.X == dir.X then
-			EnemyService.attack(player, dir)
+		if (action == "attack" or action == "punch") and typeof(dir) == "Vector3" and dir.Magnitude < 1e4 and dir.X == dir.X then
+			EnemyService.attack(player, dir, action == "punch")
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)

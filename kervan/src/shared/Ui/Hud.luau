@@ -74,9 +74,13 @@ function Hud.build(gui, opts)
 		refs.call = call
 		refs.use = ActionButton.build(gui, UDim2.new(1, -250, 1, -250), 110, true)
 		refs.load = ActionButton.buildLoad(gui, UDim2.new(1, -370, 1, -250), 90, true)
+		refs.loadAlt = ActionButton.buildLoad(gui, UDim2.new(1, -470, 1, -250), 72, true, nil, "LoadAltButton")
+		refs.punch = ActionButton.buildPunch(gui, UDim2.new(1, -420, 1, -130), 96, true)
 	elseif opts.journey then
 		refs.use = ActionButton.build(gui, UDim2.new(1, -96, 1, -110), 104, false)
 		refs.load = ActionButton.buildLoad(gui, UDim2.new(1, -96, 1, -240), 86, false)
+		refs.loadAlt = ActionButton.buildLoad(gui, UDim2.new(1, -200, 1, -240), 72, false, "E", "LoadAltButton")
+		refs.punch = ActionButton.buildPunch(gui, UDim2.new(1, -214, 1, -110), 92, false)
 	end
 
 	if opts.journey then
@@ -128,15 +132,27 @@ function Hud.placeTouch(refs, jx, jy, jd)
 	if refs.use then
 		put(refs.use.button, 135, jd * 0.92)
 	end
+	if refs.punch then
+		local a = math.rad(160)
+		local d = jd * 0.86
+		refs.punch.button.Position = UDim2.new(1, jx + math.cos(a) * R * 2.05, 1, jy - math.sin(a) * R * 2.05)
+		refs.punch.button.Size = UDim2.new(0, d, 0, d)
+	end
 	if refs.load then
 		local a = math.rad(118)
 		local d = jd * 0.8
 		refs.load.button.Position = UDim2.new(1, jx + math.cos(a) * R * 2.05, 1, jy - math.sin(a) * R * 2.05)
 		refs.load.button.Size = UDim2.new(0, d, 0, d)
+		if refs.loadAlt then
+			local d2 = jd * 0.64
+			local p = refs.load.button.Position
+			refs.loadAlt.button.Position = UDim2.new(1, p.X.Offset - (d + d2) / 2 - 10, 1, p.Y.Offset)
+			refs.loadAlt.button.Size = UDim2.new(0, d2, 0, d2)
+		end
 	end
 end
 
--- D3/D4 journey route stops (drawn by Ui/TopBar at the very top of the screen)
+-- D3/D4 journey route stops
 Hud.STOPS = { { km = 0, name = "CAMP" }, { km = 9, name = "WELL" }, { km = 18, name = "MARKET" }, { km = 27, name = "MILL" }, { km = 36, name = "CITY" } }
 
 -- D8: at the city, everyone can go back to the Han (the route bar itself is Ui/TopBar)
@@ -145,22 +161,6 @@ function Hud.homeButton(gui)
 	W.text(home, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RETURN TO THE HAN", { font = T.title, size = 26, alignX = E.Enum.TextXAlignment.Center, z = 9, strokeThick = 2 })
 	home.Visible = false
 	return home
-end
-
--- move the route marker: fill, camel marker and pips (passed stops gold, the next one white)
-function Hud.routeProgress(r, km, total)
-	total = math.max(total or r.total or 20, 1)
-	local f = math.clamp(km / total, 0, 1)
-	r.fill.Size = UDim2.new(f, 0, 1, 0)
-	r.marker.Position = UDim2.new(f, 0, 0.5, 0)
-	local nextShown = false
-	for _, p in r.pips do
-		local passed = p.km <= km + 0.05
-		local isNext = not passed and not nextShown
-		nextShown = nextShown or isNext
-		p.pip.BackgroundColor3 = if passed then T.gold else T.cream
-		p.pip.BackgroundTransparency = if passed or isNext then 0 else 0.45
-	end
 end
 
 -- status line: the next landmark on the road (gold) and how far, or the arrival

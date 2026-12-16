@@ -152,12 +152,13 @@ Journey.BUILDINGS = {
 	{ "Tent", 12, 14, 3 },
 	{ "Wreck", 14, 7, 2 },
 	{ "Shed", 10, 11, 2 },
-}
+	{ "Fallen", 9, 12, 2 },
+} :: { { any } }
 Journey.ROADSIDE = { { "Bush", 26 }, { "Rock", 22 }, { "Cactus", 18 }, { "Skull", 8 }, { "Cairn", 8 } }
 -- the second row, further out: low stepped dunes and now and then a palm grove
 Journey.BACKDROP = { { "Dune", 60, 40 }, { "Grove", 8, 16 } }
 Journey.VARIANTS = {
-	House = 3, Hamlet = 2, Tent = 3, Ruin = 2, Wreck = 2, Shed = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3,
+	House = 3, Hamlet = 2, Tent = 3, Ruin = 2, Wreck = 2, Fallen = 2, Shed = 2, Bush = 3, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3,
 }
 Journey.BANDS = { building = { 22, 70 }, landmark = { 50, 90 }, roadside = { 12, 40 }, backdrop = { 130, 220 } }
 

@@ -198,12 +198,6 @@ for _, sc in scenes do
 		top.Size = UDim2.fromOffset(areaW, areaH)
 		local f = TopBar.frame(areaW, areaH, sc.touch, robloxEnd, sc.vw)
 		TopBar.gear(top, f)
-		if sc.journey then
-			local j = TopBar.build(top, f, Hud.STOPS)
-			j.km.Text = if sc.tutorial then "0.1 / 20 km" else "7.4 / 20 km"
-			Hud.routeProgress(j, if sc.tutorial then 0.1 else 7.4, 20)
-			j.status.Text = if sc.tutorial then Hud.caravanStatus("OnRoad", "Well Oasis", 4.9) else Hud.caravanStatus("OnRoad", "Market Oasis", 2.6)
-		end
 		topNode = node(top, areaW, areaH)
 		topNode.x, topNode.y = robloxEnd, 0
 		-- under the row (CoreUISafeInsets, not scaled): notices top right, tutorial pill
@@ -213,7 +207,7 @@ for _, sc in scenes do
 			nt.Name = "Notice"
 			nt.BackgroundTransparency = 1
 			nt.Size = UDim2.fromOffset(nw, nh)
-			local box = TopBar.stack(nt, 10, 8, TopBar.noticeWidth(sc.touch))
+			local box = TopBar.stack(nt, 6, TopBar.noticeWidth(sc.touch))
 			if sc.tutorial then
 				TopBar.banner(box, { title = "Waterskin", text = "in your bag 1/4", kind = "item" }, 2, sc.touch)
 				TopBar.banner(box, { title = "Carpet", text = "heavy, in your arms", kind = "camel" }, 1, sc.touch)

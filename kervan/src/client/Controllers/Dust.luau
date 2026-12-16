@@ -104,6 +104,38 @@ function Dust.burst(pos: Vector3, size: number)
 	end)
 end
 
+-- v22: a small warm glint where something was picked up or put away (pos in the world)
+function Dust.glint(pos: Vector3, color: Color3?)
+	local p = anchor(pos)
+	local e = Dust.emitter(p, "grains")
+	e.Color = ColorSequence.new(color or Color3.fromRGB(255, 214, 120))
+	e.LightEmission = 0.8
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(1, 0) })
+	e.Speed = NumberRange.new(4, 8)
+	e.Acceleration = Vector3.new(0, -8, 0)
+	e.SpreadAngle = Vector2.new(60, 60)
+	e.Lifetime = NumberRange.new(0.4, 0.7)
+	e:Emit(14)
+	task.delay(1, function()
+		p:Destroy()
+	end)
+end
+
+-- a blow landing: a quick puff and a few flecks
+function Dust.hit(pos: Vector3, color: Color3?)
+	local p = anchor(pos)
+	local puff = Dust.emitter(p, "puff")
+	puff.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1.4) })
+	puff.Lifetime = NumberRange.new(0.25, 0.4)
+	puff:Emit(4)
+	local fleck = Dust.emitter(p, "grains")
+	fleck.Color = ColorSequence.new(color or Color3.fromRGB(150, 40, 32))
+	fleck:Emit(8)
+	task.delay(1, function()
+		p:Destroy()
+	end)
+end
+
 -- the server places a dropped thing on the ground; here it falls the last bit and settles
 function Dust.fall(model: Model, height: number, landed: (() -> ())?)
 	local home = model:GetPivot()
