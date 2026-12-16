@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Shop = require(ReplicatedStorage.Shared.Shop)
+local Progress = require(ReplicatedStorage.Shared.Progress)
 
 local DataService = {}
 
@@ -24,16 +25,20 @@ function DataService.setJobId(id)
 end
 
 function DataService.defaultProfile()
-	return {
+	local d = {
 		v = Config.DATA_VERSION,
 		Silver = Config.START_SILVER,
 		Merit = 0,
 		Settings = Config.defaultSettings(),
-		Stats = { Joins = 0, PlayTime = 0, Runs = 0, Delivered = 0, BestKm = 0 },
+		Stats = { Joins = 0, PlayTime = 0, Runs = 0, Delivered = 0, BestKm = 0, Arrivals = 0, Nights = 0, Fires = 0, Revives = 0, Deaths = 0, Earned = 0 },
 		Supplies = {},
 		Tutorial = false,
 		Created = os.time(),
 	}
+	for k, v in Progress.defaults() do
+		d[k] = v
+	end
+	return d
 end
 
 -- fill missing keys from defaults and drop settings that are no longer valid
@@ -67,6 +72,7 @@ function DataService.reconcile(data)
 			data.Stats[k] = v
 		end
 	end
+	Progress.clean(data)
 	data.v = Config.DATA_VERSION
 	return data
 end
@@ -116,6 +122,23 @@ end
 local function publish(player, data)
 	player:SetAttribute("Silver", data.Silver)
 	player:SetAttribute("Merit", data.Merit)
+	player:SetAttribute("Rank", (Progress.rank(data.Merit)))
+	player:SetAttribute("Class", data.Class)
+	player:SetAttribute("CamelBreed", data.Camel)
+	for kind in Progress.KINDS do
+		local ids = {}
+		for id in data.Owned[kind] do
+			table.insert(ids, id)
+		end
+		table.sort(ids)
+		player:SetAttribute("Owned" .. kind, table.concat(ids, ","))
+	end
+	local ach = {}
+	for id in data.Achieved do
+		table.insert(ach, id)
+	end
+	table.sort(ach)
+	player:SetAttribute("Achieved", table.concat(ach, ","))
 	for id, n in data.Supplies do
 		player:SetAttribute("Has_" .. id, n)
 	end
@@ -192,6 +215,14 @@ local function save(player, release)
 end
 DataService.save = save
 DataService.load = load
+
+-- a memory-only profile (tests and fake players)
+function DataService.attach(player, data)
+	data = DataService.reconcile(data or DataService.defaultProfile())
+	profiles[player] = { data = data, memory = true, joined = os.clock() }
+	publish(player, data)
+	return data
+end
 
 function DataService.start()
 	if not store then

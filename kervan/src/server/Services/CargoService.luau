@@ -122,11 +122,11 @@ local function publishCamel(model)
 	if not rec or not model.Parent then
 		return
 	end
-	local h = Cargo.HOLDERS[rec.kind]
+	local h = Cargo.holder(rec.kind, model)
 	local kg = Cargo.kg(rec.items)
 	model:SetAttribute("Cargo", Cargo.encode(rec.items))
 	model:SetAttribute("CargoKg", kg)
-	model:SetAttribute("LoadSpeed", Cargo.speedFactor(kg, h.limit))
+	model:SetAttribute("LoadSpeed", Cargo.speedFactor(kg, h.limit, model:GetAttribute("Cover") == true) * (model:GetAttribute("SpeedMul") or 1))
 end
 
 -- where a small thing is gripped, as a share of its height from the bottom (tools low on the shaft)
@@ -208,6 +208,8 @@ local function publishPerson(player)
 	weldHandModels(player, p)
 end
 
+CargoService.publishCamel = publishCamel
+
 -- holders ---------------------------------------------------------------------------------------------------
 
 function CargoService.registerCamel(model, kind)
@@ -249,7 +251,7 @@ function CargoService.add(player, kind, id)
 	if not list then
 		return false, "item"
 	end
-	local ok, why = Cargo.canAdd(kind, list, id)
+	local ok, why = Cargo.canAdd(kind, list, id, model)
 	if not ok then
 		return false, why
 	end
@@ -286,6 +288,20 @@ function CargoService.takeAt(player, kind, index)
 	return id
 end
 
+-- take one of `id` from a player's arms or bag (a revive uses a bandage); returns ok
+function CargoService.takeItem(player, id)
+	local p = person(player)
+	if p.Carry[1] == id then
+		return CargoService.takeAt(player, "Carry", 1) == id
+	end
+	local held = p.held > 0 and p.Bag[p.held] == id and p.held or nil
+	local at = held or table.find(p.Bag, id)
+	if at then
+		return CargoService.takeAt(player, "Bag", at) == id
+	end
+	return false
+end
+
 -- trading: a bought thing goes where it fits - pockets or arms, then the camel if it stands near, else at your feet
 function CargoService.give(player, id)
 	local where = Cargo.onYou(id)
@@ -307,7 +323,7 @@ end
 -- give straight onto a camel model (start supplies): returns ok
 function CargoService.addToCamel(model, id)
 	local rec = camelItems[model]
-	if not rec or not Cargo.canAdd(rec.kind, rec.items, id) then
+	if not rec or not Cargo.canAdd(rec.kind, rec.items, id, model) then
 		return false
 	end
 	table.insert(rec.items, id)
@@ -461,6 +477,9 @@ function CargoService.pickUp(player, m)
 	end
 	publishPerson(player)
 	CargoService.say(Cargo.logLine(player.DisplayName, "found", id, ""))
+	if CargoService.onFound then
+		CargoService.onFound(player, id)
+	end
 	if remotes and typeof(player) == "Instance" then
 		remotes.Cargo:FireClient(player, "got", id, where)
 	end
@@ -949,7 +968,7 @@ function CargoService.move(player, from, index, to)
 		tell(player, "Too far from the camel")
 		return false
 	end
-	local ok, why = Cargo.canAdd(to, dst, id)
+	local ok, why = Cargo.canAdd(to, dst, id, dstModel)
 	if not ok then
 		local label = Cargo.HOLDERS[to].label
 		tell(player, string.format("%s: %s", Cargo.REASON[why] or "Can't", string.lower(label)))
@@ -1063,7 +1082,7 @@ function CargoService.use(player)
 			tell(player, "You are not hurt")
 			return false
 		end
-		hum.Health = math.min(hum.MaxHealth, hum.Health + u.amount)
+		hum.Health = math.min(hum.MaxHealth, hum.Health + u.amount * (player:GetAttribute("BandageMul") or 1))
 	else
 		local v = player:GetAttribute(u.stat) or 100
 		if v >= 98 then
@@ -1169,7 +1188,7 @@ local function loadFreshBag(player, p, list, model)
 	for i = #p.freshBag, 1, -1 do
 		local id = p.freshBag[i]
 		local at = table.find(p.Bag, id)
-		if at and Cargo.canAdd("Camel", list, id) then
+		if at and Cargo.canAdd("Camel", list, id, model) then
 			table.remove(p.Bag, at)
 			table.insert(list, id)
 			if p.held >= at then
@@ -1221,7 +1240,7 @@ function CargoService.autoLoad(player)
 	if not id then
 		return
 	end
-	local ok, why = Cargo.canAdd("Camel", list, id)
+	local ok, why = Cargo.canAdd("Camel", list, id, model)
 	if not ok then
 		tell(player, string.format("%s on your camel - open it (B) to make room", if why == "room" then "No room" else "Too heavy"))
 		return

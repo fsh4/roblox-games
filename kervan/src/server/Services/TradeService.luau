@@ -104,6 +104,9 @@ function TradeService.sell(player, trader, from, index)
 	end
 	soldAt[place][id] = (soldAt[place][id] or 0) + 1
 	pay(player, price)
+	if TradeService.onSold then
+		TradeService.onSold(player, id, price)
+	end
 	return true, id, price
 end
 

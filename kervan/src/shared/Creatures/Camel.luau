@@ -86,10 +86,24 @@ function Camel.build(kind: string, name: string?)
 	return model
 end
 
+-- the data of a camel in other colours (breeds: Progress.CAMELS[i].colors, codes as in the data's Colors)
+function Camel.tinted(kind: string, colors: { [string]: string }?)
+	local base = Camel.DATA[kind] or Camel.DATA.Ride
+	if not colors then
+		return base
+	end
+	local d = table.clone(base)
+	d.Colors = table.clone(base.Colors)
+	for k, v in colors do
+		d.Colors[k] = v
+	end
+	return d
+end
+
 -- client look for a camel of this kind (needs RigVisual; required lazily so the server never loads it)
-function Camel.visual(kind: string)
+function Camel.visual(kind: string, colors: { [string]: string }?)
 	local RigVisual = require(script.Parent.RigVisual)
-	local v = RigVisual.new(Camel.DATA[kind] or Camel.DATA.Ride, C.COLLIDER.Y / 2, "Camel" .. kind .. "Look")
+	local v = RigVisual.new(Camel.tinted(kind, colors), C.COLLIDER.Y / 2, "Camel" .. kind .. "Look")
 	local _, ring = v:Socket("head", C.LEAD_RING, "LeadRing")
 	v.Ring = ring
 	return v
@@ -110,9 +124,9 @@ end
 -- E2 fatigue: trot/gallop fill it, walking and standing empty it; full -> tired (forced walk) until it drops
 function Camel.stepFatigue(st, dt: number, gait: string)
 	if gait == "Gallop" then
-		st.fatigue += 100 / C.GALLOP_TIME * dt
+		st.fatigue += 100 / C.GALLOP_TIME * dt * (st.mul or 1)
 	elseif gait == "Trot" then
-		st.fatigue += 100 / C.TROT_TIME * dt
+		st.fatigue += 100 / C.TROT_TIME * dt * (st.mul or 1)
 	elseif gait == "Walk" then
 		st.fatigue -= 100 / C.RECOVER_WALK * dt
 	else

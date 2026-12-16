@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Ui = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ui")
 local Needs = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Needs"))
 local Hud = require(Ui.Hud)
+local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progress"))
 local TopBar = require(Ui.TopBar)
 local ActionButton = require(Ui.ActionButton)
 local Scale = require(Ui.Scale)
@@ -134,7 +135,8 @@ local function refreshAll()
 	tweenBar("Water", (player:GetAttribute("Thirst") or 100) / 100)
 	tweenBar("Food", (player:GetAttribute("Hunger") or 100) / 100)
 	refs.silverText.Text = Hud.formatNumber(player:GetAttribute("Silver") or 0)
-	refs.meritText.Text = Hud.formatNumber(player:GetAttribute("Merit") or 0)
+	local merit = player:GetAttribute("Merit") or 0
+	refs.meritText.Text = "Rank " .. Progress.rank(merit) .. " | " .. Hud.formatNumber(merit)
 	if refs.temp then
 		local t = player:GetAttribute("Temp")
 		refs.temp.Visible = t ~= nil

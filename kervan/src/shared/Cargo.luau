@@ -14,6 +14,7 @@ Cargo.HOLDERS = {
 	Bag = { slots = 4, limit = 40, label = "BAG", lightOnly = true },
 }
 Cargo.ORDER = { "Camel", "Carry", "Bag" }
+Cargo.MAX_CAMEL_SLOTS = 28 -- a Highland Hauler with big saddlebags
 Cargo.OVERLOAD = 1.2 -- a camel takes up to 120% of its limit
 Cargo.REACH = 16 -- studs from your camel to use its bags (or riding it)
 Cargo.AUTO_LOAD = 7 -- walk up to your camel with a heavy thing in your arms and it goes onto the camel
@@ -49,9 +50,21 @@ function Cargo.kg(items): number
 	return n
 end
 
--- can `id` go into a holder of this kind that already has `items`? -> ok, reason ("item", "light", "room", "heavy")
-function Cargo.canAdd(kind: string, items, id: string)
+-- a holder's rules; a camel model can carry its own size (breed and saddlebags: CamelSlots, CamelKg)
+function Cargo.holder(kind: string, model: any?)
 	local h = Cargo.HOLDERS[kind]
+	if h and h.camel and typeof(model) == "Instance" then
+		local slots, kg = model:GetAttribute("CamelSlots"), model:GetAttribute("CamelKg")
+		if type(slots) == "number" or type(kg) == "number" then
+			return { slots = if type(slots) == "number" then slots else h.slots, limit = if type(kg) == "number" then kg else h.limit, label = h.label, camel = true }
+		end
+	end
+	return h
+end
+
+-- can `id` go into a holder of this kind that already has `items`? -> ok, reason ("item", "light", "room", "heavy")
+function Cargo.canAdd(kind: string, items, id: string, model: any?)
+	local h = Cargo.holder(kind, model)
 	local it = Items.BY_ID[id]
 	if not h or not it then
 		return false, "item"
@@ -106,19 +119,23 @@ Cargo.REASON = {
 	far = "Too far away",
 }
 
--- E3 speed: up to 50% load no effect, up to 100% 10% slower, above 30% slower
-function Cargo.speedFactor(kg: number, limit: number): number
+-- E3 speed: up to 50% load no effect, up to 100% 10% slower, above 30% slower (a saddle cover halves the loss)
+function Cargo.speedFactor(kg: number, limit: number, cover: boolean?): number
 	local r = kg / limit
-	if r <= 0.5 then
-		return 1
-	elseif r <= 1 then
-		return 0.9
+	local f = 1
+	if r > 1 then
+		f = 0.7
+	elseif r > 0.5 then
+		f = 0.9
 	end
-	return 0.7
+	if cover then
+		f = 1 - (1 - f) / 2
+	end
+	return f
 end
 
-function Cargo.speedText(kg: number, limit: number): string
-	local f = Cargo.speedFactor(kg, limit)
+function Cargo.speedText(kg: number, limit: number, cover: boolean?): string
+	local f = Cargo.speedFactor(kg, limit, cover)
 	if f >= 1 then
 		return "Full speed"
 	end
@@ -149,8 +166,8 @@ end
 -- where each item sits on the camel: slot numbers (a 2-slot item gets the first of its pair). Pairs: 1-2 left
 -- flank, 3-4 right flank, 5-6 on the rump, 7-8 on top of the rump load, 9-10 behind on the rump, 11-12 on top
 -- of those; big things first, so any load that fits by count also fits by place.
-function Cargo.layout(kind: string, items)
-	local h = Cargo.HOLDERS[kind]
+function Cargo.layout(kind: string, items, model: any?)
+	local h = Cargo.holder(kind, model)
 	local out = {}
 	if not h or not h.camel then
 		return out
@@ -213,14 +230,25 @@ Cargo.SLOTS = {
 		{ 2.1, 6.05, 2.65 },
 		{ -0.7, 8.3, 3.15 },
 		{ 0.7, 8.3, 3.15 },
+		{ -2.05, 7.15, 1.35 },
+		{ -2.05, 7.15, 2.65 },
+		{ 2.05, 7.15, 1.35 },
+		{ 2.05, 7.15, 2.65 },
+		{ -0.75, 5.95, 4.75 },
+		{ 0.75, 5.95, 4.75 },
+		{ -0.7, 6.95, 4.75 },
+		{ 0.7, 6.95, 4.75 },
+		{ -0.7, 9.15, 3.15 },
+		{ 0.7, 9.15, 3.15 },
 	},
 }
 Cargo.SCALE = 0.75
 
 function Cargo.slotPlace(kind: string, slot: number, size: number)
-	local s = Cargo.SLOTS[kind][slot]
+	local list = Cargo.SLOTS[kind]
+	local s = list[slot] or list[#list]
 	if size == 2 then
-		local n = Cargo.SLOTS[kind][slot + 1]
+		local n = list[slot + 1] or s
 		return (s[1] + n[1]) / 2, math.min(s[2], n[2]), (s[3] + n[3]) / 2
 	end
 	return s[1], s[2], s[3]

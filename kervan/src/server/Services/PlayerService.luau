@@ -20,7 +20,7 @@ end
 
 -- pure step, unit tested: input = { wantRun, moving, canRun, hungry }
 function PlayerService.stepStamina(st, dt, input)
-	st.max = Config.STAMINA_MAX * (input.hungry and Config.HUNGER_STAMINA_FACTOR or 1)
+	st.max = Config.STAMINA_MAX * (input.hungry and Config.HUNGER_STAMINA_FACTOR or 1) * (input.maxMul or 1)
 	st.stamina = math.min(st.stamina, st.max)
 	if st.exhausted then
 		st.running = false
@@ -136,8 +136,10 @@ local function step(dt)
 				moving = hum.MoveDirection.Magnitude > 0.1 and not hum.Sit, -- riding a camel costs no breath
 				canRun = Config.isJourney() and (player:GetAttribute("Thirst") or 100) > 0,
 				hungry = (player:GetAttribute("Hunger") or 100) <= 0,
+				maxMul = player:GetAttribute("StaminaMul") or 1,
 			})
-			local speed = st.running and Config.RUN_SPEED or Config.WALK_SPEED
+			local mul = player:GetAttribute("SpeedMul") or 1
+			local speed = (st.running and Config.RUN_SPEED or Config.WALK_SPEED) * mul
 			local drag = player:GetAttribute("DragSpeed")
 			if drag then
 				speed = math.min(speed, drag)
@@ -155,7 +157,11 @@ local function step(dt)
 					temp += heat(player, root, hum)
 				end
 				setAttr(player, "Temp", math.floor(temp + 0.5))
-				rec.warmth = math.clamp((rec.warmth or player:GetAttribute("Warmth") or 100) + Camp.warmthRate(temp) * dt, 0, 100)
+				local rate = Camp.warmthRate(temp)
+				if rate < 0 then
+					rate *= player:GetAttribute("ChillMul") or 1
+				end
+				rec.warmth = math.clamp((rec.warmth or player:GetAttribute("Warmth") or 100) + rate * dt, 0, 100)
 				setAttr(player, "Warmth", math.floor(rec.warmth + 0.5))
 				if asleep and hum.Health < hum.MaxHealth then
 					hum.Health = math.min(hum.MaxHealth, hum.Health + Camp.SLEEP_HEAL * dt)
@@ -199,7 +205,7 @@ local function step(dt)
 				local pos = root.Position
 				if rec.lastPos and os.clock() > rec.grace and not hum.Sit then
 					local d = Vector3.new(pos.X - rec.lastPos.X, 0, pos.Z - rec.lastPos.Z).Magnitude
-					if d > Config.SPEED_LIMIT * elapsed + Config.SPEED_SLACK then
+					if d > Config.SPEED_LIMIT * mul * elapsed + Config.SPEED_SLACK then
 						rec.flags += 1
 						player:SetAttribute("SpeedFlags", rec.flags)
 						char:PivotTo(CFrame.new(rec.lastPos) * root.CFrame.Rotation)

@@ -23,6 +23,7 @@ local HudController = require(script.Parent.HudController)
 local MerchantFace = require(script.Parent.MerchantFace)
 local MerchantRig = require(script.Parent.MerchantRig)
 local SoundController = require(script.Parent.SoundController)
+local OutfitController = require(script.Parent.OutfitController)
 
 local player = Players.LocalPlayer
 
@@ -44,6 +45,7 @@ local face
 local tracks = {}
 local state = "hidden" -- hidden | rising | up | scene | lowering
 local index = 1
+local tab = "Supplies"
 local refs
 local remotes
 local typing = 0
@@ -305,6 +307,7 @@ local function refresh()
 	end, Shop.MAX_EACH, player:GetAttribute("Silver") or 0)
 end
 
+local setTab
 local fetch
 local function showItem(i, quiet)
 	index = (i - 1) % #Shop.ITEMS + 1
@@ -330,6 +333,50 @@ end
 
 local exitScene
 
+-- Yusuf reacts to a line kind (Shop.LINES): the words, a face, a gesture
+local function sayKind(k)
+	if state ~= "scene" then
+		return
+	end
+	react += 1
+	local my = react
+	local good = k == "outfit" or k == "take" or k == "classes" or k == "camels"
+	face:Set(if good then "happy" elseif k == "poor" then "sad" else "surprise")
+	if k == "outfit" then
+		play(if math.random() < 0.5 then "cheer" else "laugh")
+	elseif k == "classes" or k == "camels" then
+		play("point")
+	end
+	say(Shop.line(k))
+	task.delay(1.7, function()
+		if react == my and state == "scene" then
+			face:Set("smile")
+		end
+	end)
+end
+
+function setTab(name, quiet)
+	if name == tab then
+		return
+	end
+	tab = name
+	ShopPanel.setTab(refs, name)
+	OutfitController.show(if name == "Supplies" then nil else name)
+	if not quiet then
+		SoundController.play("click", 0.45)
+		if name == "Classes" then
+			sayKind("classes")
+		elseif name == "Camels" then
+			sayKind("camels")
+		end
+	end
+end
+
+local function cycleTab(dir)
+	local i = table.find(ShopPanel.TABS, tab) or 1
+	setTab(ShopPanel.TABS[(i - 1 + dir) % #ShopPanel.TABS + 1])
+end
+
 local function bindKeys()
 	local cols = 4
 	ContextActionService:BindActionAtPriority("ShopNav", function(_, st, input)
@@ -337,6 +384,18 @@ local function bindKeys()
 			return Enum.ContextActionResult.Pass
 		end
 		local k = input.KeyCode
+		if k == Enum.KeyCode.Tab or k == Enum.KeyCode.ButtonR1 then
+			cycleTab(1)
+			return Enum.ContextActionResult.Sink
+		elseif k == Enum.KeyCode.ButtonL1 then
+			cycleTab(-1)
+			return Enum.ContextActionResult.Sink
+		elseif k == Enum.KeyCode.Backspace or k == Enum.KeyCode.Q or k == Enum.KeyCode.ButtonB then
+			exitScene()
+			return Enum.ContextActionResult.Sink
+		elseif tab ~= "Supplies" then
+			return Enum.ContextActionResult.Pass
+		end
 		if k == Enum.KeyCode.Left or k == Enum.KeyCode.A or k == Enum.KeyCode.DPadLeft then
 			showItem(index - 1)
 		elseif k == Enum.KeyCode.Right or k == Enum.KeyCode.D or k == Enum.KeyCode.DPadRight then
@@ -351,7 +410,7 @@ local function bindKeys()
 			exitScene()
 		end
 		return Enum.ContextActionResult.Sink
-	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.W, Enum.KeyCode.S, Enum.KeyCode.Return, Enum.KeyCode.E, Enum.KeyCode.Backspace, Enum.KeyCode.Q, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB)
+	end, false, Enum.ContextActionPriority.High.Value, Enum.KeyCode.Left, Enum.KeyCode.Right, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.A, Enum.KeyCode.D, Enum.KeyCode.W, Enum.KeyCode.S, Enum.KeyCode.Return, Enum.KeyCode.E, Enum.KeyCode.Backspace, Enum.KeyCode.Q, Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight, Enum.KeyCode.DPadUp, Enum.KeyCode.DPadDown, Enum.KeyCode.ButtonA, Enum.KeyCode.ButtonB, Enum.KeyCode.Tab, Enum.KeyCode.ButtonL1, Enum.KeyCode.ButtonR1)
 end
 
 -- the goods: on their shelf, in his hand, on the tray, or floating back home
@@ -570,6 +629,7 @@ end
 
 local function enterScene()
 	state = "scene"
+	setTab("Supplies", true)
 	subTicket += 1
 	sub.pill.Visible = false
 	setHud(true)
@@ -630,6 +690,9 @@ function exitScene()
 end
 
 function ShopController.buy()
+	if tab ~= "Supplies" then
+		return
+	end
 	local it = Shop.ITEMS[index]
 	remotes.Shop:FireServer("buy", it.id)
 end
@@ -794,6 +857,13 @@ function ShopController.start()
 		refs.close.Activated:Connect(function()
 			exitScene()
 		end)
+		OutfitController.attach(refs.panel, UIS.TouchEnabled and not UIS.KeyboardEnabled, ShopPanel.HEAD_H, sayKind)
+		ShopPanel.setTab(refs, "Supplies")
+		for name, t in refs.tabs do
+			t.button.Activated:Connect(function()
+				setTab(name)
+			end)
+		end
 		refs.buy.Activated:Connect(ShopController.buy)
 		remotes.Shop.OnClientEvent:Connect(function(kind, id, ok, reason)
 			if kind == "result" then

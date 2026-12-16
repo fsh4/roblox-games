@@ -154,12 +154,12 @@ end
 check("3000 random loads: every thing gets its own place on the back", layoutBad == 0, layoutBad)
 local slotOk = true
 for kind, list in Cargo.SLOTS do
-	slotOk = slotOk and #list == Cargo.HOLDERS[kind].slots
+	slotOk = slotOk and #list >= Cargo.HOLDERS[kind].slots and (kind ~= "Camel" or #list >= Cargo.MAX_CAMEL_SLOTS)
 	for _, s in list do
-		slotOk = slotOk and math.abs(s[1]) > 0.5 and s[2] > 4 and s[2] < 9 and s[3] > 0.5 and s[3] < 4.5
+		slotOk = slotOk and math.abs(s[1]) > 0.5 and s[2] > 4 and s[2] < 9.6 and s[3] > 0.5 and s[3] < 5
 	end
 end
-check("slot places: one per slot, on the back or flanks", slotOk)
+check("slot places: one per slot (up to the biggest camel), on the back or flanks", slotOk)
 
 -- the world: loot ----------------------------------------------------------------------
 local loose = Workspace:FindFirstChild("Loose")
@@ -382,7 +382,13 @@ if okB then
 	local st = { camel = { items = { "Salt", "WaterBarrel" }, reach = true }, bag = { "Rope", "Dates" }, carry = { "Carpet" } }
 	local okF, err = pcall(BagPanel.fill, refs, st)
 	check("camel window fills", okF, err)
-	check("18 camel tiles in a scrolling grid, 4 bag tiles, arms", #refs.camel == 18 and refs.scroll:IsA("ScrollingFrame") and refs.scroll.CanvasSize.Y.Offset > refs.scroll.Size.Y.Offset and #refs.bag == 4 and refs.carry ~= nil)
+	local extra = 0
+	for s, t in refs.camel do
+		if s > 18 and t.button.Visible then
+			extra += 1
+		end
+	end
+	check("18 camel tiles shown for a plain camel (room for 28), scrolling grid, 4 bag tiles, arms", extra == 0 and #refs.camel == Cargo.MAX_CAMEL_SLOTS and refs.scroll:IsA("ScrollingFrame") and refs.scroll.CanvasSize.Y.Offset > refs.scroll.Size.Y.Offset and #refs.bag == 4 and refs.carry ~= nil)
 	check("a 2-slot thing takes two tiles", refs.camel[1].button.Size.X.Offset > BagPanel.TILE + 5 and not refs.camel[2].button.Visible and refs.map[refs.camel[1].button].id == "WaterBarrel")
 	check("weight line", refs.info.Text == "55 / 220 kg  ·  Full speed", refs.info.Text)
 	check("slot count", refs.count.Text == "3 / 18 slots", refs.count.Text)

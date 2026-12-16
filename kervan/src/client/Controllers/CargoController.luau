@@ -85,7 +85,7 @@ local function dress(model, look)
 	folder.Name = "Cargo"
 	folder.Parent = look.Model
 	rec.folder = folder
-	local slots = Cargo.layout(kind, items)
+	local slots = Cargo.layout(kind, items, model)
 	for i, id in items do
 		local s = slots[i]
 		if s then
@@ -151,7 +151,7 @@ local function state()
 	local camel = myCamel()
 	local near = reaches(camel)
 	return {
-		camel = { items = Cargo.decode(camel and camel:GetAttribute("Cargo")), reach = near, missing = camel == nil },
+		camel = { items = Cargo.decode(camel and camel:GetAttribute("Cargo")), reach = near, missing = camel == nil, model = camel },
 		bag = Cargo.decode(player:GetAttribute("Bag")),
 		carry = Cargo.decode(player:GetAttribute("Carry")),
 		held = player:GetAttribute("Held") or 0,
@@ -266,7 +266,7 @@ local function act(entry, st, button)
 		return
 	end
 	local list = if to == "Camel" then st.camel.items elseif to == "Bag" then st.bag else st.carry
-	local ok, why = Cargo.canAdd(to, list, entry.id)
+	local ok, why = Cargo.canAdd(to, list, entry.id, if to == "Camel" then myCamel() else nil)
 	if not ok then
 		local where = if to == "Camel" then "your camel" elseif to == "Bag" then "your bag" else "your arms"
 		toast(if why == "room" then "No room in " .. where else (Cargo.REASON[why] or "Can't"), if to == "Carry" then "put the heavy thing down" else "make room first", "warn")
@@ -593,7 +593,7 @@ local function onMoved(id, from, to)
 	SoundController.play("pop", 0.3, if to == "Camel" then 0.9 else 1.3)
 	if to == "Camel" then
 		local n = #Cargo.decode((myCamel() and myCamel():GetAttribute("Cargo")) or "")
-		toast(it.name .. " loaded", string.format("camel %d/%d", n, Cargo.HOLDERS.Camel.slots), "camel")
+		toast(it.name .. " loaded", string.format("camel %d/%d", n, Cargo.holder("Camel", myCamel()).slots), "camel")
 	elseif to == "Bag" then
 		toast(it.name .. " to bag", string.format("bag %d/4", #Cargo.decode(player:GetAttribute("Bag"))), "item")
 	else

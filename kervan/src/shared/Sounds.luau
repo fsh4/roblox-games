@@ -59,6 +59,9 @@ Sounds.SFX = {
 	ignite = { 9114446277, 9114446852 },
 	cloth = { 9113819190, 9113819689, 9113820124 },
 	jackal = { 9113956516, 9113951307, 9113951414, 9113950972 },
+	achieve = 1848016523,
+	death = 9114630316,
+	rankup = 1844189939,
 }
 Sounds.TORCH = 9120193895
 -- 8c camp: the fire's loop, sleep and the jackals out in the dark (the fire catching and the tent cloth are SFX)

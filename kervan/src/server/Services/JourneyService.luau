@@ -255,7 +255,13 @@ function JourneyService.placeCharacter(player)
 	end
 	local camel = JourneyService.camelOf and JourneyService.camelOf(player)
 	local base
-	if camel and camel:FindFirstChild("Root") then
+	local at = JourneyService.spawnAt and JourneyService.spawnAt[player]
+	if at then
+		JourneyService.spawnAt[player] = nil
+		ch:PivotTo(at)
+		player:SetAttribute("PlacedAt", S.clock)
+		return true
+	elseif camel and camel:FindFirstChild("Root") then
 		local r = camel.Root.CFrame
 		local look = flat(r.LookVector).Unit
 		local pos = flat(r.Position) + look:Cross(Vector3.yAxis) * 4.5
@@ -270,6 +276,15 @@ function JourneyService.placeCharacter(player)
 end
 
 local function onCharacter(player)
+	if JourneyService.spawnAt and JourneyService.spawnAt[player] then
+		task.spawn(function()
+			local ch = player.Character
+			if ch and ch:WaitForChild("HumanoidRootPart", 5) then
+				JourneyService.placeCharacter(player)
+			end
+		end)
+		return
+	end
 	task.spawn(function()
 		local t = 0
 		while t < 6 and not (JourneyService.camelOf and JourneyService.camelOf(player)) do
@@ -285,8 +300,11 @@ end
 -- D8: at the city each player can go back to the Han (a public lobby server)
 local lastHome = {}
 function JourneyService.goHome(player)
-	if not S.arrived then
+	if not S.arrived and not (JourneyService.canLeave and JourneyService.canLeave(player)) then
 		return false
+	end
+	if JourneyService.beforeHome then
+		pcall(JourneyService.beforeHome, player)
 	end
 	if lastHome[player] and os.clock() - lastHome[player] < 5 then
 		return false

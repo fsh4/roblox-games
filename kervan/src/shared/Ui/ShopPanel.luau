@@ -10,12 +10,13 @@ local V2 = E.Vector2.new
 -- carry in the corner), and under them the chosen item's name, use and the BUY button
 local ShopPanel = {}
 
-ShopPanel.W = 560
+ShopPanel.W = 600
 ShopPanel.H = 486
 ShopPanel.HEAD_H = 66
 ShopPanel.TILE = 116
 ShopPanel.GAP = 12
 ShopPanel.COLS = 4
+ShopPanel.TABS = { "Supplies", "Classes", "Camels" }
 
 local function button(parent, name, pos, w, h, text, color, size, z)
 	local b = W.box(parent, name, pos, UDim2.new(0, w, 0, h), color, { anchor = V2(1, 1), corner = 12, z = z, button = true })
@@ -47,30 +48,52 @@ function ShopPanel.build(parent, touch, items)
 	local refs = { tiles = {} }
 	local panel = W.wood(parent, "Shop", UDim2.new(1, -36, 0.5, 0), UDim2.new(0, P.W, 0, P.H), { anchor = V2(1, 0.5), corner = 12, z = 21, top = T.panelTop, bottom = T.panelBottom })
 	refs.panel = panel
-	W.text(panel, "Title", UDim2.new(0, 22, 0, 6), UDim2.new(0, 220, 0, 56), "Supplies", { font = T.title, size = 44, strokeThick = 3.5, z = 24 })
+	refs.tabs = {}
+	local tx = 16
+	for _, name in ShopPanel.TABS do
+		local w = if name == "Supplies" then 112 else 100
+		local b = W.box(panel, "Tab" .. name, UDim2.new(0, tx, 0, 12), UDim2.new(0, w, 0, 42), T.tabOff, { corner = 10, z = 24, button = true })
+		local st = W.stroke(b, T.ink, W.OUTLINE)
+		local l = W.text(b, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), string.upper(name), { font = T.title, size = 19, alignX = E.Enum.TextXAlignment.Center, z = 26, strokeThick = 2 })
+		refs.tabs[name] = { button = b, label = l, stroke = st }
+		tx += w + 6
+	end
 	local purse, purseText = W.plaque(panel, "Purse", UDim2.new(1, -78, 0, 8), 120, "silver", "0", T.cream, false, 24)
 	purse.AnchorPoint = V2(1, 0)
 	refs.purse = purseText
 	refs.close = W.close(panel, "Close", UDim2.new(1, -60, 0, 12), 44, 30)
 	W.box(panel, "Rule", UDim2.new(0, 16, 0, P.HEAD_H - 2), UDim2.new(1, -32, 0, 3), T.brass, { z = 23 })
 
+	local area = W.box(panel, "SupplyArea", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), T.ink, { tr = 1, z = 22 })
+	refs.supply = area
 	local gx = (P.W - (P.COLS * P.TILE + (P.COLS - 1) * P.GAP)) / 2
 	local gy = P.HEAD_H + 14
 	for i, item in items do
 		local c = (i - 1) % P.COLS
 		local r = (i - 1) // P.COLS
-		refs.tiles[i] = tile(panel, i, item, gx + c * (P.TILE + P.GAP), gy + r * (P.TILE + P.GAP))
+		refs.tiles[i] = tile(area, i, item, gx + c * (P.TILE + P.GAP), gy + r * (P.TILE + P.GAP))
 	end
 
 	local dy = gy + 2 * P.TILE + P.GAP + 12
-	W.box(panel, "Rule2", UDim2.new(0, 16, 0, dy - 7), UDim2.new(1, -32, 0, 2), T.brass, { tr = 0.5, z = 23 })
-	refs.title = W.text(panel, "ItemName", UDim2.new(0, gx, 0, dy), UDim2.new(0, 300, 0, 40), "", { font = T.title, size = 32, color = T.gold, z = 24 })
-	refs.desc = W.text(panel, "Desc", UDim2.new(0, gx, 0, dy + 40), UDim2.new(0, 290, 0, 50), "", { font = T.body, size = 18, color = T.sub, z = 24, stroke = false })
+	W.box(area, "Rule2", UDim2.new(0, 16, 0, dy - 7), UDim2.new(1, -32, 0, 2), T.brass, { tr = 0.5, z = 23 })
+	refs.title = W.text(area, "ItemName", UDim2.new(0, gx, 0, dy), UDim2.new(0, 300, 0, 40), "", { font = T.title, size = 32, color = T.gold, z = 24 })
+	refs.desc = W.text(area, "Desc", UDim2.new(0, gx, 0, dy + 40), UDim2.new(0, 290, 0, 50), "", { font = T.body, size = 18, color = T.sub, z = 24, stroke = false })
 	refs.desc.TextWrapped = true
 	refs.desc.TextYAlignment = E.Enum.TextYAlignment.Top
-	refs.owned = W.text(panel, "Owned", UDim2.new(1, -gx, 0, dy + 4), UDim2.new(0, 170, 0, 26), "", { font = T.label, size = 17, color = T.muted, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 24 })
-	refs.buy, refs.buyLabel = button(panel, "Buy", UDim2.new(1, -gx, 1, -18), 186, touch and 66 or 58, "BUY", T.green, touch and 32 or 30, 24)
+	refs.owned = W.text(area, "Owned", UDim2.new(1, -gx, 0, dy + 4), UDim2.new(0, 170, 0, 26), "", { font = T.label, size = 17, color = T.muted, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 24 })
+	refs.buy, refs.buyLabel = button(area, "Buy", UDim2.new(1, -gx, 1, -18), 186, touch and 66 or 58, "BUY", T.green, touch and 32 or 30, 24)
 	return refs
+end
+
+-- the open tab: gold and lit; the others dark
+function ShopPanel.setTab(refs, name)
+	for n, t in refs.tabs do
+		local on = n == name
+		t.button.BackgroundColor3 = if on then T.content else T.tabOff
+		t.stroke.Color = if on then T.gold else T.ink
+		t.label.TextColor3 = if on then T.gold else T.sub
+	end
+	refs.supply.Visible = name == "Supplies"
 end
 
 -- the merchant's words: one dark pill near the bottom of the screen, his name in gold, the words in cream

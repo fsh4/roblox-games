@@ -11,6 +11,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
+local Progress = require(Shared.Progress)
 local Camel = require(Shared.Creatures.Camel)
 local RigAnimator = require(Shared.Creatures.RigAnimator)
 local Players_ = Players
@@ -45,7 +46,12 @@ local function track(model)
 			anims[model] = nil
 			return
 		end
-		local look = Camel.visual(model:GetAttribute("Kind") or "Ride")
+		local t = 0
+		while model:GetAttribute("OwnerId") ~= 0 and model:GetAttribute("Breed") == nil and t < 3 do
+			t += task.wait(0.2)
+		end
+		local breed = Progress.BY.Camels[model:GetAttribute("Breed") or ""]
+		local look = Camel.visual(model:GetAttribute("Kind") or "Ride", breed and breed.colors)
 		look.Model.Name = model.Name
 		look.Model.Parent = looks
 		anims[model] = { anim = RigAnimator.new(Camel.CLIPS), look = look, clip = nil, idleT = 0, nextVar = 4 + math.random() * 6 }

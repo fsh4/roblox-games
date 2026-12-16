@@ -16,6 +16,7 @@ local Journey = require(ReplicatedStorage.Shared.Journey)
 local remotesRef
 local PlayerService = require(script.Parent.PlayerService)
 local JourneyService = require(script.Parent.JourneyService)
+local DataService = require(script.Parent.DataService)
 
 local C = Config.CAMEL
 local CamelService = {}
@@ -230,6 +231,10 @@ function CamelService.spawn(kind, cf, owner, opts)
 		end
 	end
 	model:SetAttribute("OwnerId", owner and owner.UserId or 0)
+	local fit = opts and opts.fit
+	if fit then
+		CamelService.fit(model, fit)
+	end
 	if owner then
 		CamelService.setNeeds(model, 100, 100)
 	end
@@ -241,7 +246,7 @@ function CamelService.spawn(kind, cf, owner, opts)
 		owner = owner,
 		gait = "Rest",
 		hold = 0,
-		fat = { fatigue = 0, tired = false },
+		fat = { fatigue = 0, tired = false, mul = fit and fit.fatigue or 1 },
 		yaw = 0,
 		speedWant = 0,
 		idleT = 0,
@@ -290,6 +295,22 @@ function CamelService.spawn(kind, cf, owner, opts)
 	return st
 end
 
+-- breed and gear (Progress.loadout(...).camel): what the clients draw, how far it hears, what it eats, carries
+function CamelService.fit(model, fit)
+	model:SetAttribute("Breed", fit.breed)
+	model:SetAttribute("SpeedMul", fit.speed)
+	model:SetAttribute("NeedMul", fit.need)
+	model:SetAttribute("CallMul", fit.call)
+	model:SetAttribute("CamelSlots", fit.slots)
+	model:SetAttribute("CamelKg", fit.kg)
+	model:SetAttribute("Cover", fit.cover)
+	model:SetAttribute("RideHeat", fit.heat)
+	local st = camels[model]
+	if st then
+		st.fat.mul = fit.fatigue
+	end
+end
+
 function CamelService.despawn(model)
 	local st = camels[model]
 	if not st then
@@ -323,7 +344,7 @@ function CamelService.whistle(player)
 		notify(player, "bad", "Your camel is down", "feed and water it where it lies")
 		return false
 	end
-	if d > C.WHISTLE_RANGE then
+	if d > C.WHISTLE_RANGE * (st.model:GetAttribute("CallMul") or 1) then
 		notify(player, "warn", "Your camel cannot hear you", string.format("it is %d m away - walk back to it", math.floor(d / 0.6 / 10 + 0.5) * 10))
 		return false
 	end
@@ -381,6 +402,8 @@ function CamelService.stepNeeds(st, dt, speed)
 	local temp = Needs.temperature(Workspace:GetAttribute("Hour") or 12, Workspace:GetAttribute("Weather"), Workspace:GetAttribute("WeatherLevel"), false)
 	local cost = Needs.gaitCost(st.needStuds / st.needT, C.WALK, C.GALLOP)
 	local df, dw = Needs.camelDrain(st.needStuds, Journey.KM, cost, temp)
+	local mul = model:GetAttribute("NeedMul") or 1
+	df, dw = df * mul, dw * mul
 	st.needT, st.needStuds, st.needSpeed = 0, 0, 0
 	local feed = math.max(0, (model:GetAttribute("Feed") or 100) - df)
 	local water = math.max(0, (model:GetAttribute("Water") or 100) - dw)
@@ -636,8 +659,19 @@ local function giveCamel(player)
 	if owned[player] then
 		return
 	end
+	local fit = nil
+	if CamelService.fitFor then
+		local t = 0
+		while typeof(player) == "Instance" and player.Parent and not DataService.isLoaded(player) and t < 8 do
+			t += task.wait(0.25)
+		end
+		if owned[player] or (typeof(player) == "Instance" and not player.Parent) then
+			return
+		end
+		fit = CamelService.fitFor(player)
+	end
 	local slot = rideSlot()
-	local st = CamelService.spawn("Ride", JourneyService.startCF(slot), player)
+	local st = CamelService.spawn("Ride", JourneyService.startCF(slot), player, { fit = fit })
 	st.slot = slot
 	owned[player] = st.model
 	player:SetAttribute("CamelName", st.model.Name)

@@ -34,6 +34,11 @@ Shop.LINES = {
 	full = { "You cannot carry more of those!", "Enough of that one, friend. Your camel will complain." },
 	bye = { "Safe roads, traveler!", "May the wells be full on your way!" },
 	hello = { "Psst! Traveler! Over here!", "Supplies! Fresh supplies!" },
+	classes = { "Every road wants a different traveller. Who are you?", "A good trade makes a good journey." },
+	camels = { "Look at them! The finest camels from three deserts.", "A strong camel is half the road, friend." },
+	outfit = { "A wise choice! The road will feel it.", "Ha! Now you look like a real caravaneer.", "May it carry you far!" },
+	take = { "Good, that one goes with you.", "Done. It waits for you at the start." },
+	rank = { "Not yet, friend. Earn your name on the road first.", "The road decides who is ready. Come back later." },
 }
 
 function Shop.line(kind: string): string

@@ -8,7 +8,7 @@ local UDim2 = E.UDim2
 local V2 = E.Vector2.new
 
 -- your camel (v8, Dusty Trip trunk): one small walnut window, opened next to your camel (B / CAMEL).
--- Top: the camel's 12 slots in a scrolling grid (a 2-slot thing takes two), with its load and speed.
+-- Top: the camel's slots (18 to 28 by breed and gear) in a scrolling grid (a 2-slot thing takes two), with its load and speed.
 -- Bottom: YOU - your 4 bag slots and your arms (heavy things). Tap a thing: it flies to the other side.
 local BagPanel = {}
 
@@ -54,7 +54,7 @@ function BagPanel.build(parent, touch)
 	refs.count = W.text(panel, "Count", UDim2.new(1, -P.LEFT, 0, 78), UDim2.new(0, 120, 0, 18), "", { font = T.num, size = 15, color = T.sub, alignX = E.Enum.TextXAlignment.Right, anchor = V2(1, 0), z = 24, strokeThick = 2 })
 
 	local S, G = P.TILE, P.GAP
-	local rows = math.ceil(Cargo.HOLDERS.Camel.slots / P.COLS)
+	local rows = math.ceil(Cargo.MAX_CAMEL_SLOTS / P.COLS)
 	local viewH = math.floor(P.VIEW * (S + G))
 	local scroll = W.new("ScrollingFrame", {
 		Name = "CamelGrid",
@@ -72,7 +72,7 @@ function BagPanel.build(parent, touch)
 	}, panel)
 	W.corner(scroll, 10)
 	refs.scroll = scroll
-	for s = 1, Cargo.HOLDERS.Camel.slots do
+	for s = 1, Cargo.MAX_CAMEL_SLOTS do
 		local col = (s - 1) % P.COLS
 		local row = (s - 1) // P.COLS
 		refs.camel[s] = tile(scroll, "Camel" .. s, 6 + col * (S + G), G + row * (S + G), S, S)
@@ -135,20 +135,23 @@ function BagPanel.fill(refs, state)
 	local P = BagPanel
 	local camel = state.camel or { items = {}, reach = false }
 	local items = camel.items
-	local h = Cargo.HOLDERS.Camel
+	local h = Cargo.holder("Camel", camel.model)
 	local kg = Cargo.kg(items)
 	refs.fill.Size = UDim2.new(math.clamp(kg / (h.limit * Cargo.OVERLOAD), 0, 1), 0, 1, 0)
 	local ratio = kg / h.limit
 	refs.fill.BackgroundColor3 = if ratio <= 0.5 then T.green elseif ratio <= 1 then T.stamina else T.health
-	refs.info.Text = string.format("%d / %d kg  ·  %s", kg, h.limit, Cargo.speedText(kg, h.limit))
+	local cover = camel.model ~= nil and camel.model:GetAttribute("Cover") == true
+	refs.info.Text = string.format("%d / %d kg  ·  %s", kg, h.limit, Cargo.speedText(kg, h.limit, cover))
 	refs.count.Text = string.format("%d / %d slots", Cargo.used("Camel", items), h.slots)
 	refs.far.Visible = not camel.reach
 	table.clear(refs.map)
 
-	local slotOf = Cargo.layout("Camel", items)
-	for _, t in refs.camel do
+	local slotOf = Cargo.layout("Camel", items, camel.model)
+	for s, t in refs.camel do
 		clear(t, not camel.reach)
+		t.button.Visible = s <= h.slots
 	end
+	refs.scroll.CanvasSize = UDim2.new(0, 0, 0, math.ceil(h.slots / P.COLS) * (P.TILE + P.GAP) + P.GAP)
 	for i, id in items do
 		local s = slotOf[i]
 		local t = s and refs.camel[s]

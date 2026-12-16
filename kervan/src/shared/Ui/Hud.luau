@@ -43,7 +43,8 @@ function Hud.build(gui, opts)
 	local touch = opts.touch
 
 	local silver, silverText = W.counter(gui, "Silver", UDim2.new(0, 16, 0, 12), 124, "silver", "100", T.cream, 3)
-	local merit, meritText = W.counter(gui, "Merit", UDim2.new(0, 148, 0, 12), 100, "merit", "0", T.gold, 3)
+	local merit, meritText = W.counter(gui, "Merit", UDim2.new(0, 148, 0, 12), 176, "merit", "Rank 1 | 0", T.gold, 3)
+	meritText.TextSize = 19
 	refs.silver, refs.silverText, refs.merit, refs.meritText = silver, silverText, merit, meritText
 
 	local bottom = 14

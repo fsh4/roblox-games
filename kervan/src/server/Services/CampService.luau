@@ -214,6 +214,9 @@ function CampService.light(player, fuel)
 	end
 	local model = CampService.makeFire(spot, fuel)
 	event("lit", model.PrimaryPart.Position, fuel, player.UserId)
+	if CampService.onLit then
+		task.spawn(CampService.onLit, player)
+	end
 	return true, "lit"
 end
 
@@ -259,7 +262,12 @@ function CampService.heatFor(player, root, hum)
 	local p = CargoService.people[player]
 	local id = p and (p.Carry[1] or (p.held > 0 and p.Bag[p.held]) or nil)
 	local carried = id and Camp.CARRY_HEAT[id] or 0
-	return best + math.min(extra, 8) + carried + (if hum and hum.Sit then Camp.RIDE_HEAT else 0)
+	local ride = 0
+	if hum and hum.Sit then
+		local camel = hum.SeatPart and hum.SeatPart.Parent
+		ride = Camp.RIDE_HEAT + (camel and camel:GetAttribute("RideHeat") or 0)
+	end
+	return best + math.min(extra, 8) + carried + ride
 end
 
 -- tents ------------------------------------------------------------------------------------------------------

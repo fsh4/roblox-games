@@ -49,11 +49,13 @@ RoadService.notify = notify
 
 -- landmarks and the city ----------------------------------------------------------------------------------
 
-local function pay(player, silver, merit)
+local function pay(player, silver)
 	DataService.change(player, function(d)
 		d.Silver += silver
-		d.Merit += merit or 0
 	end)
+	if RoadService.onPaid then
+		RoadService.onPaid(player, silver)
+	end
 end
 
 function RoadService.reach(i, lm)
@@ -63,7 +65,12 @@ function RoadService.reach(i, lm)
 	reached[i] = true
 	local silver = RoadService.REWARD[lm.kind] or 20
 	for _, p in Players:GetPlayers() do
-		pay(p, silver, 1)
+		if not (RoadService.isDead and RoadService.isDead(p)) then
+			pay(p, silver)
+		end
+	end
+	if RoadService.onReach then
+		RoadService.onReach(i, lm)
 	end
 	notify(nil, "announce", lm.name, string.format('<font color="#FFCC40">+%d silver</font>  ·  drink at the well', silver))
 	return true
@@ -76,9 +83,14 @@ function RoadService.arrive()
 	S.arrivedDone = true
 	local rng = Random.new(Workspace:GetAttribute("JourneySeed") or 1)
 	for _, p in Players:GetPlayers() do
-		RoadService.sell(p, rng)
+		if not (RoadService.isDead and RoadService.isDead(p)) then
+			RoadService.sell(p, rng)
+		end
 	end
 	notify(nil, "announce", "BLUE DOME CITY", "The caravan made it. Everything you brought is sold.")
+	if RoadService.onArrive then
+		task.spawn(RoadService.onArrive)
+	end
 end
 
 -- sell what one player brought; returns silver
@@ -89,12 +101,10 @@ function RoadService.sell(player, rng)
 	sold[player] = true
 	local silver, n, best = CargoService.sellAll(player, rng)
 	silver += RoadService.ARRIVE_BONUS
-	pay(player, silver, 5)
-	DataService.change(player, function(d)
-		d.Stats.Runs = (d.Stats.Runs or 0) + 1
-		d.Stats.Delivered = (d.Stats.Delivered or 0) + n
-		d.Stats.BestKm = math.max(d.Stats.BestKm or 0, 20)
-	end)
+	pay(player, silver)
+	if RoadService.onSold then
+		RoadService.onSold(player, n, best)
+	end
 	local bestName = best and Items.BY_ID[best] and Items.BY_ID[best].name
 	task.delay(4, function()
 		if typeof(player) == "Instance" and player.Parent then
@@ -284,6 +294,7 @@ local function needs(dt)
 			if hurt and v <= 0 then
 				local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
 				if hum and hum.Health > 0 then
+					p:SetAttribute("HurtBy", stat)
 					hum:TakeDamage(RoadService.HURT)
 				end
 			end
@@ -303,6 +314,9 @@ function RoadService.step(dt)
 	end
 	local night = RoadService.isNight(h)
 	if S.night ~= nil and night ~= S.night then
+		if not night and RoadService.onDawn then
+			RoadService.onDawn()
+		end
 		if night then
 			notify(nil, "info", "Night falls", "the cold comes before midnight: gather wood, make a fire or pitch a tent", "moon")
 		else

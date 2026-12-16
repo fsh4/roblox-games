@@ -119,6 +119,30 @@ const ICONS = {
     <path d="M168 30 A 104 104 0 1 0 226 170 A 84 84 0 1 1 168 30 Z" fill="url(#g)" ${o}/>
     ${shine('M88 70 C 72 92 66 120 72 146 C 60 124 62 92 88 70 Z')}
     <path d="M186 64 l 8 18 l 18 8 l -18 8 l -8 18 l -8 -18 l -18 -8 l 18 -8 Z" fill="#ffffff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`,
+  eye: `<defs>${grad('g', '#ffffff', '#d8e2ec')}${grad('h', '#6fd6a0', '#1f8a5a')}</defs>
+    <path d="M16 128 C 56 62 200 62 240 128 C 200 194 56 194 16 128 Z" fill="url(#g)" ${o}/>
+    <circle cx="128" cy="128" r="44" fill="url(#h)" stroke="${INK}" stroke-width="8"/>
+    <circle cx="128" cy="128" r="20" fill="${INK}"/>
+    <circle cx="142" cy="114" r="9" fill="#ffffff"/>`,
+  shield: `<defs>${grad('g', '#7fa8d8', '#2f5f9a')}</defs>
+    <path d="M128 22 L 222 54 C 222 140 190 200 128 236 C 66 200 34 140 34 54 Z" fill="url(#g)" ${o}/>
+    <path d="M128 52 L 194 74 C 192 134 170 178 128 204 Z" fill="#ffd166" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>
+    ${shine('M52 66 L 116 44 L 116 70 L 66 86 C 66 120 72 148 84 172 C 64 146 54 110 52 66 Z')}`,
+  cross: `<defs>${grad('g', '#ff6b5e', '#c9261c')}</defs>
+    <rect x="22" y="22" width="212" height="212" rx="44" fill="#ffffff" ${o}/>
+    <path d="M100 52 L 156 52 L 156 100 L 204 100 L 204 156 L 156 156 L 156 204 L 100 204 L 100 156 L 52 156 L 52 100 L 100 100 Z" fill="url(#g)" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>`,
+  trophy: `<defs>${grad('g', '#ffe27a', '#e09b12')}</defs>
+    <path d="M72 58 C 30 58 30 120 82 128 M184 58 C 226 58 226 120 174 128" fill="none" stroke="${INK}" stroke-width="30" stroke-linecap="round"/>
+    <path d="M72 58 C 30 58 30 120 82 128 M184 58 C 226 58 226 120 174 128" fill="none" stroke="#f2b632" stroke-width="14" stroke-linecap="round"/>
+    <path d="M66 30 L 190 30 L 184 104 C 180 140 156 158 128 158 C 100 158 76 140 72 104 Z" fill="url(#g)" ${o}/>
+    <path d="M114 156 L 142 156 L 146 194 L 110 194 Z" fill="#e09b12" ${o}/>
+    <rect x="72" y="192" width="112" height="36" rx="10" fill="#8a5a2b" ${o}/>
+    ${shine('M86 42 L 110 42 L 106 112 C 92 104 86 90 86 72 Z')}`,
+  skull: `<path d="M128 24 C 66 24 34 66 34 114 C 34 146 50 168 74 180 L 74 214 C 74 224 82 230 92 230 L 164 230 C 174 230 182 224 182 214 L 182 180 C 206 168 222 146 222 114 C 222 66 190 24 128 24 Z" fill="#f4efe4" ${o}/>
+    <ellipse cx="92" cy="122" rx="26" ry="28" fill="${INK}"/>
+    <ellipse cx="164" cy="122" rx="26" ry="28" fill="${INK}"/>
+    <path d="M128 150 L 114 176 L 142 176 Z" fill="${INK}"/>
+    <path d="M104 230 L 104 204 M128 230 L 128 204 M152 230 L 152 204" stroke="${INK}" stroke-width="8"/>`,
   chev: `<path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="${INK}" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
     <path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>`,
 };
