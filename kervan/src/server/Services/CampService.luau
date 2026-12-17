@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Camp = require(ReplicatedStorage.Shared.Camp)
 local CampModels = require(ReplicatedStorage.Shared.CampModels)
+local Water = require(ReplicatedStorage.Shared.Water)
 local PlayerService = require(script.Parent.PlayerService)
 local CargoService = require(script.Parent.CargoService)
 local CamelService = require(script.Parent.CamelService)
@@ -279,7 +280,9 @@ function CampService.heatFor(player, root, hum)
 		local camel = hum.SeatPart and hum.SeatPart.Parent
 		ride = Camp.RIDE_HEAT + (camel and camel:GetAttribute("RideHeat") or 0)
 	end
-	return best + math.min(extra, 8) + carried + ride
+	-- v27: standing in a pond (or still wet from one) cools you
+	local wet = Water.cool(player:GetAttribute("InWater") == true, player:GetAttribute("Wet") == true)
+	return best + math.min(extra, 8) + carried + ride - wet
 end
 
 -- tents ------------------------------------------------------------------------------------------------------

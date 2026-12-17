@@ -160,7 +160,7 @@ if model and rec then
 	for _ in rec.tracks do
 		n += 1
 	end
-	check("its own R15 clips loaded on its Animator (idle, walk, run, slash, lunge, flinch)", n == 6, n)
+	check("its own R15 clips loaded on its Animator (idle, walk, run, slash, lunge, flinch, gun, saddle)", n == 8, n)
 	check("health and a quiet name", rec.hum.MaxHealth == Enemies.RAIDER.health and rec.hum.NameDisplayDistance == 0)
 	check("no Animate script, the server drives it", model:FindFirstChild("Animate") == nil)
 	check("passes through camels like players", rec.root.CollisionGroup == "Players")

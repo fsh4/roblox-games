@@ -38,6 +38,8 @@ Items.LIST = {
 	{ id = "Club", name = "Wooden Club", group = "Weapon", slots = 1, kg = 3, value = 6, small = true, shape = "club", color = { 120, 84, 52 } },
 	{ id = "Scimitar", name = "Scimitar", group = "Weapon", slots = 1, kg = 3, value = 30, small = true, shape = "scimitar", color = { 196, 200, 206 } },
 	{ id = "Flintlock", name = "Flintlock Pistol", group = "Weapon", slots = 1, kg = 2, value = 60, small = true, shape = "pistol", color = { 92, 62, 40 } },
+	-- v27 ammo: a pouch of powder and shot goes straight into your rounds (no slot), like Dead Rails bullets
+	{ id = "Ammo", name = "Powder and Shot", group = "Weapon", slots = 1, kg = 1, value = 4, small = true, shape = "pouch", color = { 58, 52, 48 } },
 	-- trade goods
 	{ id = "Salt", name = "Salt Block", group = "Trade", slots = 1, kg = 15, value = { 12, 40 }, shape = "block", color = { 240, 236, 226 } },
 	{ id = "Spice", name = "Spice Pouch", group = "Trade", slots = 1, kg = 3, value = { 20, 50 }, small = true, shape = "pouch", color = { 214, 120, 36 } },

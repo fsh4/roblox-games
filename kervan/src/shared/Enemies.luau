@@ -12,6 +12,10 @@ Enemies.WEAPONS = {
 	Scimitar = { kind = "melee", damage = 24, reach = 8, cooldown = 0.5, gear = 71037076, word = "ATTACK" },
 	Flintlock = { kind = "shot", damage = 60, reach = 90, cooldown = 2.8, gear = 17237675, word = "SHOOT" },
 } :: { [string]: Weapon }
+-- v27: every shot costs a round; a pouch of Ammo is this many, a gun you pick up comes with a few
+Enemies.AMMO_POUCH = 6
+Enemies.GUN_ROUNDS = 3
+Enemies.MAX_ROUNDS = 60
 -- v22: bare hands when nothing in hand is a weapon. The PUNCH button shows when an enemy is this close; each
 -- punch costs stamina.
 Enemies.FIST = { kind = "melee", damage = 8, reach = 5.5, cooldown = 0.5, gear = 0, word = "PUNCH" } :: Weapon
@@ -31,6 +35,54 @@ Enemies.RAIDER = {
 	stealReach = 7,
 	stealTime = 1.6,
 }
+
+-- v27: raiders with guns (Dead Rails outlaws): they hold off and shoot after a short aim you can see coming.
+-- Near the end of the road some come riding camels and circle the caravan, now and then even by day.
+Enemies.GUNMAN = {
+	share = 0.15, -- share of raiders with a gun on the first night (grows each night, see nightScale)
+	near = 14, -- they hold between near and far from their target
+	far = 32,
+	reach = 75,
+	cooldown = 3.4,
+	aim = 0.8, -- seconds between raising the gun and the shot
+	damage = 16,
+}
+Enemies.RIDER = {
+	from = 0.55, -- share of the road after which riders come
+	chance = 0.4, -- a night raid past that point comes mounted this often
+	health = 90,
+	speed = 30, -- a galloping camel (34) can outrun them
+	gap = 24, -- they circle this far out
+	dayFrom = 0.65,
+	dayEvery = { 150, 260 }, -- seconds between day ambush rolls
+	dayChance = 0.4,
+	dayLife = 80, -- a day ambush gives up after this
+}
+
+-- where a rider heads: a spot on a circle round where its target will be, a little ahead of where it is now
+function Enemies.riderPoint(pos: Vector3, target: Vector3, vel: Vector3, side: number): Vector3
+	local out = Vector3.new(pos.X - target.X, 0, pos.Z - target.Z)
+	out = if out.Magnitude > 0.1 then out.Unit else Vector3.new(1, 0, 0)
+	local turn = CFrame.Angles(0, side * 0.5, 0)
+	return target + Vector3.new(vel.X, 0, vel.Z) * 0.8 + turn:VectorToWorldSpace(out) * Enemies.RIDER.gap
+end
+
+-- how likely a shot lands: far, fast-moving targets and shooting from a running camel all miss more
+function Enemies.hitChance(dist: number, targetSpeed: number, mounted: boolean): number
+	local c = 0.82 - dist / 110 - targetSpeed / 90 - (if mounted then 0.12 else 0)
+	return math.clamp(c, 0.12, 0.8)
+end
+
+-- each night is harder than the last: faster jackals, tougher and more raiders, more of them with guns
+function Enemies.nightScale(night: number)
+	local k = math.max(0, night - 1)
+	return {
+		speed = math.min(1 + 0.08 * k, 1.4),
+		health = math.min(1 + 0.12 * k, 1.6),
+		count = math.min(1 + 0.25 * k, 2),
+		guns = math.min(Enemies.GUNMAN.share + 0.1 * k, 0.55),
+	}
+end
 
 Enemies.JACKAL = {
 	health = 30,
@@ -62,6 +114,7 @@ Enemies.ANIMS = {
 	clubSmash = 105921922381036,
 	gunFire = 74386936190368,
 	gunReload = 107286287874623,
+	sit = 2506281703, -- Roblox's default R15 sit: a raider in the saddle
 	-- 8d2: our own R15 punch clips (tools/anim/punch.luau)
 	punch1 = 100110439016675, -- right jab
 	punch2 = 132728231705297, -- left hook
@@ -98,7 +151,8 @@ Enemies.RAIDER_GEAR = { 12187431, 71037076, 38326803 } -- scimitars and a tribal
 
 -- what falls when an enemy goes down: weights
 Enemies.DROPS = {
-	Raider = { DriedMeat = 3, Waterskin = 2, Bandage = 2, FeedSack = 2, Scimitar = 1, Flintlock = 0.35, [""] = 2 },
+	Raider = { DriedMeat = 3, Waterskin = 2, Bandage = 2, FeedSack = 2, Scimitar = 1, Flintlock = 0.35, Ammo = 2.5, [""] = 2 },
+	Gunman = { Ammo = 5, Flintlock = 0.6, DriedMeat = 1, Bandage = 1, [""] = 1 },
 	Jackal = { Fur = 2, DryGrass = 2, FeedSack = 1, DriedMeat = 1.5, [""] = 1.5 },
 	Scorpion = { [""] = 1 },
 } :: { [string]: { [string]: number } }
@@ -138,8 +192,9 @@ function Enemies.packSize(players: number, roll: number): number
 	return lo + math.min(math.floor(roll * (hi - lo + 1)), hi - lo)
 end
 
-function Enemies.budget(share: number, chill: number, players: number, cargo: number): (number, number)
+function Enemies.budget(share: number, chill: number, players: number, cargo: number, night: number?): (number, number)
 	players = math.max(1, players)
+	local more = Enemies.nightScale(night or 1).count
 	local crowd = 1 + (players - 1) * 0.5
 	-- v25: jackals scale with the party from the first night (2 people: about 5 at once)
 	local pack = 1 + (players - 1) * 1.25
@@ -152,7 +207,7 @@ function Enemies.budget(share: number, chill: number, players: number, cargo: nu
 		local greed = smooth(cargo / 900)
 		raiders = math.floor(1 + (2 * smooth((share - Enemies.SPAWN.firstRaiders) / 0.6) + 2 * greed) * crowd + 0.25)
 	end
-	return math.min(jackals, Enemies.jackalCap(players)), math.min(raiders, 6)
+	return math.min(math.floor(jackals * more + 0.5), math.floor(Enemies.jackalCap(players) * more)), math.min(math.floor(raiders * more + 0.5), math.floor(6 * more))
 end
 
 -- a jackal at pos is afraid when a fire burns near or someone near holds a torch

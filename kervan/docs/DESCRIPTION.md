@@ -12,7 +12,7 @@ CARAVAN: Desert Survival
 
 Ride your own camel 36 km across the desert with friends in CARAVAN: Desert Survival. Loot, trade at oases and live through the night.
 
-NEW: Lead your own caravan in the lobby. Pick the party size, make it friends only and press START when you are ready.
+NEW: Gunmen and camel-riding raiders near the end of the road, ammo for your flintlock, every night harder than the last. Wade into oasis ponds to cool off and let your camel drink.
 
 THE ROAD
 - Up to 4 travellers, each on their own camel

@@ -13,7 +13,7 @@ Camp.FIRE_REACH = 10 -- this close to a fire you feed it instead of lighting a n
 Camp.FIRE_GAP = 6 -- a new fire needs this much room from another
 Camp.EMBERS = 20 -- the last seconds glow at half heat
 Camp.CARRY_HEAT = { Torch = 5, FirePot = 9 } :: { [string]: number }
-Camp.RIDE_HEAT = 4 -- a camel's body under you
+Camp.RIDE_HEAT = 0 -- riding is no shelter: the night wind gets you on a camel too (breeds may add a little)
 
 Camp.COLD = 8 -- under this a body loses warmth
 Camp.WARM = 14 -- over this it gets warmth back

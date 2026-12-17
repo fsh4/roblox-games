@@ -223,7 +223,7 @@ end
 
 -- opts.ambient: a lobby camel (no prompts, no seat); opts.ambient.wander makes it stroll and come over to players
 function CamelService.spawn(kind, cf, owner, opts)
-	local name = owner and (owner.DisplayName .. "'s camel") or "Pack camel"
+	local name = (opts and opts.name) or (owner and (owner.DisplayName .. "'s camel")) or "Pack camel"
 	local model = Camel.build(kind, name)
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -559,6 +559,10 @@ function CamelService.stepCamel(st, dt)
 			target = nil
 		end
 	end
+	-- v27: a raider's camel is driven by its rider's AI (EnemyService): a spot to reach and a speed
+	if st.drive then
+		target, mode = root, "drive"
+	end
 	if model:GetAttribute("Down") then
 		target = nil
 	end
@@ -568,13 +572,18 @@ function CamelService.stepCamel(st, dt)
 	end
 	if target and not st.busy and st.gait ~= "Rest" then
 		-- aim a little ahead of a moving player: hides the network delay of their position
-		local to = flat(target.Position + target.AssemblyLinearVelocity * 0.3 - root.Position)
+		local to = if mode == "drive"
+			then flat(st.drive.point - root.Position)
+			else flat(target.Position + target.AssemblyLinearVelocity * 0.3 - root.Position)
 		local d = to.Magnitude
 		if mode == "stroll" then
 			want = if d > 1.5 then math.min(C.WALK * 0.5, math.sqrt(2 * C.ACCEL * 0.4 * d)) else 0
 			if want == 0 then
 				amb.goal = nil -- arrived: stand, chew, look around
 			end
+		elseif mode == "drive" then
+			local gap = st.drive.gap or 4
+			want = if d > gap then math.min(st.drive.speed, math.sqrt(2 * C.ACCEL * 1.5 * (d - gap)) + 2) else 0
 		elseif mode == "curious" then
 			want = math.min(Camel.followSpeed("lead", d, false), C.WALK * 0.7)
 		else

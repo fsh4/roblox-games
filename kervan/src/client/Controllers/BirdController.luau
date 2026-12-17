@@ -95,7 +95,7 @@ end
 local parts: { BasePart } = {}
 local cframes: { CFrame } = {}
 
-local function pose(b: Bird, cf: CFrame, lift: number)
+local function poseInto(b: Bird, cf: CFrame, lift: number, outParts: { BasePart }, outCFrames: { CFrame })
 	local half = 0.5 * b.sc
 	local inner = math.rad(lift)
 	local outer = math.rad(lift * 0.6 + 6)
@@ -113,9 +113,13 @@ local function pose(b: Bird, cf: CFrame, lift: number)
 				c = shoulder * CFrame.new(s * b.span, 0, 0) * CFrame.Angles(0, 0, s * outer) * pc.off
 			end
 		end
-		table.insert(parts, pc.part)
-		table.insert(cframes, c)
+		table.insert(outParts, pc.part)
+		table.insert(outCFrames, c)
 	end
+end
+
+local function pose(b: Bird, cf: CFrame, lift: number)
+	poseInto(b, cf, lift, parts, cframes)
 end
 
 local function daytime(): boolean
@@ -252,6 +256,7 @@ function BirdController.start()
 end
 
 BirdController.makeBird = makeBird
+BirdController.poseInto = poseInto
 BirdController.thermals = thermals
 BirdController.buildThermals = buildThermals
 return BirdController

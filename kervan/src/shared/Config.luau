@@ -28,9 +28,9 @@ local Config = {
 
 -- D2 / E1 / E2: camels (stud/s, seconds)
 Config.CAMEL = {
-	WALK = 15,
-	TROT = 21,
-	GALLOP = 30,
+	WALK = 16,
+	TROT = 24,
+	GALLOP = 34,
 	BACK = 6, -- reversing under a rider
 	GALLOP_TIME = 60, -- fatigue fills in a minute of gallop ...
 	TROT_TIME = 600, -- ... or about 10 min of trot

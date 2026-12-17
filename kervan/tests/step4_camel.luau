@@ -22,7 +22,7 @@ local Camel = require(Shared.Creatures.Camel)
 local C = Config.CAMEL
 
 -- D2 speeds
-check("speeds 15 / 21 / 30", C.WALK == 15 and C.TROT == 21 and C.GALLOP == 30)
+check("speeds 16 / 24 / 34", C.WALK == 16 and C.TROT == 24 and C.GALLOP == 34)
 check("gait from speed", Camel.gaitFor(0) == "Idle" and Camel.gaitFor(C.WALK) == "Walk" and Camel.gaitFor(C.TROT) == "Trot" and Camel.gaitFor(C.GALLOP) == "Gallop")
 
 -- E2 fatigue
@@ -282,7 +282,7 @@ gap = (Vector3.new(hrp.Position.X, 0, hrp.Position.Z) - Vector3.new(root.Positio
 check("whistled camel gallops", maxSpeed > C.GALLOP - 2 and maxSpeed < C.GALLOP + 2, string.format("%.1f stud/s", maxSpeed))
 check("gait reported as Gallop", gaits.Gallop == true)
 check("whistled camel arrives", gap < C.WHISTLE_GAP + 4, string.format("gap %.1f", gap))
-check("gallop builds fatigue", maxFat > 5, maxFat)
+check("gallop builds fatigue (a faster camel arrives sooner)", maxFat >= 4, maxFat)
 
 -- a resting camel that is wanted gets up at once, and never walks while still getting up
 sc.gait = "Rest"

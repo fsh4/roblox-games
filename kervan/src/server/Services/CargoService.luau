@@ -39,10 +39,10 @@ CargoService.LOOT = {
 	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5, Firewood = 2 },
 	Hamlet = { FeedSack = 3, DryGrass = 2, Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4, Firewood = 2.5, Tent = 0.4 },
 	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5 },
-	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3, Scimitar = 0.5 },
+	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3, Scimitar = 0.5, Ammo = 0.6 },
 	Wreck = { FeedSack = 2, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5 },
-	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 2, Bandage = 1.5, Medicine = 1, Club = 0.8, Rope = 1, Torch = 1, Silk = 0.4 },
-	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1, Club = 1.5 },
+	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 2, Bandage = 1.5, Medicine = 1, Club = 0.8, Rope = 1, Torch = 1, Silk = 0.4, Ammo = 1 },
+	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1, Club = 1.5, Ammo = 0.5 },
 	WellOasis = { FeedSack = 3, Waterskin = 4, WaterBarrel = 1, Dates = 3, Honey = 1, Pottery = 1 },
 	MarketOasis = { FeedSack = 3, Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
 	MillOasis = { WaterBarrel = 3, Waterskin = 3, FeedSack = 4, Honey = 1, DryGrass = 2 },
@@ -50,7 +50,7 @@ CargoService.LOOT = {
 	Forage = { DryGrass = 3, Brushwood = 3 },
 }
 -- what a chest holds: the site's table plus a better chance at relics and trade goods
-CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1, Scimitar = 0.6, Flintlock = 0.3 }
+CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1, Scimitar = 0.6, Flintlock = 0.3, Ammo = 1.2 }
 CargoService.EMPTY = { House = 0.3, Hamlet = 0.3, Tent = 0.3, Ruin = 0.4, Wreck = 0.3, Fallen = 0.3, Shed = 0.3, Forage = 0.65 }
 -- the first camp teaches the loop: these always lie there (v9: just three, the camel should not fill at the start)
 CargoService.CAMP = { "Waterskin", "Dates", "Carpet" }
@@ -359,7 +359,18 @@ function CargoService.takeItem(player, id)
 end
 
 -- trading: a bought thing goes where it fits - pockets or arms, then the camel if it stands near, else at your feet
+-- rounds for the flintlock: a number on the player, not things in a bag
+function CargoService.addRounds(player, n)
+	local now = player:GetAttribute("Rounds") or 0
+	player:SetAttribute("Rounds", math.clamp(now + n, 0, Enemies.MAX_ROUNDS))
+	return player:GetAttribute("Rounds")
+end
+
 function CargoService.give(player, id)
+	if id == "Ammo" then
+		CargoService.addRounds(player, Enemies.AMMO_POUCH)
+		return "Rounds"
+	end
 	local where = Cargo.onYou(id)
 	if CargoService.add(player, where, id) then
 		return where
@@ -505,6 +516,19 @@ function CargoService.pickUp(player, m)
 		return false
 	end
 	local p = person(player)
+	if id == "Ammo" then
+		local spot = m.PrimaryPart.Position
+		m:Destroy()
+		if remotes then
+			remotes.Cargo:FireAllClients("taken", spot, id)
+		end
+		local n = CargoService.addRounds(player, Enemies.AMMO_POUCH)
+		tell(player, string.format("+%d rounds (%d)", Enemies.AMMO_POUCH, n))
+		if remotes and typeof(player) == "Instance" then
+			remotes.Cargo:FireClient(player, "got", id, "Rounds")
+		end
+		return true
+	end
 	local where = Cargo.onYou(id)
 	if not Cargo.canAdd(where, p[where], id) then
 		tell(player, if where == "Bag" then "Your bag is full (4) - put things on your camel (B)" else "Your arms are full - take that to your camel first")
@@ -521,6 +545,10 @@ function CargoService.pickUp(player, m)
 		remotes.Cargo:FireAllClients("taken", spot, id)
 	end
 	table.insert(p[where], id)
+	if id == "Flintlock" and not p.gunRounds then
+		p.gunRounds = true
+		CargoService.addRounds(player, Enemies.GUN_ROUNDS)
+	end
 	local info = Items.get(id)
 	if where == "Bag" and info and info.group == "Trade" then
 		p.freshBag = p.freshBag or {}

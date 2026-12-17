@@ -37,6 +37,10 @@ rayParams.FilterType = Enum.RaycastFilterType.Exclude
 -- a roof or a camel's shade over a player: something solid within 40 studs straight up
 function WeatherService.sheltered(root: BasePart): boolean
 	local ignore = { root.Parent :: Instance }
+	local camels = Workspace:FindFirstChild("Camels")
+	if camels then
+		table.insert(ignore, camels)
+	end
 	local birds = Workspace:FindFirstChild("Birds")
 	if birds then
 		table.insert(ignore, birds)

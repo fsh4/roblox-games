@@ -286,16 +286,17 @@ local function buildFrost()
 	local g = Instance.new("ScreenGui")
 	g.Name = "KervanFrost"
 	g.IgnoreGuiInset = true
+	g.ScreenInsets = Enum.ScreenInsets.None -- to the very edge of a phone screen, notch and corners included
 	g.ResetOnSpawn = false
 	g.DisplayOrder = 0
 	g.Enabled = false
 	g.Parent = player:WaitForChild("PlayerGui")
 	-- four edges, each a gradient from frost white at the edge to nothing
 	local edges: { { pos: UDim2, size: UDim2, rot: number } } = {
-		{ pos = UDim2.fromScale(0, 0), size = UDim2.fromScale(1, 0.32), rot = 90 },
-		{ pos = UDim2.fromScale(0, 0.68), size = UDim2.fromScale(1, 0.32), rot = -90 },
-		{ pos = UDim2.fromScale(0, 0), size = UDim2.fromScale(0.26, 1), rot = 0 },
-		{ pos = UDim2.fromScale(0.74, 0), size = UDim2.fromScale(0.26, 1), rot = 180 },
+		{ pos = UDim2.fromScale(0, 0), size = UDim2.fromScale(1, 0.38), rot = 90 },
+		{ pos = UDim2.fromScale(0, 0.62), size = UDim2.fromScale(1, 0.38), rot = -90 },
+		{ pos = UDim2.fromScale(0, 0), size = UDim2.fromScale(0.3, 1), rot = 0 },
+		{ pos = UDim2.fromScale(0.7, 0), size = UDim2.fromScale(0.3, 1), rot = 180 },
 	}
 	for _, e in edges do
 		local f = Instance.new("Frame")

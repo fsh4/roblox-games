@@ -32,6 +32,7 @@ Trade.BUY = {
 	{ id = "Club", price = 10 },
 	{ id = "Scimitar", price = 45 },
 	{ id = "Flintlock", price = 95 },
+	{ id = "Ammo", price = 7 },
 }
 
 -- the city's middle price for a thing (trade goods have a range)

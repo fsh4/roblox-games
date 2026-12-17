@@ -60,7 +60,7 @@ function FootstepController.start()
 		end
 		local v = root.AssemblyLinearVelocity
 		local speed = Vector2.new(v.X, v.Z).Magnitude
-		if not sand or speed < 3 or hum.MoveDirection.Magnitude < 0.1 then
+		if not sand or speed < 3 or hum.MoveDirection.Magnitude < 0.1 or player:GetAttribute("InWater") then
 			return
 		end
 		local now = os.clock()

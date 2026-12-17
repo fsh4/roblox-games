@@ -30,7 +30,7 @@ local raiders = {} -- model -> record
 local jackals = {} -- model -> record
 local critters = {} -- model -> record (8d2 scorpions: they go for the camels' legs)
 local packs = {}
-local S = { night = false, leftJackals = 0, leftRaiders = 0, nextJackals = 0, nextRaiders = 0, cool = {}, kills = {} }
+local S = { night = false, leftJackals = 0, leftRaiders = 0, nextJackals = 0, nextRaiders = 0, cool = {}, kills = {}, count = 0, scale = Enemies.nightScale(1), nextDay = 0 }
 EnemyService.state = S
 EnemyService.raiders = raiders
 EnemyService.jackals = jackals
@@ -211,17 +211,17 @@ local function loadTracks(hum: Humanoid)
 	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = hum
 	local tracks = {}
-	for _, name in { "idle", "walk", "run", "slash", "lunge", "flinch" } do
+	for _, name in { "idle", "walk", "run", "slash", "lunge", "flinch", "gunFire", "sit" } do
 		local id = Enemies.ANIMS[name]
 		local a = Instance.new("Animation")
 		a.AnimationId = "rbxassetid://" .. id
 		local ok, track = pcall(animator.LoadAnimation, animator, a)
 		if ok then
-			track.Priority = if name == "slash" or name == "lunge" then Enum.AnimationPriority.Action
+			track.Priority = if name == "slash" or name == "lunge" or name == "gunFire" then Enum.AnimationPriority.Action
 				elseif name == "flinch" then Enum.AnimationPriority.Action2
 				elseif name == "idle" then Enum.AnimationPriority.Idle
 				else Enum.AnimationPriority.Movement
-			track.Looped = name == "idle" or name == "walk" or name == "run"
+			track.Looped = name == "idle" or name == "walk" or name == "run" or name == "sit"
 			tracks[name] = track
 		end
 	end
@@ -263,15 +263,19 @@ function EnemyService.spawnRaider(pos: Vector3, opts)
 	if animate then
 		animate:Destroy()
 	end
-	hum.MaxHealth = Enemies.RAIDER.health
-	hum.Health = Enemies.RAIDER.health
+	local hp = math.floor((opts.health or Enemies.RAIDER.health) * S.scale.health + 0.5)
+	hum.MaxHealth = hp
+	hum.Health = hp
 	hum.WalkSpeed = Enemies.RAIDER.walk
 	hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
 	hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.DisplayWhenDamaged
 	hum.HealthDisplayDistance = 60
 	hum.NameDisplayDistance = 0
 	hum.BreakJointsOnDeath = false
-	local gearId = opts.gear or pickOf(Enemies.RAIDER_GEAR)
+	local gun = if opts.gun ~= nil then opts.gun
+		elseif opts.gear then opts.gear == Enemies.WEAPONS.Flintlock.gear
+		else rng:NextNumber() < S.scale.guns
+	local gearId = opts.gear or (if gun then Enemies.WEAPONS.Flintlock.gear else pickOf(Enemies.RAIDER_GEAR))
 	local tool = gearTool(gearId)
 	if tool then
 		Outfit.hold(model, tool)
@@ -291,7 +295,11 @@ function EnemyService.spawnRaider(pos: Vector3, opts)
 		hum = hum,
 		root = root,
 		tracks = loadTracks(hum),
-		mode = if opts.thief ~= nil then (if opts.thief then "steal" else "fight") else (if rng:NextNumber() < Enemies.RAIDER.thief then "steal" else "fight"),
+		mode = if gun then "fight"
+			elseif opts.thief ~= nil then (if opts.thief then "steal" else "fight")
+			else (if rng:NextNumber() < Enemies.RAIDER.thief then "steal" else "fight"),
+		gun = gun,
+		side = if rng:NextNumber() < 0.5 then 1 else -1,
 		nextHit = 0,
 		stealT = 0,
 		loot = nil,
@@ -299,6 +307,9 @@ function EnemyService.spawnRaider(pos: Vector3, opts)
 		stuckT = 0,
 	}
 	raiders[model] = rec
+	if gun then
+		model:SetAttribute("Gun", true)
+	end
 	setMove(rec, "idle")
 	hum.Died:Connect(function()
 		EnemyService.died(rec)
@@ -399,8 +410,12 @@ function EnemyService.stepRaider(rec, dt: number, dawn: boolean)
 		return
 	end
 	local pos = root.Position
-	if dawn and rec.mode ~= "flee" then
+	if dawn and rec.mode ~= "flee" and not rec.day then
 		rec.mode = "leave"
+	end
+	if rec.mount then
+		EnemyService.stepRider(rec, dt)
+		return
 	end
 	if rec.mode == "steal" then
 		local camel, d = nearestCamel(pos)
@@ -437,6 +452,26 @@ function EnemyService.stepRaider(rec, dt: number, dawn: boolean)
 		local foe, d = nearestPlayer(pos, 220)
 		if not foe then
 			rec.mode = "leave"
+		elseif rec.gun then
+			local froot = rootOf(foe) :: BasePart
+			local G = Enemies.GUNMAN
+			local away = flat(pos - froot.Position)
+			away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)
+			if d > G.far then
+				hum.WalkSpeed = Enemies.RAIDER.run
+				hum:MoveTo(froot.Position + away * (G.far - 6))
+			elseif d < G.near then
+				hum.WalkSpeed = Enemies.RAIDER.walk + 2
+				hum:MoveTo(pos + away * 10)
+			else
+				-- sidestep while reloading: harder to hit
+				hum.WalkSpeed = Enemies.RAIDER.walk
+				hum:MoveTo(pos + Vector3.new(-away.Z, 0, away.X) * rec.side * 6)
+			end
+			if rec.aiming then
+				face(rec, froot.Position)
+			end
+			EnemyService.gunStep(rec, foe, d)
 		else
 			local froot = rootOf(foe) :: BasePart
 			if d > Enemies.RAIDER.reach then
@@ -507,6 +542,168 @@ function EnemyService.stepRaider(rec, dt: number, dawn: boolean)
 	if t and stride then
 		t:AdjustSpeed(math.clamp(speed / stride, 0.6, 1.4))
 	end
+end
+
+-- v27 gunmen and riders ----------------------------------------------------------------------------------------
+
+local gunParams = RaycastParams.new()
+gunParams.FilterType = Enum.RaycastFilterType.Exclude
+
+-- a gunman's shot: the gun comes up with a click everyone can hear, a short aim, then the shot. Far, fast
+-- targets are missed more often; a wall or a rock between them stops it.
+function EnemyService.gunStep(rec, foe, d: number)
+	local G = Enemies.GUNMAN
+	local now = os.clock()
+	if rec.aiming or now < rec.nextHit or d > G.reach then
+		return
+	end
+	rec.nextHit = now + G.cooldown * rng:NextNumber(0.85, 1.3)
+	rec.aiming = true
+	if rec.tracks.gunFire then
+		rec.tracks.gunFire:Play(0.1)
+	end
+	sound(rec.root, "click", 0.7, 0.7)
+	task.delay(G.aim, function()
+		rec.aiming = false
+		if rec.dead or rec.hum.Health <= 0 or not rec.root.Parent then
+			return
+		end
+		local froot = rootOf(foe)
+		if not froot then
+			return
+		end
+		local head = rec.model:FindFirstChild("Head") :: BasePart?
+		local from = if head then head.Position else rec.root.Position + Vector3.new(0, 1.5, 0)
+		local aim = froot.Position
+		local dist = (aim - from).Magnitude
+		if dist > G.reach + 10 then
+			return
+		end
+		gunParams.FilterDescendantsInstances = { folder, Workspace:FindFirstChild("Camels") or folder }
+		local r = Workspace:Raycast(from, aim - from, gunParams)
+		local clear = not r or (foe.Character ~= nil and r.Instance:IsDescendantOf(foe.Character))
+		local to
+		if clear and rng:NextNumber() < Enemies.hitChance(dist, flat(froot.AssemblyLinearVelocity).Magnitude, rec.mount ~= nil) then
+			to = aim
+			if hurtPlayer(foe, G.damage, "Raider") then
+				sound(froot, "hit", 0.8)
+			end
+		elseif r and not clear then
+			to = r.Position
+		else
+			to = aim + Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(-0.2, 1), rng:NextNumber(-1, 1)).Unit * rng:NextNumber(3, 6)
+		end
+		sound(rec.root, "shot", 0.9)
+		if remotes then
+			remotes.Fight:FireAllClients("shot", rec.model, from, to)
+		end
+		rec.side = -rec.side
+	end)
+end
+
+-- the rider is off: the camel stops, waits a little and goes
+local function dismount(rec)
+	local st = rec.mount
+	if not st then
+		return
+	end
+	rec.mount = nil
+	st.drive = nil
+	local w = rec.root:FindFirstChild("RiderWeld")
+	if w then
+		w:Destroy()
+	end
+	rec.hum.PlatformStand = false
+	if rec.tracks and rec.tracks.sit then
+		rec.tracks.sit:Stop(0.2)
+	end
+	task.delay(6, function()
+		if st.model.Parent and CamelService then
+			CamelService.despawn(st.model)
+		end
+	end)
+end
+EnemyService.dismount = dismount
+
+-- a rider circles its target at a gun's distance, keeps pace with it and shoots from the saddle; at dawn (or
+-- when a day ambush has run its time) it rides off and is gone
+function EnemyService.stepRider(rec, dt: number)
+	local st = rec.mount
+	local R = Enemies.RIDER
+	if not st or not st.model.Parent then
+		rec.mount = nil
+		return
+	end
+	local pos = rec.root.Position
+	local leaving = rec.mode == "leave" or (rec.day and os.clock() - rec.born > R.dayLife)
+	local foe, d = nearestPlayer(pos, 300)
+	if not foe then
+		leaving = true
+	end
+	if leaving then
+		rec.mode = "leave"
+		local away = Vector3.new(0, 0, 1)
+		if foe then
+			local v = flat(pos - (rootOf(foe) :: BasePart).Position)
+			if v.Magnitude > 0.1 then
+				away = v.Unit
+			end
+		end
+		st.drive.point = pos + away * 60
+		st.drive.speed = R.speed
+		if farFromAll(pos, Enemies.SPAWN.gone) then
+			EnemyService.remove(rec)
+		end
+		return
+	end
+	local froot = rootOf(foe) :: BasePart
+	st.drive.point = Enemies.riderPoint(pos, froot.Position, froot.AssemblyLinearVelocity, rec.side)
+	st.drive.speed = if d > R.gap + 20 then R.speed else math.clamp(flat(froot.AssemblyLinearVelocity).Magnitude + 6, 12, R.speed)
+	EnemyService.gunStep(rec, foe, d)
+end
+
+-- a raider on a camel, a gun in hand (near the end of the road, at night, now and then by day)
+function EnemyService.spawnRider(around: Vector3, day: boolean?, spot: Vector3?)
+	local at = spot or spawnSpot(around)
+	if not at or not CamelService then
+		return nil
+	end
+	local model, rec = EnemyService.spawnRaider(at, { gun = true, thief = false, target = around, health = Enemies.RIDER.health })
+	if not model or not rec then
+		return nil
+	end
+	local look = flat(around - at)
+	look = if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)
+	local st = CamelService.spawn("Ride", CFrame.lookAt(at + Vector3.new(0, 3, 0), at + Vector3.new(0, 3, 0) + look), nil, { ambient = {}, name = "Raider's camel" })
+	st.drive = { point = around, speed = Enemies.RIDER.speed, gap = 3 }
+	st.model:SetAttribute("Raider", true)
+	local seat = st.model:FindFirstChild("Saddle") :: BasePart?
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Massless = true
+			p.CanCollide = false
+		end
+	end
+	rec.mount = st
+	rec.day = day == true
+	rec.born = os.clock()
+	model:SetAttribute("Mounted", true)
+	-- welded to the saddle (not seated: a seat would hand the camel to whoever sits in it)
+	if seat then
+		rec.hum.PlatformStand = true
+		local w = Instance.new("Weld")
+		w.Name = "RiderWeld"
+		w.Part0 = seat
+		w.Part1 = rec.root
+		w.C0 = CFrame.new(0, seat.Size.Y / 2, 0)
+		w.C1 = CFrame.new(0, -1.5, 0)
+		w.Parent = rec.root
+	end
+	if rec.tracks.sit then
+		rec.tracks.sit:Play(0.1)
+	end
+	setMove(rec, "sit")
+	return model, rec
 end
 
 -- jackals -------------------------------------------------------------------------------------------------------
@@ -619,7 +816,7 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 			local from = scare or centre
 			local away = flat(pos - from)
 			away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
-			r.hum.WalkSpeed = Enemies.JACKAL.speed
+			r.hum.WalkSpeed = Enemies.JACKAL.speed * S.scale.speed
 			r.hum:MoveTo(pos + away * 14)
 			if r.modeT <= 0 and not scare then
 				r.mode = "circle"
@@ -628,7 +825,7 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 			setState(r, "Run")
 			local tpos = (troot :: BasePart).Position
 			local d = flat(tpos - pos).Magnitude
-			r.hum.WalkSpeed = Enemies.JACKAL.speed
+			r.hum.WalkSpeed = Enemies.JACKAL.speed * S.scale.speed
 			r.hum:MoveTo(tpos)
 			if d <= Enemies.JACKAL.reach and now >= r.nextHit then
 				r.nextHit = now + Enemies.JACKAL.cooldown
@@ -658,7 +855,7 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 			setState(r, "Run")
 			local away = flat(pos - centre)
 			away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
-			r.hum.WalkSpeed = Enemies.JACKAL.speed
+			r.hum.WalkSpeed = Enemies.JACKAL.speed * S.scale.speed
 			r.hum:MoveTo(pos + away * 30)
 			if farFromAll(pos, Enemies.SPAWN.gone) then
 				EnemyService.remove(r)
@@ -675,7 +872,7 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 				end
 			end
 			local d = flat(want - pos).Magnitude
-			r.hum.WalkSpeed = if d > 10 then Enemies.JACKAL.speed * 0.8 else 9
+			r.hum.WalkSpeed = if d > 10 then Enemies.JACKAL.speed * S.scale.speed * 0.8 else 9
 			r.hum:MoveTo(want)
 			setState(r, if d > 10 then "Run" elseif d > 1.5 then "Prowl" else "Watch")
 		end
@@ -929,6 +1126,13 @@ end
 -- hits and deaths -----------------------------------------------------------------------------------------------
 
 function EnemyService.remove(rec)
+	local st = rec.mount
+	if st then
+		rec.mount = nil
+		if st.model.Parent and CamelService then
+			CamelService.despawn(st.model)
+		end
+	end
 	raiders[rec.model] = nil
 	jackals[rec.model] = nil
 	critters[rec.model] = nil
@@ -990,7 +1194,8 @@ function EnemyService.died(rec)
 		sound(rec.root, "jackal", 0.7, 1.6)
 		rec.model:SetAttribute("State", "Dead")
 	end
-	local drop = Enemies.pick(Enemies.DROPS[rec.kind], rng:NextNumber())
+	dismount(rec)
+	local drop = Enemies.pick(Enemies.DROPS[if rec.gun then "Gunman" else rec.kind], rng:NextNumber())
 	if CargoService then
 		local g = ground(pos) or pos
 		if rec.loot then
@@ -1067,6 +1272,16 @@ function EnemyService.attack(player, dir: Vector3, fist: boolean?, aimed: Instan
 	end
 	if w == Enemies.FIST and not (PlayerService and PlayerService.spendStamina(player, Enemies.FIST_STAMINA)) then
 		return nil
+	end
+	if w.kind == "shot" then
+		local rounds = player:GetAttribute("Rounds") or 0
+		if rounds <= 0 then
+			S.cool[player] = now + 0.6
+			sound(root, "click", 0.8)
+			notify(player, "warn", "Out of rounds", "Find or buy Powder and Shot", "warn")
+			return nil
+		end
+		player:SetAttribute("Rounds", rounds - 1)
 	end
 	S.cool[player] = now + w.cooldown * 0.9
 	local look = flat(dir)
@@ -1151,7 +1366,52 @@ end
 
 function EnemyService.tonight()
 	local ppl = #standing()
-	return Enemies.budget(share(), Workspace:GetAttribute("Chill") or 0, ppl, if CargoService then CargoService.camelValue() else 0)
+	return Enemies.budget(share(), Workspace:GetAttribute("Chill") or 0, ppl, if CargoService then CargoService.camelValue() else 0, S.count)
+end
+
+-- a new night begins: count it, and everything out there tonight is that much harder
+function EnemyService.nightfall()
+	S.count = math.max(S.count + 1, Workspace:GetAttribute("Night") or 0)
+	S.scale = Enemies.nightScale(S.count)
+	Workspace:SetAttribute("Threat", S.count)
+end
+
+local function riders(): number
+	local n = 0
+	for _, rec in raiders do
+		if rec.mount then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- late on the road, now and then by day: riders come over the dunes
+local function dayStep(now: number)
+	local R = Enemies.RIDER
+	if now < S.nextDay then
+		return
+	end
+	S.nextDay = now + rng:NextNumber(R.dayEvery[1], R.dayEvery[2])
+	if share() < R.dayFrom or riders() > 0 or rng:NextNumber() >= R.dayChance then
+		return
+	end
+	local ppl = standing()
+	if #ppl == 0 then
+		return
+	end
+	local root = rootOf(ppl[rng:NextInteger(1, #ppl)])
+	if not root then
+		return
+	end
+	local n = if #ppl > 1 and rng:NextNumber() < 0.5 then 2 else 1
+	for _ = 1, n do
+		task.spawn(EnemyService.spawnRider, root.Position, true)
+	end
+	if remotes then
+		remotes.Fight:FireAllClients("cue", nil, "raider")
+	end
+	notify(nil, "bad", "Riders on the dunes!", "raiders with guns - keep moving or fight", "warn")
 end
 
 local function spawnStep()
@@ -1159,6 +1419,7 @@ local function spawnStep()
 	local night = RoadService.isNight(h)
 	local now = os.clock()
 	if night and not S.night then
+		EnemyService.nightfall()
 		S.leftJackals, S.leftRaiders = EnemyService.tonight()
 		S.nextJackals = now + rng:NextNumber(20, 40)
 		S.nextRaiders = now + rng:NextNumber(45, 80)
@@ -1168,6 +1429,7 @@ local function spawnStep()
 	end
 	S.night = night
 	if not night then
+		dayStep(now)
 		return
 	end
 	local ppl = standing()
@@ -1201,17 +1463,27 @@ local function spawnStep()
 		local at = root and spawnSpot(root.Position)
 		if root and at then
 			S.leftRaiders -= n
-			for i = 1, n do
-				local p = (ground(at + Vector3.new(i * 3, 0, rng:NextNumber(-3, 3))) or at)
-				task.spawn(EnemyService.spawnRaider, p, { target = root.Position })
+			if share() >= Enemies.RIDER.from and rng:NextNumber() < Enemies.RIDER.chance then
+				for _ = 1, math.min(n, 2) do
+					task.spawn(EnemyService.spawnRider, root.Position, false)
+				end
+				notify(nil, "bad", "Riders!", "raiders on camels, with guns", "warn")
+			else
+				for i = 1, n do
+					local p = (ground(at + Vector3.new(i * 3, 0, rng:NextNumber(-3, 3))) or at)
+					task.spawn(EnemyService.spawnRaider, p, { target = root.Position })
+				end
+				notify(nil, "bad", "Raiders!", "guard the camels", "warn")
 			end
-			notify(nil, "bad", "Raiders!", "guard the camels", "warn")
 		end
 		S.nextRaiders = now + rng:NextNumber(50, 90)
 	end
 end
 
 function EnemyService.step(dt: number)
+	if EnemyService.paused then
+		return
+	end
 	local h = Workspace:GetAttribute("Hour") or 12
 	local dawn = RoadService ~= nil and not RoadService.isNight(h)
 	for _, rec in raiders do

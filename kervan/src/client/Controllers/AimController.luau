@@ -1,5 +1,5 @@
 --!strict
--- Where a held weapon will land. While a club, scimitar or flintlock is in hand a reticle shows the aim: under the
+-- Where a held weapon will land. While a club, scimitar or flintlock is in hand a small dot shows the aim: under the
 -- mouse on a PC, a little above the middle of the screen on a phone or pad. An enemy near the reticle (and in range)
 -- is locked: the reticle slides onto it, turns red and the enemy gets a thin outline, so the blow goes there.
 -- Melee also locks the closest enemy right in front of you even off the reticle. With the flintlock in hand the
@@ -115,14 +115,14 @@ local function build()
 	local f = Instance.new("Frame")
 	f.Name = "Reticle"
 	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Size = UDim2.fromOffset(36, 36)
+	f.Size = UDim2.fromOffset(20, 20)
 	f.BackgroundTransparency = 1
 	f.Parent = g
 	local dot = Instance.new("Frame")
 	dot.Name = "Dot"
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
 	dot.Position = UDim2.fromScale(0.5, 0.5)
-	dot.Size = UDim2.fromOffset(4, 4)
+	dot.Size = UDim2.fromOffset(6, 6)
 	dot.BackgroundColor3 = WHITE
 	dot.BorderSizePixel = 0
 	dot.Parent = f
@@ -132,7 +132,7 @@ local function build()
 	s.Color = Color3.new(0, 0, 0)
 	s.Transparency = 0.4
 	s.Parent = dot
-	for i, d in { Vector2.new(0, -1), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(-1, 0) } do
+	for i, d in {} :: { Vector2 } do
 		local t = Instance.new("Frame")
 		t.Name = "Tick" .. i
 		t.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -148,11 +148,24 @@ local function build()
 		ts.Parent = t
 		table.insert(ticks, t)
 	end
+	local n = Instance.new("TextLabel")
+	n.Name = "Rounds"
+	n.AnchorPoint = Vector2.new(0, 0.5)
+	n.Position = UDim2.new(0.5, 12, 0.5, 0)
+	n.Size = UDim2.fromOffset(40, 18)
+	n.BackgroundTransparency = 1
+	n.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold)
+	n.TextSize = 15
+	n.TextXAlignment = Enum.TextXAlignment.Left
+	n.TextColor3 = WHITE
+	n.TextStrokeTransparency = 0.4
+	n.Visible = false
+	n.Parent = f
 	local c = Instance.new("Frame")
 	c.Name = "Reload"
 	c.AnchorPoint = Vector2.new(0.5, 0.5)
 	c.Position = UDim2.fromScale(0.5, 0.5)
-	c.Size = UDim2.fromOffset(34, 34)
+	c.Size = UDim2.fromOffset(16, 16)
 	c.BackgroundTransparency = 1
 	c.Visible = false
 	c.Parent = f
@@ -166,7 +179,7 @@ local function build()
 	x.Name = "HitMark"
 	x.AnchorPoint = Vector2.new(0.5, 0.5)
 	x.Position = UDim2.fromScale(0.5, 0.5)
-	x.Size = UDim2.fromOffset(30, 30)
+	x.Size = UDim2.fromOffset(14, 14)
 	x.BackgroundTransparency = 1
 	x.Visible = false
 	x.Parent = f
@@ -174,7 +187,7 @@ local function build()
 		local b = Instance.new("Frame")
 		b.AnchorPoint = Vector2.new(0.5, 0.5)
 		b.Position = UDim2.fromScale(0.5, 0.5)
-		b.Size = UDim2.fromOffset(26, 3)
+		b.Size = UDim2.fromOffset(13, 2)
 		b.Rotation = a
 		b.BackgroundColor3 = RED
 		b.BorderSizePixel = 0
@@ -297,6 +310,17 @@ local function step()
 	g.Enabled = true
 	f.Position = UDim2.fromOffset(screenPos.X, screenPos.Y)
 	local color = if target then RED else WHITE
+	local dotFrame = f:FindFirstChild("Dot")
+	if dotFrame and dotFrame:IsA("Frame") then
+		dotFrame.BackgroundColor3 = color
+	end
+	local roundsLabel = f:FindFirstChild("Rounds")
+	if roundsLabel and roundsLabel:IsA("TextLabel") then
+		local left = tonumber(player:GetAttribute("Rounds")) or 0
+		roundsLabel.Visible = w.kind == "shot"
+		roundsLabel.Text = tostring(left)
+		roundsLabel.TextColor3 = if left > 0 then WHITE else RED
+	end
 	local spread = if target then 9 else if w.kind == "shot" then 12 else 14
 	for i, t in ticks do
 		t.BackgroundColor3 = color

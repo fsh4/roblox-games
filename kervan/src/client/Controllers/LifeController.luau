@@ -81,6 +81,7 @@ local function build()
 	gui.Name = "KervanDeath"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None
 	gui.DisplayOrder = 8
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")

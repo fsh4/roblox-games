@@ -185,7 +185,7 @@ function TradeController.start()
 			TradePanel.receipt(refs, string.format("Sold %d goods  +%d silver", a or 0, b or 0), true)
 		elseif kind == "bought" and type(a) == "string" then
 			SoundController.play("coins", 0.55, 0.9)
-			local where = if b == "Camel" then "on your camel" elseif b == "Ground" then "at your feet" elseif b == "Carry" then "in your arms" else "in your bag"
+			local where = if b == "Camel" then "on your camel" elseif b == "Rounds" then "to your rounds" elseif b == "Ground" then "at your feet" elseif b == "Carry" then "in your arms" else "in your bag"
 			TradePanel.receipt(refs, string.format("Bought %s  ·  %s", itemName(a), where), true)
 		elseif kind == "refused" then
 			SoundController.play("no", 0.5)

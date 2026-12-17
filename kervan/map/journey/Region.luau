@@ -298,6 +298,8 @@ function B.MarketOasis()
 		local door = placeHouse(k, h[3], 3220 + i, h[1], h[2], 0, 0, true)
 		O.path(k, { door, { door[1] * 0.62, door[2] * 0.62 } }, 4.5)
 	end
+	-- v27: a spring pond beside the west grove to wade in, water the camels and watch the birds drink
+	O.waterGarden(k, -86, 38, 11, 7, 3262)
 	for i, g in { { -80, 14 }, { 80, 10 }, { -64, -62 }, { 64, -64 } } do
 		O.blob(k, O.GRASS, g[1], g[2], 14, 11, O.H.grass, 3250 + i, { ring = 7 })
 		O.grove(k, g[1], g[2], if i <= 2 then 4 else 3, 7, 3229 + i)

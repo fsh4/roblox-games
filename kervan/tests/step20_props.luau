@@ -110,6 +110,88 @@ check("party and first caravan today stack", m2 == 250 and #tags == 2, m2)
 check("no bonus on nothing", (Progress.withBonus(0, 4, true)) == 0)
 check("Apprentice pays merit only from the guide", Progress.ACH_BY.Apprentice ~= nil and Progress.ACH_BY.Apprentice.test() == false)
 
+
+-- v27 oasis water -----------------------------------------------------------------------------------------------
+local Water = require(ReplicatedStorage.Shared.Water)
+local function ponds(m)
+	local n = 0
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and Water.big(d) then
+			n += 1
+		end
+	end
+	return n
+end
+check("every oasis has open water to wade in", ponds(kit.WellOasis) >= 1 and ponds(kit.MarketOasis) >= 1 and ponds(kit.MillOasis) >= 1, ponds(kit.WellOasis) .. "/" .. ponds(kit.MarketOasis) .. "/" .. ponds(kit.MillOasis))
+local trough = Instance.new("Part")
+trough.Name = "Water"
+trough.Size = Vector3.new(5.2, 0.2, 1.3)
+check("a trough is not a pond", not Water.big(trough))
+local WS = require(ServerScriptService.Server.Services.WaterService)
+local CS = require(ServerScriptService.Server.Services.CampService)
+local test = Instance.new("Folder")
+test.Name = "WaterTest"
+test.Parent = Workspace
+WS.watch(test)
+local pond = Instance.new("Part")
+pond.Name = "Water"
+pond.Shape = Enum.PartType.Cylinder
+pond.Anchored = true
+pond.Size = Vector3.new(0.46, 20, 20)
+pond.CFrame = CFrame.new(3000, 200.23, 3000) * CFrame.Angles(0, 0, math.rad(90))
+pond.Parent = test
+task.wait()
+check("a pond is wadeable (no collision) and tracked", pond.CanCollide == false and WS.parts[pond] == true)
+check("inside the round pond counts, past its edge does not", Water.inside(pond, Vector3.new(3008, 203, 3000)) and not Water.inside(pond, Vector3.new(3008, 203, 3008)))
+local char = Instance.new("Model")
+local hrp = Instance.new("Part")
+hrp.Name = "HumanoidRootPart"
+hrp.Anchored = true
+hrp.Position = Vector3.new(3002, 203, 3001)
+hrp.Parent = char
+local hum = Instance.new("Humanoid")
+hum.Parent = char
+char.Parent = test
+local attrs = {}
+local wader = {
+	Character = char,
+	SetAttribute = function(_, k, v)
+		attrs[k] = v
+	end,
+	GetAttribute = function(_, k)
+		return attrs[k]
+	end,
+}
+local dry = CS.heatFor(wader, hrp, hum)
+WS.stepPlayer(wader :: any, os.clock())
+check("standing in the pond: in water and wet", attrs.InWater == true and attrs.Wet == true)
+local cool = CS.heatFor(wader, hrp, hum)
+check("water cools you", cool == dry - Water.COOL, dry .. " -> " .. cool)
+hrp.Position = Vector3.new(3030, 203, 3030)
+WS.stepPlayer(wader :: any, os.clock())
+check("out of the pond you stay wet a while", attrs.InWater == false and attrs.Wet == true and CS.heatFor(wader, hrp, hum) == dry - Water.WET_COOL)
+WS.stepPlayer(wader :: any, os.clock() + Water.WET + 1)
+check("then you dry off", attrs.Wet == false and CS.heatFor(wader, hrp, hum) == dry)
+local camel = Instance.new("Model")
+local croot = Instance.new("Part")
+croot.Name = "Root"
+croot.Anchored = true
+croot.Position = Vector3.new(2998, 204.5, 2999)
+croot.Parent = camel
+camel:SetAttribute("Feed", 50)
+camel:SetAttribute("Water", 50)
+camel.Parent = test
+local st = { model = camel, owner = wader, fat = { fatigue = 40, tired = true } }
+WS.stepCamel(st, 1)
+local e1 = camel:GetAttribute("Feed")
+check("a camel in the pond drinks and gets its treat (rested)", e1 >= 50 + Water.TREAT and st.fat.fatigue == 0 and camel:GetAttribute("Treat") == 1, e1)
+WS.stepCamel(st, 1)
+check("then keeps drinking, one treat a visit", camel:GetAttribute("Feed") > e1 and camel:GetAttribute("Treat") == 1)
+check("birds find a dry edge to drink from", Water.edge(WS.parts, pond, function()
+	return math.random()
+end) ~= nil)
+test:Destroy()
+
 print(table.concat(results, "\n"))
 print(string.format("%d checks, %d failed", #results, failed))
 return string.format("%d checks, %d failed", #results, failed)

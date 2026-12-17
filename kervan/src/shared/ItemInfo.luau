@@ -28,6 +28,7 @@ local EXTRA: { [string]: { tag: string, you: string } } = {
 	Torch = { tag = "Light", you = "Hold it at night: light and a little warmth, jackals keep back" },
 	Medicine = { tag = "Camel", you = "Hold it by your camel and press TREAT" },
 	FirePot = { tag = "Fire", you = "Carry it on a cold night: keeps you warm" },
+	Ammo = { tag = "Weapon", you = "6 rounds for the flintlock, added to your rounds (takes no slot)" },
 }
 
 local function tagOf(id: string, group: string?): string

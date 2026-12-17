@@ -223,17 +223,9 @@ function SoundController.cue(name: string)
 end
 
 local function playlist()
-	local list = Sounds.MUSIC
-	local i = math.random(1, #list)
-	while true do
-		local t = list[i]
-		local s = make(t.id, t.volume, SoundService, "KervanMusic")
-		s:Play()
-		s.Ended:Wait()
-		s:Destroy()
-		task.wait(4)
-		i = i % #list + 1
-	end
+	local t = Sounds.MUSIC[1]
+	local s = make(t.id, t.volume, SoundService, "KervanMusic", true)
+	s:Play()
 end
 
 function SoundController.start()

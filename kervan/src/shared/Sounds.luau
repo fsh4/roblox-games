@@ -1,9 +1,9 @@
 -- Sound ids. All from Roblox-licensed libraries (APM Music, ProSoundEffects, Roblox UI), usable in any experience.
 local Sounds = {}
 
+-- the lobby loops one track (owner's pick: "Desert Mysteries" is gone from the game)
 Sounds.MUSIC = {
 	{ id = 9039803588, volume = 0.32 }, -- APM "Camel Bells"
-	{ id = 1838890667, volume = 0.3 }, -- APM "Desert Mysteries"
 }
 Sounds.AMBIENCE = {
 	{ id = 9114057128, volume = 0.22 }, -- desert wind, light gusts
@@ -31,7 +31,7 @@ Sounds.RIDE = {
 -- dawn after a night, an oasis and the city; then it fades and the desert takes over again
 Sounds.CUES = {
 	dawn = { id = 9039803588, volume = 0.26, hold = 75 }, -- APM "Camel Bells"
-	oasis = { id = 1838890667, volume = 0.24, hold = 60 }, -- APM "Desert Mysteries"
+	oasis = { id = 9039803588, volume = 0.22, hold = 60 }, -- APM "Camel Bells"
 }
 -- now and then, far off (2D, quiet): a strong gust by day, a coyote at night
 Sounds.ACCENTS = {
@@ -59,6 +59,9 @@ Sounds.SFX = {
 	-- camels walk on soft pads: muffled sand thuds, not horse clops
 	hoof = { 9118768545, 9118768535, 9118768537, 9114128232, 9114127217 },
 	gulp = { 9114172109, 9114171855, 9114171960 },
+	-- v27 water: the engine's own water sounds (shipped with every client, no upload)
+	splash = "rbxasset://sounds/impact_water.mp3",
+	wade = "rbxasset://sounds/action_swim.mp3",
 	chew = 9113138343,
 	rustle = { 9113837941, 9113837381 },
 	screech = { 9118066001, 9118066302, 9118066003 },
@@ -90,7 +93,10 @@ Sounds.SNORE = 9113587030
 -- v22: the low dread bed under a night with enemies close
 Sounds.DREAD = { 9112775629, 9112795571 }
 
-function Sounds.asset(id: number): string
+function Sounds.asset(id: number | string): string
+	if type(id) == "string" then
+		return id
+	end
 	return "rbxassetid://" .. tostring(id)
 end
 
