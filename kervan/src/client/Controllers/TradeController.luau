@@ -24,6 +24,7 @@ local refs: any = nil
 local state: any = nil
 local tab = "sell"
 local shown: { any } = {}
+local sel = 1
 
 local function itemName(id: string): string
 	local it = Items.BY_ID[id]
@@ -42,7 +43,7 @@ end
 
 local function redraw()
 	if refs and state then
-		shown = TradePanel.fill(refs, state, tab, itemName, CargoController.icon, goodsTotal())
+		shown, sel = TradePanel.fill(refs, state, tab, itemName, CargoController.icon, goodsTotal(), sel)
 	end
 end
 
@@ -79,7 +80,7 @@ local function build()
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local function fit()
 		local size = g.AbsoluteSize
-		local s = Scale.panel(math.max(size.X, 1), math.max(size.Y, 1), touch, TradePanel.H)
+		local s = Scale.panel(math.max(size.X, 1), math.max(size.Y, 1), touch, TradePanel.H, TradePanel.W)
 		ui.Scale = s
 		root.Size = UDim2.fromScale(1 / s, 1 / s)
 	end
@@ -92,11 +93,13 @@ local function build()
 	end)
 	refs.tabSell.Activated:Connect(function()
 		tab = "sell"
+		sel = 1
 		SoundController.play("click", 0.4)
 		redraw()
 	end)
 	refs.tabBuy.Activated:Connect(function()
 		tab = "buy"
+		sel = 1
 		SoundController.play("click", 0.4)
 		redraw()
 	end)
@@ -107,21 +110,37 @@ local function build()
 			SoundController.play("no", 0.5)
 		end
 	end)
+	local function act(i: number)
+		local e = shown[i]
+		if not e or not state then
+			return
+		end
+		if e.kind == "sell" then
+			remotes.Trade:FireServer("sell", e.from, e.index)
+		elseif state.silver >= e.price then
+			remotes.Trade:FireServer("buy", e.id)
+		else
+			SoundController.play("no", 0.5)
+			TradePanel.receipt(refs, string.format("Need %d more silver", e.price - state.silver), false)
+		end
+	end
 	for i, r in refs.rows do
-		r.act.Activated:Connect(function()
-			local e = shown[i]
-			if not e or not state then
-				return
-			end
-			if e.kind == "sell" then
-				remotes.Trade:FireServer("sell", e.from, e.index)
-			elseif state.silver >= e.price then
-				remotes.Trade:FireServer("buy", e.id)
-			else
-				SoundController.play("no", 0.5)
+		r.frame.Activated:Connect(function()
+			if sel ~= i then
+				sel = i
+				SoundController.play("click", 0.3)
+				redraw()
 			end
 		end)
+		r.act.Activated:Connect(function()
+			sel = i
+			act(i)
+			redraw()
+		end)
 	end
+	refs.card.act.Activated:Connect(function()
+		act(sel)
+	end)
 end
 
 local function openWith(s: any)
@@ -130,6 +149,10 @@ local function openWith(s: any)
 	state = s
 	if first then
 		tab = "sell"
+		sel = 1
+		if refs then
+			TradePanel.receipt(refs, "", true)
+		end
 		SoundController.play("pop", 0.35)
 		ContextActionService:BindAction("KervanTradeClose", function(_, inputState)
 			if inputState == Enum.UserInputState.Begin then
@@ -156,18 +179,20 @@ function TradeController.start()
 			close(false)
 		elseif kind == "sold" and type(a) == "string" then
 			SoundController.play("coins", 0.6, 1.05)
-			CargoController.toast("Sold " .. itemName(a), string.format("+%d silver", b or 0), "good")
+			TradePanel.receipt(refs, string.format("Sold %s  +%d silver", itemName(a), b or 0), true)
 		elseif kind == "soldAll" then
 			SoundController.play("buy", 0.6)
-			CargoController.toast(string.format("Sold %d goods", a or 0), string.format("+%d silver", b or 0), "good")
+			TradePanel.receipt(refs, string.format("Sold %d goods  +%d silver", a or 0, b or 0), true)
 		elseif kind == "bought" and type(a) == "string" then
 			SoundController.play("coins", 0.55, 0.9)
 			local where = if b == "Camel" then "on your camel" elseif b == "Ground" then "at your feet" elseif b == "Carry" then "in your arms" else "in your bag"
-			CargoController.toast("Bought " .. itemName(a), string.format("-%d silver, %s", c or 0, where), "item")
+			TradePanel.receipt(refs, string.format("Bought %s  ·  %s", itemName(a), where), true)
 		elseif kind == "refused" then
 			SoundController.play("no", 0.5)
 			if b == "silver" then
-				CargoController.toast("Not enough silver", "sell something first", "warn")
+				TradePanel.receipt(refs, "Not enough silver: sell something first", false)
+			elseif type(b) == "string" then
+				TradePanel.receipt(refs, "The trader shakes his head", false)
 			end
 		end
 	end)

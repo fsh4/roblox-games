@@ -8,8 +8,8 @@ local Enemies = {}
 export type Weapon = { kind: string, damage: number, reach: number, cooldown: number, gear: number, word: string }
 
 Enemies.WEAPONS = {
-	Club = { kind = "melee", damage = 15, reach = 7, cooldown = 0.65, gear = 13206984, word = "ATTACK" },
-	Scimitar = { kind = "melee", damage = 26, reach = 8, cooldown = 0.75, gear = 71037076, word = "ATTACK" },
+	Club = { kind = "melee", damage = 15, reach = 7, cooldown = 0.55, gear = 13206984, word = "ATTACK" },
+	Scimitar = { kind = "melee", damage = 24, reach = 8, cooldown = 0.5, gear = 71037076, word = "ATTACK" },
 	Flintlock = { kind = "shot", damage = 60, reach = 90, cooldown = 2.8, gear = 17237675, word = "SHOOT" },
 } :: { [string]: Weapon }
 -- v22: bare hands when nothing in hand is a weapon. The PUNCH button shows when an enemy is this close; each
@@ -17,6 +17,7 @@ Enemies.WEAPONS = {
 Enemies.FIST = { kind = "melee", damage = 8, reach = 5.5, cooldown = 0.5, gear = 0, word = "PUNCH" } :: Weapon
 Enemies.FIST_STAMINA = 9
 Enemies.FIST_SHOW = 15
+Enemies.LAG_SLACK = 2.5 -- studs of reach forgiven for a locked target (it moved while the blow was on the wire)
 Enemies.CONE = 0.35 -- a swing reaches what is in front of you: cos of the half angle
 
 Enemies.RAIDER = {
@@ -46,18 +47,36 @@ Enemies.JACKAL = {
 
 Enemies.SPAWN = { near = 55, far = 80, gone = 150, firstJackals = 0.12, firstRaiders = 0.3 }
 
--- R15 keyframe clips the server plays on raiders (Roblox's own animation set)
 Enemies.ANIMS = {
-	idle = 507766388,
-	walk = 507777826,
-	run = 507767714,
-	slash = 522635514,
+	-- v25: raiders' own clips (tools/anim/CombatClips.luau, uploaded through Open Cloud)
+	idle = 128719295679435,
+	walk = 105202483660396,
+	run = 136690311665280,
+	slash = 98570034970777,
+	flinch = 91321825663534,
 	lunge = 522638767,
-	aim = 507768375,
-	-- 8d2: our own R15 punch clips (tools/anim/punch.luau, uploaded through Open Cloud)
+	-- the player's own weapon clips
+	bladeSlash1 = 118169943969028,
+	bladeSlash2 = 132062279690486,
+	bladeThrust = 84061745041433,
+	clubSmash = 105921922381036,
+	gunFire = 74386936190368,
+	gunReload = 107286287874623,
+	-- 8d2: our own R15 punch clips (tools/anim/punch.luau)
 	punch1 = 100110439016675, -- right jab
 	punch2 = 132728231705297, -- left hook
 }
+
+-- each weapon's swings in order; the combo goes round, and resets after a pause
+Enemies.COMBO = ({
+	Scimitar = { "bladeSlash1", "bladeSlash2", "bladeThrust" },
+	Club = { "clubSmash", "bladeSlash2" },
+	Flintlock = { "gunFire" },
+} :: any) :: { [string]: { string } }
+Enemies.COMBO_RESET = 1.4
+
+-- how fast (studs a second) the raiders' walk and run loops travel at speed 1, so their feet do not slide
+Enemies.STRIDE = { walk = 9, run = 17 }
 
 -- what raiders wear: every look is real avatar-shop items, picked at random per raider
 Enemies.HATS = {
@@ -96,6 +115,9 @@ Enemies.SCORPION = {
 	life = 90, -- an unnoticed one goes after this (if nobody is near)
 	every = { 70, 120 },
 	max = 3,
+	come = 40, -- seconds it keeps coming before it gives up and burrows off
+	farSight = 70, -- out of view counts only this far out
+	cone = 0.3, -- and outside this view cone (cos of the half angle)
 }
 
 local function smooth(x: number): number
@@ -105,19 +127,32 @@ end
 
 -- how many come tonight: share = how far along the road (0..1), chill = how cold the night runs (0..1),
 -- players = people still standing, cargo = silver value of what the camels carry. Returns jackals, raiders.
+function Enemies.jackalCap(players: number): number
+	return math.min(4 + math.max(1, players) * 3, 14)
+end
+
+-- how many jackals run in one pack: a bigger party meets bigger packs
+function Enemies.packSize(players: number, roll: number): number
+	local lo = math.min(2 + math.max(1, players) - 1, 5)
+	local hi = math.min(lo + 2, 6)
+	return lo + math.min(math.floor(roll * (hi - lo + 1)), hi - lo)
+end
+
 function Enemies.budget(share: number, chill: number, players: number, cargo: number): (number, number)
 	players = math.max(1, players)
 	local crowd = 1 + (players - 1) * 0.5
+	-- v25: jackals scale with the party from the first night (2 people: about 5 at once)
+	local pack = 1 + (players - 1) * 1.25
 	local jackals = 0
 	if share >= Enemies.SPAWN.firstJackals then
-		jackals = math.floor(2 + 3 * smooth((share - Enemies.SPAWN.firstJackals) / 0.6) * (0.7 + 0.3 * chill) * crowd + 0.5)
+		jackals = math.floor((2 + 3 * smooth((share - Enemies.SPAWN.firstJackals) / 0.6) * (0.7 + 0.3 * chill)) * pack + 0.5)
 	end
 	local raiders = 0
 	if share >= Enemies.SPAWN.firstRaiders then
 		local greed = smooth(cargo / 900)
 		raiders = math.floor(1 + (2 * smooth((share - Enemies.SPAWN.firstRaiders) / 0.6) + 2 * greed) * crowd + 0.25)
 	end
-	return math.min(jackals, 8), math.min(raiders, 6)
+	return math.min(jackals, Enemies.jackalCap(players)), math.min(raiders, 6)
 end
 
 -- a jackal at pos is afraid when a fire burns near or someone near holds a torch

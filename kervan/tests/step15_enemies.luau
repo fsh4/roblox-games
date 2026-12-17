@@ -116,7 +116,7 @@ local _, r3 = Enemies.budget(0.6, 0.5, 1, 1500)
 check("further on: more jackals, raiders come", j2 > j1 and r2 >= 1, j2 .. "/" .. r2)
 check("a rich caravan draws more raiders", r3 > r2, r2 .. " -> " .. r3)
 local j4, r4 = Enemies.budget(0.6, 0.5, 4, 1500)
-check("more people, more of both (within caps)", j4 > j2 and r4 >= r3 and j4 <= 8 and r4 <= 6, j4 .. "/" .. r4)
+check("more people, more of both (within caps)", j4 > j2 and r4 >= r3 and j4 <= Enemies.jackalCap(4) and r4 <= 6, j4 .. "/" .. r4)
 local jc = Enemies.budget(0.6, 1, 1, 0)
 check("a colder night brings more jackals", jc >= j2, jc)
 
@@ -160,7 +160,7 @@ if model and rec then
 	for _ in rec.tracks do
 		n += 1
 	end
-	check("Roblox R15 clips loaded on its Animator (idle, walk, run, slash, lunge, aim)", n == 6, n)
+	check("its own R15 clips loaded on its Animator (idle, walk, run, slash, lunge, flinch)", n == 6, n)
 	check("health and a quiet name", rec.hum.MaxHealth == Enemies.RAIDER.health and rec.hum.NameDisplayDistance == 0)
 	check("no Animate script, the server drives it", model:FindFirstChild("Animate") == nil)
 	check("passes through camels like players", rec.root.CollisionGroup == "Players")

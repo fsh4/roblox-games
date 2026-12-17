@@ -149,7 +149,7 @@ check("a scorpion: body, 6 legs, 2 claws with jaws, a 5-part tail", motors == 1 
 check("its feet are on the ground", math.abs(lowest - -400) < 0.35, lowest + 400)
 rig:Destroy()
 local rec = ES.spawnScorpion(ride.Root.Position + Vector3.new(30, 0, 0), ride.Root.Position)
-check("one waits in the sand", rec ~= nil and rec.mode == "wait" and rec.model:GetAttribute("Enemy") == "Scorpion" and rec.model.Parent == Workspace.Enemies)
+check("one comes at once, it never just waits in the sand", rec ~= nil and rec.mode == "come" and rec.model:GetAttribute("State") == "Come" and rec.model:GetAttribute("Enemy") == "Scorpion" and rec.model.Parent == Workspace.Enemies)
 check("it is weak: two punches kill it", Enemies.FIST.damage * 2 >= ScorpionRig.HEALTH)
 check("by day, a few at most, now and then", Enemies.SCORPION.max <= 3 and Enemies.SCORPION.every[1] >= 45)
 if rec then

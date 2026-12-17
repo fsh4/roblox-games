@@ -5,7 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local HoldPose = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Creatures"):WaitForChild("HoldPose"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HoldPose = require(Shared:WaitForChild("Creatures"):WaitForChild("HoldPose"))
+local Enemies = require(Shared:WaitForChild("Enemies"))
 
 local PoseController = {}
 
@@ -38,6 +40,27 @@ local function stateOf(ch)
 	return st
 end
 
+-- the weapon clips start and end in the hold pose themselves, so the hold offset must not stack on them
+local STRIKES = {}
+for _, list in Enemies.COMBO do
+	for _, name in list do
+		STRIKES["rbxassetid://" .. tostring((Enemies.ANIMS :: any)[name])] = true
+	end
+end
+STRIKES["rbxassetid://" .. tostring(Enemies.ANIMS.gunReload)] = true
+
+local function striking(animator: Animator?): boolean
+	if not animator then
+		return false
+	end
+	for _, tr in animator:GetPlayingAnimationTracks() do
+		if STRIKES[tr.Animation and tr.Animation.AnimationId or ""] and tr.WeightCurrent > 0.05 then
+			return true
+		end
+	end
+	return false
+end
+
 local function wanted(p)
 	if p:GetAttribute("Dismounting") then
 		return "Hop"
@@ -51,7 +74,8 @@ local function wanted(p)
 	end
 	local carry = p:GetAttribute("Carry")
 	local dragging = (p:GetAttribute("DragSpeed") or 16) <= 9
-	return HoldPose.pick(using, carry, p:GetAttribute("Held"), dragging)
+	local ch = p.Character
+	return HoldPose.pick(using, carry, p:GetAttribute("Held"), dragging, ch ~= nil and ch:FindFirstChild("Held_Flintlock") ~= nil)
 end
 
 local function step(dt)
@@ -73,14 +97,22 @@ local function step(dt)
 		end
 		local st = stateOf(ch)
 		local want = wanted(p)
+		local strike = (want == "Hold" or want == "HoldGun") and striking(animator)
 		local any = false
 		for pose in HoldPose.POSES do
 			local w = st.weights[pose] or 0
-			local goal = if pose == want then 1 else 0
-			w += math.clamp(goal - w, -BLEND * dt, BLEND * dt)
+			local goal = if pose == want and not strike then 1 else 0
+			if strike then
+				w = 0
+			elseif st.struck and pose == want then
+				w = 1
+			else
+				w += math.clamp(goal - w, -BLEND * dt, BLEND * dt)
+			end
 			st.weights[pose] = w
 			any = any or w > 0.001
 		end
+		st.struck = strike
 		if not any then
 			continue
 		end

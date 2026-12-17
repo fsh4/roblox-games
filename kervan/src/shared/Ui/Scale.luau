@@ -18,9 +18,10 @@ function Scale.of(w, h, touch)
 end
 
 -- menus are read up close, so they get a little more room on phones, and always fit the screen height
-function Scale.panel(w, h, touch, panelH)
+function Scale.panel(w, h, touch, panelH, panelW)
 	local s = base(w, h, touch) * (if touch then 1.45 else 1)
-	return math.min(s, (h - 16) / panelH)
+	s = math.min(s, (h - 16) / panelH)
+	return if panelW then math.min(s, (w - 24) / panelW) else s
 end
 
 return Scale

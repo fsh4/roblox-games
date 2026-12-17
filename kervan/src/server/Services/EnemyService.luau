@@ -211,14 +211,17 @@ local function loadTracks(hum: Humanoid)
 	local animator = hum:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = hum
 	local tracks = {}
-	for _, name in { "idle", "walk", "run", "slash", "lunge", "aim" } do
+	for _, name in { "idle", "walk", "run", "slash", "lunge", "flinch" } do
 		local id = Enemies.ANIMS[name]
 		local a = Instance.new("Animation")
 		a.AnimationId = "rbxassetid://" .. id
 		local ok, track = pcall(animator.LoadAnimation, animator, a)
 		if ok then
-			track.Priority = if name == "slash" or name == "lunge" then Enum.AnimationPriority.Action elseif name == "aim" then Enum.AnimationPriority.Action2 else Enum.AnimationPriority.Movement
-			track.Looped = name == "idle" or name == "walk" or name == "run" or name == "aim"
+			track.Priority = if name == "slash" or name == "lunge" then Enum.AnimationPriority.Action
+				elseif name == "flinch" then Enum.AnimationPriority.Action2
+				elseif name == "idle" then Enum.AnimationPriority.Idle
+				else Enum.AnimationPriority.Movement
+			track.Looped = name == "idle" or name == "walk" or name == "run"
 			tracks[name] = track
 		end
 	end
@@ -499,9 +502,10 @@ function EnemyService.stepRaider(rec, dt: number, dawn: boolean)
 	end
 	local speed = flat(root.AssemblyLinearVelocity).Magnitude
 	setMove(rec, if speed > 12 then "run" elseif speed > 1.5 then "walk" else "idle")
-	local run = rec.tracks.run
-	if run and rec.moving == "run" then
-		run:AdjustSpeed(math.clamp(speed / 16, 0.8, 1.3))
+	local t = rec.tracks[rec.moving]
+	local stride = Enemies.STRIDE[rec.moving]
+	if t and stride then
+		t:AdjustSpeed(math.clamp(speed / stride, 0.6, 1.4))
 	end
 end
 
@@ -723,14 +727,14 @@ function EnemyService.spawnScorpion(at: Vector3, face: Vector3?)
 	local p = at + Vector3.new(0, ScorpionRig.FEET + 0.05, 0)
 	local model = ScorpionRig.build(CFrame.lookAt(p, p + look.Unit), rng)
 	model:SetAttribute("Enemy", "Scorpion")
-	model:SetAttribute("State", "Wait")
+	model:SetAttribute("State", "Come")
 	model:SetAttribute("Sting", 0)
 	asPlayers(model)
 	model.Parent = folder
 	local root = model.PrimaryPart :: BasePart
 	pcall(root.SetNetworkOwner, root, nil)
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-	local rec = { kind = "Scorpion", model = model, hum = hum, root = root, mode = "wait", modeT = 0, stings = 0, nextHit = 0, born = os.clock() }
+	local rec = { kind = "Scorpion", model = model, hum = hum, root = root, mode = "come", modeT = Enemies.SCORPION.come, stings = 0, nextHit = 0, born = os.clock(), dashT = 0, dashing = false }
 	critters[model] = rec
 	hum.Died:Connect(function()
 		EnemyService.died(rec)
@@ -742,7 +746,39 @@ function EnemyService.stepScorpion(rec, dt: number)
 	local pos = rec.root.Position
 	local camel, cd = nearestAnyCamel(pos)
 	rec.modeT -= dt
-	if rec.mode == "wait" then
+	if rec.mode == "come" then
+		-- scuttle in from cover in short dashes with pauses, never standing still for long
+		if camel and cd < Enemies.SCORPION.notice + 3 then
+			rec.mode, rec.modeT, rec.target = "chase", Enemies.SCORPION.chase, camel
+			setState(rec, "Chase")
+			rec.hum.WalkSpeed = ScorpionRig.SPEED * 1.25
+			rec.hum:MoveTo(camel.Root.Position)
+			return true
+		end
+		if not camel or cd > Enemies.SCORPION.lose * 4 or rec.modeT <= 0 then
+			rec.mode, rec.modeT = "leave", 6
+			setState(rec, "Leave")
+			return true
+		end
+		rec.dashT -= dt
+		if rec.dashT <= 0 then
+			rec.dashing = not rec.dashing
+			if rec.dashing then
+				rec.dashT = rng:NextNumber(1.1, 2.2)
+				rec.hum.WalkSpeed = ScorpionRig.SPEED * rng:NextNumber(1.1, 1.4)
+				local to = camel.Root.Position
+				local v = flat(to - pos)
+				local side = if v.Magnitude > 0.1 then Vector3.new(-v.Z, 0, v.X).Unit else Vector3.zero
+				rec.hum:MoveTo(to + side * rng:NextNumber(-4, 4))
+			else
+				rec.dashT = rng:NextNumber(0.25, 0.6)
+				rec.hum:MoveTo(pos)
+			end
+		elseif rec.dashing then
+			rec.hum:MoveTo(camel.Root.Position)
+		end
+		return true
+	elseif rec.mode == "wait" then
 		if camel and cd < Enemies.SCORPION.notice then
 			rec.mode, rec.modeT, rec.target = "chase", Enemies.SCORPION.chase, camel
 			setState(rec, "Chase")
@@ -785,17 +821,87 @@ function EnemyService.stepScorpion(rec, dt: number)
 	return true
 end
 
--- one now and then by day, waiting in the sand ahead of a moving camel
+local sightParams = RaycastParams.new()
+sightParams.FilterType = Enum.RaycastFilterType.Exclude
+
+-- can nobody see this spot? Behind a wall or house from every player's eyes counts; so does far off and outside the
+-- way they are facing. Returns "cover", "far" or nil (in plain sight)
+function EnemyService.hidden(at: Vector3, eyes: { { pos: Vector3, look: Vector3 } }): string?
+	local ignore: { Instance } = { folder }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	local camels = Workspace:FindFirstChild("Camels")
+	if camels then
+		table.insert(ignore, camels)
+	end
+	sightParams.FilterDescendantsInstances = ignore
+	local target = at + Vector3.new(0, 1.2, 0)
+	local covered, out = true, true
+	for _, e in eyes do
+		local v = target - e.pos
+		local hit = Workspace:Raycast(e.pos, v, sightParams)
+		if not (hit and (hit.Position - e.pos).Magnitude < v.Magnitude - 1.5) then
+			covered = false
+		end
+		local f = Vector3.new(v.X, 0, v.Z)
+		local look = Vector3.new(e.look.X, 0, e.look.Z)
+		local behind = f.Magnitude > 0.1 and look.Magnitude > 0.1 and f.Unit:Dot(look.Unit) < Enemies.SCORPION.cone
+		if not (f.Magnitude > Enemies.SCORPION.farSight and behind) then
+			out = false
+		end
+	end
+	return if covered then "cover" elseif out then "far" else nil
+end
+
+local function eyesOf(): { { pos: Vector3, look: Vector3 } }
+	local eyes = {}
+	for _, p in standing() do
+		local ch = p.Character
+		local head = ch and ch:FindFirstChild("Head") :: BasePart?
+		local root = rootOf(p)
+		if head and root then
+			table.insert(eyes, { pos = head.Position, look = root.CFrame.LookVector })
+		end
+	end
+	return eyes
+end
+
+-- a spot near a moving camel's way where no one is looking: tucked behind a house or wall by the road ahead, else
+-- out to the side far enough and out of view
+function EnemyService.scorpionSpot(r: BasePart, eyes): Vector3?
+	local v = flat(r.AssemblyLinearVelocity)
+	local fwd = if v.Magnitude > 0.5 then v.Unit else flat(r.CFrame.LookVector).Unit
+	local right = Vector3.new(-fwd.Z, 0, fwd.X)
+	local far: Vector3? = nil
+	for _ = 1, 24 do
+		local side = (if rng:NextNumber() < 0.5 then -1 else 1) * rng:NextNumber(10, 55)
+		local at = ground(r.Position + fwd * rng:NextNumber(30, 100) + right * side)
+		if at and math.abs(at.Y - r.Position.Y) < 20 then
+			local h = EnemyService.hidden(at, eyes)
+			if h == "cover" then
+				return at
+			elseif h == "far" and not far then
+				far = at
+			end
+		end
+	end
+	return far
+end
+
+-- one now and then by day: it comes out from cover near the road ahead of a moving camel, never in plain sight
 function EnemyService.scorpionStep(now: number)
 	if now < (S.nextScorpion or 0) then
 		return nil
 	end
-	S.nextScorpion = now + rng:NextNumber(Enemies.SCORPION.every[1], Enemies.SCORPION.every[2])
 	local n = 0
 	for _ in critters do
 		n += 1
 	end
 	if n >= Enemies.SCORPION.max then
+		S.nextScorpion = now + 10
 		return nil
 	end
 	local list = allCamels()
@@ -807,15 +913,16 @@ function EnemyService.scorpionStep(now: number)
 		end
 	end
 	if #moving == 0 then
+		S.nextScorpion = now + 8
 		return nil
 	end
 	local r = moving[rng:NextInteger(1, #moving)]
-	local fwd = flat(r.AssemblyLinearVelocity).Unit
-	local side = Vector3.new(-fwd.Z, 0, fwd.X) * (if rng:NextNumber() < 0.5 then -1 else 1)
-	local at = ground(r.Position + fwd * rng:NextNumber(35, 55) + side * rng:NextNumber(2, 7))
+	local at = EnemyService.scorpionSpot(r, eyesOf())
 	if not at then
+		S.nextScorpion = now + 6
 		return nil
 	end
+	S.nextScorpion = now + rng:NextNumber(Enemies.SCORPION.every[1], Enemies.SCORPION.every[2])
 	return EnemyService.spawnScorpion(at, r.Position)
 end
 
@@ -842,6 +949,9 @@ function EnemyService.hurt(rec, amount: number, by)
 	else
 		if rec.kind == "Raider" then
 			sound(rec.root, "clang", 0.5)
+			if rec.tracks and rec.tracks.flinch then
+				rec.tracks.flinch:Play(0.05)
+			end
 			if not rec.loot and rec.mode ~= "leave" then
 				rec.mode = "fight"
 			end
@@ -938,9 +1048,10 @@ function EnemyService.nearest(pos: Vector3)
 	return best, bestD
 end
 
--- swing or shoot what you hold toward dir; with fist, punch when nothing held is a weapon (costs stamina).
--- Returns what was hit (a record) or nil
-function EnemyService.attack(player, dir: Vector3, fist: boolean?)
+-- swing or shoot what you hold toward dir; with fist, punch when nothing held is a weapon (costs stamina). aimed is
+-- the enemy the player's reticle had locked: it is hit when it is still in reach (a little slack for lag) and, for a
+-- shot, in clear sight; otherwise the swing cone or the shot's ray decides. Returns what was hit (a record) or nil
+function EnemyService.attack(player, dir: Vector3, fist: boolean?, aimed: Instance?)
 	local id = CargoService and CargoService.heldId(player)
 	local w = id and Enemies.WEAPONS[id]
 	if not w and fist then
@@ -964,8 +1075,20 @@ function EnemyService.attack(player, dir: Vector3, fist: boolean?)
 	end
 	look = look.Unit
 	local hit = nil
+	local want = if aimed and aimed:IsA("Model") and aimed.Parent == folder then recOf(aimed) else nil
+	if want and want.hum.Health <= 0 then
+		want = nil
+	end
 	if w.kind == "melee" then
 		sound(root, "swing", 0.7)
+		if want then
+			local v = flat(want.root.Position - root.Position)
+			if v.Magnitude <= w.reach + Enemies.LAG_SLACK then
+				EnemyService.hurt(want, w.damage, player)
+				sound(want.root, "hit", 0.9)
+				return want
+			end
+		end
 		local best, bestD = nil, math.huge
 		for _, list in { raiders, jackals, critters } do
 			for _, r in list do
@@ -987,10 +1110,24 @@ function EnemyService.attack(player, dir: Vector3, fist: boolean?)
 		local from = if head then head.Position else root.Position + Vector3.new(0, 1.5, 0)
 		local d = if dir.Magnitude > 1e-3 then dir.Unit else look
 		shotParams.FilterDescendantsInstances = { player.Character :: Instance, Workspace:FindFirstChild("Camels") or folder }
-		local r = Workspace:Raycast(from, d * w.reach, shotParams)
-		local to = if r then r.Position else from + d * w.reach
+		local rec = nil
+		local to
+		if want and (want.root.Position - from).Magnitude <= w.reach then
+			local aimAt = want.root.Position
+			shotParams.FilterDescendantsInstances = { player.Character :: Instance, Workspace:FindFirstChild("Camels") or folder, folder }
+			local block = Workspace:Raycast(from, aimAt - from, shotParams)
+			if not block then
+				rec, to = want, aimAt
+			end
+			shotParams.FilterDescendantsInstances = { player.Character :: Instance, Workspace:FindFirstChild("Camels") or folder }
+		end
+		local r = nil
+		if not rec then
+			r = Workspace:Raycast(from, d * w.reach, shotParams)
+			to = if r then r.Position else from + d * w.reach
+			rec = r and recOf(r.Instance)
+		end
 		sound(root, "shot", 1)
-		local rec = r and recOf(r.Instance)
 		if rec then
 			EnemyService.hurt(rec, w.damage, player)
 			hit = rec
@@ -1050,11 +1187,11 @@ local function spawnStep()
 		S.cuedJ = false
 		local target = ppl[rng:NextInteger(1, #ppl)]
 		local root = rootOf(target)
-		local n = math.min(S.leftJackals, rng:NextInteger(2, 4))
+		local n = math.min(S.leftJackals, Enemies.packSize(#ppl, rng:NextNumber()))
 		if root and EnemyService.spawnPack(root.Position, n, target) then
 			S.leftJackals -= n
 		end
-		S.nextJackals = now + rng:NextNumber(30, 55)
+		S.nextJackals = now + rng:NextNumber(25, 45)
 	end
 	if S.leftRaiders > 0 and now >= S.nextRaiders then
 		S.cuedR = false
@@ -1138,9 +1275,9 @@ function EnemyService.start()
 	folder.Name = "Enemies"
 	folder.Parent = Workspace
 	task.spawn(EnemyService.loadGear)
-	remotes.Fight.OnServerEvent:Connect(function(player, action, dir)
+	remotes.Fight.OnServerEvent:Connect(function(player, action, dir, aimed)
 		if (action == "attack" or action == "punch") and typeof(dir) == "Vector3" and dir.Magnitude < 1e4 and dir.Magnitude == dir.Magnitude then
-			EnemyService.attack(player, dir, action == "punch")
+			EnemyService.attack(player, dir, action == "punch", if typeof(aimed) == "Instance" then aimed else nil)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)

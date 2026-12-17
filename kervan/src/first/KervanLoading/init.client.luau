@@ -1,7 +1,10 @@
 -- KERVAN loading screen (ReplicatedFirst, runs before anything else). Replaces Roblox's default screen with a
 -- flat desert poster (Screen) and a small window in its middle where your avatar leads a camel (Stage). It stays
 -- until the place is loaded, your character is in, the client controllers have started and every camel's look
--- is built, so nobody sees a camel pop in unanimated. At least MIN_TIME, at most MAX_WAIT seconds.
+-- is built, so nobody sees a camel pop in unanimated. v25: it also preloads every mesh, texture, sound and icon the
+-- game uses (ContentProvider), so nothing shows up invisible or silent the first time. At least MIN_TIME, at most
+-- MAX_WAIT seconds.
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -62,11 +65,79 @@ local function hideOthers()
 	end
 end
 
+-- every asset id the game names: meshes and textures under the world and the shared folders, plus the sounds and
+-- icons the scripts make on the fly
+local preloaded = false
+local preloadShare = 0
+local function idsIn(t: any, out: { string }, seen: { [any]: boolean })
+	if seen[t] then
+		return
+	end
+	seen[t] = true
+	for _, v in t do
+		if type(v) == "number" and v > 100000 then
+			table.insert(out, "rbxassetid://" .. tostring(v))
+		elseif type(v) == "string" and string.sub(v, 1, 13) == "rbxassetid://" then
+			table.insert(out, v)
+		elseif type(v) == "table" then
+			idsIn(v, out, seen)
+		end
+	end
+end
+task.spawn(function()
+	if not game:IsLoaded() then
+		game.Loaded:Wait()
+	end
+	local list: { any } = { workspace }
+	local shared = ReplicatedStorage:WaitForChild("Shared", 10)
+	for _, d in ReplicatedStorage:GetChildren() do
+		if d ~= shared then
+			table.insert(list, d)
+		end
+	end
+	if shared then
+		local seen = {}
+		for name, key in { Sounds = "", Enemies = "ANIMS" } do
+			local m = shared:FindFirstChild(name)
+			local ok, t = pcall(require, m)
+			if ok and type(t) == "table" then
+				local sub = if key == "" then t else t[key]
+				if type(sub) == "table" then
+					idsIn(sub, list, seen)
+				end
+			end
+		end
+		local ui = shared:FindFirstChild("Ui")
+		local theme = ui and ui:FindFirstChild("Theme")
+		local ok, t = pcall(require, theme)
+		if ok and type(t) == "table" and type(t.IMG) == "table" then
+			idsIn(t.IMG, list, seen)
+		end
+	end
+	local total, done = #list, 0
+	local batch = 40
+	for i = 1, total, batch do
+		local part = {}
+		for j = i, math.min(i + batch - 1, total) do
+			table.insert(part, list[j])
+		end
+		pcall(ContentProvider.PreloadAsync, ContentProvider, part)
+		done += #part
+		preloadShare = done / math.max(1, total)
+	end
+	preloaded = true
+end)
+
 local steps = {
-	{ text = "Loading the bazaar...", w = 0.3, done = function()
+	{ text = "Loading the bazaar...", w = 0.2, done = function()
 		return game:IsLoaded()
 	end },
-	{ text = "Finding your traveller...", w = 0.2, done = function()
+	{ text = "Loading the desert...", w = 0.15, share = function()
+		return preloadShare
+	end, done = function()
+		return preloaded
+	end },
+	{ text = "Finding your traveller...", w = 0.15, done = function()
 		local c = player.Character
 		return c ~= nil and c:FindFirstChild("HumanoidRootPart") ~= nil
 	end },
@@ -94,6 +165,9 @@ local conn = RunService.RenderStepped:Connect(function(dt)
 			target += s.w
 		else
 			allDone, text = false, s.text
+			if s.share then
+				text = string.format("%s %d%%", s.text, math.floor(s.share() * 100))
+			end
 			break
 		end
 	end

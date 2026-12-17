@@ -27,7 +27,6 @@ Trade.BUY = {
 	{ id = "Bandage", price = 9 },
 	{ id = "Medicine", price = 16 },
 	{ id = "Torch", price = 5 },
-	{ id = "Rope", price = 6 },
 	{ id = "Firewood", price = 4 },
 	{ id = "Tent", price = 30 },
 	{ id = "Club", price = 10 },

@@ -3,8 +3,10 @@
 -- by writing their Motor6D Transforms every frame from how fast they move and what the server says they are doing
 -- (State: Prowl, Watch, Run, Howl, Fear, Dead; Bite counts up on each bite): a diagonal trot that turns into a
 -- bounding gallop, a crouch while they watch, the head thrown back to howl, tail tucked when the fire scares them.
--- Raiders need nothing here: the server plays Roblox's R15 clips on them. Attacking: tap the USE button (it reads
--- ATTACK or SHOOT), press F or click; the swing or shot plays on your own avatar and the server decides the hit.
+-- Raiders need nothing here: the server plays their own R15 clips on them. Attacking: tap the USE button (it reads
+-- ATTACK or SHOOT), press F or click. AimController says where the blow goes (the locked enemy or the reticle); you
+-- turn to it, the weapon's next combo clip plays on your own avatar, the hit spark and X show at the clip's contact
+-- frame without waiting for the server, and the server decides the damage (it is told which enemy you locked).
 -- v22: with no weapon in hand and an enemy close, the PUNCH button (V, or click) throws a jab or a hook; it costs
 -- stamina, the server checks it and decides the hit.
 local Players = game:GetService("Players")
@@ -17,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
 local Enemies = require(Shared.Enemies)
 local Dust = require(script.Parent.Dust)
+local AimController = require(script.Parent.AimController)
 
 local EnemyController = {}
 
@@ -25,8 +28,12 @@ local remotes: any
 local animTracks: { [string]: AnimationTrack } = {}
 local animOwner: Humanoid? = nil
 local readyAt = 0
-local swingN = 0
 local punchN = 0
+local combo = { n = 0, at = 0, id = "" }
+
+-- seconds into each clip (at its play speed) when the blow lands
+local CONTACT: { [string]: number } = { bladeSlash1 = 0.2, bladeSlash2 = 0.21, bladeThrust = 0.22, clubSmash = 0.25, gunFire = 0.09 }
+local SWING_SPEED = 1.25
 
 type Jackal = {
 	model: Model,
@@ -181,11 +188,11 @@ local function shotFx(from: Vector3, to: Vector3)
 end
 
 -- your own avatar's swing or aim (it replicates: your client owns your character's animations)
-local function play(name: string, speed: number?)
+local function play(name: string, speed: number?): AnimationTrack?
 	local ch = player.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 	if not hum then
-		return
+		return nil
 	end
 	if animOwner ~= hum then
 		animOwner = hum
@@ -195,7 +202,7 @@ local function play(name: string, speed: number?)
 	if not tr then
 		local animator = hum:FindFirstChildOfClass("Animator")
 		if not animator then
-			return
+			return nil
 		end
 		local a = Instance.new("Animation")
 		a.AnimationId = "rbxassetid://" .. tostring((Enemies.ANIMS :: any)[name])
@@ -203,13 +210,9 @@ local function play(name: string, speed: number?)
 		tr.Priority = Enum.AnimationPriority.Action
 		animTracks[name] = tr
 	end
-	tr:Play(0.06)
+	tr:Play(0.05)
 	tr:AdjustSpeed(speed or 1)
-	if name == "aim" then
-		task.delay(0.55, function()
-			tr:Stop(0.2)
-		end)
-	end
+	return tr
 end
 
 -- where you aim: the mouse on a PC, the middle of the screen on a phone or pad
@@ -244,6 +247,11 @@ function EnemyController.weapon(id: string?)
 	return if id then Enemies.WEAPONS[id] else nil
 end
 
+local function contactPoint(target: Model?): Vector3?
+	local r = target and ((target:FindFirstChild("UpperTorso") or target:FindFirstChild("Torso") or target.PrimaryPart) :: BasePart?)
+	return r and r.Position
+end
+
 -- strike with what you hold; returns true when the blow went out
 function EnemyController.attack(id: string): boolean
 	local w = Enemies.WEAPONS[id]
@@ -251,25 +259,76 @@ function EnemyController.attack(id: string): boolean
 	if not w or now < readyAt or player:GetAttribute("Dead") then
 		return false
 	end
-	local dir = aimDir()
-	if not dir then
+	local ch = player.Character
+	local head = ch and ch:FindFirstChild("Head") :: BasePart?
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not head or not root then
 		return false
 	end
-	readyAt = now + w.cooldown
-	local ch = player.Character
-	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local flatDir = Vector3.new(dir.X, 0, dir.Z)
-	if root and flatDir.Magnitude > 0.1 then
-		root.CFrame = CFrame.lookAt(root.Position, root.Position + flatDir.Unit)
-	end
-	if w.kind == "shot" then
-		play("aim")
+	local point, target = AimController.aim()
+	local dir: Vector3
+	if point and (point - head.Position).Magnitude > 0.5 then
+		dir = (point - head.Position).Unit
 	else
-		swingN += 1
-		play(if swingN % 3 == 0 then "lunge" else "slash")
+		local d = aimDir()
+		if not d then
+			return false
+		end
+		dir = d
+		point = head.Position + d * 20
 	end
-	remotes.Fight:FireServer("attack", dir)
+	readyAt = now + w.cooldown
+	AimController.face(point :: Vector3)
+	local list = Enemies.COMBO[id] or { "bladeSlash1" }
+	if combo.id ~= id or now - combo.at > Enemies.COMBO_RESET then
+		combo.n = 0
+	end
+	combo.id, combo.at = id, now
+	combo.n = combo.n % #list + 1
+	local clip = list[combo.n]
+	local shot = w.kind == "shot"
+	local speed = if shot then 1 else SWING_SPEED
+	play(clip, speed)
+	remotes.Fight:FireServer("attack", dir, target)
+	local hitAt = (CONTACT[clip] or 0.18) / speed
+	local inReach = false
+	if target and not shot then
+		local tp = contactPoint(target)
+		local v = tp and (tp - root.Position)
+		inReach = v ~= nil and Vector3.new(v.X, 0, v.Z).Magnitude <= w.reach + 1.5
+	end
+	task.delay(hitAt, function()
+		if shot then
+			local hand = ch and ch:FindFirstChild("RightHand") :: BasePart?
+			local from = if hand then hand.Position + dir * 1.6 else head.Position
+			local to = contactPoint(target) or point :: Vector3
+			shotFx(from, to)
+			if target then
+				Dust.hit(to, if target:GetAttribute("Enemy") == "Jackal" then Color3.fromRGB(120, 34, 28) else nil)
+				AimController.hit()
+			end
+			task.delay(0.55, function()
+				if Enemies.WEAPONS[id] and player.Character == ch then
+					play("gunReload", 1.6 / math.max(0.6, w.cooldown - 0.9))
+				end
+			end)
+		elseif inReach then
+			local tp = contactPoint(target)
+			if tp then
+				Dust.hit(tp, if target and target:GetAttribute("Enemy") == "Jackal" then Color3.fromRGB(120, 34, 28) else nil)
+			end
+			AimController.hit()
+		end
+	end)
 	return true
+end
+
+-- what is in your hand now (CargoController tells every frame)
+function EnemyController.arm(id: string?)
+	AimController.set(id)
+	if id and Enemies.WEAPONS[id] then
+		AimController.reload(EnemyController.reload(id))
+	end
 end
 
 -- the nearest living enemy and how far it is (flat), from your character
@@ -384,8 +443,9 @@ end
 
 function EnemyController.start()
 	remotes = Net.client()
+	AimController.start()
 	remotes.Fight.OnClientEvent:Connect(function(kind, _who, from, to)
-		if kind == "shot" and typeof(from) == "Vector3" and typeof(to) == "Vector3" then
+		if kind == "shot" and _who ~= player and typeof(from) == "Vector3" and typeof(to) == "Vector3" then
 			shotFx(from, to)
 		elseif kind == "hit" and typeof(from) == "Vector3" then
 			Dust.hit(from + Vector3.new(0, 0.6, 0), if to == "Jackal" then Color3.fromRGB(120, 34, 28) else nil)

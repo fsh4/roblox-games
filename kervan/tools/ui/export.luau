@@ -127,6 +127,9 @@ local scenes = {
 	{ name = "phone_death", vw = 800, vh = 360, inset = 0, touch = true, death = true },
 	{ name = "pc_summary", vw = 1920, vh = 1080, inset = 0, touch = false, summary = "lost" },
 	{ name = "phone_summary", vw = 800, vh = 360, inset = 0, touch = true, summary = "arrived" },
+	{ name = "pc_trade_sell", vw = 1920, vh = 1080, inset = 58, touch = false, trade = "sell" },
+	{ name = "pc_trade_buy", vw = 1920, vh = 1080, inset = 58, touch = false, trade = "buy" },
+	{ name = "phone_trade_buy", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, trade = "buy" },
 }
 
 local Scale = require("../../src/shared/Ui/Scale")
@@ -175,6 +178,33 @@ for _, sc in scenes do
 			r.fill.Size = UDim2.new(0.62, 0, 1, 0)
 		end
 		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
+		continue
+	end
+	if sc.trade then
+		local TradePanel = require("../../src/shared/Ui/TradePanel")
+		local Items = require("../../src/shared/Items")
+		scale = Scale.panel(gw, gh, sc.touch, TradePanel.H, TradePanel.W)
+		root.Size = UDim2.fromScale(1 / scale, 1 / scale)
+		local r = TradePanel.build(root, sc.touch)
+		local buy = {}
+		for _, b in { { "FeedSack", 10 }, { "DryGrass", 3 }, { "Waterskin", 8 }, { "WaterBarrel", 22 }, { "Dates", 4 }, { "Bandage", 9 }, { "Medicine", 16 }, { "Torch", 5 }, { "Firewood", 4 }, { "Tent", 30 }, { "Club", 10 }, { "Scimitar", 45 }, { "Flintlock", 95 } } do
+			table.insert(buy, { id = b[1], price = b[2] })
+		end
+		local state = {
+			title = "Well of Saba",
+			silver = 40,
+			camel = true,
+			sell = { { id = "Silk", from = "Camel", index = 1, price = 38 }, { id = "Spice", from = "Camel", index = 2, price = 24 }, { id = "Dates", from = "Bag", index = 1, price = 2 }, { id = "CopperPot", from = "Carry", index = 1, price = 11 } },
+			buy = buy,
+		}
+		local function name(id)
+			local it = Items.BY_ID[id]
+			return if it then it.name else id
+		end
+		local function icon(f, id) end
+		TradePanel.fill(r, state, sc.trade, name, icon, 62, if sc.trade == "buy" then 3 else 1)
+		TradePanel.receipt(r, if sc.trade == "buy" then "Bought Dates  ·  in your bag" else "Sold Rope  +4 silver", true)
+		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
 		continue
 	end
 	if sc.bag then

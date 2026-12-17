@@ -9,6 +9,8 @@ HoldPose.R6 = { RightShoulder = "Right Shoulder", LeftShoulder = "Left Shoulder"
 HoldPose.POSES = {
 	-- a small thing in the right hand, held a little out in front
 	Hold = { RightShoulder = { 50, 0, -6 }, RightElbow = { 42, 0, 0 } },
+	-- a flintlock held low and ready, the barrel pointing ahead at the ground
+	HoldGun = { RightShoulder = { 35, 0, -6 }, RightElbow = { 30, 0, 0 } },
 	-- something heavy in both arms against the chest
 	Carry = { RightShoulder = { 72, 0, -20 }, LeftShoulder = { 72, 0, 20 }, RightElbow = { 38, 0, 0 }, LeftElbow = { 38, 0, 0 } },
 	-- dragging something heavy: arms low and back
@@ -28,7 +30,7 @@ HoldPose.POSES = {
 }
 
 -- what pose a player is in: using beats carrying beats holding
-function HoldPose.pick(using: string?, carry: string?, held: number?, dragging: boolean?): string?
+function HoldPose.pick(using: string?, carry: string?, held: number?, dragging: boolean?, gun: boolean?): string?
 	if using and using ~= "" and HoldPose.POSES[using] then
 		return using
 	end
@@ -36,7 +38,7 @@ function HoldPose.pick(using: string?, carry: string?, held: number?, dragging: 
 		return if dragging then "Drag" else "Carry"
 	end
 	if held and held > 0 then
-		return "Hold"
+		return if gun then "HoldGun" else "Hold"
 	end
 	return nil
 end

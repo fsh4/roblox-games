@@ -207,6 +207,17 @@ if okUi then
 		return id
 	end, function() end, 0)
 	check("BUY marks what you cannot afford", ok2 and #shownB == 2 and refs.rows[1].actLabel.Text == "BUY" and refs.rows[2].actLabel.Text == "NEED" and not refs.all.Visible, shownB)
+	local ok3, _, pick = pcall(TradePanel.fill, refs, fakeState, "buy", function(id)
+		return id
+	end, function() end, 0, 2)
+	local c = refs.card
+	check("the card tells what the chosen thing does", ok3 and pick == 2 and c.frame.Visible and c.name.Text == "WaterBarrel" and c.tagText.Text == "WATER" and c.you.Text ~= "" and c.camel.Text ~= "" and c.actLabel.Text == "NOT ENOUGH", { ok3, pick, c.you.Text, c.camel.Text, c.actLabel.Text })
+	local ok4, _, pick4 = pcall(TradePanel.fill, refs, fakeState, "sell", function(id)
+		return id
+	end, function() end, 49, 9)
+	check("a chosen row past the end falls back in range", ok4 and pick4 == 2 and c.actLabel.Text == "SELL" and refs.rows[1].tagText.Text == "GOODS", pick4)
+	TradePanel.receipt(refs, "Sold Silk  +49 silver", true)
+	check("the receipt line shows what happened", c.receipt.Text == "Sold Silk  +49 silver")
 end
 gui:Destroy()
 

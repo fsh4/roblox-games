@@ -845,6 +845,11 @@ function CargoController.start()
 	local acc, slow = 0, 0
 	RunService.Heartbeat:Connect(function(dt)
 		local armed = heldNow()
+		EnemyController.arm(armed)
+		local wpn = armed and EnemyController.weapon(armed)
+		if wpn and wpn.kind == "melee" and not (gui and gui.Enabled) and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) and UserInputService:GetFocusedTextBox() == nil then
+			EnemyController.attack(armed)
+		end
 		if armed and EnemyController.weapon(armed) then
 			HudController.useProgress(EnemyController.reload(armed))
 		end
