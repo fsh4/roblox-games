@@ -8,6 +8,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Needs = require(ReplicatedStorage.Shared.Needs)
 local Camp = require(ReplicatedStorage.Shared.Camp)
 local DataService = require(script.Parent.DataService)
+local Metrics = require(script.Parent.Metrics)
 
 local PlayerService = {}
 
@@ -125,6 +126,12 @@ local function addPlayer(player)
 	end)
 	if player.Character then
 		task.spawn(onCharacter, player, player.Character)
+	end
+	if Config.isJourney() then
+		Metrics.onboard(player, "Journey")
+		Metrics.road(player, 0)
+	else
+		Metrics.onboard(player, "Lobby")
 	end
 end
 
@@ -248,6 +255,7 @@ function PlayerService.start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		records[p] = nil
+		Metrics.forget(p)
 	end)
 	remotes.RunIntent.OnServerEvent:Connect(function(player, want)
 		local rec = records[player]

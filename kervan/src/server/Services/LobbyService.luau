@@ -12,6 +12,7 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local PlayerService = require(script.Parent.PlayerService)
 local CaravanServers = require(script.Parent.CaravanServers)
+local Metrics = require(script.Parent.Metrics)
 
 local K = Config.CARAVAN
 local LobbyService = {}
@@ -297,6 +298,7 @@ local function launch(i, z)
 	for _, p in party do
 		if p:IsA("Player") then
 			table.insert(travellers, p)
+			Metrics.onboard(p, "Launched")
 		end
 		PlayerService.markTeleport(p, 10)
 	end

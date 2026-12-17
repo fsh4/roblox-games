@@ -10,6 +10,7 @@ local Net = require(Shared.Net)
 local Shop = require(Shared.Shop)
 local DataService = require(script.Parent.DataService)
 local ShopMeshes = require(script.Parent.ShopMeshes)
+local Metrics = require(script.Parent.Metrics)
 
 local ShopService = {}
 
@@ -116,6 +117,7 @@ function ShopService.buy(player, id, station)
 		d.Silver -= res.price
 		d.Supplies[res.id] = (d.Supplies[res.id] or 0) + 1
 	end)
+	Metrics.silver(player, -res.price, DataService.get(player) and DataService.get(player).Silver or 0, Enum.AnalyticsEconomyTransactionType.Shop.Name, "Supply:" .. tostring(res.id))
 	return true, res
 end
 

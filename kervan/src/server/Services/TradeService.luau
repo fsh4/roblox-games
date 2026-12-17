@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Trade = require(ReplicatedStorage.Shared.Trade)
+local Metrics = require(script.Parent.Metrics)
 
 local TradeService = {}
 
@@ -70,13 +71,16 @@ function TradeService.state(player, place, trader)
 	return out
 end
 
-local function pay(player, amount)
+local function pay(player, amount, sku)
 	if DataService.get(player) then
 		DataService.change(player, function(d)
 			d.Silver += amount
 		end)
 	else
 		player:SetAttribute("Silver", (player:GetAttribute("Silver") or 0) + amount)
+	end
+	if sku then
+		Metrics.silver(player, amount, silverOf(player), if amount > 0 then Enum.AnalyticsEconomyTransactionType.Gameplay.Name else Enum.AnalyticsEconomyTransactionType.Shop.Name, sku)
 	end
 end
 
@@ -103,7 +107,7 @@ function TradeService.sell(player, trader, from, index)
 		return false, "item"
 	end
 	soldAt[place][id] = (soldAt[place][id] or 0) + 1
-	pay(player, price)
+	pay(player, price, "Sell:" .. id)
 	if TradeService.onSold then
 		TradeService.onSold(player, id, price)
 	end
@@ -152,12 +156,11 @@ function TradeService.buy(player, trader, id)
 	if silverOf(player) < price then
 		return false, "silver"
 	end
-	pay(player, -price)
 	local where = CargoService.give(player, id)
 	if not where then
-		pay(player, price)
 		return false, "room"
 	end
+	pay(player, -price, "Buy:" .. id)
 	return true, where, price
 end
 

@@ -12,6 +12,7 @@ local Journey = require(ReplicatedStorage.Shared.Journey)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Progress = require(ReplicatedStorage.Shared.Progress)
 local DataService = require(script.Parent.DataService)
+local Metrics = require(script.Parent.Metrics)
 
 local TallyService = {}
 
@@ -161,6 +162,7 @@ function TallyService.finish(player, how: string)
 		achieved = table.clone(t.achieved),
 	}
 	t.summary = summary
+	Metrics.finish(player, how, t.km)
 	if remotes and typeof(player) == "Instance" and player.Parent then
 		remotes.Progress:FireClient(player, "summary", summary)
 	end
@@ -189,6 +191,7 @@ function TallyService.step()
 				local s, _, dist = Journey.project(sp, root.Position)
 				if dist < 400 then
 					t.km = math.max(t.km, Journey.km(math.min(s, JourneyService.state.length)))
+					Metrics.road(p, t.km)
 				end
 				local last = S.lastPos[p]
 				if storm and last then

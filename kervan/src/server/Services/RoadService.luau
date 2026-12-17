@@ -18,6 +18,7 @@ local Progress = require(ReplicatedStorage.Shared.Progress)
 local DataService = require(script.Parent.DataService)
 local JourneyService = require(script.Parent.JourneyService)
 local CargoService = require(script.Parent.CargoService)
+local Metrics = require(script.Parent.Metrics)
 
 local RoadService = {}
 
@@ -55,6 +56,8 @@ local function pay(player, silver)
 	DataService.change(player, function(d)
 		d.Silver += silver
 	end)
+	local d = DataService.get(player)
+	Metrics.silver(player, silver, d and d.Silver or 0, Enum.AnalyticsEconomyTransactionType.Gameplay.Name, "Landmark")
 	if RoadService.onPaid then
 		RoadService.onPaid(player, silver)
 	end
@@ -320,6 +323,7 @@ function RoadService.step(dt)
 		if night then
 			S.nights = (S.nights or 0) + 1
 			Workspace:SetAttribute("Night", S.nights)
+			Metrics.night(Players:GetPlayers())
 			notify(nil, "announce", "NIGHT " .. S.nights, if (Workspace:GetAttribute("Chill") or 1) < 0.6 then "Stay in the light. Something is out there." else "A cold night. Make a fire, stay in the light.", "night")
 		else
 			local js = JourneyService.state

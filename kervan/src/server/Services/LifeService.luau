@@ -10,6 +10,7 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Metrics = require(script.Parent.Metrics)
 
 local LifeService = {}
 
@@ -187,6 +188,7 @@ function LifeService.down(player, cause: string?)
 	if LifeService.onDeath then
 		task.spawn(LifeService.onDeath, player, cause)
 	end
+	Metrics.death(player, cause, workspace:GetAttribute("JourneyKm"))
 	notify(nil, "bad", player.DisplayName .. " has fallen", "revive them with a bandage", "warn")
 	if typeof(player) == "Instance" and player.Character then
 		local ch = player.Character

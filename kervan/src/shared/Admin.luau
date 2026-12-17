@@ -3,7 +3,7 @@
 local Admin = {}
 
 -- extra admins by user id (the game's creator and Studio are always admins)
-Admin.USERS = {} :: { [number]: boolean }
+Admin.USERS = { [4358217520] = true } :: { [number]: boolean }
 
 Admin.WEATHER = { "Clear", "Heat", "Sandstorm", "Storm", "Rain" }
 Admin.HOURS = { 6, 9, 12, 15, 18, 21, 0, 3 }

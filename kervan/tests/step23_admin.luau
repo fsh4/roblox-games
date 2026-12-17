@@ -37,7 +37,12 @@ check("the creator is an admin", Admin.isAdmin(4358217520, 4358217520, false))
 check("a stranger is not", not Admin.isAdmin(12345, 4358217520, false))
 check("Studio is", Admin.isAdmin(12345, 4358217520, true))
 check("a guest id 0 is never the creator", not Admin.isAdmin(0, 0, false))
-check("the live game's creator is an admin here", AS.isAdmin({ UserId = game.CreatorId } :: any) or game.CreatorId == 0, game.CreatorId)
+if game.CreatorType == Enum.CreatorType.Group then
+	check("a group game never takes the group id for a user", not AS.isAdmin({ UserId = game.CreatorId } :: any), game.CreatorId)
+	check("the owner stays admin after the move to a group", Admin.isAdmin(4358217520, 0, false))
+else
+	check("the live game's creator is an admin here", AS.isAdmin({ UserId = game.CreatorId } :: any) or game.CreatorId == 0, game.CreatorId)
+end
 
 -- commands are cleaned ------------------------------------------------------------------------------------------------
 check("a known weather passes", Admin.check("weather", "Sandstorm") == "weather")

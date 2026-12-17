@@ -12,6 +12,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Progress = require(ReplicatedStorage.Shared.Progress)
 local Shop = require(ReplicatedStorage.Shared.Shop)
 local DataService = require(script.Parent.DataService)
+local Metrics = require(script.Parent.Metrics)
 
 local ProgressService = {}
 
@@ -22,6 +23,11 @@ ProgressService.BADGES = {
 	Firekeeper = 1132874144013137,
 	GoodFriend = 3702322111754152,
 	BlueDome = 1238870003701829,
+	Apprentice = 1557666462622974,
+	OasisHopper = 1755196353660205,
+	Trader = 4284177312867367,
+	Stormwalker = 789867156366166,
+	LoneRider = 1829058007333965,
 }
 ProgressService.COOLDOWN = 0.3
 
@@ -71,6 +77,7 @@ function ProgressService.buy(player, kind, id)
 			p.Camel = res.id
 		end
 	end)
+	Metrics.silver(player, -res.price, d.Silver, Enum.AnalyticsEconomyTransactionType.Shop.Name, kind .. ":" .. tostring(res.id))
 	return true, nil
 end
 
