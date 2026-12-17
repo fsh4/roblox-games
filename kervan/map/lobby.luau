@@ -185,7 +185,6 @@ local function sides(root)
 	spots:anchor("LobbyCamel", -34, CY, 10.5, 270, { Mode = "Rest", Kind = "Pack" })
 	spots:anchor("LobbyCamel", -33.5, CY, 17.5, 260, { Mode = "Rest", Kind = "Ride" })
 	spots:anchor("LobbyCamel", -22, CY, -10, 300, { Mode = "Wander", Kind = "Ride" })
-	spots:anchor("LobbyCamel", 24, CY, 34, 200, { Mode = "Wander", Kind = "Pack" })
 	put(f, spots, 0, 0, 0, 0)
 end
 

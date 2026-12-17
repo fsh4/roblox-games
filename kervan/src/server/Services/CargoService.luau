@@ -865,8 +865,8 @@ function CargoService.spawnChest(cf, contents, opts)
 	sparks.Name = "Sparks"
 	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 	sparks.Color = ColorSequence.new(Color3.fromRGB(255, 226, 140), Color3.fromRGB(255, 170, 60))
-	sparks.LightEmission = 1
-	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+	sparks.LightEmission = 0.6
+	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0) })
 	sparks.Lifetime = NumberRange.new(0.6, 1.2)
 	sparks.Speed = NumberRange.new(6, 12)
 	sparks.SpreadAngle = Vector2.new(35, 35)

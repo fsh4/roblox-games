@@ -104,6 +104,19 @@ function Dust.burst(pos: Vector3, size: number)
 	end)
 end
 
+-- a running foot on sand: a faint puff behind the heel
+function Dust.step(pos: Vector3)
+	local p = anchor(pos)
+	local puff = Dust.emitter(p, "puff")
+	puff.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1.1) })
+	puff.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) })
+	puff.Speed = NumberRange.new(1, 2.5)
+	puff:Emit(2)
+	task.delay(1, function()
+		p:Destroy()
+	end)
+end
+
 -- v22: a small warm glint where something was picked up or put away (pos in the world)
 function Dust.glint(pos: Vector3, color: Color3?)
 	local p = anchor(pos)

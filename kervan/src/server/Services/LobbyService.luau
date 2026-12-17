@@ -173,7 +173,16 @@ local function startLobby(remotes)
 			publish(zones[i], i)
 		end
 	end
+	local readyAt: { [Player]: number } = {}
+	Players.PlayerRemoving:Connect(function(p)
+		readyAt[p] = nil
+	end)
 	remotes.Caravan.OnServerEvent:Connect(function(player, action)
+		local now = os.clock()
+		if (readyAt[player] or 0) > now then
+			return
+		end
+		readyAt[player] = now + 0.3
 		if action == "ready" then
 			local i = player:GetAttribute("CaravanZone") or 0
 			local z = zones[i]

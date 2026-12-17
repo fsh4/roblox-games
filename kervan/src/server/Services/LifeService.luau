@@ -23,7 +23,7 @@ LifeService.GRACE_SHOP = 45 -- the purchase window is open: this long
 LifeService.RAGDOLL_TIME = 1.4
 
 local dead = {} -- player -> { cause, cf, t }
-local S = { ended = false, grace = 0, graceUntil = nil }
+local S = { ended = false, grace = 0, graceUntil = nil :: number?, asked = {} :: { [any]: number } }
 LifeService.dead = dead
 LifeService.state = S
 
@@ -178,6 +178,7 @@ function LifeService.down(player, cause: string?)
 	end
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	dead[player] = { cause = cause, t = os.clock(), cf = root and root.CFrame or nil }
+	S.asked[player] = nil
 	player:SetAttribute("Dead", true)
 	player:SetAttribute("DeathCause", LifeService.causeText(cause))
 	player:SetAttribute("Sleeping", false)
@@ -281,8 +282,13 @@ function LifeService.selfRevive(player): boolean
 end
 
 -- the Get Up button: use a saved revive, or open the purchase (the shop sets LifeService.prompt)
+-- one purchase window per fall: a dead player cannot keep the wipe waiting by asking again and again
 function LifeService.requestSelf(player)
 	if not LifeService.canSelf(player) then
+		return false
+	end
+	local now = os.clock()
+	if S.asked[player] and now - S.asked[player] < 2 then
 		return false
 	end
 	if DataService and (player:GetAttribute("ReviveCredits") or 0) > 0 then
@@ -298,7 +304,11 @@ function LifeService.requestSelf(player)
 		end
 	end
 	if LifeService.prompt then
-		LifeService.hold(LifeService.GRACE_SHOP)
+		local first = S.asked[player] == nil
+		S.asked[player] = now
+		if first then
+			LifeService.hold(LifeService.GRACE_SHOP)
+		end
 		LifeService.prompt(player)
 		return true
 	end
@@ -436,6 +446,7 @@ function LifeService.start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		dead[p] = nil
+		S.asked[p] = nil
 		task.defer(LifeService.checkWipe)
 	end)
 	remotes.Life.OnServerEvent:Connect(function(player, action)

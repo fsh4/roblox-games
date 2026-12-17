@@ -157,7 +157,7 @@ for _, st in CS.camels do
 		wanderer = st
 	end
 end
-check("lobby has 4 ambient courtyard camels", #amb == 4, #amb)
+check("lobby has 3 ambient courtyard camels (2 resting, 1 wandering)", #amb == 3, #amb)
 local quiet, why = true, ""
 for _, st in amb do
 	why ..= string.format("[%s lp=%s sd=%s amb=%s]", st.kind, tostring(st.model.Root:FindFirstChild("LeadPrompt", true) ~= nil), tostring(st.model:FindFirstChild("Saddle", true) and st.model:FindFirstChild("Saddle", true).Disabled), tostring(st.model:GetAttribute("Ambient")))

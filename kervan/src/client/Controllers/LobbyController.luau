@@ -127,12 +127,24 @@ local function updatePanel()
 		panel.leave.Activated:Connect(function()
 			remotes.Caravan:FireServer("leave")
 		end)
+		panel.invite.Activated:Connect(function()
+			task.spawn(function()
+				local Social = game:GetService("SocialService")
+				local ok, can = pcall(Social.CanSendGameInviteAsync, Social, player)
+				if ok and can then
+					pcall(Social.PromptGameInvite, Social, player)
+				else
+					HudController.showHint("Invites are not available on this account", 3)
+				end
+			end)
+		end)
 	end
 	local leaving = anchor:GetAttribute("Leaving") == true
 	panel.title.Text = "CARAVAN " .. tostring(i)
 	panel.status.Text = CaravanPanel.statusText(anchor:GetAttribute("Count") or 0, K.SIZE, anchor:GetAttribute("Ready") or 0, anchor:GetAttribute("Timer"), leaving)
 	panel.ready.Visible = not leaving
 	panel.leave.Visible = not leaving
+	panel.invite.Visible = not leaving
 	if leaving and not loadingSet then
 		loadingSet = true
 		pcall(TeleportService.SetTeleportGui, TeleportService, loadingScreen())

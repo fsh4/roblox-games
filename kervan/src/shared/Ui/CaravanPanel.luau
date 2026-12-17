@@ -25,7 +25,12 @@ function CaravanPanel.build(parent, touch)
 	local gap = touch and 110 or 84
 	local ready = button(plate, "Ready", -gap, "READY", T.green, touch)
 	local leave = button(plate, "Leave", gap, "LEAVE", T.madder, touch)
-	return { plate = plate, title = title, status = status, ready = ready, leave = leave }
+	-- a caravan is better with friends: the invite sits on the plate's top edge, where the party is formed
+	local invite = W.box(plate, "Invite", UDim2.new(1, -8, 0, -8), UDim2.new(0, touch and 170 or 150, 0, touch and 46 or 38), T.teal, { anchor = V2(1, 1), corner = 10, z = 6, button = true })
+	W.gradient(invite, T.teal, T.teal:Lerp(T.ink, 0.25), 90)
+	W.stroke(invite, T.ink, W.OUTLINE)
+	W.text(invite, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "+ INVITE", { font = T.title, size = touch and 24 or 21, alignX = E.Enum.TextXAlignment.Center, z = 8 })
+	return { plate = plate, title = title, status = status, ready = ready, leave = leave, invite = invite }
 end
 
 -- "2/4 travellers  ·  setting out in 15"

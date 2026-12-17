@@ -1139,7 +1139,7 @@ function EnemyService.start()
 	folder.Parent = Workspace
 	task.spawn(EnemyService.loadGear)
 	remotes.Fight.OnServerEvent:Connect(function(player, action, dir)
-		if (action == "attack" or action == "punch") and typeof(dir) == "Vector3" and dir.Magnitude < 1e4 and dir.X == dir.X then
+		if (action == "attack" or action == "punch") and typeof(dir) == "Vector3" and dir.Magnitude < 1e4 and dir.Magnitude == dir.Magnitude then
 			EnemyService.attack(player, dir, action == "punch")
 		end
 	end)

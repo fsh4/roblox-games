@@ -42,7 +42,8 @@ local function edge(parent: Instance, name: string, anchor: Vector2, pos: UDim2,
 	f.Size = size
 	f.BorderSizePixel = 0
 	f.BackgroundColor3 = RED
-	f.BackgroundTransparency = 0
+	f.BackgroundTransparency = 1
+	f.Visible = false
 	local g = Instance.new("UIGradient")
 	g.Rotation = rot
 	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
@@ -51,24 +52,29 @@ local function edge(parent: Instance, name: string, anchor: Vector2, pos: UDim2,
 	return f
 end
 
-local function buildVignette(): (ScreenGui, CanvasGroup)
+-- plain edge frames, no CanvasGroup: some phones draw a CanvasGroup as one flat sheet over the whole screen
+local function buildVignette(): { Frame }
 	local g = Instance.new("ScreenGui")
 	g.Name = "KervanDread"
 	g.IgnoreGuiInset = true
+	g.ScreenInsets = Enum.ScreenInsets.None
 	g.ResetOnSpawn = false
 	g.DisplayOrder = 1
 	g.Parent = player:WaitForChild("PlayerGui")
-	local c = Instance.new("CanvasGroup")
-	c.Name = "Rim"
-	c.Size = UDim2.fromScale(1, 1)
-	c.BackgroundTransparency = 1
-	c.GroupTransparency = 1
-	c.Parent = g
-	edge(c, "Top", Vector2.new(0, 0), UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.22), 90)
-	edge(c, "Bottom", Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.fromScale(1, 0.22), -90)
-	edge(c, "Left", Vector2.new(0, 0), UDim2.fromScale(0, 0), UDim2.fromScale(0.16, 1), 0)
-	edge(c, "Right", Vector2.new(1, 0), UDim2.fromScale(1, 0), UDim2.fromScale(0.16, 1), 180)
-	return g, c
+	return {
+		edge(g, "Top", Vector2.new(0, 0), UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.22), 90),
+		edge(g, "Bottom", Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.fromScale(1, 0.22), -90),
+		edge(g, "Left", Vector2.new(0, 0), UDim2.fromScale(0, 0), UDim2.fromScale(0.16, 1), 0),
+		edge(g, "Right", Vector2.new(1, 0), UDim2.fromScale(1, 0), UDim2.fromScale(0.16, 1), 180),
+	}
+end
+
+-- how much a change of health counts as a blow: none while the body is new or its maximum changed
+function DreadController.blow(last: number?, now: number, lastMax: number?, max: number, fresh: boolean): number
+	if fresh or not last or lastMax ~= max or now >= last - 0.5 then
+		return 0
+	end
+	return last - now
 end
 
 function DreadController.start()
@@ -81,12 +87,18 @@ function DreadController.start()
 		table.insert(list, { id = id, volume = 0.45 })
 	end
 	local bed = SoundController.bed(list)
-	local _, rim = buildVignette()
+	local rim = buildVignette()
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "KervanDread"
 	cc.Parent = Lighting
 	local flash = 0
 	local lastHp: number? = nil
+	local lastMax: number? = nil
+	local bornAt = os.clock()
+	player.CharacterAdded:Connect(function()
+		bornAt = os.clock()
+		lastHp, lastMax, flash = nil, nil, 0
+	end)
 
 	remotes.Fight.OnClientEvent:Connect(function(kind, _who, what)
 		if kind ~= "cue" then
@@ -115,19 +127,24 @@ function DreadController.start()
 
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		local share = 1
-		if hum and hum.MaxHealth > 0 then
-			share = hum.Health / hum.MaxHealth
-			if lastHp and hum.Health < lastHp - 0.5 then
-				flash = math.clamp(flash + (lastHp - hum.Health) / 25, 0.35, 1)
+		if hum and hum.MaxHealth > 0 and hum.Health > 0 then
+			share = math.min(hum.Health / hum.MaxHealth, 1)
+			local b = DreadController.blow(lastHp, hum.Health, lastMax, hum.MaxHealth, os.clock() - bornAt < 3)
+			if b > 0 then
+				flash = math.clamp(flash + b / 25, 0.35, 1)
 			end
-			lastHp = hum.Health
+			lastHp, lastMax = hum.Health, hum.MaxHealth
 		else
-			lastHp = nil
+			lastHp, lastMax = nil, nil
 		end
 		flash = math.max(0, flash - dt * 1.6)
-		local low = if share > 0 then math.clamp((DreadController.LOW - share) / DreadController.LOW, 0, 1) else 0
+		local low = math.clamp((DreadController.LOW - share) / DreadController.LOW, 0, 1)
 		local pulse = low * (0.55 + 0.25 * math.sin(os.clock() * 5))
-		rim.GroupTransparency = 1 - math.clamp(math.max(flash, pulse), 0, 0.85)
+		local k = math.clamp(math.max(flash, pulse), 0, 0.85)
+		for _, f in rim do
+			f.Visible = k > 0.01
+			f.BackgroundTransparency = 1 - k
+		end
 		cc.Saturation = -0.7 * low
 		cc.Contrast = 0.12 * low
 	end)

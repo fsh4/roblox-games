@@ -350,7 +350,7 @@ end
 function RoadService.start()
 	remotes = Net.server()
 	remotes.Tutorial.OnServerEvent:Connect(function(player, action)
-		if action == "done" or action == "skip" then
+		if (action == "done" or action == "skip") and player:GetAttribute("TutorialDone") ~= true then
 			DataService.change(player, function(d)
 				d.Tutorial = true
 			end)
