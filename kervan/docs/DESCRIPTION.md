@@ -1,33 +1,34 @@
 # Store page (Roblox experience details)
 
-Written to Roblox's "Descriptions" guide (2026): a hook of at most ~160 characters with the title, genre, what is
-unique and the goal; a short recent-update line; the core loop and selling points; devices and a short FAQ. No
-tags or hashtags, no controls list, under 1000 characters. Set through Open Cloud (`tools/cloud.py describe`).
+Written to Roblox's "Descriptions" guide (2026): the first ~160 characters carry the title, genre, what is
+unique and the goal, because search and the home feed show only that much; then a short NEW line, the core loop in
+a few bullets, devices, and a compact PC controls line at the very end (the owner asked for it). No tags or
+hashtags, under 1000 characters. Set through Open Cloud (`tools/cloud.py describe`).
+
+Genre in Creator Hub: Survival (closest match to Dead Rails / a dusty trip style road survival).
 
 ## Title
 
-CARAVAN: Desert Survival
+[NEW] CARAVAN: Desert Survival
 
 ## Description
 
-Ride your own camel 36 km across the desert with friends in CARAVAN: Desert Survival. Loot, trade at oases and live through the night.
+Ride your own camel 36 km across a deadly desert with friends. Loot abandoned houses, trade at oases and survive the night to reach the blue-domed city.
 
-NEW: Gunmen and camel-riding raiders near the end of the road, ammo for your flintlock, every night harder than the last. Wade into oasis ponds to cool off and let your camel drink.
+NEW GAME! Raiders on camels, jackal packs at night, sandstorms and heat.
 
-THE ROAD
-- Up to 4 travellers, each on their own camel
-- Search empty houses and load heavy finds on your camel
-- Sell at Well, Market and Mill oases, buy food, water and weapons
-- Keep water, food and your camel's strength up in the heat
+HOW TO SURVIVE
+- Search houses, load the loot on your camel, sell it at oases
+- Keep water, food and your camel fed in the burning sun
 - Light a fire at night: jackals and raiders come in the dark
-- Fall, and your friends can pick you up. The run ends when everyone is down
+- Fight with scimitar, club and flintlock
+- Revive fallen friends. The run ends when everyone is down
 
-BETWEEN RUNS
-- Earn merit, rank up, unlock classes, camel breeds and gear from Yusuf
-- Achievements and badges to collect
+PROGRESS
+- Rank up, unlock classes, camel breeds and gear
+- Badges and achievements
 
-Plays on PC, phone and tablet.
+Solo or up to 4 players. PC, phone and tablet.
 
-FAQ
-Can I play alone? Yes, solo or with up to 3 friends.
-Do I lose my rank when I die? No. Your cargo is lost, your rank and unlocks stay.
+PC CONTROLS
+WASD move / steer - Shift sprint - E interact - Q call camel - T camel run - R load on camel - F use - G drop - B bag - 1-3 slots - V punch - Click attack
