@@ -187,8 +187,10 @@ function NotifyController.start()
 					NotifyController.announce(title, text, T.madder, "howl")
 				elseif icon == "day" then
 					NotifyController.announce(title, text, T.gold, "sparkle")
+					SoundController.cue("dawn")
 				else
 					NotifyController.announce(title, text)
+					SoundController.cue("oasis")
 				end
 			else
 				NotifyController.push(title, text, kind, icon)

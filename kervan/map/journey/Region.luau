@@ -52,44 +52,23 @@ end
 
 -- a market stall: counter, four corner poles, a striped cloth roof (two colours), goods on the counter.
 -- Front -Z. Loot on the counter.
-local function stall(k, x, z, yaw, colA, colB, goods, loot)
+local STALL_MESH = { spice = "Stall_Spice", pots = "Stall_Pots", cloth = "Stall_Cloth", fruit = "Stall_Fruit" }
+
+-- a market stall: a brick mesh (tools/models/oasis_props.py) on a "MeshProp" anchor, with invisible colliders for
+-- the counter and the four posts. Front -Z. Loot on the counter.
+local function stall(k, x, z, yaw, _colA, _colB, goods, loot)
 	local f = CFrame.new(x, 0, z) * CFrame.Angles(0, rad(yaw or 0), 0)
 	local s = Kit.prop("Stall")
-	local W, D = 8, 5
-	s:block(P.wood.m, W, 2.6, 1.6, 0, 1.3, -D / 2 + 0.8)
-	s:block(P.wood.l, W + 0.4, 0.3, 2, 0, 2.75, -D / 2 + 0.8)
+	s:anchor("MeshProp", 0, 0, 0, 0, { Prop = STALL_MESH[goods] or "Stall_Spice" })
+	s:block(P.wood.m, 9.2, 3.3, 2.4, 0, 1.65, -2, 0, { tr = 1, name = "Collider" })
+	s:block(P.wood.m, 9.2, 5, 1.6, 0, 2.5, 2, 0, { tr = 1, name = "Collider" })
 	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			s:block(P.wood.d, 0.5, 7, 0.5, sx * (W / 2 - 0.25), 3.5, sz * (D / 2 - 0.25))
+		for _, sz in { -2.9, 2.9 } do
+			s:block(P.wood.d, 0.9, 8, 0.9, sx * 4.6, 4, sz, 0, { tr = 1, name = "Collider" })
 		end
 	end
-	local n = 4
-	for i = 0, n - 1 do
-		s:block(i % 2 == 0 and colA or colB, W / n + 0.02, 0.3, D + 1.6, -W / 2 + W / n * (i + 0.5), 7.3, 0, 0, { pitch = -10, smooth = true })
-		s:block(i % 2 == 0 and colA or colB, W / n + 0.02, 0.9, 0.2, -W / 2 + W / n * (i + 0.5), 6.6, -D / 2 - 1.1, 0, { smooth = true })
-	end
-	if goods == "pots" then
-		for i = 0, 2 do
-			s:merge(C.pot(P.adobe.m, ({ P.teal.m, P.saffron.m, P.cobalt.m })[i + 1], 0.7), -2.5 + i * 2.5, 2.9, -D / 2 + 0.8)
-		end
-	elseif goods == "cloth" then
-		for i = 0, 2 do
-			s:cylX(({ P.madder.m, P.cobalt.m, P.saffron.m })[i + 1], 2.2, 0.9, -2.4 + i * 2.4, 3.35, -D / 2 + 0.8, 90)
-		end
-	elseif goods == "fruit" then
-		for i = 0, 3 do
-			s:block(P.wood.l, 1.4, 0.5, 1.2, -3 + i * 2, 3.15, -D / 2 + 0.8)
-			s:ball(({ P.saffron.m, P.madder.m, P.palm.l, P.saffron.l })[i + 1], 0.9, -3 + i * 2, 3.6, -D / 2 + 0.8)
-		end
-	else
-		for i = 0, 3 do
-			s:cylV(({ P.saffron.m, P.madder.m, P.saffron.d, P.adobe.l })[i + 1], 0.5, 1.2, -3 + i * 2, 2.9, -D / 2 + 0.8)
-		end
-	end
-	s:merge(C.crate(math.floor(x * 7 + z)), W / 2 - 1, 0, D / 2 - 1.2, 15)
-	s:merge(C.sack(colA), -W / 2 + 1.2, 0, D / 2 - 1.2)
 	if loot then
-		s:anchor("Loot", 0, 3.2, -D / 2 + 0.6, 0, { Tier = 1 })
+		s:anchor("Loot", 0, 3.5, -2, 0, { Tier = 1 })
 	end
 	for _, p in s.parts do
 		local q = table.clone(p)
@@ -161,22 +140,15 @@ local function placeHouse(k, v, seed, x, z, tx, tz, withChest, o)
 	return { x - sin(rad(yaw)) * d, z - cos(rad(yaw)) * d }
 end
 
--- the big well: stone ring, teal tiles, two posts, a winch and a red gable roof
+-- the big well: a brick mesh (sandstone ring, zellige band, winch, tiled roof) on a "MeshProp" anchor; the ring
+-- and the posts collide through invisible parts
 local function bigWell(k, x, z)
-	local w = Kit.prop("BigWell")
-	w:octo(P.stone.m, 3, 9, 0, 0, 0)
-	w:octo(P.teal.m, 0.6, 9.4, 0, 2.2, 0)
-	w:octo(P.stone.l, 0.6, 10, 0, 3, 0)
-	w:octo(P.water, 0.2, 7.4, 0, 2.95, 0)
+	k:anchor("MeshProp", x, 0, z, 0, { Prop = "Well" })
+	k:cylV(P.stone.m, 6.3, 12, x, 0, z, { tr = 1, name = "Collider" })
+	k:cylV(P.stone.m, 1, 15, x, 0, z, { tr = 1, name = "Collider" })
 	for _, s in { -1, 1 } do
-		w:block(P.wood.d, 0.9, 8.5, 0.9, s * 4.2, 4.25, 0)
+		k:block(P.wood.d, 1.3, 9, 1.3, x + s * 5.2, 10.5, z, 0, { tr = 1, name = "Collider" })
 	end
-	w:cylX(P.wood.m, 9.4, 0.7, 0, 7.4, 0, 0)
-	w:block(P.wood.ml, 1.4, 1.6, 1.4, 0.8, 5.8, 0)
-	w:block(P.wood.m, 0.3, 3.4, 0.3, -0.8, 5.6, 0)
-	w:cylV(P.wood.l, 1.2, 1.3, -0.8, 3.4, 0)
-	w:gable(P.madder.m, 11, 6.5, 2.4, 0, 8.4, 0, 90, P.wood.d)
-	k:merge(w, x, 0, z, 0, 1.35)
 end
 
 -- where the ride starts: three striped round tents round a fire on trodden sand, camel rails, supplies, palms.
@@ -289,16 +261,10 @@ function B.MarketOasis()
 	k:octo(P.stone.l, O.H.plaza + 0.02, 60, 0, 0, 0)
 	k:octo(P.adobe.l, O.H.plaza + 0.04, 26, 0, 0, 0)
 	O.path(k, { { 0, -98 }, { 0, -38 } }, 8)
-	local f = Kit.prop("Fountain")
-	f:octo(P.teal.m, 1.4, 14, 0, 0, 0)
-	f:octo(P.stone.l, 0.4, 14.6, 0, 1.4, 0)
-	f:octo(P.water, 0.2, 12.4, 0, 1.3, 0, 22.5)
-	f:octo(P.cobalt.m, 2.6, 4, 0, 0, 0)
-	f:octo(P.stone.l, 0.4, 6, 0, 2.6, 0)
-	f:octo(P.water, 0.2, 5, 0, 2.85, 0, 22.5)
-	f:cylV(P.teal.l, 2.2, 1.2, 0, 3, 0)
-	f:ball(P.brass.m, 1.4, 0, 5.5, 0)
-	k:merge(f, 0, O.H.plaza, 0, 0, 1.5)
+	k:anchor("MeshProp", 0, O.H.plaza, 0, 0, { Prop = "Fountain" })
+	k:octo(P.water, 0.2, 22.4, 0, O.H.plaza + 2.15, 0)
+	k:cylV(P.stone.l, 3.4, 26, 0, O.H.plaza, 0, { tr = 1, name = "Collider" })
+	k:cylV(P.stone.l, 13, 5, 0, O.H.plaza, 0, { tr = 1, name = "Collider" })
 	local cols = {
 		{ P.madder.m, P.cream },
 		{ P.saffron.m, P.cream },

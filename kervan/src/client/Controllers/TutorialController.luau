@@ -1,8 +1,9 @@
--- tutorial for a first journey (v11). Built from Roblox's onboarding guide: a small quest tracker at the top
--- left says what to do (one short line) and how (the key or button, in gold); the world shows where: a flowing
--- chevron trail on the ground from you to the thing, a gold outline and a name tag with a bouncing arrow over
--- it; the HUD button the step is about breathes gold. Each step ticks off by itself. SKIP ends it; the
--- profile remembers.
+-- tutorial for a first journey (v26). Roblox's onboarding guide: teach only the essentials, reach the fun fast,
+-- teach the rest when it comes up, end on a moment of joy with the next goals. Four steps (water, drink, ride,
+-- gallop the first km); loading heavy things and the camel bags are taught as one-time tips the first time they
+-- matter. A small quest tracker at the top left says what and how; the world shows where (chevron trail, gold
+-- outline, tag with a bouncing arrow); the HUD button the step is about breathes gold. SKIP ends it; the profile
+-- remembers. Finishing pays the Apprentice achievement.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -73,58 +74,18 @@ TutorialController.STEPS = {
 		end,
 	},
 	{
-		title = "Hold the Waterskin",
-		how = function()
-			return if touch() then "Tap it in your " .. k("hotbar") else "Press " .. k(tostring(slotOf("Waterskin")))
-		end,
-		ui = function()
-			return "slot" .. slotOf("Waterskin")
-		end,
-		done = function()
-			return (player:GetAttribute("Held") or 0) > 0
-		end,
-	},
-	{
 		title = "Drink some water",
 		how = function()
+			if (player:GetAttribute("Held") or 0) == 0 then
+				return if touch() then "Tap the Waterskin in your " .. k("hotbar") else "Press " .. k(tostring(slotOf("Waterskin"))) .. " to hold it"
+			end
 			return if touch() then "Hold the " .. k("DRINK") .. " button" else "Hold " .. k("F")
 		end,
 		ui = function()
-			return "use"
+			return if (player:GetAttribute("Held") or 0) == 0 then "slot" .. slotOf("Waterskin") else "use"
 		end,
 		done = function()
 			return (player:GetAttribute("Thirst") or 0) > (base.thirst or 100)
-		end,
-	},
-	{
-		title = "Pick up the Carpet",
-		how = function()
-			return "Heavy things go in your " .. k("arms")
-		end,
-		target = "Carpet",
-		done = function()
-			return #carry() > 0
-		end,
-	},
-	{
-		title = "Load it on your camel",
-		how = function()
-			return "Walk into the " .. k("gold ring")
-		end,
-		done = function()
-			return #carry() == 0
-		end,
-	},
-	{
-		title = "Open your camel's bags",
-		how = function()
-			return if touch() then "Tap " .. k("CAMEL") .. " in your hotbar" else "Press " .. k("B")
-		end,
-		ui = function()
-			return "camel"
-		end,
-		done = function()
-			return (player:GetAttribute("BagOpened") or 0) > (base.opened or 0)
 		end,
 	},
 	{
@@ -138,7 +99,7 @@ TutorialController.STEPS = {
 		end,
 	},
 	{
-		title = "Ride to Well Oasis",
+		title = "Gallop down the Sand Road",
 		how = function()
 			return if touch() then "Hold " .. k("RUN") .. " to gallop" else "Hold " .. k("SHIFT") .. " to gallop"
 		end,
@@ -146,10 +107,55 @@ TutorialController.STEPS = {
 			return if touch() then "run" else nil
 		end,
 		done = function()
-			return (Workspace:GetAttribute("JourneyKm") or 0) >= 1.2
+			return (Workspace:GetAttribute("JourneyKm") or 0) >= 1
 		end,
 	},
 }
+
+-- one-time tips on a first journey, the first time each thing matters
+TutorialController.TIPS = {
+	{
+		id = "carry",
+		when = function()
+			return #carry() > 0
+		end,
+		text = function()
+			return "Heavy things ride on your camel: walk into its gold ring to load them"
+		end,
+	},
+	{
+		id = "bags",
+		when = function(st)
+			return st.hadCarry and #carry() == 0
+		end,
+		text = function()
+			return if touch() then "Loaded! Tap CAMEL in your hotbar to see its bags" else "Loaded! Press B to see your camel's bags"
+		end,
+	},
+	{
+		id = "thirst",
+		when = function()
+			return (player:GetAttribute("Thirst") or 100) < 30
+		end,
+		text = function()
+			return if touch() then "Thirsty: hold your Waterskin and DRINK, refill at wells" else "Thirsty: hold your Waterskin and press F, refill at wells"
+		end,
+	},
+}
+local tipState = { shown = {}, hadCarry = false }
+
+local function tips()
+	if #carry() > 0 then
+		tipState.hadCarry = true
+	end
+	for _, t in TutorialController.TIPS do
+		if not tipState.shown[t.id] and t.when(tipState) then
+			tipState.shown[t.id] = true
+			HudController.showHint(t.text(), 6)
+			return
+		end
+	end
+end
 
 -- world guide ----------------------------------------------------------------------------------------------
 
@@ -400,7 +406,8 @@ function TutorialController.finish(skipped)
 	HudController.setTutorial(false)
 	remotes.Tutorial:FireServer(if skipped then "skip" else "done")
 	if not skipped then
-		NotifyController.announce("READY TO TRAVEL", "Load up on the way. The city buys everything.")
+		SoundController.play("sparkle", 0.6, 1)
+		NotifyController.announce("THE ROAD IS YOURS", "Next: Well Oasis at 9 km  ·  sell goods for silver  ·  reach the city at 36 km")
 	end
 end
 
@@ -427,15 +434,18 @@ function TutorialController.start()
 			if guide.tag then
 				guide.tag.StudsOffsetWorldSpace = Vector3.new(0, 4 + math.abs(math.sin(clock * 3.5)) * 0.7, 0)
 			end
-			if finished or step == 0 or busy then
-				return
-			end
-			local st = TutorialController.STEPS[step]
 			acc += dt
 			if acc < 0.1 then
 				return
 			end
 			acc = 0
+			if step > 0 then
+				tips()
+			end
+			if finished or step == 0 or busy then
+				return
+			end
+			local st = TutorialController.STEPS[step]
 			follow(st)
 			if st.ui then
 				setPulse(st.ui())

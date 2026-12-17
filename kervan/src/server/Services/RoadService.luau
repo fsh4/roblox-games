@@ -14,6 +14,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Journey = require(ReplicatedStorage.Shared.Journey)
 local Items = require(ReplicatedStorage.Shared.Items)
 local Needs = require(ReplicatedStorage.Shared.Needs)
+local Progress = require(ReplicatedStorage.Shared.Progress)
 local DataService = require(script.Parent.DataService)
 local JourneyService = require(script.Parent.JourneyService)
 local CargoService = require(script.Parent.CargoService)
@@ -353,12 +354,16 @@ function RoadService.start()
 				d.Tutorial = true
 			end)
 			player:SetAttribute("TutorialDone", true)
+			if action == "done" then
+				require(script.Parent.ProgressService).award(player, { "Apprentice" })
+			end
 		end
 	end)
 	local function tut(player)
 		local d = DataService.get(player)
 		local done = d ~= nil and d.Tutorial == true
 		player:SetAttribute("TutorialDone", done)
+		player:SetAttribute("DailyBonus", d ~= nil and (d.BonusDay or 0) < Progress.dayOf(os.time()))
 		if not done and Config.isJourney() then
 			-- a first journey starts a little thirsty, so the tutorial can teach drinking
 			player:SetAttribute("Thirst", 70)

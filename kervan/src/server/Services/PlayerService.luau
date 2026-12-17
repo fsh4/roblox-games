@@ -154,6 +154,9 @@ local function step(dt)
 			if drag then
 				speed = math.min(speed, drag)
 			end
+			if (player:GetAttribute("CaravanZone") or 0) ~= 0 then
+				speed = 0
+			end
 			if hum.WalkSpeed ~= speed then
 				hum.WalkSpeed = speed
 			end

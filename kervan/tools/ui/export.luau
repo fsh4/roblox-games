@@ -106,8 +106,10 @@ end
 
 local scenes = {
 	{ name = "pc_lobby", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false },
-	{ name = "pc_caravan", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, caravan = true },
+	{ name = "pc_caravan", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, caravan = "leader" },
 	{ name = "phone_caravan", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false, caravan = true },
+	{ name = "pc_caravan_member", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, caravan = "member" },
+	{ name = "phone_caravan_leader", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false, caravan = "leader" },
 	{ name = "pc_journey", vw = 1920, vh = 1080, inset = 58, touch = false, journey = true },
 	{ name = "phone_lobby", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false },
 	{ name = "phone_journey", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = true },
@@ -174,7 +176,7 @@ for _, sc in scenes do
 			root.Size = UDim2.fromScale(1 / scale, 1 / scale)
 			local r = SummaryPanel.build(root, sc.touch)
 			SummaryPanel.fill(r, { how = sc.summary, party = 3, lost = 1, km = 23.6, time = 1420, nights = 2, oases = 3, found = 18, sold = 11, silver = 342, revives = 1 })
-			r.rank.Text, r.gain.Text, r.up.Text = "RANK 4", "+86 merit", "40 merit to rank 5"
+			r.rank.Text, r.gain.Text, r.up.Text = "RANK 4", "+215 merit  (caravan +25%, daily x2)", "40 merit to rank 5"
 			r.fill.Size = UDim2.new(0.62, 0, 1, 0)
 		end
 		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
@@ -326,7 +328,8 @@ for _, sc in scenes do
 	end
 	if sc.caravan then
 		local p = Caravan.build(root, sc.touch)
-		p.status.Text = Caravan.statusText(2, 4, 1, 14, false)
+		local lead = sc.caravan == "leader"
+		Caravan.apply(p, { count = 2, size = 3, ready = 1, timer = 14, leaving = false, leader = "Farx", isLeader = lead, friends = not lead, meReady = false, max = 4 })
 	end
 	local entry = { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh), top = topNode, notice = noticeNode }
 	if sc.settings then

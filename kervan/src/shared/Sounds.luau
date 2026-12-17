@@ -9,11 +9,12 @@ Sounds.AMBIENCE = {
 	{ id = 9114057128, volume = 0.22 }, -- desert wind, light gusts
 	{ id = 9112841064, volume = 0.08 }, -- outdoor crowd murmur
 }
+-- v26 mix: the day bed sits under the game (wind was the loudest thing on screen), birds a little more present
 Sounds.JOURNEY_AMBIENCE = {
-	{ id = 9114057128, volume = 0.8, day = true }, -- desert wind, light whistling gusts
-	{ id = 9114228832, volume = 0.4, day = true }, -- low constant wind under it
-	{ id = 9113286969, volume = 0.32, day = true }, -- blustery low howl
-	{ id = 9112750044, volume = 0.1, day = true }, -- a few quiet birds far off
+	{ id = 9114057128, volume = 0.42, day = true }, -- desert wind, light whistling gusts
+	{ id = 9114228832, volume = 0.24, day = true }, -- low constant wind under it
+	{ id = 9113286969, volume = 0.12, day = true }, -- blustery low howl
+	{ id = 9112750044, volume = 0.14, day = true }, -- a few quiet birds far off
 	{ id = 9125485532, volume = 0.55, dusk = true }, -- desert dusk: crickets start, last birds
 	{ id = 9112764040, volume = 0.6, night = true }, -- crickets in a canyon
 	{ id = 9112764023, volume = 0.3, night = true }, -- more crickets, further off
@@ -22,9 +23,15 @@ Sounds.JOURNEY_AMBIENCE = {
 }
 -- on the move: rushing air, the camel's harness bells and the creak of the ropes (rise with the camel's speed)
 Sounds.RIDE = {
-	air = { id = 9125742262, volume = 0.4 },
-	bells = { id = 9114826222, volume = 0.3 },
-	ropes = { id = 9118714210, volume = 0.22 },
+	air = { id = 9125742262, volume = 0.2 },
+	bells = { id = 9114826222, volume = 0.16 },
+	ropes = { id = 9118714210, volume = 0.16 },
+}
+-- music on the road comes in moments (Dead Rails / Dusty Trip keep the open road quiet): the first morning, each
+-- dawn after a night, an oasis and the city; then it fades and the desert takes over again
+Sounds.CUES = {
+	dawn = { id = 9039803588, volume = 0.26, hold = 75 }, -- APM "Camel Bells"
+	oasis = { id = 1838890667, volume = 0.24, hold = 60 }, -- APM "Desert Mysteries"
 }
 -- now and then, far off (2D, quiet): a strong gust by day, a coyote at night
 Sounds.ACCENTS = {
@@ -49,7 +56,8 @@ Sounds.SFX = {
 	grab = { 9113248672, 9113482967 },
 	sandstep = { 9118768545, 9118768535, 9118768537, 9118768193, 9118768199 },
 	land = { 103471868855002, 92120733658304 },
-	hoof = { 9114128232, 9114127217, 9114127249, 9114127473, 103471868855002, 89882857189910 },
+	-- camels walk on soft pads: muffled sand thuds, not horse clops
+	hoof = { 9118768545, 9118768535, 9118768537, 9114128232, 9114127217 },
 	gulp = { 9114172109, 9114171855, 9114171960 },
 	chew = 9113138343,
 	rustle = { 9113837941, 9113837381 },

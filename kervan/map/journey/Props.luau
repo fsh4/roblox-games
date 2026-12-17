@@ -208,17 +208,8 @@ end
 
 function J.well()
 	local k = Kit.prop("Well")
-	k:octo(P.stone.m, 2.4, 6, 0, 0, 0)
-	k:octo(P.stone.l, 0.5, 6.6, 0, 2.4, 0)
-	k:octo(P.cobalt.d, 0.12, 4.6, 0, 2.86, 0)
-	for _, s in { -1, 1 } do
-		k:block(P.wood.d, 0.7, 6, 0.7, s * 2.9, 3, 0)
-	end
-	k:cylX(P.wood.m, 6.6, 0.6, 0, 5.4, 0, 0)
-	k:block(P.wood.ml, 1.2, 1.2, 1.2, 0.6, 4.3, 0)
-	k:block(P.brass.m, 1.3, 0.25, 1.3, 0.6, 4.95, 0)
-	k:gable(P.madder.m, 7.6, 4.6, 1.6, 0, 6.0, 0, 90, P.wood.d)
-	k:merge(C.pot(P.adobe.m, P.teal.m, 0.8), 3.8, 0, 2.2)
+	k:anchor("MeshProp", 0, 0, 0, 0, { Prop = "Well", Scale = 0.55 })
+	k:cylV(P.stone.m, 3.5, 6.6, 0, 0, 0, { tr = 1, name = "Collider" })
 	k:anchor("WellPoint", 0, 3, -4, 0, { Water = true })
 	return k
 end

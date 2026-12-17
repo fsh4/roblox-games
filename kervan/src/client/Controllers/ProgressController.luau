@@ -101,7 +101,7 @@ local function summary(s)
 	local r0 = Progress.rank(before)
 	local r1, into, span = Progress.rank(after)
 	refs.rank.Text = "RANK " .. r1
-	refs.gain.Text = "+" .. (s.merit or 0) .. " merit"
+	refs.gain.Text = "+" .. (s.merit or 0) .. " merit" .. (if s.bonus and #s.bonus > 0 then "  (" .. table.concat(s.bonus, ", ") .. ")" else "")
 	local from = if r1 > r0 then 0 else math.clamp((before - Progress.need(r1)) / math.max(span, 1), 0, 1)
 	refs.fill.Size = UDim2.new(from, 0, 1, 0)
 	TweenService:Create(refs.fill, TweenInfo.new(1.4, Enum.EasingStyle.Quad), { Size = UDim2.new(if span > 0 then math.clamp(into / span, 0, 1) else 1, 0, 1, 0) }):Play()

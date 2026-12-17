@@ -10,6 +10,8 @@ Progress.MAX_RANK = 20
 function Progress.need(n: number): number
 	if n <= 1 then
 		return 0
+	elseif n == 2 then
+		return 50
 	end
 	return math.floor(100 * (n - 1) ^ 1.5)
 end
@@ -216,6 +218,7 @@ end
 -- run = this caravan's tally (TallyService), stats = lifetime totals in the profile after this run is added
 
 Progress.ACHIEVEMENTS = {
+	{ id = "Apprentice", name = "Apprentice", text = "Finish the first-journey guide", merit = 20, test = function() return false end },
 	{ id = "FirstSteps", name = "First Steps", text = "Travel 1 km down the Sand Road", merit = 10, test = function(r) return r.km >= 1 end },
 	{ id = "NightOwl", name = "Night Owl", text = "Live through a desert night", merit = 25, test = function(r) return r.nights >= 1 end },
 	{ id = "OasisHopper", name = "Oasis Hopper", text = "Reach all three oases in one caravan", merit = 40, test = function(r) return r.oases >= 3 end },
@@ -255,6 +258,28 @@ function Progress.meritFor(run): number
 		m += M.arrive
 	end
 	return m
+end
+
+-- return reasons: the first caravan of each (UTC) day pays double merit, travelling with others pays a quarter more
+Progress.DAILY_MUL = 2
+Progress.PARTY_MUL = 1.25
+
+function Progress.dayOf(t: number): number
+	return math.floor(t / 86400)
+end
+
+-- merit with the bonuses, and their labels for the summary
+function Progress.withBonus(base: number, party: number, firstToday: boolean): (number, { string })
+	local m, tags = base, {}
+	if base > 0 and party >= 2 then
+		m *= Progress.PARTY_MUL
+		table.insert(tags, "caravan +25%")
+	end
+	if base > 0 and firstToday then
+		m *= Progress.DAILY_MUL
+		table.insert(tags, "daily x2")
+	end
+	return math.floor(m + 0.5), tags
 end
 
 function Progress.newTally()

@@ -55,10 +55,30 @@ for i = 1, 5 do
 	fakes[i] = f
 end
 check("join", LS.join(1, fakes[1]) and fakes[1]:GetAttribute("CaravanZone") == 1)
+check("first on an empty carpet leads it", z1.leader == fakes[1] and z1.anchor:GetAttribute("Leader") == "Traveller1" and fakes[1]:GetAttribute("CaravanLeader") == true)
 LS.step(1)
 local t1 = z1.anchor:GetAttribute("Timer")
 check("timer runs and is published", t1 and t1 <= K.WAIT and t1 >= K.WAIT - 2, t1)
-for i = 2, 4 do
+check("leader sets the party size", LS.setSize(fakes[1], 2) and z1.anchor:GetAttribute("Size") == 2)
+check("join a party of two", LS.join(1, fakes[2]))
+check("only the leader sets the size", LS.setSize(fakes[2], 4) == false and z1.size == 2)
+check("party of two is full", LS.refusal(1, fakes[3]) == "full" and LS.join(1, fakes[3]) == false)
+check("size never drops below the party", LS.setSize(fakes[1], 1) and z1.size == 2)
+LS.setSize(fakes[1], 4)
+check("leader makes it friends only", LS.setFriendsOnly(fakes[1], true) and z1.anchor:GetAttribute("Friends") == true)
+local realFriend = LS.isFriend
+LS.isFriend = function()
+	return false
+end
+check("a stranger is refused on a friends-only carpet", LS.refusal(1, fakes[3]) == "friends")
+LS.isFriend = function()
+	return nil
+end
+check("an unknown friendship waits for Roblox", LS.refusal(1, fakes[3]) == "wait")
+LS.isFriend = realFriend
+LS.setFriendsOnly(fakes[1], false)
+check("open carpet lets anyone in", LS.refusal(1, fakes[3]) == nil)
+for i = 3, 4 do
 	LS.join(1, fakes[i])
 end
 check("a fifth traveller cannot join a full carpet", LS.join(1, fakes[5]) == false)
@@ -66,6 +86,11 @@ LS.step(0.2)
 check("full carpet: 5 s", z1.timer <= K.FULL_WAIT, z1.timer)
 check("count published", z1.anchor:GetAttribute("Count") == 4)
 check("leave", LS.leave(fakes[4]) and #z1.members == 3 and fakes[4]:GetAttribute("CaravanZone") == 0)
+check("leader leaves: the next traveller leads", LS.leave(fakes[1]) and z1.leader == fakes[2] and fakes[2]:GetAttribute("CaravanLeader") == true)
+LS.join(1, fakes[1])
+check("START by the leader cuts the timer", LS.startNow(fakes[2]) and z1.timer <= K.START_WAIT)
+check("START by a member does nothing", LS.startNow(fakes[1]) == false)
+z1.timer = K.WAIT
 for i = 1, 3 do
 	z1.ready[fakes[i]] = true
 end
@@ -95,6 +120,10 @@ local Panel = require(Shared.Ui.CaravanPanel)
 local g = Instance.new("ScreenGui")
 local okP, p = pcall(Panel.build, g)
 check("caravan panel builds", okP and p.ready ~= nil and p.leave ~= nil, not okP and p or nil)
+local okA = pcall(Panel.apply, p, { count = 2, size = 3, ready = 0, timer = 10, leaving = false, leader = "Traveller1", isLeader = true, friends = false, meReady = false, max = 4 })
+check("leader sees size, privacy and START", okA and p.options.Visible and p.readyLabel.Text == "START" and p.sizeText.Text == "3")
+Panel.apply(p, { count = 2, size = 3, ready = 0, timer = 10, leaving = false, leader = "Traveller1", isLeader = false, friends = true, meReady = false, max = 4 })
+check("member sees who leads, no options", not p.options.Visible and p.readyLabel.Text == "READY" and string.find(p.title.Text, "TRAVELLER1") ~= nil)
 check("panel status text", string.find(Panel.statusText(2, 4, 1, 15, false), "2/4") ~= nil and Panel.statusText(4, 4, 0, 0, true) == "Setting out...")
 g:Destroy()
 

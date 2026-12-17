@@ -69,7 +69,7 @@ function FootstepController.start()
 		end
 		nextStep = now + FootstepController.interval(speed)
 		local run = speed >= FootstepController.RUN
-		SoundController.play("sandstep", if run then 0.32 else 0.2, (if run then 1.15 else 1.25) + math.random() * 0.15)
+		SoundController.play("sandstep", if run then 0.26 else 0.16, (if run then 1.15 else 1.25) + math.random() * 0.15)
 		if run and hit then
 			Dust.step(hit.Position)
 		end

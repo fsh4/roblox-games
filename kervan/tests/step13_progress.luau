@@ -36,9 +36,9 @@ CS.manual = true
 PS.COOLDOWN = 0
 
 -- ranks ------------------------------------------------------------------------------------------------------------
-check("rank 1 at 0 merit, rank 2 at 100", Progress.rank(0) == 1 and Progress.rank(99) == 1 and Progress.rank(100) == 2)
+check("rank 1 at 0 merit, rank 2 at 50 (a first level-up comes fast)", Progress.rank(0) == 1 and Progress.rank(49) == 1 and Progress.rank(50) == 2)
 local r, into, span = Progress.rank(150)
-check("progress inside a rank", r == 2 and into == 50 and span == Progress.need(3) - 100, string.format("%d %d %d", r, into, span))
+check("progress inside a rank", r == 2 and into == 100 and span == Progress.need(3) - 50, string.format("%d %d %d", r, into, span))
 check("each rank costs more than the last", Progress.need(5) - Progress.need(4) > Progress.need(4) - Progress.need(3))
 check("rank stops at the top", Progress.rank(1e9) == Progress.MAX_RANK)
 local firstRun = Progress.meritFor({ km = 36, oases = 3, nights = 1, revives = 0, arrived = true })

@@ -113,13 +113,19 @@ function TallyService.finish(player, how: string)
 	t.lost = lost
 	t.time = os.clock() - S.t0
 	TallyService.checkAchievements(player)
-	local base = Progress.meritFor(t)
+	local d0 = DataService.get(player)
+	local today = Progress.dayOf(os.time())
+	local firstToday = d0 ~= nil and (d0.BonusDay or 0) < today
+	local base, tags = Progress.withBonus(Progress.meritFor(t), t.party, firstToday)
 	local achMerit = 0
 	for _, id in t.achieved do
 		achMerit += Progress.ACH_BY[id].merit
 	end
 	DataService.change(player, function(d)
 		d.Merit += base
+		if firstToday and base > 0 then
+			d.BonusDay = today
+		end
 		local st = d.Stats
 		st.Runs = (st.Runs or 0) + 1
 		st.Arrivals = (st.Arrivals or 0) + (if t.arrived then 1 else 0)
@@ -149,6 +155,7 @@ function TallyService.finish(player, how: string)
 		deaths = t.deaths,
 		party = t.party,
 		merit = base + achMerit,
+		bonus = tags,
 		meritBefore = t.meritBefore,
 		meritAfter = meritAfter,
 		achieved = table.clone(t.achieved),

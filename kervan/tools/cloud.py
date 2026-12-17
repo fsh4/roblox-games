@@ -106,12 +106,26 @@ def upload_asset(path, name, creator_user_id, asset_type, mime, description="Ker
     return status, body
 
 
+def describe(md_path):
+    with open(md_path) as handle:
+        text = handle.read()
+    title = text.split("## Title\n\n")[1].split("\n")[0].strip()
+    description = text.split("## Description\n\n")[1].strip()
+    if len(description) > 1000:
+        sys.exit(f"description is {len(description)} characters, the limit is 1000")
+    url = f"{BASE}/cloud/v2/universes/{UNIVERSE}/places/{PLACE}?updateMask=displayName,description"
+    return request("PATCH", url, json.dumps({"displayName": title, "description": description}).encode())
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit("usage: cloud.py publish <place.rbxl> | run <script.luau> [version]")
     command = sys.argv[1]
     if command == "publish":
         print(publish(sys.argv[2]))
+    elif command == "describe":
+        status, body = describe(sys.argv[2])
+        print(status, body.get("displayName") if isinstance(body, dict) else body)
     elif command == "upload":
         status, body = upload_image(sys.argv[2], sys.argv[3], sys.argv[4])
         print(status, json.dumps(body))

@@ -139,7 +139,7 @@ local function hooves()
 				sv += (raw - sv) * math.clamp(dt * (if raw > sv then 6 else 2), 0, 1)
 				speed[m] = sv
 				local d = (p - ear).Magnitude
-				if d < 110 and sv > 1.5 then
+				if d < 70 and sv > 1.5 then
 					acc[m] = (acc[m] or 0) + dt
 					local gait = if sv > 24 then 3 elseif sv > 17 then 2 else 4
 					local cycle = math.clamp(11 / sv, 0.36, 1.6)
@@ -150,11 +150,12 @@ local function hooves()
 					if acc[m] >= every then
 						acc[m] = 0
 						beat[m] = (beat[m] or 0) + 1
-						local loud = math.clamp(0.45 + sv / 40, 0.5, 1.1)
+						local mine = m.Name == Players.LocalPlayer:GetAttribute("CamelName")
+						local loud = math.clamp(0.16 + sv / 110, 0.18, 0.4) * (if mine then 1 else 0.55)
 						if (beat[m] % gait) == 0 then
-							loud *= 1.15
+							loud *= 1.2
 						end
-						SoundController.playAt(root, "hoof", loud, 95, if sv > 24 then 1.08 elseif sv > 17 then 1 else 0.92)
+						SoundController.playAt(root, "hoof", loud, 60, (if sv > 24 then 0.8 elseif sv > 17 then 0.74 else 0.68) + math.random() * 0.06)
 					end
 				else
 					acc[m] = 0
@@ -194,6 +195,30 @@ local function useSounds()
 				me:GetAttributeChangedSignal("UsingLocal"):Wait()
 			end
 		end
+	end)
+end
+
+-- a music moment on the road: one track faded in, held, faded out; a new cue waits for the last one to end
+local cueSound: Sound? = nil
+function SoundController.cue(name: string)
+	local c = Sounds.CUES[name]
+	if not c or (cueSound and cueSound.Parent) then
+		return
+	end
+	local s = make(c.id, 0, SoundService, "KervanMusic")
+	cueSound = s
+	s:Play()
+	local TS = game:GetService("TweenService")
+	TS:Create(s, TweenInfo.new(4), { Volume = c.volume }):Play()
+	task.delay(c.hold, function()
+		if s.Parent then
+			TS:Create(s, TweenInfo.new(8), { Volume = 0 }):Play()
+			task.wait(8.5)
+			s:Destroy()
+		end
+	end)
+	s.Ended:Connect(function()
+		s:Destroy()
 	end)
 end
 
@@ -259,7 +284,7 @@ function SoundController.start()
 			ride.air.sound.Volume = ride.air.volume * k * k
 			ride.air.sound.PlaybackSpeed = 0.85 + 0.3 * k
 			ride.bells.sound.Volume = ride.bells.volume * moving
-			ride.bells.sound.PlaybackSpeed = 0.8 + 0.45 * k
+			ride.bells.sound.PlaybackSpeed = 0.92 + 0.16 * k
 			ride.ropes.sound.Volume = ride.ropes.volume * moving
 		end)
 		task.spawn(function()
@@ -273,6 +298,9 @@ function SoundController.start()
 			end
 		end)
 		hooves()
+		task.delay(6, function()
+			SoundController.cue("dawn")
+		end)
 		return
 	end
 	hooves()
