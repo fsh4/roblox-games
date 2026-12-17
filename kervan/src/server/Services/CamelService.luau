@@ -399,7 +399,7 @@ function CamelService.stepNeeds(st, dt, speed)
 	if st.needT < 0.5 then
 		return
 	end
-	local temp = Needs.temperature(Workspace:GetAttribute("Hour") or 12, Workspace:GetAttribute("Weather"), Workspace:GetAttribute("WeatherLevel"), false)
+	local temp = Needs.temperature(Workspace:GetAttribute("Hour") or 12, Workspace:GetAttribute("Weather"), Workspace:GetAttribute("WeatherLevel"), false) + (Workspace:GetAttribute("AdminTemp") or 0)
 	local cost = Needs.gaitCost(st.needStuds / st.needT, C.WALK, C.GALLOP)
 	local drain = Needs.camelDrain(st.needStuds, Journey.KM, cost, temp) * (model:GetAttribute("NeedMul") or 1) * Needs.woundDrain(model:GetAttribute("Wound") or 0)
 	st.needT, st.needStuds = 0, 0
@@ -522,11 +522,11 @@ function CamelService.stepCamel(st, dt)
 	local cap = model:GetAttribute("NeedSpeed") or C.GALLOP
 	if st.rider then
 		-- rider drives on the client: check the speed only
-		local limit = math.min(Camel.maxSpeed(st.fat.tired), cap) * (model:GetAttribute("LoadSpeed") or 1) + C.SPEED_SLACK
+		local limit = math.min(Camel.maxSpeed(st.fat.tired), cap) * (model:GetAttribute("LoadSpeed") or 1) * (Workspace:GetAttribute("AdminCamelSpeed") or 1) + C.SPEED_SLACK
 		if speed > limit then
 			st.over = (st.over or 0) + dt
 			if st.over > 0.6 then
-				root.AssemblyLinearVelocity = vel.Unit * math.min(Camel.maxSpeed(st.fat.tired), cap) + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+				root.AssemblyLinearVelocity = vel.Unit * math.min(Camel.maxSpeed(st.fat.tired), cap) * (Workspace:GetAttribute("AdminCamelSpeed") or 1) + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
 				st.over = 0
 				model:SetAttribute("SpeedFlags", (model:GetAttribute("SpeedFlags") or 0) + 1)
 			end
@@ -589,7 +589,7 @@ function CamelService.stepCamel(st, dt)
 		else
 			want = Camel.followSpeed(mode, d, st.fat.tired)
 		end
-		want = math.min(want, cap) * (model:GetAttribute("LoadSpeed") or 1) * (Workspace:GetAttribute("WeatherSpeed") or 1)
+		want = math.min(want, cap) * (model:GetAttribute("LoadSpeed") or 1) * (Workspace:GetAttribute("WeatherSpeed") or 1) * (Workspace:GetAttribute("AdminCamelSpeed") or 1)
 		if mode == "whistle" and want == 0 then
 			st.whistle = nil
 		end

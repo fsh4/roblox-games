@@ -148,7 +148,7 @@ local function step(dt)
 				canRun = Config.isJourney() and (player:GetAttribute("Thirst") or 100) > 0,
 				maxMul = player:GetAttribute("StaminaMul") or 1,
 			})
-			local mul = player:GetAttribute("SpeedMul") or 1
+			local mul = (player:GetAttribute("SpeedMul") or 1) * (player:GetAttribute("AdminSpeed") or 1)
 			local speed = (st.running and Config.RUN_SPEED or Config.WALK_SPEED) * mul
 			local drag = player:GetAttribute("DragSpeed")
 			if drag then
@@ -165,6 +165,7 @@ local function step(dt)
 				local asleep = player:GetAttribute("Sleeping") == true
 				local cover = asleep or player:GetAttribute("Sheltered") == true
 				local temp = Needs.temperature(hour, workspace:GetAttribute("Weather"), workspace:GetAttribute("WeatherLevel"), cover, workspace:GetAttribute("Chill"))
+				temp += workspace:GetAttribute("AdminTemp") or 0
 				local heat = PlayerService.extraHeat
 				if heat then
 					temp += heat(player, root, hum)

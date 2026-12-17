@@ -169,7 +169,7 @@ local function stepDrive(model, dt)
 		full = C.WALK
 	end
 	full = math.min(full, model:GetAttribute("NeedSpeed") or C.GALLOP)
-	local load = (model:GetAttribute("LoadSpeed") or 1) * (workspace:GetAttribute("WeatherSpeed") or 1)
+	local load = (model:GetAttribute("LoadSpeed") or 1) * (workspace:GetAttribute("WeatherSpeed") or 1) * (workspace:GetAttribute("AdminCamelSpeed") or 1)
 	drive.yaw = drive.yaw or select(2, root.CFrame:ToEulerAnglesYXZ())
 	local free = gaitAttr ~= "Kneel" and gaitAttr ~= "Rise"
 	if free and keyboardInput() then

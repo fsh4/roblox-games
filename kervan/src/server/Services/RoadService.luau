@@ -304,7 +304,7 @@ end
 -- step ------------------------------------------------------------------------------------------------------
 
 function RoadService.step(dt)
-	S.clock += dt * (S.scale or 1)
+	S.clock += dt * (S.scale or 1) * (S.adminScale or 1)
 	local h = RoadService.hourAt(S.clock)
 	S.lightT = (S.lightT or 0) - dt
 	if S.lightT <= 0 then

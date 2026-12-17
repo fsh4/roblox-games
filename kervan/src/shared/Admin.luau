@@ -1,0 +1,80 @@
+-- Admin panel rules, shared by the server (checks every command) and the client (draws the panel). Pure: no
+-- services, so tests and Lune can use it.
+local Admin = {}
+
+-- extra admins by user id (the game's creator and Studio are always admins)
+Admin.USERS = {} :: { [number]: boolean }
+
+Admin.WEATHER = { "Clear", "Heat", "Sandstorm", "Storm", "Rain" }
+Admin.HOURS = { 6, 9, 12, 15, 18, 21, 0, 3 }
+Admin.TIME_SPEED = { 0, 1, 4, 12 }
+Admin.TEMP = { min = -30, max = 30, step = 5 }
+Admin.SPEED = { 0.5, 1, 2, 3 }
+Admin.CAMEL_SPEED = { 0.5, 1, 2, 3 }
+Admin.ENEMIES = { "Jackals", "Raider", "Gunman", "Rider", "Scorpion" }
+Admin.BOTS = { max = 6 }
+Admin.SPAWN_RANGE = { 14, 26 }
+Admin.COOLDOWN = 0.15
+
+function Admin.isAdmin(userId: number, creatorId: number, studio: boolean): boolean
+	if studio then
+		return true
+	end
+	if userId > 0 and userId == creatorId then
+		return true
+	end
+	return Admin.USERS[userId] == true
+end
+
+local function has(list: { any }, v: any): boolean
+	return table.find(list, v) ~= nil
+end
+
+-- the command a client sent, made safe: returns the cleaned arguments or nil when the command is not allowed
+function Admin.check(cmd: any, arg: any): (string?, any)
+	if type(cmd) ~= "string" then
+		return nil, nil
+	end
+	if cmd == "weather" then
+		return if type(arg) == "string" and has(Admin.WEATHER, arg) then cmd else nil, arg
+	elseif cmd == "hour" then
+		return if type(arg) == "number" and arg >= 0 and arg < 24 then cmd else nil, arg
+	elseif cmd == "timeSpeed" then
+		return if has(Admin.TIME_SPEED, arg) then cmd else nil, arg
+	elseif cmd == "temp" then
+		if type(arg) ~= "number" or arg ~= arg then
+			return nil, nil
+		end
+		return cmd, math.clamp(math.floor(arg + 0.5), Admin.TEMP.min, Admin.TEMP.max)
+	elseif cmd == "speed" or cmd == "camelSpeed" then
+		return if has(if cmd == "speed" then Admin.SPEED else Admin.CAMEL_SPEED, arg) then cmd else nil, arg
+	elseif cmd == "enemy" then
+		return if type(arg) == "string" and has(Admin.ENEMIES, arg) then cmd else nil, arg
+	elseif cmd == "item" then
+		return if type(arg) == "string" and #arg <= 40 then cmd else nil, arg
+	elseif cmd == "clearEnemies" or cmd == "heal" or cmd == "addBot" or cmd == "clearBots" or cmd == "state" then
+		return cmd, nil
+	elseif cmd == "botMode" then
+		return if arg == "Walk" or arg == "Ride" or arg == "Stay" then cmd else nil, arg
+	end
+	return nil, nil
+end
+
+-- the road clock (RoadService) for a wanted hour: the day runs 6 -> 18 in day seconds, the night 18 -> 6 in night
+-- seconds and the clock starts at startHour. The answer is the first such clock at or after `now`, so the clock
+-- only moves forward.
+function Admin.clockFor(hour: number, day: number, night: number, startHour: number, now: number): number
+	local cycle = day + night
+	local start = (startHour - 6) / 12 * day
+	local x
+	if hour >= 6 and hour < 18 then
+		x = (hour - 6) / 12 * day
+	else
+		x = day + ((hour - 18) % 24) / 12 * night
+	end
+	local base = x - start
+	local k = math.ceil((now - base) / cycle)
+	return base + k * cycle
+end
+
+return Admin

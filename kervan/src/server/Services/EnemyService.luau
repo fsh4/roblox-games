@@ -55,9 +55,23 @@ local function rootOf(player)
 	return nil, nil
 end
 
+-- v30: admin test bots (BotService) stand in for players: they are hunted, bitten and shot like them
+EnemyService.extra = nil :: (() -> { any })?
+
+local function people(): { any }
+	local list: { any } = Players:GetPlayers()
+	local extra = EnemyService.extra
+	if extra then
+		for _, b in extra() do
+			table.insert(list, b)
+		end
+	end
+	return list
+end
+
 local function standing()
 	local out = {}
-	for _, p in Players:GetPlayers() do
+	for _, p in people() do
 		local root = rootOf(p)
 		if root then
 			table.insert(out, p)
@@ -68,7 +82,7 @@ end
 
 local function nearestPlayer(pos: Vector3, range: number)
 	local best, bestD = nil, range
-	for _, p in Players:GetPlayers() do
+	for _, p in people() do
 		local root = rootOf(p)
 		if root then
 			local d = flat(root.Position - pos).Magnitude
@@ -134,6 +148,10 @@ local function ground(pos: Vector3): Vector3?
 	local camels = Workspace:FindFirstChild("Camels")
 	if camels then
 		table.insert(ignore, camels)
+	end
+	local bots = Workspace:FindFirstChild("Bots")
+	if bots then
+		table.insert(ignore, bots)
 	end
 	groundParams.FilterDescendantsInstances = ignore
 	local hit = Workspace:Raycast(pos + Vector3.new(0, 60, 0), Vector3.new(0, -160, 0), groundParams)
