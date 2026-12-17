@@ -14,6 +14,7 @@ local Enemies = require(Shared.Enemies)
 local Admin = require(Shared.Admin)
 local Outfit = require(Shared.Outfit)
 local Net = require(Shared.Net)
+local NpcTune = require(Shared.NpcTune)
 
 local BotService = {}
 
@@ -253,6 +254,7 @@ function BotService.spawn(owner: any)
 	model:PivotTo(CFrame.lookAt(at + Vector3.new(0, 3, 0), at + Vector3.new(0, 3, 0) + flat(oroot.CFrame.LookVector)))
 	model.Parent = folder
 	pcall(root.SetNetworkOwner, root, nil)
+	NpcTune.lean(hum)
 	local camelAt = at + oroot.CFrame.RightVector * 5
 	local st = CamelService.spawn("Ride", CFrame.lookAt(camelAt + Vector3.new(0, 3, 0), camelAt + Vector3.new(0, 3, 0) + flat(oroot.CFrame.LookVector)), nil, { name = hum.DisplayName .. "'s camel" })
 	CamelService.setNeeds(st.model, 100)

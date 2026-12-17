@@ -35,6 +35,22 @@ local riding = nil
 local toldTired = false
 
 local ANIM_RANGE = 260
+local frame = 0
+CamelController.LOD = { near = 70, mid = 150, offscreen = 30 }
+
+-- how many frames between updates of a camel at pos: 1 near, 2 further, 4 far or out of view
+function CamelController.every(pos: Vector3, cam: Camera): number
+	local L = CamelController.LOD
+	local d = (pos - cam.CFrame.Position).Magnitude
+	if d < L.offscreen then
+		return 1
+	end
+	local _, onScreen = cam:WorldToViewportPoint(pos)
+	if not onScreen then
+		return 4
+	end
+	return if d < L.near then 1 elseif d < L.mid then 2 else 4
+end
 
 local function track(model)
 	if anims[model] or not model:GetAttribute("Camel") then
@@ -54,7 +70,7 @@ local function track(model)
 		local look = Camel.visual(model:GetAttribute("Kind") or "Ride", breed and breed.colors)
 		look.Model.Name = model.Name
 		look.Model.Parent = looks
-		anims[model] = { anim = RigAnimator.new(Camel.CLIPS), look = look, clip = nil, idleT = 0, nextVar = 4 + math.random() * 6 }
+		anims[model] = { anim = RigAnimator.new(Camel.CLIPS), look = look, clip = nil, idleT = 0, nextVar = 4 + math.random() * 6, phase = math.random(0, 3) }
 	end)
 end
 
@@ -248,9 +264,15 @@ local function setOn(p, on)
 end
 
 -- Lead lives in front of the head, Ride beside or behind; a dead band between them keeps the two apart
-local function updatePrompts(model, root)
-	local lead = root:FindFirstChild("LeadPrompt", true)
-	local ride = root:FindFirstChild("RidePrompt", true)
+local function updatePrompts(model, root, rec)
+	-- v32: looked up once; ambient, pack and raider camels have none (indexing a missing one froze every camel)
+	if rec.prompts == nil or (rec.prompts.lead == nil and rec.prompts.ride == nil and os.clock() > rec.prompts.retry) then
+		rec.prompts = { lead = root:FindFirstChild("LeadPrompt", true), ride = root:FindFirstChild("RidePrompt", true), retry = os.clock() + 2 }
+	end
+	local lead, ride = rec.prompts.lead, rec.prompts.ride
+	if not lead and not ride then
+		return
+	end
 	local ch = player.Character
 	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
 	local z = math.huge
@@ -262,9 +284,15 @@ local function updatePrompts(model, root)
 	local free = riding == nil and hrp ~= nil
 	local inFront = z < -C.COLLIDER.Z * 0.5 - 0.4 and math.abs(x) < 4.5
 	local atSide = z > -C.COLLIDER.Z * 0.5 + 0.6
-	setOn(lead, free and inFront and lead:GetAttribute("Off") ~= true)
-	setOn(ride, free and atSide and ride:GetAttribute("Off") ~= true and ride:GetAttribute("OwnerOnly") == player.UserId)
+	if lead then
+		setOn(lead, free and inFront and lead:GetAttribute("Off") ~= true)
+	end
+	if ride then
+		setOn(ride, free and atSide and ride:GetAttribute("Off") ~= true and ride:GetAttribute("OwnerOnly") == player.UserId)
+	end
 end
+
+CamelController.updatePrompts = updatePrompts
 
 -- a standing camel turns its head toward the nearest player (procedural layer on top of the clip)
 local LOOK_RANGE = 16
@@ -515,12 +543,26 @@ function CamelController.start()
 		if riding then
 			stepDrive(riding, dt)
 		end
+		frame += 1
+		local cam = Workspace.CurrentCamera
 		for model, rec in anims do
 			if rec and model.Parent then
-				animate(model, rec, dt, model == riding)
-				local root = model:FindFirstChild("Root")
-				if root then
-					updatePrompts(model, root)
+				local mine = model == riding
+				local root = model:FindFirstChild("Root") :: BasePart?
+				-- v32: near camels every frame, far or unseen ones less often (their time adds up, so clips keep pace)
+				rec.dtAcc = (rec.dtAcc or 0) + dt
+				local every = if mine or not root or not cam then 1 else CamelController.every(root.Position, cam)
+				if (frame + (rec.phase or 0)) % every == 0 then
+					local step = rec.dtAcc
+					rec.dtAcc = 0
+					local ok, err = pcall(animate, model, rec, step, mine)
+					if ok and root then
+						ok, err = pcall(updatePrompts, model, root, rec)
+					end
+					if not ok and not rec.warned then
+						rec.warned = true
+						warn("[Kervan] camel " .. model.Name .. ": " .. tostring(err))
+					end
 				end
 			end
 		end

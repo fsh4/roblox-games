@@ -18,6 +18,7 @@ local ScorpionRig = require(Shared.ScorpionRig)
 local Outfit = require(Shared.Outfit)
 local Items = require(Shared.Items)
 local Sounds = require(Shared.Sounds)
+local NpcTune = require(Shared.NpcTune)
 
 local EnemyService = {}
 EnemyService.manual = false -- tests: no spawning on its own
@@ -308,6 +309,7 @@ function EnemyService.spawnRaider(pos: Vector3, opts)
 	model:PivotTo(CFrame.lookAt(pos + Vector3.new(0, 3, 0), pos + Vector3.new(0, 3, 0) + face.Unit))
 	model.Parent = folder
 	pcall(root.SetNetworkOwner, root, nil)
+	NpcTune.lean(hum)
 	local rec = {
 		kind = "Raider",
 		model = model,
@@ -751,6 +753,7 @@ function EnemyService.spawnPack(around: Vector3, count: number, target)
 		local root = model.PrimaryPart :: BasePart
 		pcall(root.SetNetworkOwner, root, nil)
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+		NpcTune.lean(hum)
 		local rec = { kind = "Jackal", model = model, hum = hum, root = root, pack = pack, slot = i, mode = "circle", modeT = 0, nextHit = 0, lastPos = root.Position, stuckT = 0 }
 		jackals[model] = rec
 		table.insert(pack.members, rec)
@@ -993,6 +996,7 @@ function EnemyService.spawnScorpion(at: Vector3, face: Vector3?)
 	local root = model.PrimaryPart :: BasePart
 	pcall(root.SetNetworkOwner, root, nil)
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	NpcTune.lean(hum)
 	local rec = { kind = "Scorpion", model = model, hum = hum, root = root, mode = "come", modeT = Enemies.SCORPION.come, stings = 0, nextHit = 0, born = os.clock(), dashT = 0, dashing = false }
 	critters[model] = rec
 	hum.Died:Connect(function()
