@@ -1,6 +1,6 @@
 --!strict
 -- The class over each head (as Dead Rails shows its classes): a calligraphic name in the class's colour, set on the
--- server so everybody sees it, hidden from its own player and while the body lies dead.
+-- server so everybody sees it (the owner too, like Dead Rails), hidden while the body lies dead.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -28,14 +28,11 @@ end
 function NameTagService.build(player: any): BillboardGui
 	local g = Instance.new("BillboardGui")
 	g.Name = "KervanClassTag"
-	g.Size = UDim2.new(0, 220, 0, 30)
-	g.StudsOffset = Vector3.new(0, 3.1, 0)
+	g.Size = UDim2.new(0, 260, 0, 38)
+	g.StudsOffset = Vector3.new(0, 3.4, 0)
 	g.MaxDistance = 70
 	g.LightInfluence = 0
 	g.AlwaysOnTop = false
-	if typeof(player) == "Instance" then
-		g.PlayerToHideFrom = player :: Player
-	end
 	local t = Instance.new("TextLabel")
 	t.Name = "Class"
 	t.BackgroundTransparency = 1
@@ -49,8 +46,8 @@ function NameTagService.build(player: any): BillboardGui
 	stroke.Transparency = 0.1
 	stroke.Parent = t
 	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 26
-	limit.MinTextSize = 12
+	limit.MaxTextSize = 32
+	limit.MinTextSize = 14
 	limit.Parent = t
 	t.Parent = g
 	return g

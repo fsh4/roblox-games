@@ -71,8 +71,6 @@ function WeatherService.set(name: string, len: number?)
 	S.warned = false
 	if k.name ~= "Clear" then
 		notify("warn", k.title, k.warn or "", "warn")
-	else
-		notify("good", "The sky clears", "the road is calm again", "check")
 	end
 	WeatherService.publish()
 end

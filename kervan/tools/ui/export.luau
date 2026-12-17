@@ -123,6 +123,10 @@ local scenes = {
 	{ name = "phone_loading", vw = 844, vh = 390, inset = 0, touch = true, loading = true },
 	{ name = "pc_bag", vw = 1920, vh = 1080, inset = 0, touch = false, journey = true, bag = true },
 	{ name = "phone_bag", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = true, bag = true },
+	{ name = "pc_death", vw = 1920, vh = 1080, inset = 0, touch = false, death = true },
+	{ name = "phone_death", vw = 800, vh = 360, inset = 0, touch = true, death = true },
+	{ name = "pc_summary", vw = 1920, vh = 1080, inset = 0, touch = false, summary = "lost" },
+	{ name = "phone_summary", vw = 800, vh = 360, inset = 0, touch = true, summary = "arrived" },
 }
 
 local Scale = require("../../src/shared/Ui/Scale")
@@ -151,6 +155,26 @@ for _, sc in scenes do
 		local v = r.viewport
 		entry.window = { x = (gw / scale / 2 + v.Position.X.Offset - Screen.VIEW.w / 2) * scale, y = (gh / scale / 2 + v.Position.Y.Offset - Screen.VIEW.h / 2) * scale, w = Screen.VIEW.w * scale, h = Screen.VIEW.h * scale }
 		table.insert(out, entry)
+		continue
+	end
+	if sc.death or sc.summary then
+		if sc.death then
+			local DeathPanel = require("../../src/shared/Ui/DeathPanel")
+			local r = DeathPanel.build(root, sc.touch)
+			r.cause.Text = DeathPanel.causeText("Torn apart by jackals")
+			r.who.Text = "YUSUF_THE_BOLD"
+			r.hint.Text = 'Everyone is down  ·  the caravan is lost in <font color="#FF6A5A">14</font>'
+			r.getUpLabel.Text = "GET UP  R$ 19"
+		else
+			local SummaryPanel = require("../../src/shared/Ui/SummaryPanel")
+			scale = math.min(scale, (gh - 12) / SummaryPanel.H)
+			root.Size = UDim2.fromScale(1 / scale, 1 / scale)
+			local r = SummaryPanel.build(root, sc.touch)
+			SummaryPanel.fill(r, { how = sc.summary, party = 3, lost = 1, km = 23.6, time = 1420, nights = 2, oases = 3, found = 18, sold = 11, silver = 342, revives = 1 })
+			r.rank.Text, r.gain.Text, r.up.Text = "RANK 4", "+86 merit", "40 merit to rank 5"
+			r.fill.Size = UDim2.new(0.62, 0, 1, 0)
+		end
+		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
 		continue
 	end
 	if sc.bag then

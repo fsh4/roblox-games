@@ -518,7 +518,7 @@ function CampService.stepSleep()
 	local evening = hour >= CampService.COLD_HOUR or hour < Camp.SLEEP_TO
 	if evening and not S.warned then
 		S.warned = true
-		notify(nil, "warn", "The cold is coming", "hold wood and press USE for a fire, or pitch a tent and sleep", "cold")
+		notify(nil, "warn", "The cold is coming", "make a fire or pitch a tent", "cold")
 	elseif not evening and hour > 8 then
 		S.warned = false
 	end

@@ -1392,11 +1392,8 @@ function CargoService.start()
 	end
 
 	CamelService.beforeDespawn = dropAll
-	CamelService.onLow = function(owner, stat, pos)
-		local sites = CargoService.promise(stat, pos, 2)
-		if #sites > 0 and remotes and typeof(owner) == "Instance" then
-			remotes.Notify:FireClient(owner, "info", if stat == "Feed" then "Feed ahead" else "Water ahead", "the next houses down the road have some", "check")
-		end
+	CamelService.onLow = function(_owner, stat, pos)
+		CargoService.promise(stat, pos, 2)
 	end
 	CamelService.onCamelGiven = function(player, model)
 		CargoService.registerCamel(model, "Camel")

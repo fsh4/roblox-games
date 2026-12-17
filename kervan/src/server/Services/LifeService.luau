@@ -70,6 +70,8 @@ local CAUSE = {
 	Warmth = "Froze in the night",
 	Raider = "Cut down by raiders",
 	Jackal = "Torn apart by jackals",
+	Scorpion = "Stung by a scorpion",
+	Lightning = "Struck by lightning",
 }
 function LifeService.causeText(cause: string?): string
 	return cause and CAUSE[cause] or "Fell on the Sand Road"
@@ -185,7 +187,7 @@ function LifeService.down(player, cause: string?)
 	if LifeService.onDeath then
 		task.spawn(LifeService.onDeath, player, cause)
 	end
-	notify(nil, "bad", player.DisplayName .. " has fallen", "hold Revive at the body with a bandage", "warn")
+	notify(nil, "bad", player.DisplayName .. " has fallen", "revive them with a bandage", "warn")
 	if typeof(player) == "Instance" and player.Character then
 		local ch = player.Character
 		pcall(LifeService.ragdoll, ch)
@@ -249,7 +251,7 @@ function LifeService.revive(by, target)
 	if LifeService.onRevive then
 		task.spawn(LifeService.onRevive, by, target)
 	end
-	notify(nil, "good", target.DisplayName .. " is back on their feet", "revived by " .. by.DisplayName, "check")
+	notify(nil, "good", target.DisplayName .. " is back up", "revived by " .. by.DisplayName, "check")
 	if typeof(target) == "Instance" then
 		LifeService.respawn(target, rec and rec.cf)
 	end
@@ -274,7 +276,7 @@ function LifeService.selfRevive(player): boolean
 	player:SetAttribute("Dead", false)
 	player:SetAttribute("DeathCause", nil)
 	player:SetAttribute("Thirst", math.max(player:GetAttribute("Thirst") or 0, 60))
-	notify(nil, "good", player.DisplayName .. " got back up", "a second chance on the Sand Road", "check")
+	notify(nil, "good", player.DisplayName .. " got back up", nil, "check")
 	if typeof(player) == "Instance" then
 		LifeService.respawn(player, rec and rec.cf, true)
 	end
@@ -375,7 +377,7 @@ function LifeService.checkWipe(force: boolean?)
 			if LifeService.canSelf(p) then
 				S.graceUntil = os.clock()
 				LifeService.hold(LifeService.GRACE)
-				notify(nil, "bad", "Everyone has fallen", "the caravan is lost unless someone gets back up", "warn")
+				notify(nil, "bad", "Everyone is down", nil, "warn")
 				return false
 			end
 		end
@@ -383,7 +385,7 @@ function LifeService.checkWipe(force: boolean?)
 	endGrace()
 	S.ended = true
 	Workspace:SetAttribute("CaravanLost", true)
-	notify(nil, "bad", "The caravan is lost", "nobody is left standing on the Sand Road", "warn")
+	notify(nil, "bad", "The caravan is lost", nil, "warn")
 	if LifeService.onWipe then
 		task.spawn(LifeService.onWipe)
 	end

@@ -260,7 +260,7 @@ local function act(entry, st, button)
 		return
 	end
 	if not st.camel.reach then
-		toast("Walk to your camel first", "into the gold ring", "warn")
+		toast("Walk to your camel first", nil, "warn")
 		player:SetAttribute("CamelRingUntil", os.clock() + 6)
 		SoundController.play("no", 0.4)
 		return
@@ -609,7 +609,7 @@ local function open()
 	refresh()
 	if not state().camel.reach then
 		player:SetAttribute("CamelRingUntil", os.clock() + 8)
-		toast("Camel too far", "walk into the gold ring", "warn")
+		toast("Camel too far", nil, "warn")
 	end
 end
 
@@ -645,14 +645,6 @@ local function onMoved(id, from, to)
 		end
 	else
 		SoundController.play("zip", 0.3, 1.3)
-	end
-	if to == "Camel" then
-		local n = #Cargo.decode((myCamel() and myCamel():GetAttribute("Cargo")) or "")
-		toast(it.name .. " loaded", string.format("camel %d/%d", n, Cargo.holder("Camel", myCamel()).slots), "camel")
-	elseif to == "Bag" then
-		toast(it.name .. " to bag", string.format("bag %d/4", #Cargo.decode(player:GetAttribute("Bag"))), "item")
-	else
-		toast("Carrying " .. it.name, "heavy, you walk slower", "item")
 	end
 	if gui and gui.Enabled and refs then
 		local t = BagPanel.tileOf(refs, to, id)
@@ -696,7 +688,6 @@ local function onGot(id, where)
 	local h = hotbarRefs()
 	if where == "Bag" then
 		local bag = Cargo.decode(player:GetAttribute("Bag"))
-		toast("+ " .. it.name, string.format("bag %d/4", #bag), "item")
 		if h and h.slot[#bag] then
 			bounce(h.slot[#bag].button)
 		end
@@ -704,13 +695,15 @@ local function onGot(id, where)
 			hintedUse, hintedBag = true, true
 		elseif Cargo.USE[id] and not hintedUse then
 			hintedUse = true
-			toast(if touch() then "Tap it to hold it" else "Press " .. #bag .. " to hold it", "then hold " .. string.upper(Cargo.USE[id].verb), "info")
+			toast(if touch() then "Tap " .. it.name .. " to hold it" else "Press " .. #bag .. " to hold " .. it.name, nil, "info")
 		elseif not hintedBag then
 			hintedBag = true
 			toast(if touch() then "Tap it to hold it" else "Press its number to hold it", nil, "info")
 		end
 	else
-		toast("Carrying " .. it.name, if hintedCarry then string.format("%d kg, to your camel", it.kg) else "walk it to your camel", "camel")
+		if not hintedCarry then
+			toast("Too heavy for the bag", "walk it to your camel", "camel")
+		end
 		hintedCarry = true
 	end
 end
@@ -726,7 +719,7 @@ local function onUsed(id, text)
 		return -- CampController shows the fire and the tent
 	end
 	SoundController.play("sparkle", 0.35, 1.2)
-	toast(it.name .. " used", text, if u.stat == "Thirst" then "water" else "good", if u.stat == "Thirst" then "water" else "health")
+	local _ = text
 end
 
 function CargoController.start()
@@ -777,11 +770,6 @@ function CargoController.start()
 				if a == "Wound" then
 					Dust.glint(root.Position + Vector3.new(0, 2, 0), Color3.fromRGB(120, 230, 190))
 				end
-			end
-			if a == "Wound" then
-				toast("You treated your camel", string.format("-%d wounds", b or 0), "good")
-			else
-				toast(if a == "Feed" then "Your camel ate" else "Your camel drank", string.format("+%d energy", b or 0), "good")
 			end
 			refresh()
 		elseif kind == "used" and type(data) == "string" then

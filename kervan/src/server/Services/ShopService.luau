@@ -52,10 +52,10 @@ end
 
 -- the merchant model, feet on the spot, sunk HIDE_DEPTH studs (clients raise him when someone comes near)
 function ShopService.buildMerchant(spot: BasePart)
-	local ok, model = pcall(Players.CreateHumanoidModelFromDescription, Players, describe(), Enum.HumanoidRigType.R15)
+	local ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, describe(), Enum.HumanoidRigType.R15)
 	if not ok then
 		warn("[Kervan] merchant outfit failed, plain rig: " .. tostring(model))
-		ok, model = pcall(Players.CreateHumanoidModelFromDescription, Players, plainRig(), Enum.HumanoidRigType.R15)
+		ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, plainRig(), Enum.HumanoidRigType.R15)
 	end
 	if not ok then
 		warn("[Kervan] merchant rig failed: " .. tostring(model))

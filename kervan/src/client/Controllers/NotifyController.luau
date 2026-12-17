@@ -1,5 +1,5 @@
--- notifications (v22): cards drop in at the top middle under the Roblox row, newest on top, at most 3 (2 on phones),
--- a few seconds each; title and detail wrap instead of being cut. announce() is the big place banner ("WELL OASIS").
+-- notifications (v25): one-line pills at the top middle under the Roblox row, newest on top, at most 2, about three
+-- seconds each; a repeat counts up instead of stacking. announce() is the big place banner ("WELL OASIS").
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -17,7 +17,6 @@ local NotifyController = {}
 local box
 local order = 0
 local live: { any } = {}
-local lastKey, lastAt = nil, 0
 local announceBox
 
 local function touch()
@@ -33,6 +32,22 @@ local function place(root)
 	live = {}
 end
 
+local function fade(card: Instance, to: number, t: number)
+	local info = TweenInfo.new(t)
+	for _, d in card:GetDescendants() do
+		if d:IsA("TextLabel") then
+			TweenService:Create(d, info, { TextTransparency = to }):Play()
+		elseif d:IsA("UIStroke") then
+			TweenService:Create(d, info, { Transparency = math.max(to, 0.88) }):Play()
+		elseif d:IsA("Frame") and d.Name == "Dot" then
+			TweenService:Create(d, info, { BackgroundTransparency = to }):Play()
+		end
+	end
+	if card:IsA("GuiObject") then
+		TweenService:Create(card, info, { BackgroundTransparency = math.max(to, 0.25) }):Play()
+	end
+end
+
 local function remove(entry)
 	if entry.gone then
 		return
@@ -42,32 +57,19 @@ local function remove(entry)
 	if i then
 		table.remove(live, i)
 	end
-	local card = entry.card
-	if card and card.Parent then
-		TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(0, 0, 0, -16) }):Play()
-		for _, d in card:GetDescendants() do
-			if d:IsA("TextLabel") then
-				TweenService:Create(d, TweenInfo.new(0.2), { TextTransparency = 1 }):Play()
-			elseif d:IsA("UIStroke") then
-				TweenService:Create(d, TweenInfo.new(0.2), { Transparency = 1 }):Play()
-			elseif d:IsA("ImageLabel") then
-				TweenService:Create(d, TweenInfo.new(0.2), { ImageTransparency = 1 }):Play()
-			elseif d:IsA("Frame") then
-				TweenService:Create(d, TweenInfo.new(0.2), { BackgroundTransparency = 1 }):Play()
-			end
-		end
-		TweenService:Create(card, TweenInfo.new(0.2), { BackgroundTransparency = 1 }):Play()
+	if entry.card and entry.card.Parent then
+		fade(entry.card, 1, 0.2)
 	end
-	task.delay(0.25, function()
+	task.delay(0.22, function()
 		if entry.holder then
 			entry.holder:Destroy()
 		end
 	end)
 end
 
--- push a notice. kind: info, good, warn, item, water, silver, place, camel (picks the icon and the colour edge);
--- icon: a Theme.IMG key to use instead. The same title twice within a second only refreshes the first one.
-function NotifyController.push(title, text, kind, icon, seconds)
+-- push a notice. kind: info, good, warn, bad, item, water, silver, place, camel (the colour of the dot).
+-- The same title again while it is still up counts up ("x2") instead of stacking a second card.
+function NotifyController.push(title, text, kind, _icon, seconds)
 	if not box or not box.Parent then
 		local root = HudController.topRoot
 		if not root then
@@ -76,43 +78,39 @@ function NotifyController.push(title, text, kind, icon, seconds)
 		place(root)
 	end
 	local now = os.clock()
-	if lastKey == title and now - lastAt < 1 and live[1] then
-		lastAt = now
-		live[1].until_ = now + (seconds or 3.8)
-		return
+	local hold = seconds or 3.2
+	for _, e in live do
+		if e.title == title and not e.gone then
+			e.count += 1
+			e.until_ = now + hold
+			e.parts.line.Text = TopBar.noticeText(title, text, e.count)
+			return e
+		end
 	end
-	lastKey, lastAt = title, now
 	order -= 1
-	local holder, card = TopBar.banner(box, { title = title, text = text, kind = kind, icon = icon }, order, touch())
-	local entry = { holder = holder, card = card, until_ = now + (seconds or 3.8) }
+	local holder, card, parts = TopBar.banner(box, { title = title, text = text, kind = kind }, order, touch())
+	local entry = { holder = holder, card = card, parts = parts, title = title, count = 1, until_ = now + hold }
 	table.insert(live, 1, entry)
-	card.Position = UDim2.new(0, 0, 0, -18)
-	card.BackgroundTransparency = 1
-	TweenService:Create(card, TweenInfo.new(0.32, Enum.EasingStyle.Back), { Position = UDim2.new(0, 0, 0, 0) }):Play()
-	TweenService:Create(card, TweenInfo.new(0.2), { BackgroundTransparency = 0.22 }):Play()
-	local ring = card:FindFirstChild("Ring")
-	if ring then
-		local sc = Instance.new("UIScale")
-		sc.Scale = 0.4
-		sc.Parent = ring
-		TweenService:Create(sc, TweenInfo.new(0.45, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	end
+	local pop = Instance.new("UIScale")
+	pop.Scale = 0.85
+	pop.Parent = card
+	fade(card, 1, 0)
+	fade(card, 0, 0.18)
+	TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 	while #live > (if touch() then TopBar.MAX_NOTICES.touch else TopBar.MAX_NOTICES.pc) do
 		remove(live[#live])
 	end
-	task.delay(seconds or 3.8, function()
-		local function check()
-			if entry.gone then
-				return
-			end
-			if os.clock() < entry.until_ then
-				task.delay(entry.until_ - os.clock(), check)
-			else
-				remove(entry)
-			end
+	local function check()
+		if entry.gone then
+			return
 		end
-		check()
-	end)
+		if os.clock() < entry.until_ then
+			task.delay(entry.until_ - os.clock(), check)
+		else
+			remove(entry)
+		end
+	end
+	task.delay(hold, check)
 	return entry
 end
 

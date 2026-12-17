@@ -423,7 +423,7 @@ function EnemyService.stepRaider(rec, dt: number, dawn: boolean)
 					carryLoot(rec, id)
 					sound(root, "grab", 0.8)
 					local it = Items.get(id)
-					notify(nil, "bad", "Raider at the camels!", "one took a " .. (if it then it.name else id) .. " - stop him before he gets away", "warn")
+					notify(nil, "bad", "Raider at the camels!", "he took a " .. (if it then it.name else id), "warn")
 					rec.mode = "flee"
 				else
 					rec.mode = "fight"
@@ -479,7 +479,7 @@ function EnemyService.stepRaider(rec, dt: number, dawn: boolean)
 		if farFromAll(pos, Enemies.SPAWN.gone) then
 			if rec.loot then
 				local it = Items.get(rec.loot)
-				notify(nil, "bad", "The raider got away", "with a " .. (if it then it.name else rec.loot), "warn")
+				notify(nil, "bad", "Raider escaped", "with a " .. (if it then it.name else rec.loot), "warn")
 			end
 			EnemyService.remove(rec)
 			return
@@ -885,7 +885,7 @@ function EnemyService.died(rec)
 		local g = ground(pos) or pos
 		if rec.loot then
 			CargoService.spawnLoose(rec.loot, g + Vector3.new(1, 0, 0), { glow = true })
-			notify(nil, "good", "Got it back", "the stolen " .. (Items.get(rec.loot) and Items.get(rec.loot).name or rec.loot) .. " lies where he fell", "check")
+			notify(nil, "good", "Got it back", (Items.get(rec.loot) and Items.get(rec.loot).name or rec.loot) .. " dropped", "check")
 		end
 		if drop then
 			CargoService.spawnLoose(drop, g + Vector3.new(-1, 0, 0.5), { glow = true })
@@ -1026,7 +1026,7 @@ local function spawnStep()
 		S.nextJackals = now + rng:NextNumber(20, 40)
 		S.nextRaiders = now + rng:NextNumber(45, 80)
 		if S.leftJackals + S.leftRaiders > 0 then
-			notify(nil, "warn", "Eyes in the dark", if S.leftRaiders > 0 then "raiders and jackals roam tonight - keep a fire, keep a weapon" else "jackals prowl tonight - keep a fire going", "eye")
+			notify(nil, "warn", "Eyes in the dark", if S.leftRaiders > 0 then "raiders and jackals tonight" else "jackals tonight - keep a fire", "eye")
 		end
 	end
 	S.night = night
@@ -1068,7 +1068,7 @@ local function spawnStep()
 				local p = (ground(at + Vector3.new(i * 3, 0, rng:NextNumber(-3, 3))) or at)
 				task.spawn(EnemyService.spawnRaider, p, { target = root.Position })
 			end
-			notify(nil, "bad", "Raiders!", "riders out of the dark - guard the camels", "warn")
+			notify(nil, "bad", "Raiders!", "guard the camels", "warn")
 		end
 		S.nextRaiders = now + rng:NextNumber(50, 90)
 	end

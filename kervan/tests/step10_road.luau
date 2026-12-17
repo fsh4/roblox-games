@@ -189,7 +189,7 @@ check("oasis rewards grow down the road", RS.REWARD.WellOasis < RS.REWARD.Market
 -- day and night ----------------------------------------------------------------------------------------------
 check("the run starts in the morning", math.abs(RS.hourAt(0) - RS.START_HOUR) < 0.01, RS.hourAt(0))
 local h1 = RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + 1)
-check("after the day comes the night (6 + 4 minutes)", RS.isNight(RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + RS.NIGHT / 2)) and h1 >= 18 and h1 < 18.2, h1)
+check("after the day comes the night (4 + 4 minutes)", RS.isNight(RS.hourAt(RS.DAY - (RS.START_HOUR - 6) / 12 * RS.DAY + RS.NIGHT / 2)) and h1 >= 18 and h1 < 18.2, h1)
 RS.light(0.5)
 local nightB = Lighting.Brightness
 RS.light(12)
@@ -225,7 +225,8 @@ local okG, gear = pcall(TopBar.gear, gui, f)
 check("settings button sits in the top row", okG and gear.Name == "SettingsButton" and gear.Position.X.Scale == 1)
 local okN, holder = pcall(TopBar.banner, gui, { title = "Hello there, a very long notice title that used to be cut", text = "camel 1/12", kind = "camel" }, 1, true)
 local card = okN and holder.Card
-check("v22: a notice is a wrapping card with a ring icon, title and detail, never cut", okN and card.Ring:FindFirstChild("Icon") and card.Ring.Icon:IsA("ImageLabel") and card.Text.Title.TextWrapped and card.Text.Title.TextTruncate == Enum.TextTruncate.None and card.Text.Detail.Text == "camel 1/12" and holder.AutomaticSize == Enum.AutomaticSize.Y)
+check("v25: a notice is a fixed one-line pill: colour dot, title and detail", okN and card:FindFirstChild("Dot") ~= nil and card.Line.RichText and string.find(card.Line.Text, "camel 1/12", 1, true) ~= nil and holder.AutomaticSize == Enum.AutomaticSize.None and holder.Size.Y.Offset == TopBar.NOTICE_H.touch)
+check("v25: a repeat counts up in the same pill", string.find(TopBar.noticeText("Thirsty", nil, 3), "x3", 1, true) ~= nil)
 local okS, stackBox = pcall(TopBar.stack, gui, 6, TopBar.noticeWidth(false))
 check("v22: notices stack at the top middle", okS and stackBox.AnchorPoint.X == 0.5 and stackBox.Position.X.Scale == 0.5 and stackBox.Size.X.Offset >= 360)
 local okO, obj = pcall(TopBar.tracker, gui, 16, Hud.TRACKER_Y)

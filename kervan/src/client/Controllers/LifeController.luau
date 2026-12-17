@@ -9,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local Workspace = game:GetService("Workspace")
+local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -17,6 +18,7 @@ local Net = require(Shared.Net)
 local T = require(Shared.Ui.Theme)
 local W = require(Shared.Ui.Widgets)
 local Scale = require(Shared.Ui.Scale)
+local DeathPanel = require(Shared.Ui.DeathPanel)
 local HudController = require(script.Parent.HudController)
 local SoundController = require(script.Parent.SoundController)
 
@@ -25,9 +27,11 @@ local player = Players.LocalPlayer
 local LifeController = {}
 
 local gui, refs
+local grey: ColorCorrectionEffect?, blur: BlurEffect?
 local remotes
 local watching = 1
 local leaveArmed = 0
+local mood: (boolean) -> ()
 
 local function living()
 	local out = {}
@@ -58,9 +62,9 @@ local function watch(dir)
 	local t = list[watching]
 	cam.CameraType = Enum.CameraType.Custom
 	cam.CameraSubject = t.hum
-	refs.who.Text = "WATCHING  " .. string.upper(t.p.DisplayName)
+	refs.who.Text = string.upper(t.p.DisplayName)
 	refs.left.Visible, refs.right.Visible = #list > 1, #list > 1
-	refs.hint.Text = "A friend can revive you: they hold Revive at your body with a bandage"
+	refs.hint.Text = "A friend can revive you with a bandage"
 end
 
 local function hideOwnPrompt()
@@ -80,9 +84,6 @@ local function build()
 	gui.DisplayOrder = 8
 	gui.Enabled = false
 	gui.Parent = player:WaitForChild("PlayerGui")
-	local top = W.box(gui, "BarTop", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0.12, 0), T.ink, { z = 1 })
-	local bottom = W.box(gui, "BarBottom", UDim2.new(0, 0, 1, 0), UDim2.new(1, 0, 0.16, 0), T.ink, { anchor = Vector2.new(0, 1), z = 1 })
-	local tint = W.box(gui, "Tint", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), Color3.fromRGB(70, 8, 4), { tr = 0.78, z = 0 })
 	local layer = Instance.new("Frame")
 	layer.Name = "Root"
 	layer.BackgroundTransparency = 1
@@ -97,19 +98,16 @@ local function build()
 	end
 	fit()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	refs = { top = top, bottom = bottom, tint = tint }
-	refs.skull = W.image(layer, "Skull", "skull", UDim2.new(0.5, 0, 0.2, 0), UDim2.new(0, 72, 0, 72), { anchor = Vector2.new(0.5, 0.5), z = 5 })
-	refs.title = W.text(layer, "Title", UDim2.new(0.5, 0, 0.2, 44), UDim2.new(0, 600, 0, 70), "YOU DIED", { font = T.title, size = 64, color = T.health, alignX = Enum.TextXAlignment.Center, anchor = Vector2.new(0.5, 0), z = 5, strokeThick = 4 })
-	refs.cause = W.text(layer, "Cause", UDim2.new(0.5, 0, 0.2, 116), UDim2.new(0, 600, 0, 30), "", { font = T.body, size = 24, color = T.sub, alignX = Enum.TextXAlignment.Center, anchor = Vector2.new(0.5, 0), z = 5 })
-	refs.hint = W.text(layer, "Hint", UDim2.new(0.5, 0, 1, -128), UDim2.new(0, 700, 0, 26), "", { font = T.body, size = 20, color = T.gold, alignX = Enum.TextXAlignment.Center, anchor = Vector2.new(0.5, 0), z = 5 })
-	refs.who = W.text(layer, "Who", UDim2.new(0.5, 0, 1, -92), UDim2.new(0, 420, 0, 40), "", { font = T.title, size = 28, alignX = Enum.TextXAlignment.Center, anchor = Vector2.new(0.5, 0), z = 5, strokeThick = 3 })
-	local d = if touch then 60 else 48
-	refs.left = W.button(layer, "Prev", UDim2.new(0.5, -250, 1, -72), UDim2.new(0, d, 0, d), T.tabOff, { anchor = Vector2.new(0.5, 0.5), corner = d / 2, z = 6 })
-	W.text(refs.left, "L", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "<", { font = T.title, size = 30, alignX = Enum.TextXAlignment.Center, z = 9 })
-	refs.right = W.button(layer, "Next", UDim2.new(0.5, 250, 1, -72), UDim2.new(0, d, 0, d), T.tabOff, { anchor = Vector2.new(0.5, 0.5), corner = d / 2, z = 6 })
-	W.text(refs.right, "R", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), ">", { font = T.title, size = 30, alignX = Enum.TextXAlignment.Center, z = 9 })
-	refs.leave = W.button(layer, "Leave", UDim2.new(1, -24, 1, -24), UDim2.new(0, if touch then 250 else 230, 0, if touch then 60 else 52), T.madder, { anchor = Vector2.new(1, 1), corner = 14, z = 6 })
-	refs.leaveLabel = W.text(refs.leave, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "LEAVE CARAVAN", { font = T.title, size = 22, alignX = Enum.TextXAlignment.Center, z = 9 })
+	refs = DeathPanel.build(layer, touch)
+	grey = Instance.new("ColorCorrectionEffect")
+	grey.Name = "KervanDeath"
+	grey.Enabled = false
+	grey.Parent = Lighting
+	blur = Instance.new("BlurEffect")
+	blur.Name = "KervanDeath"
+	blur.Size = 0
+	blur.Enabled = false
+	blur.Parent = Lighting
 	refs.left.Activated:Connect(function()
 		watch(-1)
 	end)
@@ -182,23 +180,46 @@ local function countdown()
 	local at = Workspace:GetAttribute("WipeAt") :: number?
 	if at then
 		local left = math.max(0, math.ceil(at - Workspace:GetServerTimeNow()))
-		refs.hint.Text = string.format("Everyone is down - the caravan is lost in %d s unless someone gets up", left)
+		refs.hint.Text = string.format("Everyone is down  ·  the caravan is lost in <font color=\"#FF6A5A\">%d</font>", left)
+	end
+end
+
+-- the world loses its colour and softens while you are down; the title drops in
+mood = function(on: boolean)
+	if not grey or not blur then
+		return
+	end
+	local info = TweenInfo.new(if on then 1.2 else 0.4, Enum.EasingStyle.Quad)
+	grey.Enabled, blur.Enabled = true, true
+	TweenService:Create(grey, info, { Saturation = if on then -0.85 else 0, Contrast = if on then 0.08 else 0, Brightness = if on then -0.04 else 0 }):Play()
+	TweenService:Create(blur, info, { Size = if on then 6 else 0 }):Play()
+	if on and refs then
+		local sc = refs.title:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+		sc.Scale = 1.25
+		sc.Parent = refs.title
+		refs.title.TextTransparency = 1
+		TweenService:Create(sc, TweenInfo.new(0.7, Enum.EasingStyle.Quint), { Scale = 1 }):Play()
+		TweenService:Create(refs.title, TweenInfo.new(0.5), { TextTransparency = 0 }):Play()
+	elseif not on then
+		task.delay(0.45, function()
+			if player:GetAttribute("Dead") ~= true and grey and blur then
+				grey.Enabled, blur.Enabled = false, false
+			end
+		end)
 	end
 end
 
 local function show(dead)
 	if dead then
 		refreshGetUp()
-		refs.cause.Text = player:GetAttribute("DeathCause") or ""
+		refs.cause.Text = DeathPanel.causeText(player:GetAttribute("DeathCause"))
 		refs.leaveLabel.Text = "LEAVE CARAVAN"
+		refs.hint.Text = "A friend can revive you with a bandage"
 		gui.Enabled = true
 		if HudController.gui then
 			HudController.gui.Enabled = false
 		end
-		refs.top.Size = UDim2.new(1, 0, 0, 0)
-		refs.bottom.Size = UDim2.new(1, 0, 0, 0)
-		TweenService:Create(refs.top, TweenInfo.new(0.8, Enum.EasingStyle.Quad), { Size = UDim2.new(1, 0, 0.12, 0) }):Play()
-		TweenService:Create(refs.bottom, TweenInfo.new(0.8, Enum.EasingStyle.Quad), { Size = UDim2.new(1, 0, 0.16, 0) }):Play()
+		mood(true)
 		SoundController.play("death", 0.7)
 		hideOwnPrompt()
 		bind(true)
@@ -209,6 +230,7 @@ local function show(dead)
 		end)
 	else
 		bind(false)
+		mood(false)
 		gui.Enabled = false
 		if HudController.gui then
 			HudController.gui.Enabled = true
@@ -225,6 +247,7 @@ function LifeController.hide()
 	if gui then
 		gui.Enabled = false
 		bind(false)
+		mood(false)
 	end
 end
 

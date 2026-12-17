@@ -212,7 +212,7 @@ gui:Destroy()
 
 -- stamina and the day -------------------------------------------------------------------------------------------------
 check("running lasts 7 s and takes 9 s to refill: you need the camel", Config.RUN_DRAIN_TIME == 7 and Config.REGEN_TIME == 9)
-check("a 10 minute day: 6 of light, 4 of night (Dead Rails like)", RS.DAY == 360 and RS.NIGHT == 240)
+check("an 8 minute cycle: 4 of light, 4 of night", RS.DAY == 240 and RS.NIGHT == 240)
 
 -- cleanup
 CS.ownedBy = ownedBy

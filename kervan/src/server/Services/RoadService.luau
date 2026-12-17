@@ -22,7 +22,7 @@ local RoadService = {}
 
 RoadService.REWARD = { WellOasis = 20, MarketOasis = 30, MillOasis = 45 }
 RoadService.ARRIVE_BONUS = 50
-RoadService.DAY, RoadService.NIGHT = 360, 240 -- seconds (Dead Rails runs a ~8-10 min cycle with a long night)
+RoadService.DAY, RoadService.NIGHT = 240, 240 -- seconds: a 4 minute day and a 4 minute night (players found the 6 minute day too long)
 RoadService.START_HOUR = 7.5
 RoadService.HURT = 3 -- health a second while out of water (and again for food)
 
@@ -118,7 +118,6 @@ end
 -- wells -----------------------------------------------------------------------------------------------------
 
 function RoadService.drink(player)
-	local before = player:GetAttribute("Thirst") or 100
 	player:SetAttribute("Thirst", 100)
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if hum and hum.Health > 0 then
@@ -126,7 +125,6 @@ function RoadService.drink(player)
 	end
 	warned[player] = warned[player] or {}
 	warned[player].Thirst = nil
-	notify(player, "water", "Fresh water", if before < 100 then string.format("%d to 100", before) else "you drink your fill", "water")
 end
 
 function RoadService.wells(_, model)
@@ -265,7 +263,7 @@ end
 
 -- needs -----------------------------------------------------------------------------------------------------
 
-local LEVELS = { 30, 10, 0 }
+local LEVELS = { 25, 0 }
 local NEED_TEXT = {
 	Thirst = { "Thirsty", "drink water", "water" },
 }
@@ -284,7 +282,7 @@ local function needs(dt)
 			for _, lv in LEVELS do
 				if v <= lv and (w[stat] == nil or w[stat] > lv) then
 					w[stat] = lv
-					notify(p, "warn", if lv == 0 then t[1] .. "! You are losing health" else string.format("%s (%d)", t[1], v), t[2], t[3])
+					notify(p, if lv == 0 then "bad" else "warn", if lv == 0 then t[1] .. ": losing health" else t[1], t[2], t[3])
 					break
 				end
 			end

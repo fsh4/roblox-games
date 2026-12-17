@@ -13,7 +13,7 @@ local Center = E.Enum.TextXAlignment.Center
 --  * the tutorial tracker is in the scaled HUD (TopBar.tracker), under the currencies at the left.
 local TopBar = {}
 
-TopBar.MAX_NOTICES = { touch = 2, pc = 3 }
+TopBar.MAX_NOTICES = { touch = 2, pc = 2 }
 TopBar.GOLD = "#FFCC40"
 TopBar.DIM = "#CFC8BE"
 
@@ -67,7 +67,7 @@ TopBar.KIND = {
 }
 
 function TopBar.noticeWidth(touch)
-	return if touch then 290 else 380
+	return if touch then 320 else 440
 end
 
 function TopBar.stack(parent, y, width)
@@ -80,35 +80,31 @@ function TopBar.stack(parent, y, width)
 	return box
 end
 
-local function auto(f)
-	f.AutomaticSize = E.Enum.AutomaticSize.Y
-	return f
+-- v25 notice: one fixed-size pill, one line: a colour dot, the title, then the detail in a softer colour.
+-- Fixed height (no AutomaticSize): auto-sized cards could collapse to a thin outline on some phones.
+TopBar.NOTICE_H = { touch = 30, pc = 36 }
+
+function TopBar.noticeText(title: string?, text: string?, count: number?): string
+	local t = title or ""
+	if count and count > 1 then
+		t ..= string.format('  <font color="%s">x%d</font>', TopBar.GOLD, count)
+	end
+	if text and text ~= "" then
+		t ..= string.format('  <font color="%s">%s</font>', TopBar.DIM, text)
+	end
+	return t
 end
 
 function TopBar.banner(parent, o, order, touch)
 	local k = TopBar.KIND[o.kind or "info"] or TopBar.KIND.info
-	local color = k.color
-	local d = if touch then 28 else 34
-	local pad = if touch then 7 else 9
-	local holder = auto(W.box(parent, "Notice", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 0), T.ink, { tr = 1, z = 20 }))
+	local h = if touch then TopBar.NOTICE_H.touch else TopBar.NOTICE_H.pc
+	local holder = W.box(parent, "Notice", UDim2.new(1, 0, 0, 0), UDim2.new(1, 0, 0, h), T.ink, { tr = 1, z = 20 })
 	holder.LayoutOrder = order or 0
-	local b = auto(W.glass(holder, "Card", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 0), { corner = 14, z = 21, tr = 0.22, rimTr = 0.86 }))
-	W.new("UIPadding", { PaddingTop = E.UDim.new(0, pad), PaddingBottom = E.UDim.new(0, pad) }, b)
-	local ring = W.box(b, "Ring", UDim2.new(0, 10, 0, 0), UDim2.new(0, d, 0, d), color, { corner = d, z = 22, tr = 0.7 })
-	W.stroke(ring, color, 1.5, 0.1)
-	local icon = W.image(ring, "Icon", o.icon or k.icon, UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0.66, 0, 0.66, 0), { anchor = V2(0.5, 0.5), z = 23 })
-	local x = 10 + d + 10
-	local col = auto(W.box(b, "Text", UDim2.new(0, x, 0, 0), UDim2.new(1, -x - 12, 0, 0), T.ink, { tr = 1, z = 22 }))
-	W.new("UISizeConstraint", { MinSize = V2(0, d) }, col)
-	W.new("UIListLayout", { SortOrder = E.Enum.SortOrder.LayoutOrder, VerticalAlignment = E.Enum.VerticalAlignment.Center, Padding = E.UDim.new(0, 1) }, col)
-	local title = auto(W.text(col, "Title", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 0), o.title or "", { font = T.title, size = if touch then 15 else 18, color = T.cream, z = 23, rich = true, wrap = true, stroke = false }))
-	title.LayoutOrder = 1
-	local detail
-	if o.text and o.text ~= "" then
-		detail = auto(W.text(col, "Detail", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 0), o.text, { font = T.body, size = if touch then 13 else 15, color = T.sub, z = 23, rich = true, wrap = true, stroke = false }))
-		detail.LayoutOrder = 2
-	end
-	return holder, b, { title = title, detail = detail, icon = icon, ring = ring, color = color }
+	local b = W.glass(holder, "Card", UDim2.new(0.5, 0, 0, 0), UDim2.new(1, 0, 1, 0), { anchor = V2(0.5, 0), corner = h // 2, z = 21, tr = 0.25, rimTr = 0.88 })
+	local dot = W.box(b, "Dot", UDim2.new(0, h // 2, 0.5, 0), UDim2.new(0, 8, 0, 8), k.color, { anchor = V2(0.5, 0.5), corner = 4, z = 22 })
+	local label = W.text(b, "Line", UDim2.new(0, h, 0, 0), UDim2.new(1, -h - h // 2, 1, 0), TopBar.noticeText(o.title, o.text, o.count), { font = T.body, size = if touch then 14 else 17, color = T.cream, z = 23, rich = true, stroke = false })
+	label.TextTruncate = E.Enum.TextTruncate.AtEnd
+	return holder, b, { line = label, dot = dot, color = k.color }
 end
 
 -- the place banner ("WELL OASIS" / "+20 silver"), upper middle, a few seconds

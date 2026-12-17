@@ -160,7 +160,7 @@ function CamelService.mount(st, player)
 		return false
 	end
 	if st.model:GetAttribute("Down") then
-		notify(player, "bad", "Your camel is too weak to carry you", "feed and water it first")
+		notify(player, "bad", "Camel too weak to ride", "feed it first")
 		return false
 	end
 	CamelService.release(st)
@@ -341,11 +341,11 @@ function CamelService.whistle(player)
 	local d = flat(root.Position - st.model.Root.Position).Magnitude
 	lastWhistle[player] = now
 	if st.model:GetAttribute("Down") then
-		notify(player, "bad", "Your camel is down", "feed and water it where it lies")
+		notify(player, "bad", "Camel is down", "feed it where it lies")
 		return false
 	end
 	if d > C.WHISTLE_RANGE * (st.model:GetAttribute("CallMul") or 1) then
-		notify(player, "warn", "Your camel cannot hear you", string.format("it is %d m away - walk back to it", math.floor(d / 0.6 / 10 + 0.5) * 10))
+		notify(player, "warn", "Camel can't hear you", string.format("%d m away", math.floor(d / 0.6 / 10 + 0.5) * 10))
 		return false
 	end
 	if st.leader and st.leader ~= player then
@@ -407,9 +407,6 @@ function CamelService.stepNeeds(st, dt, speed)
 	local v = math.max(0, before - drain)
 	for _, w in CollectionService:GetTagged("Well") do
 		if w:IsA("BasePart") and (w.Position - model.Root.Position).Magnitude < 26 then
-			if before < 99 and v + 25 >= 100 and remotesRef then
-				remotesRef.Notify:FireClient(st.owner, "good", "Your camel drank", "it is full again", "check")
-			end
 			v = math.min(100, v + 25)
 			break
 		end
@@ -418,8 +415,8 @@ function CamelService.stepNeeds(st, dt, speed)
 	local last = st.warnedFeed or 100
 	for _, lv in WARN do
 		if v <= lv and last > lv and remotesRef then
-			local title = if lv == 0 then "Your camel is exhausted" else "Your camel is getting weak"
-			local text = if lv == 0 then "it can only crawl - give it food or water" else "give it food or water: feed sacks, dry grass, a waterskin"
+			local title = if lv == 0 then "Camel exhausted" else "Camel is getting weak"
+			local text = if lv == 0 then "it can only crawl" else "feed or water it"
 			remotesRef.Notify:FireClient(st.owner, if lv == 0 then "bad" else "warn", title, text, "warn")
 		end
 	end
@@ -455,7 +452,7 @@ function CamelService.hurt(model, amount: number, cause: string)
 	if st.owner and (st.toldHurt or 0) < now then
 		st.toldHurt = now + 12
 		local title = if cause == "Scorpion" then "A scorpion stung your camel" else "Thorns cut your camel"
-		local text = if v >= Needs.WOUND_SLOW then "it is badly hurt and cannot run - Camel Medicine heals it" else "keep off the thorn scrub - Camel Medicine heals wounds"
+		local text = if v >= Needs.WOUND_SLOW then "it can't run - use Camel Medicine" else "Camel Medicine heals it"
 		notify(st.owner, if v >= Needs.WOUND_SLOW then "bad" else "warn", title, text)
 	end
 	return v
@@ -486,15 +483,15 @@ function CamelService.setNeeds(model, energy)
 				CamelService.release(st)
 				lieDown(st)
 				if hunger == "down" then
-					notify(st.owner, "bad", "Your camel lay down", "it will not get up until it eats or drinks")
+					notify(st.owner, "bad", "Camel lay down", "it needs food or water")
 				else
-					notify(st.owner, "bad", "Your camel lay down", "its wounds are too bad - treat it with Camel Medicine")
+					notify(st.owner, "bad", "Camel lay down", "too hurt - use Camel Medicine")
 				end
 			else
 				if st.gait == "Rest" and not st.busy and not st.rider then
 					couchThen(st, function() end)
 				end
-				notify(st.owner, "good", "Your camel is back on its feet", "ride on")
+				notify(st.owner, "good", "Camel is up again")
 			end
 		end
 	end
