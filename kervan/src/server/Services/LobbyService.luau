@@ -4,7 +4,6 @@
 -- presses START, then the party is teleported together into a new reserved server of this place (a journey).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local TeleportService = game:GetService("TeleportService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local PlayerService = require(script.Parent.PlayerService)
+local CaravanServers = require(script.Parent.CaravanServers)
 
 local K = Config.CARAVAN
 local LobbyService = {}
@@ -293,20 +293,16 @@ local function launch(i, z)
 	z.leaving = true
 	publish(z, i)
 	local party = table.clone(z.members)
-	local ids = {}
+	local travellers = {}
 	for _, p in party do
 		if p:IsA("Player") then
-			table.insert(ids, p.UserId)
+			table.insert(travellers, p)
 		end
 		PlayerService.markTeleport(p, 10)
 	end
 	task.spawn(function()
 		local ok, err = pcall(function()
-			local code = TeleportService:ReserveServer(game.PlaceId)
-			local opts = Instance.new("TeleportOptions")
-			opts.ReservedServerAccessCode = code
-			opts:SetTeleportData({ caravan = i, party = ids })
-			TeleportService:TeleportAsync(game.PlaceId, party, opts)
+			CaravanServers.send(i, travellers)
 		end)
 		if not ok then
 			warn("[Kervan] caravan teleport failed: " .. tostring(err))
