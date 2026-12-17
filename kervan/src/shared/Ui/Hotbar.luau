@@ -7,7 +7,7 @@ local Cargo = require(if script then script.Parent.Parent.Cargo else "../Cargo")
 local UDim2 = E.UDim2
 local V2 = E.Vector2.new
 
--- the hotbar (v8, 99 Nights sack / Roblox backpack): bottom centre, small. Your bag's 4 slots and the CAMEL
+-- the hotbar (v8, 99 Nights sack / Roblox backpack): bottom centre, small. Your bag's 3 slots and the CAMEL
 -- button. 1-4 / tap a slot holds that thing (it rises and turns gold); again puts it away. Above the bar one
 -- row for what you hold: its name and DROP (using it is the big Ui/ActionButton). Carrying something heavy
 -- shows CARRYING there instead.
@@ -41,7 +41,8 @@ end
 function Hotbar.build(parent, touch, bottom)
 	local S, G = if touch then 66 else Hotbar.SLOT, Hotbar.GAP
 	local refs = { slot = {} }
-	local width = 4 * S + 3 * G + 3 * G + S
+	local n = Cargo.HOLDERS.Bag.slots
+	local width = n * S + (n - 1) * G + 3 * G + S
 	local root = W.box(parent, "Hotbar", UDim2.new(0.5, 0, 1, -bottom), UDim2.new(0, width, 0, S), T.ink, { anchor = V2(0.5, 1), tr = 1, z = 3 })
 	refs.root = root
 	local x = 0

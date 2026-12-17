@@ -135,6 +135,9 @@ def main():
     elif command == "upload-anim":
         status, body = upload_asset(sys.argv[2], sys.argv[3], sys.argv[4], "Animation", "model/x-rbxm", "Kervan animation")
         print(status, json.dumps(body))
+    elif command == "upload-audio":
+        status, body = upload_asset(sys.argv[2], sys.argv[3], sys.argv[4], "Audio", "audio/mpeg", "Kervan sound")
+        print(status, json.dumps(body))
     elif command == "run":
         with open(sys.argv[2]) as handle:
             script = handle.read()

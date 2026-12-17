@@ -139,11 +139,81 @@ local function animate(j: Jackal, dt: number, t: number)
 end
 
 -- the flintlock's flash, smoke and the line of the shot, for everyone
+-- v28: where a shot lands on the world (a wall, the ground, a crate) a small scorched hole stays a few seconds
+local markParams = RaycastParams.new()
+markParams.FilterType = Enum.RaycastFilterType.Exclude
+local marks: { BasePart } = {}
+local MARK_LIFE = 6
+local function shotMark(from: Vector3, to: Vector3)
+	local d = to - from
+	local skip: { Instance } = {}
+	for _, name in { "Enemies", "Camels", "DustFx", "WaterFx", "Birds" } do
+		local f = Workspace:FindFirstChild(name)
+		if f then
+			table.insert(skip, f)
+		end
+	end
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	markParams.FilterDescendantsInstances = skip
+	local r = Workspace:Raycast(from, d + d.Unit * 0.6, markParams)
+	if not r or not r.Instance:IsA("BasePart") or r.Instance.Transparency > 0.9 then
+		return
+	end
+	local m = Instance.new("Part")
+	m.Name = "ShotMark"
+	m.Shape = Enum.PartType.Cylinder
+	m.Anchored = true
+	m.CanCollide = false
+	m.CanQuery = false
+	m.CanTouch = false
+	m.CastShadow = false
+	m.Material = Enum.Material.SmoothPlastic
+	m.Color = Color3.fromRGB(38, 30, 26)
+	m.Size = Vector3.new(0.04, 0.32, 0.32)
+	-- a cylinder's axis is its X: lay it along the surface normal
+	m.CFrame = CFrame.lookAt(r.Position, r.Position + r.Normal) * CFrame.new(0, 0, -0.02) * CFrame.Angles(0, math.rad(90), 0)
+	m.Parent = Workspace
+	local ring = m:Clone()
+	ring.Color = Color3.fromRGB(92, 76, 62)
+	ring.Size = Vector3.new(0.03, 0.6, 0.6)
+	ring.Transparency = 0.45
+	ring.CFrame = m.CFrame * CFrame.new(-0.005, 0, 0)
+	ring.Parent = m
+	Dust.hit(r.Position + r.Normal * 0.2, Color3.fromRGB(196, 168, 128))
+	table.insert(marks, m)
+	if #marks > 30 then
+		local old = table.remove(marks, 1)
+		if old then
+			old:Destroy()
+		end
+	end
+	task.delay(MARK_LIFE, function()
+		for i = 1, 10 do
+			if not m.Parent then
+				return
+			end
+			m.Transparency = i / 10
+			ring.Transparency = 0.45 + 0.55 * i / 10
+			task.wait(0.15)
+		end
+		local at = table.find(marks, m)
+		if at then
+			table.remove(marks, at)
+		end
+		m:Destroy()
+	end)
+end
+
 local function shotFx(from: Vector3, to: Vector3)
 	local d = to - from
 	if d.Magnitude < 0.5 then
 		return
 	end
+	task.defer(shotMark, from, to)
 	local beam = Instance.new("Part")
 	beam.Anchored = true
 	beam.CanCollide = false

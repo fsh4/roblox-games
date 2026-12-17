@@ -37,7 +37,7 @@ Weather.KINDS = {
 		title = "Sandstorm",
 		warn = "take shelter in a house",
 		thirst = 1.3,
-		camel = 0.7,
+		camel = 0.6,
 		sight = 0.2,
 		lightning = false,
 		rain = false,
@@ -72,6 +72,22 @@ Weather.KINDS = {
 		len = { 50, 80 },
 	},
 } :: { [string]: Kind }
+
+-- the sandstorm blows from the east-north-east; out in the open it shoves a walker downwind at up to PUSH studs a
+-- second (gusts reach GUST times that) and walking into it costs the same
+Weather.WIND = Vector3.new(-1, 0, -0.35).Unit
+Weather.PUSH = 5
+Weather.GUST = 2.2
+
+-- 0..1 how much sand reaches your eyes: none under a roof, more facing into the wind
+function Weather.exposure(storm: number, sheltered: boolean, look: Vector3): number
+	if sheltered or storm <= 0 then
+		return 0
+	end
+	local flat = Vector3.new(look.X, 0, look.Z)
+	local into = if flat.Magnitude > 1e-3 then math.max(0, flat.Unit:Dot(-Weather.WIND)) else 0
+	return math.clamp(storm * (0.55 + 0.45 * into), 0, 1)
+end
 
 Weather.ORDER = { "Clear", "Heat", "Sandstorm", "Storm", "Rain" }
 Weather.WARN_AHEAD = 30

@@ -28,6 +28,7 @@ local function applyLocal()
 		HudController.touchScaleApplied = ts
 		HudController.setTouchScale(ts)
 	end
+	player:SetAttribute("StormFx", values.StormEffects ~= false)
 	player:SetAttribute("ClientSettingsReady", true)
 end
 

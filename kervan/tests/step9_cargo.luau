@@ -103,7 +103,7 @@ local six = fill("Camel", { "WaterBarrel", "WaterBarrel", "WaterBarrel", "WaterB
 check("6 barrels: over the limit, 30% slower, a 7th is too heavy", #six == 6 and Cargo.speedFactor(Cargo.kg(six), 220) == 0.7 and select(2, Cargo.canAdd("Camel", six, "WaterBarrel")) == "heavy")
 check("arms: one heavy thing only", Cargo.canAdd("Carry", {}, "WaterBarrel") and select(2, Cargo.canAdd("Carry", {}, "Rope")) == "light" and select(2, Cargo.canAdd("Carry", { "Salt" }, "Carpet")) == "room")
 check("heavy hands slow you down", Cargo.carrySpeed({ "Rope" }) == nil and Cargo.carrySpeed({ "Salt" }) == 12 and Cargo.carrySpeed({ "WaterBarrel" }) == 9 and Cargo.dragging({ "WaterBarrel" }))
-check("bag: 4 light things (a waterskin fits, salt does not)", Cargo.canAdd("Bag", {}, "Waterskin") and select(2, Cargo.canAdd("Bag", {}, "Salt")) == "heavy" and Cargo.canAdd("Bag", { "Rope", "Torch", "Bandage" }, "Needle") and select(2, Cargo.canAdd("Bag", { "Rope", "Torch", "Bandage", "Dates" }, "Needle")) == "room")
+check("bag: 3 light things (a waterskin fits, salt does not)", Cargo.canAdd("Bag", {}, "Waterskin") and select(2, Cargo.canAdd("Bag", {}, "Salt")) == "heavy" and Cargo.canAdd("Bag", { "Rope", "Torch" }, "Needle") and select(2, Cargo.canAdd("Bag", { "Rope", "Torch", "Bandage" }, "Needle")) == "room")
 check("every item is either light (bag) or heavy (arms)", (function()
 	for _, it in Items.LIST do
 		local w = Cargo.onYou(it.id)
@@ -359,10 +359,11 @@ at(CFrame.new(smalls[1].PrimaryPart.Position + Vector3.new(0, 3, 0)))
 for _, m in smalls do
 	CG.pickUp(fake, m)
 end
-check("light things fill the 4 bag slots, the 5th stays on the ground", attrs.Bag == "Rope,Torch,Bandage,Needle" and smalls[5].Parent ~= nil, tostring(attrs.Bag))
+check("light things fill the 3 bag slots, the 4th stays on the ground", attrs.Bag == "Rope,Torch,Bandage" and smalls[4].Parent ~= nil, tostring(attrs.Bag))
 check("the first find is held", attrs.Held == 1, attrs.Held)
 check("3 holds the third", CG.equip(fake, 3) and attrs.Held == 3)
-check("stow puts it away", CG.stow(fake) and attrs.Held == 0 and attrs.Bag == "Rope,Torch,Bandage,Needle")
+check("stow puts it away", CG.stow(fake) and attrs.Held == 0 and attrs.Bag == "Rope,Torch,Bandage")
+smalls[4]:Destroy()
 smalls[5]:Destroy()
 -- a camel that leaves drops its load
 local leaving = CS.spawn("Ride", start * CFrame.new(70, 0, 0), nil).model
@@ -388,7 +389,7 @@ if okB then
 			extra += 1
 		end
 	end
-	check("18 camel tiles shown for a plain camel (room for 28), scrolling grid, 4 bag tiles, arms", extra == 0 and #refs.camel == Cargo.MAX_CAMEL_SLOTS and refs.scroll:IsA("ScrollingFrame") and refs.scroll.CanvasSize.Y.Offset > refs.scroll.Size.Y.Offset and #refs.bag == 4 and refs.carry ~= nil)
+	check("18 camel tiles shown for a plain camel (room for 28), scrolling grid, 3 bag tiles, arms", extra == 0 and #refs.camel == Cargo.MAX_CAMEL_SLOTS and refs.scroll:IsA("ScrollingFrame") and refs.scroll.CanvasSize.Y.Offset > refs.scroll.Size.Y.Offset and #refs.bag == 3 and refs.carry ~= nil)
 	check("a 2-slot thing takes two tiles", refs.camel[1].button.Size.X.Offset > BagPanel.TILE + 5 and not refs.camel[2].button.Visible and refs.map[refs.camel[1].button].id == "WaterBarrel")
 	check("weight line", refs.info.Text == "55 / 220 kg  ·  Full speed", refs.info.Text)
 	check("slot count", refs.count.Text == "3 / 18 slots", refs.count.Text)
@@ -406,7 +407,7 @@ if okH then
 	Hotbar.fill(h, { bag = { "Rope" }, carry = { "Salt" }, held = 0, near = false })
 	check("hotbar: carrying shows CARRYING and DROP", h.action.Visible and string.find(h.name.Text, "CARRYING") ~= nil and h.drop.Visible)
 	Hotbar.fill(h, { bag = {}, carry = {}, held = 0, near = false })
-	check("hotbar: nothing held, no action row", not h.action.Visible and #h.slot == 4)
+	check("hotbar: nothing held, no action row", not h.action.Visible and #h.slot == 3)
 end
 gui:Destroy()
 

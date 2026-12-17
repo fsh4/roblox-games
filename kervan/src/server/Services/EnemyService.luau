@@ -757,6 +757,16 @@ local function setState(rec, st: string)
 	end
 end
 
+local function bite(r, pack, troot: BasePart, tpos: Vector3, now: number)
+	r.nextHit = now + Enemies.JACKAL.cooldown
+	face(r, tpos)
+	r.model:SetAttribute("Bite", (r.model:GetAttribute("Bite") or 0) + 1)
+	sound(r.root, "snarl", 0.8, 1.1)
+	if hurtPlayer(pack.target, Enemies.JACKAL.damage, "Jackal") then
+		sound(troot, "hit", 0.5, 1.2)
+	end
+end
+
 function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 	local alive = {}
 	for _, r in pack.members do
@@ -788,6 +798,17 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 		r.hum:MoveTo(r.root.Position)
 		sound(r.root, "jackal", 0.9)
 	end
+	-- v28: a target riding away fast sets the whole pack running after it
+	local J = Enemies.JACKAL
+	local tvel = if troot then flat(troot.AssemblyLinearVelocity) else Vector3.zero
+	local spd = tvel.Magnitude
+	if not troot or dawn or safe then
+		pack.chasing = false
+	elseif spd >= J.chaseFrom then
+		pack.chasing = true
+	elseif spd < J.chaseUntil then
+		pack.chasing = false
+	end
 	-- v22: out of the light they come in fast and keep at it; the pack sends another before the last is done
 	if troot and not safe and now >= pack.lungeT and not dawn then
 		pack.lungeT = now + rng:NextNumber(1.1, 2) / math.max(1, #alive * 0.5)
@@ -807,7 +828,28 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 			r.mode, r.modeT = "flee", 1.8
 			sound(r.root, "jackal", 0.5, 1.4)
 		end
-		if r.mode == "howl" then
+		if pack.chasing and (r.mode == "circle" or r.mode == "lunge" or r.mode == "back") then
+			r.mode, r.sprintT = "chase", 0
+		elseif not pack.chasing and r.mode == "chase" then
+			r.mode = "circle"
+		end
+		if r.mode == "chase" then
+			setState(r, "Run")
+			local tpos = (troot :: BasePart).Position
+			r.sprintT = (r.sprintT or 0) + dt
+			if r.sprintT > J.sprintFor + J.tired then
+				r.sprintT = 0
+			end
+			local pace = if r.sprintT > J.sprintFor then J.speed else J.sprint
+			r.hum.WalkSpeed = pace * S.scale.speed
+			r.hum:MoveTo(Enemies.chasePoint(tpos, tvel, r.slot))
+			local d = flat(tpos - pos).Magnitude
+			if d <= J.reach + 2.5 and now >= r.nextHit then
+				bite(r, pack, troot :: BasePart, tpos, now)
+			elseif d > J.giveUp then
+				r.mode = "leave"
+			end
+		elseif r.mode == "howl" then
 			if r.modeT <= 0 then
 				r.mode = "circle"
 			end
@@ -828,13 +870,7 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 			r.hum.WalkSpeed = Enemies.JACKAL.speed * S.scale.speed
 			r.hum:MoveTo(tpos)
 			if d <= Enemies.JACKAL.reach and now >= r.nextHit then
-				r.nextHit = now + Enemies.JACKAL.cooldown
-				face(r, tpos)
-				r.model:SetAttribute("Bite", (r.model:GetAttribute("Bite") or 0) + 1)
-				sound(r.root, "snarl", 0.8, 1.1)
-				if hurtPlayer(pack.target, Enemies.JACKAL.damage, "Jackal") then
-					sound(troot :: BasePart, "hit", 0.5, 1.2)
-				end
+				bite(r, pack, troot :: BasePart, tpos, now)
 				if rng:NextNumber() < Enemies.JACKAL.stay then
 					r.modeT = math.max(r.modeT, Enemies.JACKAL.chase * 0.6)
 				else
@@ -1414,6 +1450,45 @@ local function dayStep(now: number)
 	notify(nil, "bad", "Riders on the dunes!", "raiders with guns - keep moving or fight", "warn")
 end
 
+-- v28: the night's jackals are all dead and it is still dark: after a short wait a fresh pair comes
+function EnemyService.refillStep(ppl, h: number, now: number)
+	if not S.sentJackals then
+		return false
+	end
+	local alive = 0
+	for _, pk in packs do
+		for _, r in pk.members do
+			if r.hum.Health > 0 and r.root.Parent then
+				alive += 1
+			end
+		end
+	end
+	local low = 1
+	for _, p in ppl do
+		local _, hum = rootOf(p)
+		if hum and hum.MaxHealth > 0 then
+			low = math.min(low, hum.Health / hum.MaxHealth)
+		end
+	end
+	if not Enemies.refill(S.leftJackals, alive, low, h) then
+		S.refillAt = nil
+		return false
+	end
+	local R = Enemies.REFILL
+	if not S.refillAt then
+		S.refillAt = now + rng:NextNumber(R.wait[1], R.wait[2])
+		return false
+	end
+	if now < S.refillAt then
+		return false
+	end
+	S.refillAt = nil
+	S.leftJackals += R.count
+	S.nextJackals = now + 7
+	S.cuedJ = false
+	return true
+end
+
 local function spawnStep()
 	local h = Workspace:GetAttribute("Hour") or 12
 	local night = RoadService.isNight(h)
@@ -1421,6 +1496,7 @@ local function spawnStep()
 	if night and not S.night then
 		EnemyService.nightfall()
 		S.leftJackals, S.leftRaiders = EnemyService.tonight()
+		S.sentJackals, S.refillAt = false, nil
 		S.nextJackals = now + rng:NextNumber(20, 40)
 		S.nextRaiders = now + rng:NextNumber(45, 80)
 		if S.leftJackals + S.leftRaiders > 0 then
@@ -1445,6 +1521,7 @@ local function spawnStep()
 		S.cuedR = true
 		remotes.Fight:FireAllClients("cue", nil, "raider")
 	end
+	EnemyService.refillStep(ppl, h, now)
 	if S.leftJackals > 0 and now >= S.nextJackals then
 		S.cuedJ = false
 		local target = ppl[rng:NextInteger(1, #ppl)]
@@ -1452,6 +1529,7 @@ local function spawnStep()
 		local n = math.min(S.leftJackals, Enemies.packSize(#ppl, rng:NextNumber()))
 		if root and EnemyService.spawnPack(root.Position, n, target) then
 			S.leftJackals -= n
+			S.sentJackals = true
 		end
 		S.nextJackals = now + rng:NextNumber(25, 45)
 	end

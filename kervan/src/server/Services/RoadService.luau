@@ -182,7 +182,7 @@ local KEYS = {
 local BASE_DENSITY = 0.24
 local WEATHER_LOOK = {
 	Heat = { cover = 0.12, b = 1.12, tint = Color3.fromRGB(255, 232, 196), sat = 0.26, con = 0.2, atmo = Color3.fromRGB(255, 226, 180), decay = Color3.fromRGB(240, 170, 100), haze = 1.8, density = 0.36 },
-	Sandstorm = { cover = 0.7, b = 0.62, tint = Color3.fromRGB(255, 214, 160), sat = -0.12, con = 0.05, atmo = Color3.fromRGB(214, 168, 108), decay = Color3.fromRGB(178, 118, 66), haze = 3, density = 0.66 },
+	Sandstorm = { cover = 0.7, b = 0.62, tint = Color3.fromRGB(255, 214, 160), sat = -0.12, con = 0.05, atmo = Color3.fromRGB(214, 168, 108), decay = Color3.fromRGB(178, 118, 66), haze = 4, density = 0.8 },
 	Storm = { cover = 0.9, b = 0.45, tint = Color3.fromRGB(190, 200, 226), sat = -0.25, con = 0.18, atmo = Color3.fromRGB(112, 116, 134), decay = Color3.fromRGB(64, 66, 86), haze = 1.6, density = 0.46 },
 	Rain = { cover = 0.88, b = 0.5, tint = Color3.fromRGB(200, 212, 232), sat = -0.2, con = 0.1, atmo = Color3.fromRGB(130, 138, 156), decay = Color3.fromRGB(80, 86, 104), haze = 2, density = 0.52 },
 }

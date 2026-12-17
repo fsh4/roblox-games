@@ -1,6 +1,6 @@
 -- E3 load rules, shared by the server (what is allowed) and the client (hotbar and camel bags).
 -- v8 (99 Nights sack / Dusty Trip trunk): a holder is a list of item ids.
---   Bag: 4 slots on the hotbar, anything you can lift with one hand (under HEAVY kg). Tap a slot to hold it,
+--   Bag: 3 slots on the hotbar (v28: was 4), anything you can lift with one hand (under HEAVY kg). Tap a slot to hold it,
 --        hold to use it (drink, eat, bandage).
 --   Carry: one heavy thing in both arms (barrel, salt, carpet...). Slows you; walk it to your camel and it loads.
 --   Camel: 12 slots (a 2-slot thing takes two), up to 120% of its limit, slower.
@@ -11,7 +11,7 @@ local Cargo = {}
 Cargo.HOLDERS = {
 	Camel = { slots = 18, limit = 220, label = "CAMEL", camel = true },
 	Carry = { slots = 1, limit = 60, label = "CARRYING", heavyOnly = true },
-	Bag = { slots = 4, limit = 40, label = "BAG", lightOnly = true },
+	Bag = { slots = 3, limit = 40, label = "BAG", lightOnly = true },
 }
 Cargo.ORDER = { "Camel", "Carry", "Bag" }
 Cargo.MAX_CAMEL_SLOTS = 28 -- a Highland Hauler with big saddlebags

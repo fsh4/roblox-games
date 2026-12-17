@@ -40,7 +40,7 @@ Sounds.ACCENTS = {
 }
 -- weather beds (looped, faded in by the WeatherController)
 Sounds.WEATHER = {
-	storm = { { id = 9113732233, volume = 0.7 }, { id = 9114228832, volume = 0.55 }, { id = 9114057128, volume = 0.6 } },
+	storm = { { id = 140722422545813, volume = 0.95 }, { id = 9114228832, volume = 0.18 } },
 	rain = { { id = 9112853287, volume = 0.4 } },
 	rumble = { { id = 9120018411, volume = 0.35 } },
 }
@@ -90,6 +90,8 @@ Sounds.TORCH = 9120193895
 -- 8c camp: the fire's loop, sleep and the jackals out in the dark (the fire catching and the tent cloth are SFX)
 Sounds.FIRE = 9112780193
 Sounds.SNORE = 9113587030
+-- v28: fear up close (own recordings, ElevenLabs): a pounding heart and short scared breaths
+Sounds.PANIC = { heart = 112114150119047, breath = 105199381655124 }
 -- v22: the low dread bed under a night with enemies close
 Sounds.DREAD = { 9112775629, 9112795571 }
 

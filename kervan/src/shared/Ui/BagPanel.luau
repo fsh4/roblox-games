@@ -9,7 +9,7 @@ local V2 = E.Vector2.new
 
 -- your camel (v8, Dusty Trip trunk): one small walnut window, opened next to your camel (B / CAMEL).
 -- Top: the camel's slots (18 to 28 by breed and gear) in a scrolling grid (a 2-slot thing takes two), with its load and speed.
--- Bottom: YOU - your 4 bag slots and your arms (heavy things). Tap a thing: it flies to the other side.
+-- Bottom: YOU - your 3 bag slots and your arms (heavy things). Tap a thing: it flies to the other side.
 local BagPanel = {}
 
 BagPanel.W = 470
@@ -88,10 +88,10 @@ function BagPanel.build(parent, touch)
 	for s = 1, Cargo.HOLDERS.Bag.slots do
 		refs.bag[s] = tile(panel, "Bag" .. s, P.LEFT + (s - 1) * (s2 + 8), ty, s2, s2)
 	end
-	local ax = P.LEFT + 4 * (s2 + 8) + 18
+	local ax = P.LEFT + Cargo.HOLDERS.Bag.slots * (s2 + 8) + 18
 	W.box(panel, "Split", UDim2.new(0, ax - 13, 0, ty + 6), UDim2.new(0, 2, 0, s2 - 12), T.brass, { z = 23, tr = 0.3 })
 	refs.carry = tile(panel, "Arms", ax, ty, P.W - P.LEFT - ax, s2)
-	W.text(panel, "BagTag", UDim2.new(0, P.LEFT, 0, ty + s2 + 3), UDim2.new(0, 4 * (s2 + 8), 0, 14), "BAG  (light things)", { font = T.label, size = 13, color = T.muted, alignX = E.Enum.TextXAlignment.Center, z = 24, strokeThick = 1.5 })
+	W.text(panel, "BagTag", UDim2.new(0, P.LEFT, 0, ty + s2 + 3), UDim2.new(0, Cargo.HOLDERS.Bag.slots * (s2 + 8), 0, 14), "BAG  (light things)", { font = T.label, size = 13, color = T.muted, alignX = E.Enum.TextXAlignment.Center, z = 24, strokeThick = 1.5 })
 	W.text(panel, "ArmsTag", UDim2.new(0, ax, 0, ty + s2 + 3), UDim2.new(0, P.W - P.LEFT - ax, 0, 14), "ARMS  (heavy)", { font = T.label, size = 13, color = T.muted, alignX = E.Enum.TextXAlignment.Center, z = 24, strokeThick = 1.5 })
 	refs.hint = W.text(panel, "Hint", UDim2.new(0.5, 0, 1, -8), UDim2.new(1, -40, 0, 18), if touch then "Tap a thing to move it" else "Click a thing to move it  ·  B closes", { font = T.body, size = 15, color = T.muted, alignX = E.Enum.TextXAlignment.Center, anchor = V2(0.5, 1), z = 24, stroke = false })
 	return refs

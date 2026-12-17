@@ -26,6 +26,21 @@ local function add(d: Instance)
 		d.CanTouch = false
 		d.Transparency = math.max(d.Transparency, 0.12)
 		WaterService.parts[d] = true
+		if d:GetAttribute("Terrain") then
+			local cf, size = Water.fill(d)
+			pcall(function()
+				Workspace.Terrain:FillBlock(cf, size, Enum.Material.Water)
+			end)
+		end
+	end
+end
+
+local function drain(d: BasePart)
+	if d:GetAttribute("Terrain") and WaterService.parts[d] then
+		local cf, size = Water.fill(d)
+		pcall(function()
+			Workspace.Terrain:FillBlock(cf, size, Enum.Material.Air)
+		end)
 	end
 end
 
@@ -36,6 +51,7 @@ function WaterService.watch(root: Instance)
 	root.DescendantAdded:Connect(add)
 	root.DescendantRemoving:Connect(function(d)
 		if d:IsA("BasePart") then
+			drain(d)
 			WaterService.parts[d] = nil
 		end
 	end)
@@ -82,8 +98,8 @@ function WaterService.stepCamel(st, dt: number)
 	end
 	local energy = model:GetAttribute("Feed") or 100
 	local gain = Water.DRINK * dt
-	if st.treatAt ~= pond then
-		st.treatAt = pond
+	if st.treatAt ~= Water.pondOf(pond) then
+		st.treatAt = Water.pondOf(pond)
 		gain += Water.TREAT
 		if st.fat then
 			st.fat.fatigue = 0
@@ -108,7 +124,7 @@ function WaterService.step(dt: number)
 		WaterService.stepPlayer(p, now)
 	end
 	for _, st in CamelService.camels do
-		WaterService.stepCamel(st, dt)
+		WaterService.stepCamel(st :: any, dt)
 	end
 end
 
@@ -117,6 +133,12 @@ function WaterService.start()
 		return
 	end
 	remotes = Net.server()
+	local t = Workspace.Terrain
+	t.WaterColor = Water.LOOK.color
+	t.WaterTransparency = Water.LOOK.transparency
+	t.WaterReflectance = Water.LOOK.reflectance
+	t.WaterWaveSize = Water.LOOK.waveSize
+	t.WaterWaveSpeed = Water.LOOK.waveSpeed
 	task.spawn(function()
 		local j = Workspace:WaitForChild("Journey", 60)
 		if j then

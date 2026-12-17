@@ -16,6 +16,7 @@ local Sounds = require(Shared.Sounds)
 
 local SoundController = require(script.Parent.SoundController)
 local EnemyController = require(script.Parent.EnemyController)
+local Panic = require(script.Parent.Panic)
 
 local DreadController = {}
 
@@ -112,18 +113,22 @@ function DreadController.start()
 		end
 	end)
 
+	Panic.start()
 	local acc = 0
 	local dist = math.huge
+	local near: Model? = nil
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
 		if acc >= 0.25 then
 			acc = 0
-			local _, d = EnemyController.nearest()
-			dist = d
+			local m, d = EnemyController.nearest()
+			dist, near = d, m
 		end
 		local hour: number = (Workspace:GetAttribute("Hour") :: number?) or 12
 		local night = hour >= 19 or hour < 5.5
 		SoundController.fade(bed, DreadController.level(night, dist), dt)
+		local np = near and near.PrimaryPart
+		Panic.update(night or (near ~= nil and near:GetAttribute("Enemy") ~= "Scorpion"), dist, if np then np.Position else nil)
 
 		local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		local share = 1

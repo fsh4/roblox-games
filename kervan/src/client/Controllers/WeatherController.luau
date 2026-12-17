@@ -9,7 +9,9 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Net = require(Shared.Net)
 local Sounds = require(Shared.Sounds)
+local Weather = require(Shared.Weather)
 local Sound = require(script.Parent:WaitForChild("SoundController"))
+local SandEyes = require(script.Parent:WaitForChild("SandEyes"))
 
 local WeatherController = {}
 
@@ -205,6 +207,16 @@ function WeatherController.start()
 		Rain = Sound.bed(Sounds.WEATHER.rain),
 		Storm = Sound.bed(Sounds.WEATHER.rumble),
 	}
+	local muffles: { EqualizerSoundEffect } = {}
+	for _, s in beds.Sandstorm do
+		local eq = Instance.new("EqualizerSoundEffect")
+		eq.LowGain = 0
+		eq.MidGain = 0
+		eq.HighGain = 0
+		eq.Parent = s
+		table.insert(muffles, eq)
+	end
+	local indoor = 0
 	local remotes = Net.client()
 	remotes.Weather.OnClientEvent:Connect(function(kind, pos, seed)
 		if kind == "strike" and typeof(pos) == "Vector3" then
@@ -223,7 +235,7 @@ function WeatherController.start()
 		local kind: string = tostring(Workspace:GetAttribute("Weather") or "Clear")
 		local lv: number = tonumber(Workspace:GetAttribute("WeatherLevel")) or 0
 		shown += (lv - shown) * math.clamp(dt * 0.8, 0, 1)
-		local wind = Vector3.new(-1, 0, -0.35).Unit
+		local wind = Weather.WIND
 		local camPos = cam.CFrame.Position
 		local look = cam.CFrame.LookVector
 		local mid = camPos + Vector3.new(look.X, 0, look.Z) * 18
@@ -237,9 +249,19 @@ function WeatherController.start()
 		local wet = if kind == "Rain" then shown else 0
 		local t = os.clock()
 		local gust = 0.7 + 0.3 * math.clamp(math.noise(t * 0.35, 3.1) * 2 + 0.5, 0, 1)
-		e.grains.Rate = 1100 * storm * gust
-		e.sheets.Rate = 34 * storm * gust
-		e.wisps.Rate = 90 * storm * gust
+		local me = game:GetService("Players").LocalPlayer
+		indoor += ((if me:GetAttribute("Sheltered") == true then 1 else 0) - indoor) * math.clamp(dt * 2, 0, 1)
+		local fx = me:GetAttribute("StormFx") ~= false
+		local open = 1 - 0.7 * indoor
+		e.grains.Rate = 1400 * storm * gust * open
+		e.sheets.Rate = 44 * storm * gust * open
+		e.wisps.Rate = 120 * storm * gust * open
+		SandEyes.step(dt, storm, fx)
+		for _, eq in muffles do
+			eq.HighGain = -28 * indoor
+			eq.MidGain = -9 * indoor
+			eq.LowGain = 2 * indoor
+		end
 		e.rain.Rate = 1400 * wet
 		e.rain.EmissionDirection = Enum.NormalId.Bottom
 		tint.TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 222, 176), storm * 0.8)
@@ -247,7 +269,7 @@ function WeatherController.start()
 		tint.Contrast = -0.08 * storm
 		tint.Brightness = 0.03 * storm * gust
 		for name, bed in beds do
-			Sound.fade(bed, if name == kind then shown else 0, dt)
+			Sound.fade(bed, if name == kind then shown * (if name == "Sandstorm" then 0.6 + 0.4 * gust - 0.3 * indoor else 1) else 0, dt)
 		end
 	end)
 end

@@ -95,7 +95,42 @@ Enemies.JACKAL = {
 	stay = 0.7, -- chance a jackal keeps biting instead of backing off after a bite
 	fire = 24, -- no jackal comes this close to a burning fire
 	torch = 13, -- or to someone holding a torch
+	sprint = 30, -- v28: a target riding off at chaseFrom or faster gets the whole pack after it at this pace
+	chaseFrom = 18,
+	chaseUntil = 12,
+	sprintFor = 9, -- seconds a jackal holds the sprint before it has to drop to its trot for tired seconds
+	tired = 4,
+	giveUp = 110, -- a rider this far ahead has got away
 }
+
+-- v28: when the night's jackals are all dead early and everyone still standing is above minHealth, a fresh pair
+-- comes after a short wait, as long as more than minHours of night are left
+Enemies.REFILL = { count = 2, minHealth = 0.2, minHours = 1, wait = { 14, 24 } }
+
+-- hours of night left at hour h (night runs 19:00 to 05:30)
+function Enemies.nightLeft(h: number): number
+	if h >= 19 then
+		return 24 - h + 5.5
+	elseif h < 5.5 then
+		return 5.5 - h
+	end
+	return 0
+end
+
+-- should a fresh pair come: nothing left to send, none alive, night not nearly over, nobody badly hurt
+function Enemies.refill(left: number, alive: number, lowestHealth: number, hour: number): boolean
+	return left <= 0 and alive <= 0 and lowestHealth > Enemies.REFILL.minHealth and Enemies.nightLeft(hour) > Enemies.REFILL.minHours
+end
+
+-- where a chasing jackal runs: a little ahead of a moving target and off to one side, so the pack flanks the camel
+function Enemies.chasePoint(tpos: Vector3, vel: Vector3, slot: number): Vector3
+	local flat = Vector3.new(vel.X, 0, vel.Z)
+	if flat.Magnitude < 0.5 then
+		return tpos
+	end
+	local side = flat.Unit:Cross(Vector3.yAxis) * (if slot % 2 == 0 then 3.5 else -3.5)
+	return tpos + flat * 0.35 + side
+end
 
 Enemies.SPAWN = { near = 55, far = 80, gone = 150, firstJackals = 0.12, firstRaiders = 0.3 }
 

@@ -822,7 +822,7 @@ function CargoController.start()
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.V, Enum.KeyCode.ButtonL2)
-	local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four }
+	local KEYS = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three }
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return

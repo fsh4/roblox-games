@@ -23,8 +23,28 @@ function Water.area(part: BasePart): number
 end
 
 function Water.big(part: BasePart): boolean
-	return part.Name == "Water" and Water.area(part) >= Water.MIN_AREA
+	return part.Name == "Water" and (part:GetAttribute("Pond") ~= nil or Water.area(part) >= Water.MIN_AREA)
 end
+
+-- v28: one pond is many marker blocks; a camel's treat and a bird's visit go by the pond, not the block
+function Water.pondOf(part: BasePart): any
+	return part:GetAttribute("Pond") or part
+end
+
+-- the Terrain water for a marker: a little wider than the marker, never above its top
+Water.FILL_PAD = 1
+function Water.fill(part: BasePart): (CFrame, Vector3)
+	return part.CFrame, Vector3.new(part.Size.X + Water.FILL_PAD * 2, part.Size.Y, part.Size.Z + Water.FILL_PAD * 2)
+end
+
+-- how the oasis water looks (Terrain's water settings): clear green-blue, small quick ripples
+Water.LOOK = {
+	color = Color3.fromRGB(34, 128, 128),
+	transparency = 0.45,
+	reflectance = 0.55,
+	waveSize = 0.12,
+	waveSpeed = 9,
+}
 
 -- the height of the water's surface
 function Water.top(part: BasePart): number
