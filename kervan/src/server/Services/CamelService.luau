@@ -402,6 +402,16 @@ function CamelService.stepNeeds(st, dt, speed)
 	local temp = Needs.temperature(Workspace:GetAttribute("Hour") or 12, Workspace:GetAttribute("Weather"), Workspace:GetAttribute("WeatherLevel"), false) + (Workspace:GetAttribute("AdminTemp") or 0)
 	local cost = Needs.gaitCost(st.needStuds / st.needT, C.WALK, C.GALLOP)
 	local drain = Needs.camelDrain(st.needStuds, Journey.KM, cost, temp) * (model:GetAttribute("NeedMul") or 1) * Needs.woundDrain(model:GetAttribute("Wound") or 0)
+	local wound = model:GetAttribute("Wound") or 0
+	if wound > 0 then
+		-- v31: wounds close on their own, slowly (Camel Medicine is the quick way)
+		st.healAcc = (st.healAcc or 0) + Needs.WOUND_HEAL * st.needT
+		if st.healAcc >= 1 then
+			local whole = math.floor(st.healAcc)
+			st.healAcc -= whole
+			CamelService.setWound(model, wound - whole)
+		end
+	end
 	st.needT, st.needStuds = 0, 0
 	local before = model:GetAttribute("Feed") or 100
 	local v = math.max(0, before - drain)

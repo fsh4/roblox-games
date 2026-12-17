@@ -82,7 +82,7 @@ local function sections()
 			title = "Bots",
 			rows = {
 				{ name = "Bots: 0", group = "bots", cols = 2, items = { { "Add bot + camel", "addBot", color = T.indigo }, { "Remove bots", "clearBots", color = T.madderDark } } },
-				{ name = "Bots do", group = "botMode", cols = 3, items = { { "Walk", "botMode", "Walk" }, { "Ride", "botMode", "Ride" }, { "Stay", "botMode", "Stay" } } },
+				{ name = "Bots do (Auto: ride when you ride, fight what comes)", group = "botMode", cols = 4, items = { { "Auto", "botMode", "Auto" }, { "Walk", "botMode", "Walk" }, { "Ride", "botMode", "Ride" }, { "Stay", "botMode", "Stay" } } },
 			},
 		},
 		{

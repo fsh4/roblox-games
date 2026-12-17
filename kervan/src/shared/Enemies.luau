@@ -233,10 +233,8 @@ function Enemies.budget(share: number, chill: number, players: number, cargo: nu
 	local crowd = 1 + (players - 1) * 0.5
 	-- v25: jackals scale with the party from the first night (2 people: about 5 at once)
 	local pack = 1 + (players - 1) * 1.25
-	local jackals = 0
-	if share >= Enemies.SPAWN.firstJackals then
-		jackals = math.floor((2 + 3 * smooth((share - Enemies.SPAWN.firstJackals) / 0.6) * (0.7 + 0.3 * chill)) * pack + 0.5)
-	end
+	-- v31: every night has jackals, a small pack at the very start of the road and more further on
+	local jackals = math.floor((2 + 3 * smooth((share - Enemies.SPAWN.firstJackals) / 0.6) * (0.7 + 0.3 * chill)) * pack + 0.5)
 	local raiders = 0
 	if share >= Enemies.SPAWN.firstRaiders then
 		local greed = smooth(cargo / 900)

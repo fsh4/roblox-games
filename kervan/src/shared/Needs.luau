@@ -104,6 +104,8 @@ end
 -- down until treated with Camel Medicine; wounds also make it tire and thirst faster
 Needs.WOUND_SLOW = 50
 Needs.WOUND_DOWN = 100
+Needs.WOUND_HEAL = 0.25 -- per second, on its own
+Needs.THORN_MAX = 80 -- thorns alone never lay a camel down
 function Needs.woundCap(cap: string, wound: number): string
 	if wound >= Needs.WOUND_DOWN then
 		return "down"

@@ -15,12 +15,18 @@ Admin.ENEMIES = { "Jackals", "Raider", "Gunman", "Rider", "Scorpion" }
 Admin.BOTS = { max = 6 }
 Admin.SPAWN_RANGE = { 14, 26 }
 Admin.COOLDOWN = 0.15
+Admin.GROUP_RANK = 255 -- in a group-owned game, the group's owner rank is admin
+Admin.STRIKES = 3 -- a non-admin who fires the admin remote this often is kicked (the panel never shows for them)
 
+-- creatorId is the owning user's id, or 0 when a group owns the game (the caller checks the group rank)
 function Admin.isAdmin(userId: number, creatorId: number, studio: boolean): boolean
 	if studio then
 		return true
 	end
-	if userId > 0 and userId == creatorId then
+	if type(userId) ~= "number" or userId <= 0 then
+		return false
+	end
+	if creatorId > 0 and userId == creatorId then
 		return true
 	end
 	return Admin.USERS[userId] == true
@@ -55,7 +61,7 @@ function Admin.check(cmd: any, arg: any): (string?, any)
 	elseif cmd == "clearEnemies" or cmd == "heal" or cmd == "addBot" or cmd == "clearBots" or cmd == "state" then
 		return cmd, nil
 	elseif cmd == "botMode" then
-		return if arg == "Walk" or arg == "Ride" or arg == "Stay" then cmd else nil, arg
+		return if arg == "Auto" or arg == "Walk" or arg == "Ride" or arg == "Stay" then cmd else nil, arg
 	end
 	return nil, nil
 end

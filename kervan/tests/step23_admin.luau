@@ -23,7 +23,7 @@ local Services = ServerScriptService.Server.Services
 Workspace:SetAttribute("Mode", "Journey")
 local ES = require(Services.EnemyService)
 ES.manual = true
-for _, name in { "WorldService", "DataService", "JourneyService", "CamelService", "CargoService", "RoadService", "WeatherService", "CampService", "LifeService", "EnemyService", "BotService", "AdminService" } do
+for _, name in { "WorldService", "DataService", "JourneyService", "CamelService", "CargoService", "RoadService", "WeatherService", "CampService", "LifeService", "EnemyService", "HazardService", "BotService", "AdminService" } do
 	pcall(require(Services[name]).start)
 end
 require(Services.CamelService).manual = true
@@ -130,9 +130,32 @@ if b then
 	check("it has its own riding camel", b.camel and CS.camels[b.camel.model] ~= nil and b.camel.kind == "Ride" and b.camel.model:GetAttribute("BotCamel") == true)
 	check("enemies see bots", ES.extra ~= nil and table.find(ES.extra(), b) ~= nil)
 	check("a bot answers like a player", b:GetAttribute("Bot") == true and b.UserId < 0)
+	check("a bot carries a weapon", b.weapon == "Scimitar" or b.weapon == "Flintlock")
 	BS.mode = "Walk"
+	b.nextThink = 0
 	BS.stepBot(b, 0.2, os.clock())
 	check("walking, its camel keeps to its side", b.camel.drive and (b.camel.drive.point - b.root.Position).Magnitude < 8)
+	BS.mode = "Auto"
+	BS.stepBot(b, 0.2, os.clock())
+	check("auto: on foot while the admin walks", b.root:FindFirstChild("RiderWeld") == nil)
+	-- a jackal pack close by: the bot turns to fight it
+	local pack = ES.spawnPack(b.root.Position, 1, owner)
+	if pack and pack.members[1] then
+		local j = pack.members[1]
+		j.root.Anchored = true
+		j.root.CFrame = CFrame.new(b.root.Position + b.root.CFrame.LookVector * 4 + Vector3.new(0, 1, 0))
+		local rec = BS.threat(b, me.HumanoidRootPart)
+		check("a bot sees the enemy next to it", rec == j)
+		local hp = j.hum.Health
+		b.weapon = "Scimitar"
+		b.nextThink, b.nextHit = 0, 0
+		BS.stepBot(b, 0.2, os.clock())
+		task.wait(0.5)
+		check("and hits it", j.hum.Health < hp, hp .. " -> " .. j.hum.Health)
+		ES.clear()
+	else
+		check("a jackal for the bot to fight", false)
+	end
 	BS.mode = "Ride"
 	BS.stepBot(b, 0.2, os.clock())
 	check("riding, it sits welded on its camel", b.root:FindFirstChild("RiderWeld") ~= nil and b.hum.PlatformStand)
@@ -140,12 +163,61 @@ if b then
 	BS.mode = "Walk"
 	BS.stepBot(b, 0.2, os.clock())
 	check("back on foot", b.root:FindFirstChild("RiderWeld") == nil and not b.hum.PlatformStand)
+	b.hum.Health = b.hum.MaxHealth
 	local before = b.hum.Health
 	check("enemies hurt bots like players", ES.hurtPlayer(b, 10, "Jackal") and b.hum.Health < before and b:GetAttribute("HurtBy") == "Jackal")
 	local camel = b.camel.model
 	BS.clear()
 	check("clearing removes bots and their camels", #BS.list() == 0 and not b.model.Parent and CS.camels[camel] == nil)
 end
+-- enemies an admin calls up do not run off by day
+Workspace:SetAttribute("Hour", 12)
+local extraWas = ES.extra
+ES.extra = function()
+	return { owner }
+end
+local _, raider = ES.spawnRaider(base.Position + Vector3.new(20, 2, 0), { target = base.Position, gun = false, thief = false })
+if raider then
+	raider.forced = true
+	raider.mode = "fight"
+	pcall(ES.stepRaider, raider, 0.2, true)
+	check("a called-up raider fights at noon", raider.mode ~= "leave", raider.mode)
+	local _, plain = ES.spawnRaider(base.Position + Vector3.new(-20, 2, 0), { target = base.Position, gun = false, thief = false })
+	if plain then
+		plain.mode = "fight"
+		pcall(ES.stepRaider, plain, 0.2, true)
+		check("a night raider still leaves at dawn", plain.mode == "leave")
+	end
+	ES.clear()
+else
+	check("a raider to test", false)
+end
+ES.extra = extraWas
+local Enemies = require(Shared.Enemies)
+local j0, r0 = Enemies.budget(0, 0.5, 1, 0, 1)
+check("the first night brings jackals even at the start of the road", j0 >= 2 and r0 == 0, j0)
+
+-- camel wounds
+local Needs = require(Shared.Needs)
+local HZ = require(Services.HazardService)
+local camelSt = CS.spawn("Ride", base * CFrame.new(30, 3, 30), nil, { name = "Wound test" })
+local cm = camelSt.model
+cm:SetAttribute("Wound", Needs.THORN_MAX - 2)
+cm.Root.AssemblyLinearVelocity = Vector3.new(10, 0, 0)
+local here = Vector3.new(cm.Root.Position.X, 0, cm.Root.Position.Z)
+HZ.checkCamel(cm, { { pos = here, r = 5 } }, os.clock())
+HZ.checkCamel(cm, { { pos = here + Vector3.new(0.1, 0, 0), r = 5 } }, os.clock() + 10)
+check("thorns alone never lay a camel down", (cm:GetAttribute("Wound") or 0) <= Needs.THORN_MAX and cm:GetAttribute("Down") ~= true, cm:GetAttribute("Wound"))
+check("wounds heal on their own", Needs.WOUND_HEAL > 0)
+CS.despawn(cm)
+
+-- forged calls
+local fake = { UserId = 31337 }
+for _ = 1, 5 do
+	AS.handle(fake :: any, "addBot", nil)
+end
+check("a forged admin call does nothing", #BS.list() == 0)
+
 check("bots are capped", Admin.BOTS.max >= 2 and Admin.BOTS.max <= 10)
 
 -- panel -----------------------------------------------------------------------------------------------------------------

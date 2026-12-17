@@ -15,14 +15,35 @@ local Net = require(Shared.Net)
 local AdminService = {}
 
 local remotes
-local last = {} :: { [Player]: number }
+local last = {} :: { [any]: number }
+local known = {} :: { [any]: boolean }
+local strikes = {} :: { [any]: number }
 
 local function svc(name: string): any
 	return require(script.Parent:FindFirstChild(name) :: ModuleScript)
 end
 
-function AdminService.isAdmin(player: Player): boolean
-	return Admin.isAdmin(player.UserId, game.CreatorId, RunService:IsStudio())
+-- the owner of a user-owned game; for a group-owned game, the group's owner rank (looked up once, at join)
+local function decide(player: any): boolean
+	local userGame = game.CreatorType == Enum.CreatorType.User
+	if Admin.isAdmin(player.UserId, if userGame then game.CreatorId else 0, RunService:IsStudio()) then
+		return true
+	end
+	if not userGame and typeof(player) == "Instance" and player:IsA("Player") then
+		local ok, rank = pcall(player.GetRankInGroup, player, game.CreatorId)
+		return ok and rank >= Admin.GROUP_RANK
+	end
+	return false
+end
+
+-- decided once per session on the server; nothing the client sends or sets changes it
+function AdminService.isAdmin(player: any): boolean
+	local v = known[player]
+	if v == nil then
+		v = decide(player)
+		known[player] = v
+	end
+	return v
 end
 
 local function rootOf(player: Player): BasePart?
@@ -92,6 +113,7 @@ function AdminService.run(player: Player, cmd: string, arg: any): boolean
 		local CamelService = svc("CamelService")
 		for model, st in CamelService.camels do
 			if st.owner == player or model:GetAttribute("BotCamel") then
+				model:SetAttribute("Wound", 0)
 				CamelService.setNeeds(model, 100)
 			end
 		end
@@ -127,16 +149,37 @@ function AdminService.run(player: Player, cmd: string, arg: any): boolean
 		end
 		local EnemyService = svc("EnemyService")
 		local at = ahead(root, math.random(Admin.SPAWN_RANGE[1], Admin.SPAWN_RANGE[2]))
+		-- what an admin calls up fights at once, day or night, and does not run off at dawn
+		local function forced(_, rec)
+			if rec then
+				rec.forced = true
+			end
+		end
 		if arg == "Jackals" then
-			EnemyService.spawnPack(root.Position, 3, player)
+			local pack = EnemyService.spawnPack(root.Position, 3, player)
+			if pack then
+				pack.forced = true
+				for _, r in pack.members do
+					r.mode, r.modeT = "lunge", 3
+				end
+			end
 		elseif arg == "Raider" then
-			task.spawn(EnemyService.spawnRaider, at, { target = root.Position, gun = false, thief = false })
+			task.spawn(function()
+				forced(EnemyService.spawnRaider(at, { target = root.Position, gun = false, thief = false }))
+			end)
 		elseif arg == "Gunman" then
-			task.spawn(EnemyService.spawnRaider, at, { target = root.Position, gun = true })
+			task.spawn(function()
+				forced(EnemyService.spawnRaider(at, { target = root.Position, gun = true }))
+			end)
 		elseif arg == "Rider" then
-			task.spawn(EnemyService.spawnRider, root.Position, false)
+			task.spawn(function()
+				forced(EnemyService.spawnRider(root.Position, false))
+			end)
 		elseif arg == "Scorpion" then
-			EnemyService.spawnScorpion(ahead(root, 8), root.Position)
+			local mine = svc("CamelService").ownedBy(player)
+			local camelRoot = mine and mine:FindFirstChild("Root") :: BasePart?
+			local near = if camelRoot then camelRoot.Position else root.Position
+			EnemyService.spawnScorpion(ahead(root, 10) + (near - root.Position) * 0.5, near)
 		end
 	elseif cmd == "clearEnemies" then
 		svc("EnemyService").clear()
@@ -154,8 +197,13 @@ function AdminService.run(player: Player, cmd: string, arg: any): boolean
 	return true
 end
 
-function AdminService.handle(player: Player, cmd: any, arg: any)
+function AdminService.handle(player: any, cmd: any, arg: any)
 	if not AdminService.isAdmin(player) then
+		-- the panel is never built for them, so this is a forged call
+		strikes[player] = (strikes[player] or 0) + 1
+		if strikes[player] >= Admin.STRIKES and typeof(player) == "Instance" and player:IsA("Player") then
+			player:Kick("Unexpected request")
+		end
 		return
 	end
 	local now = os.clock()
@@ -185,6 +233,8 @@ function AdminService.start()
 	local function added(p: Player)
 		if AdminService.isAdmin(p) then
 			p:SetAttribute("Admin", true)
+		else
+			p:SetAttribute("Admin", nil)
 		end
 	end
 	Players.PlayerAdded:Connect(added)
@@ -193,6 +243,8 @@ function AdminService.start()
 	end
 	Players.PlayerRemoving:Connect(function(p)
 		last[p] = nil
+		known[p] = nil
+		strikes[p] = nil
 	end)
 end
 

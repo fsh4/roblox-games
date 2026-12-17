@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Journey = require(Shared.Journey)
+local Needs = require(Shared.Needs)
 
 local HazardService = {}
 HazardService.THORN_WOUND = 7
@@ -57,8 +58,11 @@ function HazardService.checkCamel(model, list, now: number): number
 	for i, t in list do
 		if (t.pos - at).Magnitude < t.r and (cool[i] or 0) <= now then
 			cool[i] = now + HazardService.THORN_COOL
-			cuts += 1
-			CamelService.hurt(model, HazardService.THORN_WOUND, "Thorns")
+			local room = Needs.THORN_MAX - (model:GetAttribute("Wound") or 0)
+			if room > 0 then
+				cuts += 1
+				CamelService.hurt(model, math.min(HazardService.THORN_WOUND, room), "Thorns")
+			end
 		end
 	end
 	return cuts

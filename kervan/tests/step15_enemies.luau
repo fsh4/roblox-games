@@ -108,7 +108,7 @@ check("no gear scripts left in the loaded gear", scriptsLeft == 0, scriptsLeft)
 
 -- how many come ---------------------------------------------------------------------------------------------------------
 local j0, r0 = Enemies.budget(0.05, 0.5, 1, 0)
-check("at the start of the road: nothing comes", j0 == 0 and r0 == 0)
+check("at the start of the road: a small pack of jackals, no raiders", j0 >= 2 and r0 == 0, j0 .. "/" .. r0)
 local j1, r1 = Enemies.budget(0.2, 0.5, 1, 0)
 check("a little way in: jackals, no raiders yet", j1 >= 2 and r1 == 0, j1 .. "/" .. r1)
 local j2, r2 = Enemies.budget(0.6, 0.5, 1, 0)

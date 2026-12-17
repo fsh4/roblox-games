@@ -207,6 +207,7 @@ local function gearTool(id: number): Tool?
 	local t = look and look:FindFirstChild(tostring(id))
 	return if t and t:IsA("Tool") then t else nil
 end
+EnemyService.gearTool = gearTool
 
 -- raiders -------------------------------------------------------------------------------------------------------
 
@@ -428,6 +429,10 @@ function EnemyService.stepRaider(rec, dt: number, dawn: boolean)
 		return
 	end
 	local pos = root.Position
+	-- v31: one called up by an admin fights by day too
+	if rec.forced then
+		dawn = false
+	end
 	if dawn and rec.mode ~= "flee" and not rec.day then
 		rec.mode = "leave"
 	end
@@ -653,7 +658,7 @@ function EnemyService.stepRider(rec, dt: number)
 		return
 	end
 	local pos = rec.root.Position
-	local leaving = rec.mode == "leave" or (rec.day and os.clock() - rec.born > R.dayLife)
+	local leaving = rec.mode == "leave" or (rec.day and not rec.forced and os.clock() - rec.born > R.dayLife)
 	local foe, d = nearestPlayer(pos, 300)
 	if not foe then
 		leaving = true
@@ -786,6 +791,9 @@ local function bite(r, pack, troot: BasePart, tpos: Vector3, now: number)
 end
 
 function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
+	if pack.forced then
+		dawn = false
+	end
 	local alive = {}
 	for _, r in pack.members do
 		if r.hum.Health > 0 and r.root.Parent then
