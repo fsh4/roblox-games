@@ -253,6 +253,9 @@ for _, sc in scenes do
 			hud.load.button.Visible = true
 			hud.load.word.Text = "TREAT"
 		end
+		if hud.line then
+			hud.line.button.Visible = true
+		end
 	end
 	if hud.run then
 		-- same fallback as HudController: Roblox's small-screen jump button, 70 pt, centre 60 / 55 pt in from the corner

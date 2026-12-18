@@ -106,6 +106,8 @@ function Camel.visual(kind: string, colors: { [string]: string }?)
 	local v = RigVisual.new(Camel.tinted(kind, colors), C.COLLIDER.Y / 2, "Camel" .. kind .. "Look")
 	local _, ring = v:Socket("head", C.LEAD_RING, "LeadRing")
 	v.Ring = ring
+	local _, back = v:Socket("body", C.LINE_BACK, "LineBack")
+	v.Back = back
 	return v
 end
 
@@ -165,22 +167,32 @@ function Camel.followSpeed(mode: string, d: number, tired: boolean): number
 	return math.min(want, math.sqrt(2 * C.ACCEL * 1.5 * (d - gap)) + 1)
 end
 
--- E1 katar: hold the slot on the road. Speed = the caravan's speed plus a pull toward the slot along the road;
--- heading aims a little ahead of the slot so the camel settles onto the road line. Returns speed, yaw (or nil = keep).
-function Camel.katarDrive(pos: Vector3, slot: Vector3, dir: Vector3, headSpeed: number, tired: boolean)
+-- katar: the place of a tied camel, one body length and a gap behind the camel in front (its Root CFrame)
+function Camel.lineSlot(front: CFrame): Vector3
+	local back = front.LookVector * -1
+	local flatBack = Vector3.new(back.X, 0, back.Z)
+	if flatBack.Magnitude < 0.01 then
+		flatBack = Vector3.new(0, 0, 1)
+	end
+	return front.Position + flatBack.Unit * (C.COLLIDER.Z + C.LINE_GAP)
+end
+
+-- katar: how a tied camel moves toward its place. It matches the speed of the camel in front and closes
+-- the gap; once past its place (the line stopped or backed up) it stands. Returns speed and the yaw to face
+-- (nil = keep the current one).
+function Camel.lineDrive(pos: Vector3, facing: Vector3, slot: Vector3, frontSpeed: number, tired: boolean): (number, number?)
 	local to = Vector3.new(slot.X - pos.X, 0, slot.Z - pos.Z)
 	local d = to.Magnitude
-	local along = to:Dot(dir)
-	local cap = if tired then C.WALK elseif d > 40 then C.GALLOP else C.TROT
-	local want = math.clamp(headSpeed + along * 0.8, 0, cap)
-	if headSpeed < 0.2 and d < 2 then
-		want = 0
+	local ahead = to:Dot(Vector3.new(facing.X, 0, facing.Z))
+	local cap = if tired then C.WALK else C.GALLOP
+	if ahead < 0 and d < 6 then
+		return 0, nil
 	end
-	if want < 0.3 then
-		return 0, if d < 2 then math.atan2(-dir.X, -dir.Z) else nil
+	if d < 1 then
+		return math.min(frontSpeed, cap), nil
 	end
-	local aim = (to - dir * along) + dir * math.max(6, along)
-	return want, math.atan2(-aim.X, -aim.Z)
+	local want = math.clamp(frontSpeed + d * 0.9 - 0.6, 0, cap)
+	return want, math.atan2(-to.X, -to.Z)
 end
 
 -- turn `cur` (yaw radians) toward `want` by at most rate*dt

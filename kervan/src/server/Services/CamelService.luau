@@ -25,6 +25,7 @@ local folder
 local camels = {} -- model -> state
 local owned = {} -- player -> riding camel model
 local lastWhistle = {}
+local nextId = 0
 
 CamelService.camels = camels
 
@@ -151,6 +152,10 @@ local function couchThen(st, fn)
 	end)
 end
 
+function CamelService.stand(st)
+	couchThen(st, function() end)
+end
+
 function CamelService.mount(st, player)
 	local root, hum = hrp(player)
 	if not root or st.rider or st.kind ~= "Ride" or st.owner ~= player or st.busy then
@@ -240,6 +245,9 @@ function CamelService.spawn(kind, cf, owner, opts)
 	end
 	model:SetAttribute("RiderId", 0)
 	model:SetAttribute("LeaderId", 0)
+	nextId += 1
+	model:SetAttribute("CamelId", nextId)
+	model:SetAttribute("TiedTo", 0)
 	local st = {
 		model = model,
 		kind = kind,
@@ -274,6 +282,12 @@ function CamelService.spawn(kind, cf, owner, opts)
 	st.leadPrompt.Triggered:Connect(function(player)
 		if st.leader == player then
 			CamelService.release(st)
+		elseif st.tiedTo and player == owner and CamelService.untie then
+			CamelService.untie(st)
+			if st.gait == "Rest" then
+				couchThen(st, function() end)
+			end
+			CamelService.lead(st, player)
 		elseif not st.rider and not st.busy and (not owner or owner == player or not st.leader) then
 			if st.gait == "Rest" then
 				couchThen(st, function() end) -- stand up first
@@ -317,6 +331,9 @@ function CamelService.despawn(model)
 		return
 	end
 	CamelService.release(st)
+	if CamelService.lineOut then
+		pcall(CamelService.lineOut, st, "A camel left the line")
+	end
 	camels[model] = nil
 	if CamelService.beforeDespawn then
 		pcall(CamelService.beforeDespawn, model)
@@ -350,6 +367,10 @@ function CamelService.whistle(player)
 	end
 	if st.leader and st.leader ~= player then
 		CamelService.release(st)
+	end
+	if st.tiedTo and CamelService.untie then
+		CamelService.untie(st)
+		notify(player, "warn", "Your camel left the line", "it comes to you")
 	end
 	st.whistle = { player = player, t = 0, limit = C.WHISTLE_TIME + d / C.TROT }
 	player:SetAttribute("Whistled", now)
@@ -401,7 +422,7 @@ function CamelService.stepNeeds(st, dt, speed)
 	end
 	local temp = Needs.temperature(Workspace:GetAttribute("Hour") or 12, Workspace:GetAttribute("Weather"), Workspace:GetAttribute("WeatherLevel"), false) + (Workspace:GetAttribute("AdminTemp") or 0)
 	local cost = Needs.gaitCost(st.needStuds / st.needT, C.WALK, C.GALLOP)
-	local drain = Needs.camelDrain(st.needStuds, Journey.KM, cost, temp) * (model:GetAttribute("NeedMul") or 1) * Needs.woundDrain(model:GetAttribute("Wound") or 0)
+	local drain = Needs.camelDrain(st.needStuds, Journey.KM, cost, temp) * (model:GetAttribute("NeedMul") or 1) * Needs.woundDrain(model:GetAttribute("Wound") or 0) * (if st.inLine then C.LINE_DRAIN else 1)
 	local wound = model:GetAttribute("Wound") or 0
 	if wound > 0 then
 		-- v31: wounds close on their own, slowly (Camel Medicine is the quick way)
@@ -491,6 +512,10 @@ function CamelService.setNeeds(model, energy)
 			if down then
 				st.whistle = nil
 				CamelService.release(st)
+				if CamelService.lineOut and (st.tiedTo or st.inLine) then
+					local who = if typeof(st.owner) == "Instance" then st.owner.DisplayName else "A traveller"
+					task.defer(CamelService.lineOut, st, who .. "'s camel lay down")
+				end
 				lieDown(st)
 				if hunger == "down" then
 					notify(st.owner, "bad", "Camel lay down", "it needs food or water")
@@ -569,6 +594,17 @@ function CamelService.stepCamel(st, dt)
 			target = nil
 		end
 	end
+	-- katar: a tied camel keeps its place behind the camel in front
+	local front = st.tiedTo
+	if not target and front and front.model.Parent then
+		target, mode = front.model.Root, "line"
+		if front.model:GetAttribute("Gait") == "Rest" and flat(Camel.lineSlot(target.CFrame) - root.Position).Magnitude < 6 then
+			target, mode = nil, nil
+			if st.gait == "Idle" and not st.busy and speed < 1 then
+				lieDown(st)
+			end
+		end
+	end
 	-- v27: a raider's camel is driven by its rider's AI (EnemyService): a spot to reach and a speed
 	if st.drive then
 		target, mode = root, "drive"
@@ -582,11 +618,17 @@ function CamelService.stepCamel(st, dt)
 	end
 	if target and not st.busy and st.gait ~= "Rest" then
 		-- aim a little ahead of a moving player: hides the network delay of their position
+		local lineYaw
+		local slot = if mode == "line" then Camel.lineSlot(target.CFrame) else nil
 		local to = if mode == "drive"
 			then flat(st.drive.point - root.Position)
+			elseif slot then flat(slot - root.Position)
 			else flat(target.Position + target.AssemblyLinearVelocity * 0.3 - root.Position)
 		local d = to.Magnitude
-		if mode == "stroll" then
+		if mode == "line" then
+			local fwd = Vector3.new(-math.sin(st.yaw), 0, -math.cos(st.yaw))
+			want, lineYaw = Camel.lineDrive(root.Position, fwd, slot, flat(target.AssemblyLinearVelocity).Magnitude, st.fat.tired)
+		elseif mode == "stroll" then
 			want = if d > 1.5 then math.min(C.WALK * 0.5, math.sqrt(2 * C.ACCEL * 0.4 * d)) else 0
 			if want == 0 then
 				amb.goal = nil -- arrived: stand, chew, look around
@@ -599,11 +641,28 @@ function CamelService.stepCamel(st, dt)
 		else
 			want = Camel.followSpeed(mode, d, st.fat.tired)
 		end
-		want = math.min(want, cap) * (model:GetAttribute("LoadSpeed") or 1) * (Workspace:GetAttribute("WeatherSpeed") or 1) * (Workspace:GetAttribute("AdminCamelSpeed") or 1)
+		local mul = (model:GetAttribute("LoadSpeed") or 1) * (Workspace:GetAttribute("WeatherSpeed") or 1) * (Workspace:GetAttribute("AdminCamelSpeed") or 1)
+		want = if mode == "line" then math.min(want, cap * mul) else math.min(want, cap) * mul
 		if mode == "whistle" and want == 0 then
 			st.whistle = nil
 		end
-		if d > 0.5 then
+		local lineCap = model:GetAttribute("LineCap")
+		if mode == "lead" and lineCap then
+			want = math.min(want, lineCap)
+		end
+		if mode == "line" then
+			if lineYaw and d > 4 then
+				local aim = CamelService.steer(root, to)
+				st.yaw = Camel.turn(st.yaw, math.atan2(-aim.X, -aim.Z), math.rad(C.TURN_RATE) * dt)
+			elseif lineYaw then
+				st.yaw = Camel.turn(st.yaw, lineYaw, math.rad(C.TURN_RATE) * dt)
+			else
+				local tl = target.CFrame.LookVector
+				if want > 0.5 then
+					st.yaw = Camel.turn(st.yaw, math.atan2(-tl.X, -tl.Z), math.rad(C.TURN_RATE) * 0.5 * dt)
+				end
+			end
+		elseif d > 0.5 then
 			local aim = CamelService.steer(root, to)
 			st.yaw = Camel.turn(st.yaw, math.atan2(-aim.X, -aim.Z), math.rad(C.TURN_RATE) * dt)
 		end

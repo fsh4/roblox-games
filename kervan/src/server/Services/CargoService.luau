@@ -596,8 +596,21 @@ function CargoService.roadShare(place)
 	return math.clamp(place.s / len, 0, 1)
 end
 
--- the loot table for a site, reweighted by how far down the road it is
-function CargoService.paced(table_, f)
+-- how many camels travel on this road (2..4 travellers find more food and water in the houses)
+function CargoService.party(): number
+	local n = 0
+	if CamelService then
+		for _, st in CamelService.camels do
+			if st.owner and st.kind == "Ride" and not st.ambient and not st.drive then
+				n += 1
+			end
+		end
+	end
+	return math.max(n, 1)
+end
+
+-- the loot table for a site, reweighted by how far down the road it is (and by party size for survival goods)
+function CargoService.paced(table_, f, party: number?)
 	local out = {}
 	local pc = CargoService.PACE
 	for id, w in table_ do
@@ -607,7 +620,7 @@ function CargoService.paced(table_, f)
 		if g == "Trade" or g == "Relic" then
 			k = pc.richEarly + (pc.richLate - pc.richEarly) * f
 		elseif g == "Survival" then
-			k = 1.3 - 0.6 * f
+			k = (1.3 - 0.6 * f) * (1 + 0.15 * ((party or 1) - 1))
 		end
 		out[id] = w * k
 	end
@@ -741,15 +754,16 @@ function CargoService.fillSite(i, model, place)
 	local list = {}
 	siteLoose[i] = list
 	local done = taken[i] or {}
-	local paced = table_ and CargoService.paced(table_, f)
+	local party = CargoService.party()
+	local paced = table_ and CargoService.paced(table_, f, party)
 	local placed = 0
-	local cap = if LANDMARK[kind] or kind == "Forage" then 99 else CargoService.maxThings(f)
+	local cap = if LANDMARK[kind] or kind == "Forage" then 99 else CargoService.maxThings(f) + math.floor((party - 1) / 2)
 	for k, pos in spots do
 		local id
 		if kind == "StartCamp" then
 			id = CargoService.CAMP[k]
 		else
-			local empty = (CargoService.EMPTY[kind] or 0.15) + (if LANDMARK[kind] or kind == "Forage" then 0 else CargoService.PACE.emptyEarly * (1 - f))
+			local empty = (CargoService.EMPTY[kind] or 0.15) + (if LANDMARK[kind] or kind == "Forage" then 0 else CargoService.PACE.emptyEarly * (1 - f)) - 0.05 * (party - 1)
 			local roll = rng:NextNumber()
 			id = pick(rng, paced)
 			if roll < empty or placed >= cap then
@@ -1188,10 +1202,19 @@ function CargoService.use(player)
 	return true
 end
 
--- feed or water your camel with what you hold, standing by it (or from its own bags: from = "Camel", index)
-function CargoService.feedCamel(player, from, index)
+-- feed or water your camel with what you hold, standing by it (or from its own bags: from = "Camel", index).
+-- What you hold may also go to a friend's camel (target), standing by it.
+function CargoService.feedCamel(player, from, index, target)
 	local p = person(player)
 	local model = CamelService and CamelService.ownedBy(player)
+	local friend
+	if target ~= nil and target ~= model then
+		local st = typeof(target) == "Instance" and CamelService and CamelService.camels[target]
+		if not st or not st.owner or st.kind ~= "Ride" or from == "Camel" then
+			return false
+		end
+		model, friend = target, st.owner
+	end
 	if not model or not reaches(player, model) then
 		return false
 	end
@@ -1207,7 +1230,8 @@ function CargoService.feedCamel(player, from, index)
 	local v = model:GetAttribute("Feed") or 100
 	local wound = model:GetAttribute("Wound") or 0
 	if not Cargo.camelWants(v, wound, f.stat) then
-		tell(player, if f.stat == "Wound" then "Your camel has no wounds" else "Your camel is full")
+		local whose = if friend then "That camel" else "Your camel"
+		tell(player, if f.stat == "Wound" then whose .. " has no wounds" else whose .. " is full")
 		return false
 	end
 	if f.stat == "Wound" then
@@ -1226,7 +1250,16 @@ function CargoService.feedCamel(player, from, index)
 	end
 	publishPerson(player)
 	local how = if f.stat == "Wound" then "Wound" elseif f.word == "WATER" then "Water" else "Feed"
-	CargoService.say(string.format("%s %s their camel", player.DisplayName, if how == "Wound" then "treated" elseif how == "Water" then "watered" else "fed"))
+	local verb = if how == "Wound" then "treated" elseif how == "Water" then "watered" else "fed"
+	if friend then
+		local name = if typeof(friend) == "Instance" then friend.DisplayName else "a friend"
+		CargoService.say(string.format("%s %s %s's camel", player.DisplayName, verb, name))
+		if typeof(friend) == "Instance" and remotes then
+			remotes.Notify:FireClient(friend, "good", player.DisplayName .. " " .. verb .. " your camel", nil, "camel")
+		end
+	else
+		CargoService.say(string.format("%s %s their camel", player.DisplayName, verb))
+	end
 	if remotes and typeof(player) == "Instance" then
 		remotes.Cargo:FireClient(player, "fed", id, how, f.amount)
 	end
@@ -1421,7 +1454,7 @@ function CargoService.start()
 
 	CamelService.beforeDespawn = dropAll
 	CamelService.onLow = function(_owner, stat, pos)
-		CargoService.promise(stat, pos, 2)
+		CargoService.promise(stat, pos, math.max(2, CargoService.party()))
 	end
 	CamelService.onCamelGiven = function(player, model)
 		CargoService.registerCamel(model, "Camel")
@@ -1452,7 +1485,7 @@ function CargoService.start()
 		elseif action == "use" then
 			CargoService.use(player)
 		elseif action == "feed" and VALID[a] then
-			CargoService.feedCamel(player, a, b)
+			CargoService.feedCamel(player, a, b, if typeof(c) == "Instance" then c else nil)
 		elseif action == "using" then
 			CargoService.setUsing(player, a == true)
 		elseif action == "log" then

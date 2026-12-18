@@ -76,11 +76,13 @@ function Hud.build(gui, opts)
 		refs.load = ActionButton.buildLoad(gui, UDim2.new(1, -370, 1, -250), 90, true)
 		refs.loadAlt = ActionButton.buildLoad(gui, UDim2.new(1, -470, 1, -250), 72, true, nil, "LoadAltButton")
 		refs.punch = ActionButton.buildPunch(gui, UDim2.new(1, -420, 1, -130), 96, true)
+		refs.line = ActionButton.buildLine(gui, UDim2.new(1, -120, 1, -420), 76, true)
 	elseif opts.journey then
 		refs.use = ActionButton.build(gui, UDim2.new(1, -96, 1, -110), 104, false)
 		refs.load = ActionButton.buildLoad(gui, UDim2.new(1, -96, 1, -240), 86, false)
 		refs.loadAlt = ActionButton.buildLoad(gui, UDim2.new(1, -200, 1, -240), 72, false, "E", "LoadAltButton")
 		refs.punch = ActionButton.buildPunch(gui, UDim2.new(1, -214, 1, -110), 92, false)
+		refs.line = ActionButton.buildLine(gui, UDim2.new(1, -96, 1, -350), 78, false)
 	end
 
 	if opts.journey then
@@ -140,6 +142,11 @@ function Hud.placeTouch(refs, jx, jy, jd)
 		local d = jd * 0.86
 		refs.punch.button.Position = UDim2.new(1, jx + math.cos(a) * R * 2.05, 1, jy - math.sin(a) * R * 2.05)
 		refs.punch.button.Size = UDim2.new(0, d, 0, d)
+	end
+	if refs.line then
+		local d = jd * 0.72
+		refs.line.button.Position = UDim2.new(1, jx, 1, jy - R * 2.05)
+		refs.line.button.Size = UDim2.new(0, d, 0, d)
 	end
 	if refs.load then
 		local a = math.rad(118)

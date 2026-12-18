@@ -45,8 +45,14 @@ Config.CAMEL = {
 	STUCK_TIME = 5, -- no progress for 5 s -> hop 10 studs toward the target (E1)
 	STUCK_HOP = 10,
 	IDLE_TO_REST = 40, -- standing idle this long -> kneels down to rest
-	KATAR_RETURN = 20, -- a katar camel left alone off the line walks back after this long
-	KATAR_REJOIN = 16, -- a rider steering back within this of the slot is tied in again
+	LINE_GAP = 2.4, -- katar: open sand between a tied camel's nose and the tail in front
+	LINE_MAX = 4, -- camels in one line
+	LINE_REACH = 14, -- tie on: your camel's head within this of the other camel's tail
+	LINE_BREAK = 48, -- a tied camel this far behind its place for LINE_SNAP seconds slips the rope
+	LINE_SNAP = 3,
+	LINE_HEAD = 0.92, -- the head of a line keeps under its slowest camel's speed times this
+	LINE_SHARE = 2, -- feed points a second that flow from the fullest camel in a line to the emptiest
+	LINE_DRAIN = 0.85, -- a camel walking in a line tires less
 	KNEEL_TIME = 1.2,
 	RISE_TIME = 1.2,
 	TURN_RATE = 200, -- deg/s
@@ -55,6 +61,7 @@ Config.CAMEL = {
 	COLLIDER = Vector3.new(3.2, 6.4, 7.2),
 	SEAT = Vector3.new(0, 8.8, 0.2), -- model space: origin between the feet, front = -Z
 	LEAD_RING = Vector3.new(0, 7.57, -6.18),
+	LINE_BACK = Vector3.new(0, 5.2, 3.5), -- model space: where the rope of the camel behind is tied
 	LEAD_POINT = Vector3.new(0, 1.5, -6.5), -- Root space: Lead prompt in front of the head
 	RIDE_POINT = Vector3.new(0, 1.5, 1), -- Root space: Ride prompt at the saddle
 }

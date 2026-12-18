@@ -33,6 +33,7 @@ local trot = false
 local drive = { speed = 0, yaw = nil }
 local riding = nil
 local toldTired = false
+local toldLine = false
 
 local ANIM_RANGE = 260
 local frame = 0
@@ -104,13 +105,41 @@ local function pickVariant()
 	return Camel.IDLE_VARIANTS[1][1]
 end
 
--- rope from the halter ring to the leader's right hand (drawn locally)
+-- a camel by its CamelId (the katar's TiedTo points at the camel in front)
+local byIdCache = {}
+function CamelController.byId(id: number): Model?
+	if id == 0 then
+		return nil
+	end
+	local m = byIdCache[id]
+	if m and m.Parent and m:GetAttribute("CamelId") == id then
+		return m
+	end
+	byIdCache[id] = nil
+	local folder = Workspace:FindFirstChild("Camels")
+	if folder then
+		for _, c in folder:GetChildren() do
+			if c:GetAttribute("CamelId") == id then
+				byIdCache[id] = c
+				return c
+			end
+		end
+	end
+	return nil
+end
+
+-- rope from the halter ring to the leader's right hand, or to the tail of the camel in front (drawn locally)
 local function updateRope(model, rec)
 	local id = model:GetAttribute("LeaderId") or 0
 	local leader = id ~= 0 and Players_:GetPlayerByUserId(id)
 	local ch = leader and leader.Character
 	local hand = ch and (ch:FindFirstChild("RightHand") or ch:FindFirstChild("Right Arm"))
 	local a1 = hand and (hand:FindFirstChild("RightGripAttachment") or hand:FindFirstChildOfClass("Attachment"))
+	if not a1 then
+		local front = CamelController.byId(model:GetAttribute("TiedTo") or 0)
+		local frec = front and anims[front]
+		a1 = frec and frec.look and frec.look.Back or nil
+	end
 	if not a1 then
 		if rec.rope then
 			rec.rope:Destroy()
@@ -187,7 +216,12 @@ local function stepDrive(model, dt)
 	full = math.min(full, model:GetAttribute("NeedSpeed") or C.GALLOP)
 	local load = (model:GetAttribute("LoadSpeed") or 1) * (workspace:GetAttribute("WeatherSpeed") or 1) * (workspace:GetAttribute("AdminCamelSpeed") or 1)
 	drive.yaw = drive.yaw or select(2, root.CFrame:ToEulerAnglesYXZ())
-	local free = gaitAttr ~= "Kneel" and gaitAttr ~= "Rise"
+	local front = CamelController.byId(model:GetAttribute("TiedTo") or 0)
+	local frontRoot = front and front:FindFirstChild("Root") :: BasePart?
+	local free = gaitAttr ~= "Kneel" and gaitAttr ~= "Rise" and frontRoot == nil
+	if frontRoot and mv.Magnitude > 0.3 then
+		steering = true
+	end
 	if free and keyboardInput() then
 		local ahead, turn = -mv.Z, mv.X
 		if math.abs(turn) > 0.08 then
@@ -221,33 +255,29 @@ local function stepDrive(model, dt)
 	if dir then
 		drive.yaw = Camel.turn(drive.yaw, math.atan2(-dir.X, -dir.Z), math.rad(C.TURN_RATE) * dt)
 	end
-	-- E1 katar: with hands off the controls the camel keeps its place in the caravan; steering unties it,
-	-- riding back up to the slot and letting go ties it in again
-	local slot, sdir = model:GetAttribute("KatarSlot"), model:GetAttribute("KatarDir")
-	if model:GetAttribute("KatarIndex") and typeof(slot) == "Vector3" and typeof(sdir) == "Vector3" then
-		local now = os.clock()
-		local inKatar = model:GetAttribute("InKatar") == true
-		if steering then
-			drive.idle = 0
-			if inKatar and now - (drive.sent or 0) > 0.5 then
-				drive.sent = now
-				remotes.Katar:FireServer("untie")
-				HudController.showHint("You left the caravan line - let go near your place to rejoin", 3)
-			end
-		elseif inKatar and gaitAttr ~= "Kneel" and gaitAttr ~= "Rise" then
-			local head = Workspace:GetAttribute("CaravanSpeed") or 0
-			local kw, kyaw = Camel.katarDrive(root.Position, slot, sdir, head, tired)
-			want = kw
-			if kyaw then
-				drive.yaw = Camel.turn(drive.yaw, kyaw, math.rad(C.TURN_RATE) * dt)
-			end
-		else
-			drive.idle = (drive.idle or 0) + dt
-			local near = (Vector3.new(slot.X, 0, slot.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)).Magnitude < C.KATAR_REJOIN
-			if drive.idle > 1.2 and near and now - (drive.sent or 0) > 1 then
-				drive.sent = now
-				remotes.Katar:FireServer("rejoin")
-			end
+	-- katar: a tied camel walks in its place behind the camel in front; the rider's hands stay free
+	if frontRoot and gaitAttr ~= "Kneel" and gaitAttr ~= "Rise" then
+		if steering and not toldLine then
+			toldLine = true
+			HudController.showHint("Your camel follows the line - UNTIE to steer it yourself", 3)
+		end
+		local y0 = drive.yaw :: number
+		local fwd = Vector3.new(-math.sin(y0), 0, -math.cos(y0))
+		local fv = frontRoot.AssemblyLinearVelocity
+		local slot = Camel.lineSlot(frontRoot.CFrame)
+		local kw, kyaw = Camel.lineDrive(root.Position, fwd, slot, Vector3.new(fv.X, 0, fv.Z).Magnitude, tired)
+		want = math.min(kw, (model:GetAttribute("NeedSpeed") or C.GALLOP) * load)
+		if kyaw then
+			drive.yaw = Camel.turn(drive.yaw, kyaw, math.rad(C.TURN_RATE) * dt)
+		elseif kw > 0.5 then
+			local fl = frontRoot.CFrame.LookVector
+			drive.yaw = Camel.turn(drive.yaw, math.atan2(-fl.X, -fl.Z), math.rad(C.TURN_RATE) * 0.5 * dt)
+		end
+	elseif not frontRoot then
+		toldLine = false
+		local cap = model:GetAttribute("LineCap")
+		if cap and want > cap then
+			want = cap
 		end
 	end
 	local step = C.ACCEL * dt

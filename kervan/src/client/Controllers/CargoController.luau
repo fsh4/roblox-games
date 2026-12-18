@@ -371,10 +371,43 @@ local function needs(camel, stat)
 	return Cargo.camelWants(camel:GetAttribute("Feed") :: number?, camel:GetAttribute("Wound") :: number?, stat)
 end
 
+-- a friend's camel close by that wants what you hold (you may feed any traveller's camel)
+local function friendCamel(stat)
+	local f = camelsFolder()
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not f or not root then
+		return nil
+	end
+	local best, bd = nil, Cargo.REACH * 0.6
+	for _, m in f:GetChildren() do
+		local owner = m:GetAttribute("OwnerId") or 0
+		local cr = m:FindFirstChild("Root")
+		if owner ~= 0 and owner ~= player.UserId and cr and not m:GetAttribute("Ambient") and needs(m, stat) then
+			local d = (Vector3.new(cr.Position.X, 0, cr.Position.Z) - Vector3.new(root.Position.X, 0, root.Position.Z)).Magnitude
+			if d < bd then
+				best, bd = m, d
+			end
+		end
+	end
+	return best
+end
+
 local function loadable()
 	local st = state()
 	local camel = myCamel()
 	if not st.near or not camel then
+		local from, i
+		if st.carry[1] then
+			from, i = "Carry", 1
+		elseif st.held > 0 and st.bag[st.held] then
+			from, i = "Bag", st.held
+		end
+		local id = from and st[string.lower(from)][i]
+		local f = id and Cargo.CAMEL_FOOD[id]
+		local friend = f and friendCamel(f.stat)
+		if friend then
+			return "feed", from, i, f.word, friend
+		end
 		return nil
 	end
 	local from, i
@@ -414,8 +447,8 @@ end
 
 -- v22: when the main button feeds the camel with what you hold, a second LOAD button puts it on its back instead
 local function altLoadable()
-	local action, from, i = loadable()
-	if action == "feed" and from ~= "Camel" then
+	local action, from, i, _, friend = loadable()
+	if action == "feed" and from ~= "Camel" and not friend then
 		return from, i
 	end
 	return nil
@@ -430,9 +463,9 @@ local function loadAlt()
 end
 
 local function loadHeld()
-	local action, from, i = loadable()
+	local action, from, i, _, friend = loadable()
 	if action == "feed" then
-		remotes.Cargo:FireServer("feed", from, i)
+		remotes.Cargo:FireServer("feed", from, i, friend)
 	elseif action == "move" then
 		remotes.Cargo:FireServer("move", from, i, "Camel")
 		SoundController.play("click", 0.4, 1.1)

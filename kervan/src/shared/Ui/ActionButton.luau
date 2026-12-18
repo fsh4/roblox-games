@@ -62,6 +62,39 @@ function ActionButton.buildLoad(parent, pos, d, touch, key: string?, name: strin
 	return r
 end
 
+-- katar: TIE ON / UNTIE / CUT ROPE by camels; green to tie on, ember to let go (ActionButton.lineMode)
+function ActionButton.buildLine(parent, pos, d, touch)
+	local r = {}
+	local b = W.box(parent, "LineButton", pos, UDim2.new(0, d, 0, d), T.green, { anchor = V2(0.5, 0.5), corner = d, z = 7, button = true })
+	r.grad = W.gradient(b, T.green:Lerp(E.Color3.new(1, 1, 1), 0.2), T.green:Lerp(T.ink, 0.25), 90)
+	W.stroke(b, T.cream, 2.5, 0.2)
+	r.icon = W.image(b, "Icon", "camel", UDim2.new(0.5, 0, 0.34, 0), UDim2.new(0, math.floor(d * 0.4), 0, math.floor(d * 0.4)), { anchor = V2(0.5, 0.5), z = 10 })
+	r.word = W.text(b, "Label", UDim2.new(0, 0, 0.72, 0), UDim2.new(1, 0, 0, math.floor(d * 0.22)), "TIE ON", { anchor = V2(0, 0.5), font = T.title, size = math.floor(d * 0.19), alignX = Center, z = 10, strokeThick = 1.5 })
+	if not touch then
+		local cap = W.box(b, "Key", UDim2.new(0.5, 0, 0, -2), UDim2.new(0, 26, 0, 24), T.cream, { anchor = V2(0.5, 0.5), corner = 6, z = 11 })
+		W.stroke(cap, T.ink, 1.5, 0.3)
+		W.text(cap, "K", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "H", { font = T.num, size = 16, color = T.ink, alignX = Center, z = 12, stroke = false })
+	end
+	r.button = b
+	r.mode = "tie"
+	b.Visible = false
+	return r
+end
+
+ActionButton.LINE_WORD = { tie = "TIE ON", untie = "UNTIE", cut = "CUT ROPE" }
+
+function ActionButton.lineMode(r, mode: string)
+	if r.mode == mode then
+		return
+	end
+	r.mode = mode
+	r.word.Text = ActionButton.LINE_WORD[mode] or "TIE ON"
+	local c = if mode == "tie" then T.green else T.ember
+	if r.grad then
+		r.grad.Color = E.ColorSequence.new(c:Lerp(E.Color3.new(1, 1, 1), 0.2), c:Lerp(T.ink, 0.25))
+	end
+end
+
 -- v22: the PUNCH button, shown when an enemy is close and nothing in hand is a weapon
 function ActionButton.buildPunch(parent, pos, d, touch)
 	local r = {}
