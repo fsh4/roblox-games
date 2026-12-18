@@ -122,7 +122,7 @@ const mats = new Set();
 
 const state = Object.assign({mode: 'orbit', roof: false, night: false, pos: null, yaw: 0, pitch: 0, cam: null}, (window.claude && window.claude.hot && window.claude.hot.data) || {});
 
-new THREE.GLTFLoader().load('house.gltf.json', gltf => {
+function onModel(gltf) {
   const root = gltf.scene;
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -154,11 +154,46 @@ new THREE.GLTFLoader().load('house.gltf.json', gltf => {
   applyNight(state.night);
   if (state.mode === 'walk' && state.pos) startWalk(new THREE.Vector3().fromArray(state.pos), state.yaw, state.pitch);
   else orbitView(state.cam);
-}, xhr => {
-  $('prog').textContent = 'Model yükleniyor… ' + Math.round(xhr.loaded / 1024) + ' KB';
-}, () => {
-  $('prog').textContent = 'Model yüklenemedi. Sayfayı yenileyin.';
-});
+}
+
+function fail(err) {
+  $('prog').textContent = 'Model yüklenemedi: ' + (err && err.message ? err.message : String(err));
+}
+
+async function loadModel() {
+  const res = await fetch('house.gltf.json');
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const reader = res.body.getReader();
+  const parts = [];
+  let got = 0;
+  for (;;) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    $('prog').textContent = 'Model yükleniyor… ' + Math.round(got / 1024) + ' KB';
+  }
+  const json = JSON.parse(await new Blob(parts).text());
+  const b64 = json.buffers[0].uri.split(',')[1];
+  const raw = atob(b64);
+  const bin = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
+  delete json.buffers[0].uri;
+  json.buffers[0].byteLength = bin.length;
+  let jb = new TextEncoder().encode(JSON.stringify(json));
+  const jPad = (4 - jb.length % 4) % 4, bPad = (4 - bin.length % 4) % 4;
+  const jLen = jb.length + jPad, bLen = bin.length + bPad;
+  const glb = new ArrayBuffer(12 + 8 + jLen + 8 + bLen);
+  const dv = new DataView(glb), u8 = new Uint8Array(glb);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, glb.byteLength, true);
+  dv.setUint32(12, jLen, true); dv.setUint32(16, 0x4E4F534A, true);
+  u8.set(jb, 20); u8.fill(0x20, 20 + jb.length, 20 + jLen);
+  const bo = 20 + jLen;
+  dv.setUint32(bo, bLen, true); dv.setUint32(bo + 4, 0x004E4942, true);
+  u8.set(bin, bo + 8);
+  new THREE.GLTFLoader().parse(glb, '', g => { try { onModel(g); } catch (e) { fail(e); } }, fail);
+}
+loadModel().catch(fail);
 
 /* --- Modlar --- */
 function setPressed() {
