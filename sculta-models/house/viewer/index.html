@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sculta Evi</title>
+<meta name="claude:search" content="Interactive 3D walkthrough of a detailed single-storey house with a red gable roof, modelled with the Sculta engine. Orbit around it from outside, or walk inside in first person through the living room, kitchen, bedroom, study and bathroom. Toggle the roof off to see the floor plan, switch between day and night lighting. Similar to an architectural virtual tour or house viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--panel:rgba(20,59,54,.88);--ink:#f6ecd6;--accent:#d9603f;--muted:#b9c9c1}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe0f5;font:15px/1.45 Inter,system-ui,sans-serif;color:var(--ink)}
+canvas{display:block;touch-action:none}
+#app{position:fixed;inset:0}
+.ui{position:fixed;z-index:2}
+#title{top:12px;left:12px;background:var(--panel);padding:10px 14px 11px;border-radius:12px;max-width:min(330px,calc(100vw - 24px))}
+#title h1{font:800 26px/1.05 Archivo,sans-serif;margin:0 0 3px}
+#title p{margin:0;font-size:13px;color:var(--muted)}
+#bar{left:0;right:0;bottom:0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+.row::-webkit-scrollbar{display:none}
+button{flex:none;font:600 14px Inter,sans-serif;color:var(--ink);background:var(--panel);border:2px solid transparent;border-radius:999px;padding:0 16px;height:44px;cursor:pointer}
+button:hover{border-color:rgba(246,236,214,.35)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);color:#fff}
+#help{top:12px;right:12px;background:var(--panel);padding:9px 13px;border-radius:12px;font-size:13px;max-width:270px;color:var(--muted)}
+#help b{color:var(--ink)}
+#loading{inset:0;display:grid;place-items:center;background:#143b36;z-index:5;font:600 16px Inter,sans-serif}
+#loading div{text-align:center}
+#loading span{display:block;font:800 34px Archivo,sans-serif;margin-bottom:6px}
+#stick{left:18px;bottom:118px;width:120px;height:120px;border-radius:50%;background:rgba(20,59,54,.45);border:2px solid rgba(246,236,214,.4);display:none;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(246,236,214,.85)}
+#cross{left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 2px rgba(0,0,0,.35);display:none;pointer-events:none}
+@media(max-width:640px){#help{display:none}#title h1{font-size:21px}}
+body.walk #cross{display:block}
+body.walk.touch #stick{display:block}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="loading" class="ui"><div><span>Sculta Evi</span><em id="prog">Model yükleniyor…</em></div></div>
+<div id="title" class="ui"><h1>Sculta Evi</h1><p>Tek katlı, 5 odalı ev. 69 parça, hepsi Sculta ile modellendi.</p></div>
+<div id="help" class="ui"><b>Dışarıdan:</b> sürükle döndür, tekerlek yakınlaş.<br><b>İçeride:</b> WASD / oklar yürü, sürükle bak, Shift koş. Ön kapı yaklaşınca açılır.</div>
+<div id="cross" class="ui"></div>
+<div id="stick" class="ui"><div id="knob"></div></div>
+<div id="bar" class="ui">
+  <div class="row" id="rooms"></div>
+  <div class="row">
+    <button id="bOrbit" aria-pressed="true">Dışarıdan bak</button>
+    <button id="bWalk" aria-pressed="false">İçeride yürü</button>
+    <button id="bRoof" aria-pressed="false">Çatıyı kaldır</button>
+    <button id="bNight" aria-pressed="false">Gece</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const S = (x, y, z) => new THREE.Vector3(x, z, -y);   // Sculta (Z yukari) -> three (Y yukari)
+
+const ROOMS = [
+  {n: 'Bahçe', p: [-2, -11.5], t: [-2, 0]},
+  {n: 'Veranda', p: [-2, -6.3], t: [-2, -3]},
+  {n: 'Salon', p: [-5.0, -3.1], t: [-1.2, 0.6]},
+  {n: 'Mutfak', p: [-0.6, 0.9], t: [-4, 3.8]},
+  {n: 'Yatak odası', p: [2.6, 0.8], t: [3.6, 3.6]},
+  {n: 'Çalışma odası', p: [2.5, -1.0], t: [2.2, -4]},
+  {n: 'Banyo', p: [4.4, -1.0], t: [5.2, -3.8]}
+];
+const ROOF = ['roof', 'roof_ridge', 'gables', 'chimney', 'ceiling', 'ceiling_lights', 'pendant'];
+const WALKABLE = ['ground', 'foundation', 'floor_wood', 'floor_tile', 'rug_living', 'rug_bed', 'bath_mat', 'path'];
+const NO_BLOCK = new Set([...WALKABLE, ...ROOF, 'ceiling_lights', 'burners', 'stove', 'porch_roof', 'foliage']);
+const LAMPS = [[-3.4, -1.6], [-3.6, 2.6], [3.4, 2.2], [2.2, -2.2], [4.6, -2.2], [-1.5, 1.7]];
+const EYE = 1.62, RADIUS = 0.28;
+
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.85;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('app').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(65, 1, 0.05, 300);
+
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x5a6b3c, 0.45);
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.7);
+sun.position.copy(S(-14, -18, 22));
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 70});
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.02;
+scene.add(hemi, sun);
+const lamps = LAMPS.map(([x, y]) => {
+  const l = new THREE.PointLight(0xffd9a8, 0.5, 7, 1.6);
+  l.position.copy(S(x, y, 2.9));
+  scene.add(l);
+  return l;
+});
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.minDistance = 4;
+controls.maxDistance = 45;
+controls.target.copy(S(0, 0, 1.6));
+
+const named = {};
+const blockers = [], floors = [];
+let doorPivot = null, doorAngle = 0, emissives = [];
+const mats = new Set();
+
+const state = Object.assign({mode: 'orbit', roof: false, night: false, pos: null, yaw: 0, pitch: 0, cam: null}, (window.claude && window.claude.hot && window.claude.hot.data) || {});
+
+new THREE.GLTFLoader().load('house.gltf.json', gltf => {
+  const root = gltf.scene;
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    o.castShadow = o.name !== 'glass' && o.name !== 'ground';
+    o.receiveShadow = true;
+    const m = o.material;
+    m.envMapIntensity = 0.55;
+    mats.add(m);
+    if (m.emissive && m.emissive.getHex() > 0) emissives.push({m, base: m.emissiveIntensity});
+    if (o.name === 'glass') m.depthWrite = false;
+  });
+  root.children.forEach(o => {
+    named[o.name] = o;
+    if (WALKABLE.includes(o.name)) floors.push(o);
+    else if (!NO_BLOCK.has(o.name)) blockers.push(o);
+  });
+  scene.add(root);
+
+  doorPivot = new THREE.Group();
+  doorPivot.position.copy(S(-2.48, -4.42, 0));
+  scene.add(doorPivot);
+  ['front_door', 'door_knobs'].forEach(n => {
+    const o = named[n];
+    if (o) { o.position.sub(doorPivot.position); doorPivot.add(o); }
+  });
+
+  $('loading').remove();
+  applyRoof(state.roof);
+  applyNight(state.night);
+  if (state.mode === 'walk' && state.pos) startWalk(new THREE.Vector3().fromArray(state.pos), state.yaw, state.pitch);
+  else orbitView(state.cam);
+}, xhr => {
+  $('prog').textContent = 'Model yükleniyor… ' + Math.round(xhr.loaded / 1024) + ' KB';
+}, () => {
+  $('prog').textContent = 'Model yüklenemedi. Sayfayı yenileyin.';
+});
+
+/* --- Modlar --- */
+function setPressed() {
+  $('bOrbit').setAttribute('aria-pressed', state.mode === 'orbit');
+  $('bWalk').setAttribute('aria-pressed', state.mode === 'walk');
+  $('bRoof').setAttribute('aria-pressed', state.roof);
+  $('bNight').setAttribute('aria-pressed', state.night);
+  document.body.classList.toggle('walk', state.mode === 'walk');
+}
+function orbitView(cam) {
+  state.mode = 'orbit';
+  controls.enabled = true;
+  if (cam) camera.position.fromArray(cam);
+  else camera.position.copy(S(-14, -17, 10));
+  controls.target.copy(S(0, 0, 1.6));
+  controls.update();
+  setPressed();
+}
+function startWalk(pos, yaw, pitch) {
+  state.mode = 'walk';
+  controls.enabled = false;
+  camera.position.copy(pos);
+  look.yaw = yaw; look.pitch = pitch || 0;
+  settle();
+  setPressed();
+}
+function goRoom(r) {
+  const p = S(r.p[0], r.p[1], 0), t = S(r.t[0], r.t[1], 0);
+  startWalk(new THREE.Vector3(p.x, 0.3 + EYE, p.z), Math.atan2(-(t.x - p.x), -(t.z - p.z)), -0.08);
+}
+function applyRoof(off) {
+  state.roof = off;
+  ROOF.forEach(n => named[n] && (named[n].visible = !off));
+  setPressed();
+}
+function applyNight(on) {
+  state.night = on;
+  scene.background = new THREE.Color(on ? 0x0b1530 : 0xbfe0f5);
+  scene.fog = new THREE.Fog(scene.background, 30, on ? 80 : 140);
+  document.body.style.background = on ? '#0b1530' : '#bfe0f5';
+  sun.intensity = on ? 0.12 : 1.7;
+  sun.color.set(on ? 0x8fa8ff : 0xfff1d6);
+  hemi.intensity = on ? 0.12 : 0.45;
+  renderer.toneMappingExposure = on ? 1.0 : 0.85;
+  lamps.forEach(l => { l.intensity = on ? 1.6 : 0.45; });
+  emissives.forEach(e => { e.m.emissiveIntensity = e.base * (on ? 2.2 : 0.7); });
+  mats.forEach(m => { m.envMapIntensity = m.name === 'glass' ? (on ? 0.3 : 1.5) : (on ? 0.08 : 0.55); });
+  setPressed();
+}
+
+$('rooms').innerHTML = ROOMS.map((r, i) => `<button data-i="${i}">${r.n}</button>`).join('');
+$('rooms').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goRoom(ROOMS[+b.dataset.i]); });
+$('bOrbit').onclick = () => orbitView();
+$('bWalk').onclick = () => goRoom(ROOMS[1]);
+$('bRoof').onclick = () => applyRoof(!state.roof);
+$('bNight').onclick = () => applyNight(!state.night);
+
+/* --- Yurume: bakis, tuslar, joystick --- */
+const look = {yaw: 0, pitch: 0};
+const keys = {};
+addEventListener('keydown', e => { keys[e.code] = true; if (state.mode === 'walk' && /Arrow|Space/.test(e.code)) e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+let drag = null;
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => {
+  if (state.mode !== 'walk') return;
+  drag = {id: e.pointerId, x: e.clientX, y: e.clientY};
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const k = e.pointerType === 'touch' ? 0.006 : 0.004;
+  look.yaw -= (e.clientX - drag.x) * k;
+  look.pitch = Math.max(-1.3, Math.min(1.3, look.pitch - (e.clientY - drag.y) * k));
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+const endDrag = e => { if (drag && drag.id === e.pointerId) drag = null; };
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+addEventListener('touchstart', () => document.body.classList.add('touch'), {once: true, passive: true});
+
+const stick = {x: 0, y: 0, id: null};
+const st = $('stick'), kn = $('knob');
+st.addEventListener('pointerdown', e => { stick.id = e.pointerId; st.setPointerCapture(e.pointerId); moveStick(e); });
+st.addEventListener('pointermove', e => { if (stick.id === e.pointerId) moveStick(e); });
+const endStick = e => { if (stick.id !== e.pointerId) return; stick.id = null; stick.x = stick.y = 0; kn.style.transform = ''; };
+st.addEventListener('pointerup', endStick);
+st.addEventListener('pointercancel', endStick);
+function moveStick(e) {
+  const r = st.getBoundingClientRect();
+  let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+  const d = Math.hypot(dx, dy), max = r.width / 2 - 10;
+  if (d > max) { dx *= max / d; dy *= max / d; }
+  stick.x = dx / max; stick.y = dy / max;
+  kn.style.transform = `translate(${dx}px,${dy}px)`;
+}
+
+/* --- Carpisma ve zemin --- */
+const ray = new THREE.Raycaster();
+const down = new THREE.Vector3(0, -1, 0);
+function floorAt(p) {
+  ray.set(new THREE.Vector3(p.x, p.y - EYE + 0.45, p.z), down);
+  ray.far = 3;
+  const h = ray.intersectObjects(floors, true)[0];
+  return h ? h.point.y : null;
+}
+function settle() {
+  const f = floorAt(camera.position);
+  if (f !== null) camera.position.y = f + EYE;
+}
+function blocked(from, dir, dist) {
+  for (const hgt of [0.45, 1.15, 1.5]) {
+    ray.set(new THREE.Vector3(from.x, from.y - EYE + hgt, from.z), dir);
+    ray.far = dist + RADIUS;
+    if (ray.intersectObjects(blockers, true).length) return true;
+  }
+  return false;
+}
+function tryMove(dx, dz) {
+  const p = camera.position;
+  for (const [mx, mz] of [[dx, dz], [dx, 0], [0, dz]]) {
+    const d = Math.hypot(mx, mz);
+    if (d < 1e-5) continue;
+    const dir = new THREE.Vector3(mx / d, 0, mz / d);
+    if (blocked(p, dir, d)) continue;
+    const next = p.clone().add(dir.multiplyScalar(d));
+    const f = floorAt(next);
+    if (f === null || f - (p.y - EYE) > 0.4) continue;
+    p.x = next.x; p.z = next.z;
+    p.y += (f + EYE - p.y) * 0.5;
+    return;
+  }
+}
+
+/* --- Dongu --- */
+const clock = new THREE.Clock();
+const doorWorld = S(-2, -4.42, 1.2);
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (state.mode === 'walk') {
+    let f = 0, s = 0;
+    if (keys.KeyW || keys.ArrowUp) f += 1;
+    if (keys.KeyS || keys.ArrowDown) f -= 1;
+    if (keys.KeyA) s -= 1;
+    if (keys.KeyD) s += 1;
+    if (keys.ArrowLeft) look.yaw += 1.8 * dt;
+    if (keys.ArrowRight) look.yaw -= 1.8 * dt;
+    f -= stick.y; s += stick.x;
+    const len = Math.hypot(f, s);
+    if (len > 0.05) {
+      const sp = (keys.ShiftLeft || keys.ShiftRight ? 4.2 : 2.2) * dt / Math.max(1, len);
+      const sy = Math.sin(look.yaw), cy = Math.cos(look.yaw);
+      tryMove((-sy * f + cy * s) * sp, (-cy * f - sy * s) * sp);
+    }
+    camera.rotation.set(look.pitch, look.yaw, 0, 'YXZ');
+  } else {
+    controls.update();
+  }
+  if (doorPivot) {
+    const near = camera.position.distanceTo(doorWorld) < 2.6;
+    doorAngle += ((near ? Math.PI * 0.5 : 0) - doorAngle) * Math.min(1, dt * 4);
+    doorPivot.rotation.y = doorAngle;
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+setPressed();
+requestAnimationFrame(frame);
+
+if (window.claude && window.claude.hot) window.claude.hot.snapshot(() => ({
+  mode: state.mode, roof: state.roof, night: state.night,
+  pos: camera.position.toArray(), yaw: look.yaw, pitch: look.pitch,
+  cam: state.mode === 'orbit' ? camera.position.toArray() : null
+}));
+}
+</script>
+</body>
+</html>

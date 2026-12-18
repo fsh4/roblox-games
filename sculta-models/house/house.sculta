@@ -1,0 +1,200 @@
+# Detayli tek katli ev - Sculta-Pipe
+# Z yukari, metre. Zemin ust yuzu z=0.3. Duvar yuksekligi 3 m.
+# Plan: bati yari = salon (on) + mutfak/yemek (arka); dogu yari = yatak odasi (arka),
+# calisma odasi (on-orta), banyo (on-dogu). On kapi guneyde (y-).
+
+fl = 0.3          # zemin ust kotu
+wh = 3.0          # duvar yuksekligi
+ct = fl + wh      # tavan kotu
+sill = 1.2        # pencere denizligi
+wn = 1.3          # pencere yuksekligi
+wz = sill + wn / 2
+
+# ---------- Arazi ----------
+ground = box(40, 40, 0.1, z0=-0.1)
+  | mat("grass", color=(0.36, 0.55, 0.25), roughness=0.95)
+path = [box(1.1, 0.7, 0.05, at=(-2 + 0.15 * sin(i * 1.7), -7.2 - i * 1.0, 0), z0=0) for i in range(7)]
+  | mat("stone_path", color=(0.62, 0.6, 0.56), roughness=0.9)
+
+# ---------- Temel, veranda, basamaklar ----------
+foundation = [box(12.6, 9.6, fl, z0=0), box(3.4, 1.6, fl, at=(-2, -5.5, 0), z0=0), box(3.4, 0.45, 0.15, at=(-2, -6.5, 0), z0=0)]
+  | mat("concrete", color=(0.66, 0.65, 0.62), roughness=0.85)
+
+# ---------- Dis duvarlar (acikliklar dahil) ----------
+_win_s = [(-4.2, 1.6), (-1.0, 1.2), (2.2, 1.2)]
+_win_n = [(-4.0, 1.4), (-1.5, 1.4), (3.5, 1.6)]
+walls_ext = box(12, 9, wh, z0=fl)
+  | cut(box(11.6, 8.6, wh + 1, z0=0))
+  | cut([box(w, 1, wn, at=(px, -4.4, wz)) for (px, w) in _win_s])
+  | cut([box(w, 1, wn, at=(px, 4.4, wz)) for (px, w) in _win_n])
+  | cut([box(1, 1.6, wn, at=(-5.9, -3.0, wz)), box(1, 1.4, wn, at=(5.9, 2.2, wz)), box(1, 1.2, wn, at=(-5.9, 2.4, wz))])
+  | cut(box(0.8, 1, 0.6, at=(4.6, -4.4, 2.4)))
+  | cut(box(1.0, 1, 2.3, at=(-2, -4.4, 0), z0=0.2))
+  | mat("plaster_ext", color=(0.93, 0.86, 0.72), roughness=0.85)
+
+trim = [box(12.2, 9.2, 0.18, z0=fl), box(12.1, 9.1, 0.12, z0=ct - 0.12)] | cut(box(11.7, 8.7, 10, z0=0))
+  | mat("trim_stone", color=(0.55, 0.42, 0.32), roughness=0.8)
+
+# ---------- Ic duvarlar ----------
+walls_int = [box(0.12, 8.6, wh, at=(1, 0, 0), z0=fl), box(4.8, 0.12, wh, at=(3.4, 0, 0), z0=fl), box(0.12, 4.3, wh, at=(3.4, -2.15, 0), z0=fl)]
+  | cut([box(1, 0.9, 2.3, at=(1, 2.2, 0), z0=0.2), box(1, 0.9, 2.3, at=(1, -2.2, 0), z0=0.2), box(0.9, 1, 2.3, at=(4.6, 0, 0), z0=0.2)])
+  | mat("paint_int", color=(0.95, 0.94, 0.9), roughness=0.9)
+
+# ---------- Dosemeler (ust uste binmeden) ----------
+floor_wood = [box(6.8, 4.8, 0.03, at=(-2.4, -1.9, 0), z0=fl), box(4.8, 4.3, 0.03, at=(3.4, 2.15, 0), z0=fl), box(2.4, 4.3, 0.03, at=(2.2, -2.15, 0), z0=fl)]
+  | mat("oak_floor", color=(0.62, 0.43, 0.26), roughness=0.6)
+floor_tile = [box(6.8, 3.8, 0.03, at=(-2.4, 2.4, 0), z0=fl), box(2.4, 4.3, 0.03, at=(4.6, -2.15, 0), z0=fl)]
+  | mat("tile_floor", color=(0.82, 0.83, 0.82), roughness=0.35)
+
+ceiling = box(11.6, 8.6, 0.06, z0=ct - 0.06)
+  | mat("ceiling_white", color=(0.97, 0.97, 0.96), roughness=0.95)
+
+# ---------- Cati ----------
+_roof_prof = [(-5.25, 0), (0, 2.2), (5.25, 0), (5.25, 0.2), (0, 2.42), (-5.25, 0.2)]
+roof = extrude2d(_roof_prof, -6.45, 6.45) | rot(90, 0, 0) | rot(0, 0, 90) | move(0, 0, 3.0)
+  | mat("roof_tiles", color=(0.62, 0.24, 0.16), roughness=0.75)
+roof_ridge = cyl(0.14, 13.0, axis=x, segs=16, at=(0, 0, 5.45))
+  | mat("roof_ridge", color=(0.45, 0.17, 0.12), roughness=0.7)
+_gable = extrude2d([(-4.5, ct), (4.5, ct), (0, 5.22)], -0.1, 0.1) | rot(90, 0, 0) | rot(0, 0, 90)
+gables = [_gable | move(-5.9, 0, 0), _gable | move(5.9, 0, 0)] | cut(box(1, 0.9, 0.9, at=(-5.9, 0, 4.15)))
+  | mat("plaster_gable", color=(0.93, 0.86, 0.72), roughness=0.85)
+chimney = [box(0.8, 0.8, 3.4, at=(3.0, 1.6, 0), z0=3.3), box(0.95, 0.95, 0.15, at=(3.0, 1.6, 0), z0=6.7)]
+  | cut(box(0.5, 0.5, 1, at=(3.0, 1.6, 0), z0=6.4))
+  | mat("brick", color=(0.55, 0.26, 0.2), roughness=0.9)
+
+# ---------- Veranda catisi ----------
+porch_posts = [cyl(0.09, 2.6, segs=16, at=(px, -6.0, 0), z0=fl) for px in [-3.5, -0.5]]
+  | mat("white_wood", color=(0.94, 0.93, 0.9), roughness=0.6)
+porch_roof = box(3.6, 1.9, 0.14, at=(-2, -5.45, 0), z0=2.88)
+  | mat("roof_ridge", color=(0.45, 0.17, 0.12), roughness=0.7)
+
+# ---------- Pencereler ----------
+def frame(w, h) = box(w, 0.1, h) | cut(box(w - 0.12, 1, h - 0.12)) | add(box(0.05, 0.1, h - 0.08))
+def pane(w, h) = box(w - 0.12, 0.02, h - 0.12)
+window_frames = [frame(w, wn) | move(px, -4.4, wz) for (px, w) in _win_s] + [frame(w, wn) | move(px, 4.4, wz) for (px, w) in _win_n] + [frame(1.6, wn) | rot(0, 0, 90) | move(-5.9, -3.0, wz), frame(1.4, wn) | rot(0, 0, 90) | move(5.9, 2.2, wz), frame(1.2, wn) | rot(0, 0, 90) | move(-5.9, 2.4, wz)] + [frame(0.8, 0.6) | move(4.6, -4.4, 2.4), frame(0.9, 0.9) | rot(0, 0, 90) | move(-5.9, 0, 4.15)]
+  | mat("window_frame", color=(0.2, 0.22, 0.24), metallic=0.3, roughness=0.5)
+glass = [pane(w, wn) | move(px, -4.4, wz) for (px, w) in _win_s] + [pane(w, wn) | move(px, 4.4, wz) for (px, w) in _win_n] + [pane(1.6, wn) | rot(0, 0, 90) | move(-5.9, -3.0, wz), pane(1.4, wn) | rot(0, 0, 90) | move(5.9, 2.2, wz), pane(1.2, wn) | rot(0, 0, 90) | move(-5.9, 2.4, wz)] + [pane(0.8, 0.6) | move(4.6, -4.4, 2.4), pane(0.9, 0.9) | rot(0, 0, 90) | move(-5.9, 0, 4.15)]
+  | mat("glass", color=(0.7, 0.85, 0.95), alpha=0.28, roughness=0.05, metallic=0.1)
+sills = [box(w + 0.2, 0.3, 0.05, at=(px, -4.55, sill - 0.03)) for (px, w) in _win_s] + [box(w + 0.2, 0.3, 0.05, at=(px, 4.55, sill - 0.03)) for (px, w) in _win_n]
+  | mat("white_wood", color=(0.94, 0.93, 0.9), roughness=0.6)
+
+# ---------- Kapilar ----------
+front_door = box(0.96, 0.06, 2.16, at=(-2, -4.42, 0), z0=fl)
+  | cut([box(0.32, 0.03, 0.75, at=(px, -4.45, pz)) for (px, pz) in [(-2.2, 1.0), (-1.8, 1.0), (-2.2, 1.95), (-1.8, 1.95)]])
+  | mat("door_green", color=(0.12, 0.33, 0.3), roughness=0.5)
+door_knobs = [sphere(0.035, segs=12, at=(-1.62, -4.5, 1.3)), sphere(0.035, segs=12, at=(-1.62, -4.34, 1.3))]
+  | mat("brass", color=(0.85, 0.66, 0.3), metallic=0.9, roughness=0.3)
+int_doors = [box(0.86, 0.05, 2.1, at=(1.5, 1.79, 0), z0=fl), box(0.86, 0.05, 2.1, at=(1.5, -2.61, 0), z0=fl), box(0.05, 0.86, 2.1, at=(5.02, -0.5, 0), z0=fl)]
+  | mat("door_white", color=(0.92, 0.9, 0.86), roughness=0.55)
+
+# ---------- Salon ----------
+rug_living = box(2.6, 1.9, 0.015, at=(-3.6, -1.2, 0), z0=fl + 0.03)
+  | mat("rug_red", color=(0.62, 0.2, 0.18), roughness=1.0)
+sofa = [box(0.95, 2.3, 0.42, at=(-2.4, -1.2, 0), z0=fl), box(0.22, 2.3, 0.85, at=(-2.0, -1.2, 0), z0=fl), box(0.95, 0.2, 0.65, at=(-2.4, -2.45, 0), z0=fl), box(0.95, 0.2, 0.65, at=(-2.4, 0.05, 0), z0=fl)]
+  | mat("sofa_fabric", color=(0.24, 0.36, 0.52), roughness=0.95)
+cushions = [box(0.7, 0.98, 0.14, at=(-2.48, -1.73, 0), z0=fl + 0.42), box(0.7, 0.98, 0.14, at=(-2.48, -0.67, 0), z0=fl + 0.42)]
+  | mat("cushion", color=(0.85, 0.75, 0.52), roughness=0.95)
+coffee_table = [box(0.7, 1.1, 0.05, at=(-3.6, -1.2, 0), z0=fl + 0.4)] + [box(0.05, 0.05, 0.4, at=(-3.9 + 0.6 * (i % 2), -1.7 + 1.0 * floor(i / 2), 0), z0=fl) for i in range(4)]
+  | mat("walnut", color=(0.36, 0.22, 0.13), roughness=0.5)
+tv_unit = box(0.45, 2.0, 0.5, at=(-5.55, -1.2, 0), z0=fl)
+  | mat("walnut", color=(0.36, 0.22, 0.13), roughness=0.5)
+tv = [box(0.06, 1.45, 0.82, at=(-5.6, -1.2, 0), z0=fl + 0.62), box(0.2, 0.35, 0.03, at=(-5.6, -1.2, 0), z0=fl + 0.5), box(0.04, 0.06, 0.15, at=(-5.6, -1.2, 0), z0=fl + 0.52)]
+  | mat("tv_black", color=(0.04, 0.04, 0.05), metallic=0.4, roughness=0.25)
+bookshelf = box(0.35, 1.6, 2.0, at=(0.76, -0.5, 0), z0=fl) | cut([box(0.3, 1.5, 0.38, at=(0.71, -0.5, fl + 0.25 + 0.46 * i), z0=fl + 0.08 + 0.46 * i) for i in range(4)])
+  | mat("oak_furniture", color=(0.7, 0.52, 0.32), roughness=0.55)
+books = [box(0.24, 0.07 + 0.03 * rand(i, 3), 0.24 + 0.1 * rand(i, 4), at=(0.72, -1.2 + 0.09 * (i % 15), 0), z0=fl + 0.08 + 0.46 * floor(i / 15)) for i in range(60)]
+  | mat("books", color=(0.55, 0.3, 0.25), roughness=0.8)
+lamp_floor = [cyl(0.15, 0.03, at=(-2.1, -3.0, 0), z0=fl), cyl(0.02, 1.45, at=(-2.1, -3.0, 0), z0=fl), cone(0.22, 0.12, 0.3, at=(-2.1, -3.0, 0), z0=fl + 1.45)]
+  | mat("lamp_shade", color=(0.96, 0.9, 0.75), emissive=(1.0, 0.85, 0.6), emissive_strength=0.6, roughness=0.8)
+plant = [cyl(0.2, 0.45, segs=20, at=(-5.4, -3.9, 0), z0=fl)]
+  | mat("terracotta", color=(0.7, 0.35, 0.22), roughness=0.85)
+plant_leaves = [icosphere(0.32, subdiv=1, at=(-5.4, -3.9, fl + 0.85)), icosphere(0.22, subdiv=1, at=(-5.3, -3.8, fl + 1.2))]
+  | mat("leaves_in", color=(0.2, 0.5, 0.22), roughness=0.9)
+
+# ---------- Mutfak ve yemek ----------
+counter = [box(3.1, 0.6, 0.86, at=(-4.25, 3.98, 0), z0=fl), box(0.6, 1.6, 0.86, at=(-5.48, 2.9, 0), z0=fl)]
+  | mat("cabinet_sage", color=(0.5, 0.6, 0.5), roughness=0.6)
+countertop = [box(3.14, 0.64, 0.04, at=(-4.25, 3.96, 0), z0=fl + 0.86), box(0.64, 1.6, 0.04, at=(-5.46, 2.9, 0), z0=fl + 0.86)]
+  | cut(box(0.6, 0.4, 0.5, at=(-4.0, 3.95, 0), z0=fl + 0.7))
+  | mat("marble", color=(0.92, 0.92, 0.9), roughness=0.2)
+sink = box(0.62, 0.42, 0.22, at=(-4.0, 3.95, 0), z0=fl + 0.69) | cut(box(0.56, 0.36, 0.3, at=(-4.0, 3.95, 0), z0=fl + 0.73))
+  | mat("steel", color=(0.75, 0.77, 0.8), metallic=0.95, roughness=0.25)
+faucet = [cyl(0.02, 0.3, at=(-4.0, 4.2, 0), z0=fl + 0.9), cyl(0.018, 0.18, axis=y, at=(-4.0, 4.12, fl + 1.19))]
+  | mat("steel", color=(0.75, 0.77, 0.8), metallic=0.95, roughness=0.25)
+cabinets_up = [box(0.9, 0.35, 0.7, at=(-5.25, 4.12, 0), z0=1.9), box(0.6, 0.35, 0.7, at=(-2.95, 4.12, 0), z0=1.9)]
+  | mat("cabinet_sage", color=(0.5, 0.6, 0.5), roughness=0.6)
+stove = [box(0.6, 0.55, 0.02, at=(-3.05, 3.98, 0), z0=fl + 0.9)]
+  | mat("stove_black", color=(0.05, 0.05, 0.06), metallic=0.3, roughness=0.2)
+burners = [cyl(0.09, 0.01, segs=20, at=(-3.2 + 0.3 * (i % 2), 3.85 + 0.26 * floor(i / 2), 0), z0=fl + 0.92) for i in range(4)]
+  | mat("burner_red", color=(0.5, 0.08, 0.05), emissive=(0.9, 0.15, 0.05), emissive_strength=0.4, roughness=0.4)
+fridge = box(0.78, 0.72, 1.9, at=(-2.25, 3.9, 0), z0=fl) | bevel(vertical, 0.04, segs=2)
+  | mat("fridge_cream", color=(0.93, 0.9, 0.82), roughness=0.35)
+fridge_handles = [box(0.03, 0.04, 0.5, at=(-1.95, 3.52, 0), z0=fl + 1.2), box(0.03, 0.04, 0.35, at=(-1.95, 3.52, 0), z0=fl + 0.6)]
+  | mat("steel", color=(0.75, 0.77, 0.8), metallic=0.95, roughness=0.25)
+dining_table = [box(1.7, 0.95, 0.05, at=(-1.5, 1.7, 0), z0=fl + 0.72)] + [box(0.06, 0.06, 0.72, at=(-2.25 + 1.5 * (i % 2), 1.32 + 0.76 * floor(i / 2), 0), z0=fl) for i in range(4)]
+  | mat("walnut", color=(0.36, 0.22, 0.13), roughness=0.5)
+def chair(cx, cy, dir) = [box(0.45, 0.45, 0.04, z0=0.45), box(0.45, 0.04, 0.5, at=(0, 0.21, 0), z0=0.45)] + [box(0.04, 0.04, 0.45, at=(-0.19 + 0.38 * (i % 2), -0.19 + 0.38 * floor(i / 2), 0), z0=0) for i in range(4)] | rot(0, 0, dir) | move(cx, cy, fl)
+chairs = [chair(-1.95, 2.45, 0), chair(-1.05, 2.45, 0), chair(-1.95, 0.95, 180), chair(-1.05, 0.95, 180)]
+  | mat("oak_furniture", color=(0.7, 0.52, 0.32), roughness=0.55)
+
+# ---------- Yatak odasi ----------
+bed = [box(1.7, 2.15, 0.32, at=(3.6, 3.15, 0), z0=fl + 0.08), box(1.8, 0.08, 1.15, at=(3.6, 4.2, 0), z0=fl)] + [box(0.08, 0.08, 0.1, at=(2.8 + 1.6 * (i % 2), 2.15 + 1.95 * floor(i / 2), 0), z0=fl) for i in range(4)]
+  | mat("oak_furniture", color=(0.7, 0.52, 0.32), roughness=0.55)
+mattress = box(1.62, 2.05, 0.22, at=(3.6, 3.15, 0), z0=fl + 0.4)
+  | mat("linen", color=(0.95, 0.94, 0.9), roughness=0.95)
+duvet = box(1.68, 1.4, 0.08, at=(3.6, 2.75, 0), z0=fl + 0.6) | bevel(all, 0.03)
+  | mat("duvet_mustard", color=(0.85, 0.62, 0.22), roughness=0.95)
+pillows = [box(0.6, 0.4, 0.14, at=(px, 3.85, 0), z0=fl + 0.62) | bevel(all, 0.05) for px in [3.25, 3.95]]
+  | mat("linen", color=(0.95, 0.94, 0.9), roughness=0.95)
+nightstands = [box(0.45, 0.4, 0.5, at=(px, 4.05, 0), z0=fl) for px in [2.45, 4.75]]
+  | mat("walnut", color=(0.36, 0.22, 0.13), roughness=0.5)
+bed_lamps = [sphere(0.12, segs=16, at=(px, 4.05, fl + 0.65)) for px in [2.45, 4.75]]
+  | mat("lamp_shade", color=(0.96, 0.9, 0.75), emissive=(1.0, 0.85, 0.6), emissive_strength=0.6, roughness=0.8)
+wardrobe = box(0.6, 1.3, 2.2, at=(1.38, 0.85, 0), z0=fl)
+  | mat("oak_furniture", color=(0.7, 0.52, 0.32), roughness=0.55)
+wardrobe_handles = [cyl(0.012, 0.3, at=(1.69, py, 0), z0=1.3) for py in [0.78, 0.92]]
+  | mat("brass", color=(0.85, 0.66, 0.3), metallic=0.9, roughness=0.3)
+rug_bed = box(2.4, 1.4, 0.015, at=(3.6, 1.5, 0), z0=fl + 0.03)
+  | mat("rug_blue", color=(0.25, 0.35, 0.5), roughness=1.0)
+
+# ---------- Calisma odasi ----------
+desk = [box(1.4, 0.65, 0.04, at=(2.2, -3.9, 0), z0=fl + 0.73), box(0.04, 0.6, 0.73, at=(1.52, -3.9, 0), z0=fl), box(0.04, 0.6, 0.73, at=(2.88, -3.9, 0), z0=fl)]
+  | mat("walnut", color=(0.36, 0.22, 0.13), roughness=0.5)
+monitor = [box(0.6, 0.03, 0.36, at=(2.2, -4.05, 0), z0=fl + 0.95), cyl(0.02, 0.18, at=(2.2, -4.08, 0), z0=fl + 0.77), box(0.45, 0.15, 0.015, at=(2.2, -3.75, 0), z0=fl + 0.77)]
+  | mat("tv_black", color=(0.04, 0.04, 0.05), metallic=0.4, roughness=0.25)
+office_chair = [cyl(0.25, 0.06, at=(2.2, -3.25, 0), z0=fl + 0.45), box(0.45, 0.05, 0.5, at=(2.2, -3.02, 0), z0=fl + 0.55), cyl(0.03, 0.45, at=(2.2, -3.25, 0), z0=fl)] + [box(0.3, 0.04, 0.03, at=(0.15, 0, 0), z0=0) | rot(0, 0, 72 * i) | move(2.2, -3.25, fl) for i in range(5)]
+  | mat("chair_black", color=(0.12, 0.12, 0.13), roughness=0.6)
+shelf_office = box(0.3, 1.8, 1.8, at=(3.18, -1.6, 0), z0=fl) | cut([box(0.26, 1.7, 0.35, at=(3.14, -1.6, 0), z0=fl + 0.1 + 0.43 * i) for i in range(4)])
+  | mat("oak_furniture", color=(0.7, 0.52, 0.32), roughness=0.55)
+
+# ---------- Banyo ----------
+bathtub = box(0.85, 1.75, 0.55, at=(5.33, -3.35, 0), z0=fl) | bevel(vertical, 0.08, segs=2) | cut(box(0.69, 1.59, 0.6, at=(5.33, -3.35, 0), z0=fl + 0.12))
+  | mat("ceramic", color=(0.97, 0.97, 0.97), roughness=0.15)
+toilet = [box(0.4, 0.35, 0.4, at=(3.72, -3.95, 0), z0=fl), cyl(0.2, 0.4, segs=24, at=(3.72, -3.7, 0), z0=fl), box(0.45, 0.2, 0.4, at=(3.72, -4.18, 0), z0=fl + 0.4)]
+  | mat("ceramic", color=(0.97, 0.97, 0.97), roughness=0.15)
+vanity = box(0.5, 0.9, 0.8, at=(3.71, -1.5, 0), z0=fl)
+  | mat("cabinet_sage", color=(0.5, 0.6, 0.5), roughness=0.6)
+basin = cyl(0.24, 0.12, segs=24, at=(3.72, -1.5, 0), z0=fl + 0.8) | cut(cyl(0.2, 0.2, segs=24, at=(3.72, -1.5, 0), z0=fl + 0.86))
+  | mat("ceramic", color=(0.97, 0.97, 0.97), roughness=0.15)
+mirror = box(0.02, 0.7, 0.9, at=(3.47, -1.5, 0), z0=1.55)
+  | mat("mirror", color=(0.85, 0.88, 0.9), metallic=1.0, roughness=0.02)
+bath_mat = box(0.5, 0.8, 0.015, at=(4.65, -3.35, 0), z0=fl + 0.03)
+  | mat("rug_blue", color=(0.25, 0.35, 0.5), roughness=1.0)
+
+# ---------- Tavan lambalari ----------
+ceiling_lights = [cyl(0.25, 0.05, segs=24, at=(lx, ly, 0), z0=ct - 0.11) for (lx, ly) in [(-3.4, -1.6), (-3.6, 2.6), (3.4, 2.2), (2.2, -2.2), (4.6, -2.2)]]
+  | mat("light_panel", color=(1, 0.97, 0.9), emissive=(1.0, 0.92, 0.78), emissive_strength=2.0)
+pendant = [cyl(0.01, 0.8, at=(-1.5, 1.7, 0), z0=ct - 0.85), cone(0.08, 0.3, 0.25, at=(-1.5, 1.7, 0), z0=ct - 1.1)]
+  | mat("brass", color=(0.85, 0.66, 0.3), metallic=0.9, roughness=0.3)
+
+# ---------- Bahce ----------
+trunks = [cyl(0.15, 2.2, segs=12, at=(tx, ty, 0), z0=0) for (tx, ty) in [(-9, -6), (9, -7), (-10, 5), (8.5, 6.5), (0, 10)]]
+  | mat("bark", color=(0.36, 0.25, 0.17), roughness=0.95)
+foliage = [icosphere(1.3, subdiv=1, at=(tx, ty, 2.8)) for (tx, ty) in [(-9, -6), (9, -7), (-10, 5), (8.5, 6.5), (0, 10)]] + [icosphere(0.9, subdiv=1, at=(tx + 0.5, ty - 0.3, 3.7)) for (tx, ty) in [(-9, -6), (9, -7), (-10, 5), (8.5, 6.5), (0, 10)]]
+  | mat("leaves", color=(0.22, 0.45, 0.2), roughness=0.9)
+bushes = [icosphere(0.45, subdiv=1, at=(bx, -5.0, 0.3)) for bx in [-5.2, -4.2, 1.0, 2.2, 3.4, 4.6]]
+  | mat("bush", color=(0.28, 0.5, 0.22), roughness=0.9)
+mailbox = [box(0.08, 0.08, 1.1, at=(-0.8, -12.8, 0), z0=0), box(0.3, 0.45, 0.25, at=(-0.8, -12.8, 0), z0=1.1)]
+  | mat("door_green", color=(0.12, 0.33, 0.3), roughness=0.5)
+fence = [box(0.08, 0.08, 0.9, at=(-9 + 1.2 * i, -13.0, 0), z0=0) for i in range(6)] + [box(0.08, 0.08, 0.9, at=(1.0 + 1.2 * i, -13.0, 0), z0=0) for i in range(8)] + [box(7.2, 0.05, 0.1, at=(-6.0, -13.0, 0), z0=0.65), box(8.6, 0.05, 0.1, at=(5.2, -13.0, 0), z0=0.65)]
+  | mat("white_wood", color=(0.94, 0.93, 0.9), roughness=0.6)
