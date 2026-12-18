@@ -169,11 +169,12 @@ Journey.BUILDINGS = {
 	{ "Tomb", 9, 14, 2 },
 	{ "NomadCamp", 8, 18, 2 },
 	{ "Stones", 7, 11, 2 },
-	{ "SandKing", 2, 16, 1 },
 	{ "Snowman", 1, 5, 1 },
 } :: { { any } }
 -- easter eggs: rare, and never twice on one road
-Journey.ONCE = { SandKing = true, Snowman = true }
+Journey.ONCE = { Snowman = true }
+-- the Sand King's den: on some roads only, far out in the dunes, his eyes are the beacon
+Journey.SECRET = { kind = "SandKing", chance = 0.6, km = { 12, 34 }, r = 48, lat = { 150, 205 }, tries = 6 }
 Journey.ROADSIDE = { { "Bush", 22 }, { "Thorns", 14 }, { "Rock", 20 }, { "Cactus", 16 }, { "Skull", 8 }, { "Cairn", 8 } }
 Journey.THORN_RADIUS = { 2.6, 2.9 } -- by variant: a camel's centre this close is in the scrub
 -- the second row, further out: low stepped dunes and now and then a palm grove
@@ -251,6 +252,20 @@ function Journey.plan(sp, seed)
 		local p = add({ kind = def.kind, title = def.title, s = s, lat = lat, r = def.r, tier = 2, face = "road", layer = "solid" })
 		add({ kind = "Signpost", title = def.title, s = s - 16, lat = side * 12, r = 2, tier = 0, face = "travel", layer = "small" })
 		table.insert(plan.landmarks, { name = def.title, kind = def.kind, s = s, place = p })
+	end
+
+	local sec = Journey.SECRET
+	if r() < sec.chance then
+		for _ = 1, sec.tries do
+			local ss = (sec.km[1] + r() * (sec.km[2] - sec.km[1])) * Journey.KM
+			local side = if r() < 0.5 then -1 else 1
+			local lat = side * (sec.r + sec.lat[1] + r() * (sec.lat[2] - sec.lat[1]))
+			local pos = Journey.at(sp, ss, lat)
+			if ss < len - 600 and free(pos.X, pos.Z, sec.r, "solid") then
+				plan.secret = add({ kind = sec.kind, s = ss, lat = lat, r = sec.r, tier = 2, face = "road", layer = "solid", secret = true })
+				break
+			end
+		end
 	end
 
 	-- km stones on the right edge

@@ -639,7 +639,7 @@ function CargoService.maxThings(f)
 end
 
 function CargoService.hasChest(kind, f, r)
-	if LANDMARK[kind] then
+	if LANDMARK[kind] or kind == "SandKing" then
 		return true
 	end
 	local pc = CargoService.PACE

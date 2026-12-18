@@ -1052,44 +1052,166 @@ local function stones(v)
 	return k
 end
 
--- EASTER EGG: the Sand King, a giant stone head buried to the chin, his eyes glowing; something gold in his mouth
+-- SECRET: the Sand King. A giant stone pharaoh's head buried to the lip far out in the dunes, his eyes burning gold.
+-- His open mouth is the door: inside is a pillared hall lit by torches, jackal-headed guardians by a dais, a golden
+-- coffin and three chests. Jackals and raiders have made it their den (SecretService wakes them as you come near).
+-- LihFolk build: chunky sandstone, stepped and bevelled edges, cobalt and saffron stripes, big readable features.
 local function sandKing(_v)
 	local k = Kit.prop("SandKing")
-	local face, dark = P.sand.m, P.sand.d
-	local gold, blue = P.brass.m, P.cobalt.m
-	-- the dune he is buried in
-	k:block(P.sand.l, 30, 1.2, 22, 0, 0.6, 3, 0)
-	k:block(P.sand.ml, 22, 1.2, 16, 0, 1.8, 4, 0)
-	-- the head
-	k:block(face, 14, 14, 12, 0, 8.4, 4, 0)
-	k:block(dark, 14.2, 2, 12.2, 0, 2.4, 4, 0)
-	-- the headcloth (nemes): blue and gold stripes over the top and down the sides
-	k:block(blue, 15, 2.6, 12.6, 0, 16.6, 4.6, 0, { smooth = true })
-	k:block(gold, 15.2, 0.6, 12.8, 0, 15.5, 4.6, 0, { smooth = true })
+	local face, shade, deep = P.stone.m, P.stone.md, P.stone.d
+	local blue, gold, goldL = P.cobalt.m, P.saffron.m, P.brass.l
+	local W, D, H, T = 56, 46, 34, 2.4
+	local front = -D / 2
+	-- the shell: the mouth (12 x 10) is the only way in
+	Bd.face(k, CFrame.new(0, 0, front + T / 2), W, H, T, { { x = 0, w = 12, y0 = 0, y1 = 10 } }, face)
+	Bd.face(k, CFrame.new(0, 0, D / 2 - T / 2) * CFrame.Angles(0, rad(180), 0), W, H, T, {}, face)
 	for _, sx in { -1, 1 } do
-		for i = 0, 4 do
-			k:block(if i % 2 == 0 then blue else gold, 1.6, 1.6, 4, sx * 7.8, 13.6 - i * 1.6, 1.2, 0, { smooth = true })
+		Bd.face(k, CFrame.new(sx * (W / 2 - T / 2), 0, 0) * CFrame.Angles(0, rad(-90 * sx), 0), D - 2 * T, H, T, {}, face)
+	end
+	k:block(deep, W - 2 * T, 2.4, D - 2 * T, 0, 21.2, 0)
+	k:block(shade, W - 2 * T, 0.6, D - 2 * T, 0, 0.3, 0)
+	-- the headcloth: a cobalt cap with saffron stripes, a gold band over the brow, the cobra
+	k:block(P.stone.l, W + 1, 1.2, D + 1, 0, H + 0.6, 0)
+	k:block(blue, W + 2, 5, D + 2, 0, H + 3.7, 0)
+	for i = -6, 6 do
+		k:block(gold, 1.8, 0.4, D + 2.4, i * 4, H + 6.4, 0, 0, { smooth = true })
+	end
+	k:bevelTop(blue, W - 4, D - 4, 0, H + 6.2, 0, 1.4)
+	k:block(gold, W + 2.4, 2.2, 0.8, 0, H - 1.6, front - 0.4)
+	for i = -5, 5 do
+		k:block(goldL, 1, 1, 0.3, i * 4.6, H - 1.6, front - 0.9, 0, { smooth = true, roll = 45 })
+	end
+	k:block(gold, 2.4, 6, 1.8, 0, H + 2.8, front - 1.3)
+	k:ball(goldL, 3, 0, H + 6.4, front - 1.3)
+	k:block(P.madder.m, 1.2, 1.2, 0.4, 0, H + 1.6, front - 2.3, 0, { smooth = true })
+	-- the lappets down both sides of the face, striped
+	for _, sx in { -1, 1 } do
+		for i = 0, 9 do
+			k:block(if i % 2 == 0 then blue else gold, 3.4, 3, 14, sx * (W / 2 + 1.7), 6 + i * 3 + 1.5, front + 7)
+		end
+		k:block(gold, 3.8, 1, 14.4, sx * (W / 2 + 1.7), 5.5, front + 7)
+	end
+	-- the face: brows, painted eyes with burning pupils, a big nose, lips over the door, teeth
+	for _, sx in { -1, 1 } do
+		local ex = sx * 12
+		k:block(deep, 14, 2.2, 1.6, ex, 30.4, front - 0.8, 0, { roll = sx * -5 })
+		k:block(P.ink, 12, 6, 0.4, ex, 25.6, front - 0.2)
+		k:block(P.cream, 9, 4.2, 0.4, ex, 25.6, front - 0.5, 0, { smooth = true })
+		k:neon(P.gold, 3.6, 3.6, 0.3, ex, 25.6, front - 0.8, 0, { nc = true, name = "Eye" })
+		k:block(P.ink, 5, 0.9, 0.5, ex + sx * 7.5, 23.6, front - 0.3, 0, { roll = sx * 14 })
+	end
+	k:block(face, 7, 6, 4, 0, 16, front - 2)
+	k:wedge(face, 7, 8, 4, 0, 23, front - 2, 180)
+	for _, sx in { -1, 1 } do
+		k:block(P.ink, 1.6, 1, 0.3, sx * 1.8, 13.8, front - 4.1, 0, { smooth = true })
+		k:block(shade, 6, 3, 1, sx * 13, 17, front - 0.5)
+	end
+	k:block(deep, 17, 1.8, 1.6, 0, 10.9, front - 0.8)
+	k:block(shade, 14, 0.9, 1.2, 0, 12.2, front - 0.6)
+	for i = -2, 2 do
+		k:block(P.cream, 1.8, 1.4, 1, i * 2.3, 9.3, front + T / 2, 0, { smooth = true })
+	end
+	for _, c in { { -20, 14, 30 }, { 18, 8, -25 }, { -6, 31, 60 } } do
+		k:block(deep, 0.4, 5, 0.3, c[1], c[2], front - 0.2, 0, { roll = c[3], smooth = true })
+	end
+	-- buried: sand heaped against the shell, a gap left before the mouth
+	for _, sx in { -1, 1 } do
+		k:wedge(P.sand.l, 20, 6, 10, sx * 18, 3, front - 5, 0)
+		k:wedge(P.sand.l, D + 8, 8, 12, sx * (W / 2 + 9.6), 4, 0, if sx < 0 then 90 else -90)
+	end
+	k:wedge(P.sand.l, W + 8, 8, 12, 0, 4, D / 2 + 6, 180)
+	-- inside: a carpet to the dais, four striped columns, torches, a glyph band round the walls
+	k:block(P.madder.m, 6, 0.1, 30, 0, 0.65, -4, 0, { smooth = true })
+	for _, sx in { -1, 1 } do
+		k:block(gold, 0.5, 0.12, 30, sx * 3.25, 0.66, -4, 0, { smooth = true })
+	end
+	for _, sx in { -1, 1 } do
+		for _, z in { -12, 1 } do
+			local x = sx * 12
+			k:chamfer(P.stone.l, 3.6, 1, 3.6, x, 0.6, z, 0.3)
+			k:block(face, 3, 17.4, 3, x, 1.6 + 8.7, z)
+			k:block(blue, 3.3, 1.2, 3.3, x, 5, z)
+			k:block(gold, 3.3, 0.6, 3.3, x, 6, z)
+			k:block(blue, 3.3, 1.2, 3.3, x, 15, z)
+			k:block(gold, 3.8, 1, 3.8, x, 19.5, z)
 		end
 	end
-	k:block(gold, 1.4, 2.4, 1.2, 0, 18.8, -1.6, 0)
-	k:ball(P.madder.m, 1.2, 0, 20.2, -1.6)
-	-- brows, eyes, nose, mouth with the chest, a beard
+	local inX, inZ = W / 2 - T, D / 2 - T
 	for _, sx in { -1, 1 } do
-		k:block(dark, 4, 0.9, 1, sx * 3.2, 12.3, -2.4, 0, { roll = sx * -8 })
-		k:block(P.ink, 3.2, 1.8, 0.4, sx * 3.2, 10.6, -2.1, 0)
-		k:neon(P.gold, 1.4, 1, 0.3, sx * 3.2, 10.6, -2.4, 0, { nc = true, name = "Eye" })
+		k:block(blue, 0.2, 1, D - 2 * T - 0.4, sx * (inX - 0.1), 11, 0, 0, { smooth = true })
+		k:block(gold, 0.2, 0.4, D - 2 * T - 0.4, sx * (inX - 0.1), 12, 0, 0, { smooth = true })
+		for i = 0, 7 do
+			k:block(P.ink, 0.2, 1.2, 0.8, sx * (inX - 0.12), 13.6, -17 + i * 4.6, 0, { smooth = true, roll = (i % 3) * 30 })
+		end
 	end
-	k:wedge(dark, 2.4, 3.4, 2, 0, 8.6, -3, 180)
-	k:block(P.ink, 6, 2.6, 1.2, 0, 5.4, -1.9, 0)
-	k:block(dark, 6.6, 0.5, 1.6, 0, 6.9, -2.3, 0)
-	k:block(gold, 2.2, 3.4, 1.4, 0, 2.6, -2.6, 0, { smooth = true })
-	k:block(blue, 2.24, 0.4, 1.44, 0, 2.4, -2.62, 0, { smooth = true })
-	chest(k, 0, 4.1, -1.6, 180)
-	-- a broken hand sticking out of the sand to one side
-	k:block(face, 3, 4, 2.6, -12, 2.6, -1, 20, { roll = -10 })
+	local function torch(x, z, yaw)
+		k:block(P.ink, 0.6, 0.6, 1.4, x, 7.4, z, yaw)
+		k:cylV(P.ink, 0.8, 1.1, x, 7.7, z)
+		k:neon(P.flame, 0.8, 1, 0.8, x, 8.9, z, 30, { nc = true, name = "Torch" })
+	end
+	torch(-18, -inZ + 0.8, 0)
+	torch(18, -inZ + 0.8, 0)
+	for _, sx in { -1, 1 } do
+		torch(sx * (inX - 0.8), -6, 90)
+		torch(sx * (inX - 0.8), 10, 90)
+	end
+	-- the dais: two steps, the golden coffin, a jackal-headed guardian on each side
+	k:block(P.stone.l, 32, 1, 10, 0, 1.1, inZ - 5)
+	k:block(P.stone.l, 24, 1, 7, 0, 2.1, inZ - 3.5)
+	k:block(gold, 4.4, 2.4, 9, 0, 3.8, inZ - 3.6)
+	k:block(blue, 4.8, 0.6, 9.4, 0, 5.3, inZ - 3.6)
+	k:block(goldL, 2.6, 0.6, 2.4, 0, 5.9, inZ - 7)
 	for i = 0, 3 do
-		k:block(face, 0.7, 2.2, 0.8, -13.2 + i * 0.8, 5.4, -1.6 + i * 0.25, 20, { roll = -10 })
+		k:block(if i % 2 == 0 then gold else blue, 4.9, 0.3, 0.6, 0, 5.75, inZ - 5.6 + i * 1.6, 0, { smooth = true })
 	end
+	for _, sx in { -1, 1 } do
+		local x, z = sx * 9.5, inZ - 3
+		k:chamfer(P.stone.l, 3, 1, 3, x, 2.6, z, 0.3)
+		for _, lx in { -0.5, 0.5 } do
+			k:block(P.ink, 0.8, 5, 1, x + lx, 6.1, z)
+		end
+		k:block(P.ink, 2.4, 3.6, 1.4, x, 10.4, z)
+		k:block(gold, 2.6, 0.8, 1.6, x, 12, z)
+		k:block(P.ink, 1.6, 1.8, 1.8, x, 13.3, z - 0.2)
+		k:block(P.ink, 0.8, 0.8, 1.4, x, 13, z - 1.6)
+		for _, ex in { -0.5, 0.5 } do
+			k:wedge(P.ink, 0.4, 1.6, 0.6, x + ex, 15, z, 180)
+		end
+		k:neon(P.gold, 0.3, 0.2, 0.1, x - 0.4, 13.6, z - 1.15, 0, { nc = true })
+		k:neon(P.gold, 0.3, 0.2, 0.1, x + 0.4, 13.6, z - 1.15, 0, { nc = true })
+		k:block(gold, 0.3, 7, 0.3, x + sx * 1.6, 8.5, z - 0.6)
+	end
+	chest(k, 0, 2.6, inZ - 9, 180)
+	-- side alcoves of treasure, a chest in each
+	for _, sx in { -1, 1 } do
+		local x = sx * (inX - 3)
+		chest(k, x, 0.6, 4, sx * 90)
+		for i = 0, 5 do
+			k:block(if i % 2 == 0 then goldL else gold, 1.2, 0.5, 0.8, x - sx * 0.4 + (i % 3) * 0.7, 0.85 + (i // 3) * 0.5, 8 + (i % 2) * 0.6, i * 25, { smooth = true })
+		end
+		k:merge(C.pot(P.bronze, P.brass.m, 1.4), x, 0.6, 0.6)
+		k:merge(C.pot(P.madder.d, P.saffron.m, 1), x - sx * 0.6, 0.6, -1.6)
+	end
+	k:merge(skull(1), -6, 0.6, -14, 40)
+	k:merge(skull(2), 9, 0.6, -6, -70)
+	-- where the den's jackals and raiders wait
+	for _, g in { { -7, -8, "Jackal" }, { 7, -4, "Jackal" }, { 0, 6, "Jackal" }, { -16, 6, "Raider" }, { 16, -6, "Raider" }, { 0, 10, "Raider" } } do
+		k:anchor("Guard", g[1], 1, g[2], 0, { Role = g[3] })
+	end
+	k:anchor("Loot", -inX + 2, 0.8, -14, 0, { Tier = 2 })
+	k:anchor("Loot", inX - 2, 0.8, -14, 0, { Tier = 2 })
+	-- outside: his hand reaching out of the sand, the crook half buried
+	local hx, hz = -W / 2 - 18, -8
+	k:block(face, 8, 7, 5, hx, 3.5, hz, 15, { roll = -8 })
+	for i = 0, 3 do
+		k:block(face, 1.7, 6, 1.9, hx - 2.7 + i * 1.8, 9.6 + (if i == 1 or i == 2 then 0.8 else 0), hz + 0.4, 15, { roll = -8 })
+	end
+	k:block(face, 1.8, 4, 1.9, hx + 5, 6, hz, 15, { roll = -55 })
+	k:block(gold, 6, 0.8, 0.9, hx, 6, hz - 2.3, 15)
+	for i = 0, 5 do
+		k:cylX(if i % 2 == 0 then gold else blue, 2.4, 1, W / 2 + 14 + i * 2.3, 0.4, -14 - i * 0.6, -15)
+	end
+	k:block(gold, 1, 3.6, 1, W / 2 + 12.6, 1.4, -13, 0, { roll = 40 })
 	return k
 end
 

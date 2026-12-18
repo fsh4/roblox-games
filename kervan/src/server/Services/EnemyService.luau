@@ -162,6 +162,13 @@ local function ground(pos: Vector3): Vector3?
 	return nil
 end
 
+-- the floor just under a spot indoors (ground() would land on the roof)
+local function floorAt(pos: Vector3): Vector3?
+	ground(pos)
+	local hit = Workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -12, 0), groundParams)
+	return hit and hit.Position
+end
+
 -- a spot out in the dark around a player, on open ground
 local function spawnSpot(around: Vector3): Vector3?
 	for _ = 1, 12 do
@@ -849,15 +856,15 @@ end
 
 -- jackals -------------------------------------------------------------------------------------------------------
 
-function EnemyService.spawnPack(around: Vector3, count: number, target)
-	local at = spawnSpot(around)
+function EnemyService.spawnPack(around: Vector3, count: number, target, spot: Vector3?)
+	local at = spot or spawnSpot(around)
 	if not at then
 		return nil
 	end
 	local pack = { members = {}, target = target, lungeT = os.clock() + rng:NextNumber(3, 5), angle = rng:NextNumber() * math.pi * 2, howled = false }
 	for i = 1, count do
 		local off = Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
-		local g = ground(at + off) or at
+		local g = (if spot then floorAt(at + off) else ground(at + off)) or at
 		local look = flat(around - g)
 		local cf = CFrame.lookAt(g + Vector3.new(0, Enemies.JACKAL_FEET + 0.2, 0), g + Vector3.new(0, Enemies.JACKAL_FEET + 0.2, 0) + (if look.Magnitude > 0.1 then look.Unit else Vector3.new(0, 0, -1)))
 		local model = JackalRig.build(cf, rng)
@@ -879,6 +886,30 @@ function EnemyService.spawnPack(around: Vector3, count: number, target)
 	end
 	table.insert(packs, pack)
 	return pack
+end
+
+-- a den's keepers, standing at given spots: they fight by day and wait for whoever walks in
+function EnemyService.guard(jackalSpots: { Vector3 }, raiderSpots: { Vector3 })
+	local made = { jackals = 0, raiders = 0, at = {} :: { Vector3 } }
+	for _, at in jackalSpots do
+		local pack = EnemyService.spawnPack(at, 1, nil, at)
+		if pack then
+			pack.forced = true
+			pack.guard = true
+			made.jackals += 1
+			table.insert(made.at, pack.members[1].root.Position)
+		end
+	end
+	for _, at in raiderSpots do
+		local _, rec = EnemyService.spawnRaider(at, { thief = false })
+		if rec then
+			rec.forced = true
+			rec.mode = "fight"
+			made.raiders += 1
+			table.insert(made.at, rec.root.Position)
+		end
+	end
+	return made
 end
 
 local function torches()
