@@ -337,17 +337,66 @@ function LifeService.hold(seconds: number)
 	end)
 end
 
--- a new body where the old one lay
+-- the ground under a spot (house floor, oasis bank, the sand); the open plane if nothing is under it
+function LifeService.groundAt(pos: Vector3): Vector3
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip = {}
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	params.RespectCanCollide = true
+	params.IgnoreWater = false
+	local hit = Workspace:Raycast(pos + Vector3.new(0, 8, 0), Vector3.new(0, -80, 0), params)
+	if hit and hit.Normal.Y > 0.6 then
+		return hit.Position
+	end
+	return Vector3.new(pos.X, 0, pos.Z)
+end
+
+-- an upright spot on the ground where the body lay, facing the way it faced
+function LifeService.standAt(cf: CFrame): CFrame
+	local g = LifeService.groundAt(cf.Position)
+	local look = Vector3.new(cf.LookVector.X, 0, cf.LookVector.Z)
+	if look.Magnitude < 0.1 then
+		look = Vector3.new(cf.UpVector.X, 0, cf.UpVector.Z)
+	end
+	if look.Magnitude < 0.1 then
+		look = Vector3.new(0, 0, -1)
+	end
+	return CFrame.lookAt(g, g + look.Unit)
+end
+
+-- a new body where the old one lay. The road's spawn point moves under the body for this one spawn, so the
+-- character is made there on the server and on the player's device alike (a move after the spawn can lose to
+-- the device's own physics and drop the player at the far start of the road, where the floor is not loaded)
 function LifeService.respawn(player, cf, full: boolean?)
-	if JourneyService and cf then
-		JourneyService.spawnAt = JourneyService.spawnAt or {}
-		JourneyService.spawnAt[player] = cf + Vector3.new(0, 3, 0)
+	local spawn = Workspace:FindFirstChild("JourneySpawn") :: SpawnLocation?
+	local home = spawn and spawn.CFrame
+	if cf then
+		local stand = LifeService.standAt(cf)
+		if spawn then
+			spawn.CFrame = stand + Vector3.new(0, 0.2, 0)
+		end
+		if JourneyService then
+			JourneyService.spawnAt = JourneyService.spawnAt or {}
+			JourneyService.spawnAt[player] = stand + Vector3.new(0, 3.2, 0)
+		end
+	end
+	if PlayerService and PlayerService.markTeleport then
+		PlayerService.markTeleport(player, 3)
 	end
 	local old = player.Character
 	if old then
 		old:Destroy()
 	end
 	local ok, err = pcall(player.LoadCharacter, player)
+	if spawn and home then
+		spawn.CFrame = home
+	end
 	if not ok then
 		warn("[Kervan] revive spawn failed: " .. tostring(err))
 		return

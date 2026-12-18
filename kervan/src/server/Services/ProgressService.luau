@@ -28,6 +28,9 @@ ProgressService.BADGES = {
 	Trader = 4284177312867367,
 	Stormwalker = 789867156366166,
 	LoneRider = 1829058007333965,
+	RichCaravan = 1808400251877140,
+	NoOneBehind = 3190060602352546,
+	Veteran = 409939123226772,
 }
 ProgressService.COOLDOWN = 0.3
 
