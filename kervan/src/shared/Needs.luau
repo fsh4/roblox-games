@@ -56,13 +56,24 @@ function Needs.rates(temp: number, running: boolean?, riding: boolean?): number
 end
 
 -- health lost per second in the cold (under Camp's COLD line): a little at first, more the deeper it falls
+-- v38 the cold bites much harder: a cold night without a fire, a tent or a torch is a real danger
 Needs.COLD_LINE = 8
-Needs.COLD_HURT = 0.7
+Needs.COLD_HURT = 1.6
 function Needs.coldHurt(temp: number): number
 	if temp >= Needs.COLD_LINE then
 		return 0
 	end
-	return Needs.COLD_HURT * math.clamp((Needs.COLD_LINE - temp) / 8, 0.35, 2)
+	return Needs.COLD_HURT * math.clamp((Needs.COLD_LINE - temp) / 8, 0.5, 2)
+end
+
+-- v38 how blue the cold has turned you (0..1): creeps in while freezing, fades faster once warm again
+Needs.FROST_IN = 40 -- seconds of freezing to turn fully blue
+Needs.FROST_OUT = 15 -- seconds of warmth to lose it all
+function Needs.frost(f: number, freezing: boolean, dt: number): number
+	if freezing then
+		return math.min(1, f + dt / Needs.FROST_IN)
+	end
+	return math.max(0, f - dt / Needs.FROST_OUT)
 end
 
 -- the camel: one bar (food or water fill it) drains with the road it covers, like Dead Rails coal. Empty: it crawls, then lies down.

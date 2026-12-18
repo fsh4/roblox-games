@@ -152,6 +152,11 @@ local function refreshAll()
 			refs.tempDot.BackgroundColor3 = TEMP_COLOR[key] or T.gold
 		end
 	end
+	if refs.kmText then
+		local km = Workspace:GetAttribute("JourneyKm") or 0
+		local len = (Workspace:GetAttribute("JourneyLength") or 0) / 600
+		refs.kmText.Text = if len > 0 then string.format("%.1f / %d km", km, math.floor(len + 0.5)) else string.format("%.1f km", km)
+	end
 	refreshCamel()
 	local exhausted = player:GetAttribute("Exhausted")
 	if refs.bars.Stamina then
@@ -394,6 +399,7 @@ function HudController.start()
 			refreshAll()
 		end
 	end
+	Workspace:GetAttributeChangedSignal("JourneyKm"):Connect(refreshAll)
 	player.CharacterAdded:Connect(hookCharacter)
 	if player.Character then
 		task.spawn(hookCharacter, player.Character)

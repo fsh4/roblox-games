@@ -101,14 +101,26 @@ function LifeService.ragdoll(character)
 			m.Enabled = false
 		end
 	end
+	-- the server owns the falling body (a device that lags or has gone can let it sink through the floor), and every
+	-- visible limb collides so it lands on the stud ground like a rag doll (Dead Rails)
 	for _, d in character:GetDescendants() do
-		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
-			d.CanCollide = d.Transparency < 1 and d.Size.Magnitude > 0.8
+		if d:IsA("BasePart") then
+			if d.Name == "HumanoidRootPart" then
+				d.CanCollide = false
+			else
+				d.CanCollide = d.Transparency < 1 and d.Parent == character
+			end
+			d.Massless = false
 		end
+	end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") and not root.Anchored then
+		pcall(root.SetNetworkOwner, root, nil)
 	end
 	local hum = character:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.PlatformStand = true
+		hum:ChangeState(Enum.HumanoidStateType.Physics)
 	end
 	return true
 end
@@ -131,14 +143,23 @@ local function layBody(player, character)
 		end
 	end
 	params.FilterDescendantsInstances = ignore
+	-- look from well above: a body that slipped under the floor is lifted back onto it, never left below the map
 	local hit = Workspace:Raycast(pos + Vector3.new(0, 3, 0), Vector3.new(0, -40, 0), params)
-	local y = if hit then hit.Position.Y else pos.Y - 2.5
+	local above = Workspace:Raycast(pos + Vector3.new(0, 30, 0), Vector3.new(0, -60, 0), params)
+	if above and (not hit or above.Position.Y > pos.Y - 0.5) then
+		hit = above
+	end
+	local y = if hit then hit.Position.Y else math.max(pos.Y - 2.5, 0)
+	if pos.Y < y - 0.2 then
+		character:PivotTo(character:GetPivot() + Vector3.new(0, y + 1 - pos.Y, 0))
+		pos = root.Position
+	end
 	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 	if look.Magnitude < 0.1 then
 		look = Vector3.zAxis
 	end
 	local flatCF = CFrame.lookAt(Vector3.new(pos.X, y + 0.55, pos.Z), Vector3.new(pos.X, y + 0.55, pos.Z) + look.Unit)
-	local limp = character:FindFirstChild("Rag", true) ~= nil and hit ~= nil and pos.Y - y < 4
+	local limp = character:FindFirstChild("Rag", true) ~= nil and hit ~= nil and math.abs(pos.Y - y) < 4
 	for _, d in character:GetDescendants() do
 		if d:IsA("BasePart") then
 			d.Anchored = limp or d == root

@@ -173,8 +173,8 @@ Journey.BUILDINGS = {
 } :: { { any } }
 -- easter eggs: rare, and never twice on one road
 Journey.ONCE = { Snowman = true }
--- the Sand King's den: on some roads only, far out in the dunes, his eyes are the beacon
-Journey.SECRET = { kind = "SandKing", chance = 0.6, km = { 12, 34 }, r = 48, lat = { 150, 205 }, tries = 6 }
+-- the Sand King's den: on some roads only, far out in the dunes; his head over the dune is the beacon
+Journey.SECRET = { kind = "SandKing", chance = 0.6, km = { 12, 34 }, r = 115, lat = { 150, 200 }, tries = 8 }
 Journey.ROADSIDE = { { "Bush", 22 }, { "Thorns", 14 }, { "Rock", 20 }, { "Cactus", 16 }, { "Skull", 8 }, { "Cairn", 8 } }
 Journey.THORN_RADIUS = { 2.6, 2.9 } -- by variant: a camel's centre this close is in the scrub
 -- the second row, further out: low stepped dunes and now and then a palm grove
@@ -354,6 +354,16 @@ function Journey.nextLandmark(plan, s)
 		end
 	end
 	return Journey.END.title, math.max(0, Journey.REGION_LEN - s)
+end
+
+-- heading back down the road: over the last couple of seconds the road distance fell faster than a stroll
+Journey.WRONG_WAY = { window = 2, speed = 5, near = 400, from = 80 }
+function Journey.wrongWay(sThen, sNow, dt, off)
+	local W = Journey.WRONG_WAY
+	if dt <= 0 or math.abs(off) > W.near or sNow < W.from then
+		return false
+	end
+	return (sThen - sNow) / dt > W.speed
 end
 
 function Journey.km(s)

@@ -1,5 +1,6 @@
--- v37 the Sand King's den: on some roads a giant buried head lies far out in the dunes, his gold eyes glowing.
--- Its mouth is the door. Inside: torches, a dais with his coffin, chests of gold, and jackals and raiders who keep it.
+-- v37/v38 the Sand King's den: on some roads a giant pharaoh's head, buried to the neck in a great dune, lies far
+-- out in the sand. A looters' tunnel leads through the dune to his tomb hall: torches, his coffin, chests of gold,
+-- and jackals and raiders who keep it.
 -- The keepers appear the first time someone comes near, scaled by the party, and fight by day too.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,7 +15,8 @@ local LifeService = require(script.Parent.LifeService)
 
 local SecretService = {}
 
-SecretService.DEN = { wake = 56, jackals = { 3, 5 }, raiders = { 2, 4 }, torch = { range = 22, brightness = 1.6 }, eye = { range = 40, brightness = 3 } }
+-- v38 the lights stay inside: small ranges with shadows on, so no glow leaks out through the walls and the head
+SecretService.DEN = { wake = 125, jackals = { 3, 5 }, raiders = { 2, 4 }, torch = { range = 14, brightness = 1.3 } }
 
 local S = { woke = false, made = nil :: any, tick = 0 }
 SecretService.state = S
@@ -29,7 +31,7 @@ local function light(part: BasePart, color: Color3, range: number, brightness: n
 	l.Color = color
 	l.Range = range
 	l.Brightness = brightness
-	l.Shadows = false
+	l.Shadows = true
 	l.Parent = part
 end
 
@@ -39,8 +41,6 @@ function SecretService.dress(model: Instance)
 		if p:IsA("BasePart") then
 			if p.Name == "Torch" then
 				light(p, Color3.fromRGB(255, 150, 70), D.torch.range, D.torch.brightness)
-			elseif p.Name == "Eye" then
-				light(p, Color3.fromRGB(255, 205, 90), D.eye.range, D.eye.brightness)
 			end
 		end
 	end

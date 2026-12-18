@@ -31,6 +31,10 @@ local remotes
 local controls
 local trot = false
 local drive = { speed = 0, yaw = nil }
+local hopAt = 0
+local ledgeRay = RaycastParams.new()
+ledgeRay.CollisionGroup = "Camels"
+ledgeRay.RespectCanCollide = true
 local riding = nil
 local toldTired = false
 local toldLine = false
@@ -285,6 +289,12 @@ local function stepDrive(model, dt)
 	local fwd = Vector3.new(-math.sin(drive.yaw), 0, -math.cos(drive.yaw))
 	root.Move.PlaneVelocity = Vector2.new(fwd.X, fwd.Z) * drive.speed
 	root.Face.CFrame = CFrame.Angles(0, drive.yaw, 0)
+	if drive.speed > 1.5 and os.clock() > hopAt then
+		local h = Camel.ledge(root, fwd, ledgeRay)
+		if h and Camel.hop(root, h) then
+			hopAt = os.clock() + Camel.STEP_GAP
+		end
+	end
 end
 
 local function setOn(p, on)

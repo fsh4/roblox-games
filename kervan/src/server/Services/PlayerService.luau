@@ -135,6 +135,37 @@ local function addPlayer(player)
 	end
 end
 
+-- v38 the cold shows: a blue wash over the body that deepens while freezing and fades when warm (everyone sees it)
+PlayerService.FROST_COLOR = Color3.fromRGB(110, 170, 255)
+function PlayerService.tint(player, char, frost: number)
+	local q = math.floor(frost * 20 + 0.5) / 20
+	if player:GetAttribute("Frost") ~= q then
+		player:SetAttribute("Frost", q)
+	end
+	if not char then
+		return
+	end
+	local hl = char:FindFirstChild("FrostTint")
+	if q <= 0 then
+		if hl then
+			hl:Destroy()
+		end
+		return
+	end
+	if not hl then
+		hl = Instance.new("Highlight")
+		hl.Name = "FrostTint"
+		hl.FillColor = PlayerService.FROST_COLOR
+		hl.OutlineTransparency = 1
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Parent = char
+	end
+	local want = 1 - 0.6 * q
+	if math.abs(hl.FillTransparency - want) > 0.01 then
+		hl.FillTransparency = want
+	end
+end
+
 local checkClock = 0
 local function step(dt)
 	checkClock += dt
@@ -180,6 +211,8 @@ local function step(dt)
 				setAttr(player, "Temp", math.floor(temp + 0.5))
 				local cold = Needs.coldHurt(temp) * (player:GetAttribute("ChillMul") or 1)
 				setAttr(player, "Freezing", cold > 0)
+				rec.frost = Needs.frost(rec.frost or 0, cold > 0, dt)
+				PlayerService.tint(player, char, rec.frost)
 				if cold > 0 then
 					rec.cold = (rec.cold or 0) + cold * dt
 					if rec.cold >= 1 then

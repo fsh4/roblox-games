@@ -1052,192 +1052,395 @@ local function stones(v)
 	return k
 end
 
--- SECRET: the Sand King. A giant stone pharaoh's head buried to the lip far out in the dunes, his eyes burning gold.
--- His open mouth is the door: inside is a pillared hall lit by torches, jackal-headed guardians by a dais, a golden
--- coffin and three chests. Jackals and raiders have made it their den (SecretService wakes them as you come near).
--- LihFolk build: chunky sandstone, stepped and bevelled edges, cobalt and saffron stripes, big readable features.
+-- SECRET: the Sand King. After the old photographs of the Great Sphinx buried to the neck (Frith, 1858): a giant
+-- stone pharaoh's head in a nemes headcloth rises out of a great dune far from the road, his nose broken off, the
+-- paint of the headcloth faded, sand drifting over his crown. The dune is his buried body. Looters dug a tunnel into
+-- its side, shored with timber; it winds through the sand to his tomb hall: painted columns, a starry ceiling, the
+-- gilded coffin on its dais between two jackal statues, gold and three chests. Jackals and raiders now keep it
+-- (SecretService wakes them as you come near). LihFolk build: chunky stepped blocks, muted weathered stone.
 local function sandKing(_v)
 	local k = Kit.prop("SandKing")
-	local face, shade, deep = P.stone.m, P.stone.md, P.stone.d
-	local blue, gold, goldL = P.cobalt.m, P.saffron.m, P.brass.l
-	local W, D, H, T = 56, 46, 34, 2.4
-	local front = -D / 2
-	-- the shell: the mouth (12 x 10) is the only way in
-	Bd.face(k, CFrame.new(0, 0, front + T / 2), W, H, T, { { x = 0, w = 12, y0 = 0, y1 = 10 } }, face)
-	Bd.face(k, CFrame.new(0, 0, D / 2 - T / 2) * CFrame.Angles(0, rad(180), 0), W, H, T, {}, face)
+	local stone, shade, deep, fresh = P.sand.m, P.stone.m, P.stone.d, P.sand.l
+	local nemesA, nemesB, gold = P.cobalt.md, P.sand.l, P.brass.m
+	local dune, duneL = P.sand.m, P.sand.l
+	local timber, timberD = P.wood.m, P.wood.d
+
+	-- the dune: three stepped rings round a hollow (x +-58, z -63..58), sand slopes on every step
+	local IX, IF, IB = 58, -63, 58
+	local tiers = { { 0, 10, 80, -85, 80 }, { 10, 18, 72, -77, 72 }, { 18, 24.5, 64, -69, 64 } }
+	local gap = { -35, -25 }
+	for ti, t in tiers do
+		local y0, y1, ox, of, ob = t[1], t[2], t[3], t[4], t[5]
+		local h, yc = y1 - y0, (y0 + y1) / 2
+		if ti == 1 then
+			k:box(dune, -ox, y0, of, gap[1], y1, IF)
+			k:box(dune, gap[2], y0, of, ox, y1, IF)
+		else
+			k:box(dune, -ox, y0, of, ox, y1, IF)
+		end
+		k:box(dune, -ox, y0, IB, ox, y1, ob)
+		k:box(dune, -ox, y0, IF, -IX, y1, IB)
+		k:box(dune, IX, y0, IF, ox, y1, IB)
+		-- the slope in front of this ring's face: run 8-10, as high as the ring
+		local run = if ti == 1 then 10 else 8
+		local function skirt(x0, x1)
+			k:wedge(duneL, x1 - x0, h, run, (x0 + x1) / 2, yc, of - run / 2, 0)
+		end
+		if ti == 1 then
+			skirt(-ox, gap[1])
+			skirt(gap[2], ox)
+		else
+			skirt(-ox, ox)
+		end
+		k:wedge(duneL, ox * 2, h, run, 0, yc, ob + run / 2, 180)
+		k:wedge(duneL, ob - of, h, run, -ox - run / 2, yc, (of + ob) / 2, 90)
+		k:wedge(duneL, ob - of, h, run, ox + run / 2, yc, (of + ob) / 2, -90)
+	end
+	k:box(dune, -IX, 22, IF, IX, 24.5, IB)
+	-- low ripples of sand over the top of the buried body
+	for _, d in { { -38, -30, 30, 16, 2.2, 0 }, { 40, -20, 26, 14, 1.8, 180 }, { -30, 30, 34, 18, 2.4, 180 }, { 36, 40, 30, 14, 2, 0 } } do
+		k:wedge(duneL, d[3], d[5], d[4], d[1], 24.5 + d[5] / 2, d[2], d[6])
+	end
+
+	-- the head: face front at z = F, sitting on the dune top (y 24.5), facing the road
+	local F, B = -60, 24.5
+	k:box(stone, -17, B, F, 17, 64.5, -24)
 	for _, sx in { -1, 1 } do
-		Bd.face(k, CFrame.new(sx * (W / 2 - T / 2), 0, 0) * CFrame.Angles(0, rad(-90 * sx), 0), D - 2 * T, H, T, {}, face)
+		k:block(shade, 4.2, 38, 4.2, sx * 16.4, B + 19.5, F + 1.6, 45)
+		-- jaw lines down to the chin
+		k:block(stone, 4, 9, 10, sx * 12.8, B + 7.5, F + 4.5, sx * 32)
 	end
-	k:block(deep, W - 2 * T, 2.4, D - 2 * T, 0, 21.2, 0)
-	k:block(shade, W - 2 * T, 0.6, D - 2 * T, 0, 0.3, 0)
-	-- the headcloth: a cobalt cap with saffron stripes, a gold band over the brow, the cobra
-	k:block(P.stone.l, W + 1, 1.2, D + 1, 0, H + 0.6, 0)
-	k:block(blue, W + 2, 5, D + 2, 0, H + 3.7, 0)
-	for i = -6, 6 do
-		k:block(gold, 1.8, 0.4, D + 2.4, i * 4, H + 6.4, 0, 0, { smooth = true })
-	end
-	k:bevelTop(blue, W - 4, D - 4, 0, H + 6.2, 0, 1.4)
-	k:block(gold, W + 2.4, 2.2, 0.8, 0, H - 1.6, front - 0.4)
+	-- the nemes: a brow band, a crown in two steps with a bevel, the striped wings flaring to the shoulders
+	k:block(nemesB, 37, 4, 1.6, 0, 60.5, F - 0.7)
+	k:block(nemesA, 37.4, 0.8, 1.7, 0, 58.7, F - 0.75)
+	k:box(nemesB, -22, 64.5, F - 1, 22, 72.5, -22)
 	for i = -5, 5 do
-		k:block(goldL, 1, 1, 0.3, i * 4.6, H - 1.6, front - 0.9, 0, { smooth = true, roll = 45 })
+		k:block(nemesA, 2, 8.1, 0.5, i * 4, 68.5, F - 1.2)
 	end
-	k:block(gold, 2.4, 6, 1.8, 0, H + 2.8, front - 1.3)
-	k:ball(goldL, 3, 0, H + 6.4, front - 1.3)
-	k:block(P.madder.m, 1.2, 1.2, 0.4, 0, H + 1.6, front - 2.3, 0, { smooth = true })
-	-- the lappets down both sides of the face, striped
+	k:box(nemesB, -19, 72.5, F + 2, 19, 77.5, -24)
+	k:bevelTop(nemesB, 34, 28, 0, 77.5, (F + 2 - 24) / 2, 2)
 	for _, sx in { -1, 1 } do
-		for i = 0, 9 do
-			k:block(if i % 2 == 0 then blue else gold, 3.4, 3, 14, sx * (W / 2 + 1.7), 6 + i * 3 + 1.5, front + 7)
-		end
-		k:block(gold, 3.8, 1, 14.4, sx * (W / 2 + 1.7), 5.5, front + 7)
-	end
-	-- the face: brows, painted eyes with burning pupils, a big nose, lips over the door, teeth
-	for _, sx in { -1, 1 } do
-		local ex = sx * 12
-		k:block(deep, 14, 2.2, 1.6, ex, 30.4, front - 0.8, 0, { roll = sx * -5 })
-		k:block(P.ink, 12, 6, 0.4, ex, 25.6, front - 0.2)
-		k:block(P.cream, 9, 4.2, 0.4, ex, 25.6, front - 0.5, 0, { smooth = true })
-		k:neon(P.gold, 3.6, 3.6, 0.3, ex, 25.6, front - 0.8, 0, { nc = true, name = "Eye" })
-		k:block(P.ink, 5, 0.9, 0.5, ex + sx * 7.5, 23.6, front - 0.3, 0, { roll = sx * 14 })
-	end
-	k:block(face, 7, 6, 4, 0, 16, front - 2)
-	k:wedge(face, 7, 8, 4, 0, 23, front - 2, 180)
-	for _, sx in { -1, 1 } do
-		k:block(P.ink, 1.6, 1, 0.3, sx * 1.8, 13.8, front - 4.1, 0, { smooth = true })
-		k:block(shade, 6, 3, 1, sx * 13, 17, front - 0.5)
-	end
-	k:block(deep, 17, 1.8, 1.6, 0, 10.9, front - 0.8)
-	k:block(shade, 14, 0.9, 1.2, 0, 12.2, front - 0.6)
-	for i = -2, 2 do
-		k:block(P.cream, 1.8, 1.4, 1, i * 2.3, 9.3, front + T / 2, 0, { smooth = true })
-	end
-	for _, c in { { -20, 14, 30 }, { 18, 8, -25 }, { -6, 31, 60 } } do
-		k:block(deep, 0.4, 5, 0.3, c[1], c[2], front - 0.2, 0, { roll = c[3], smooth = true })
-	end
-	-- buried: sand heaped against the shell, a gap left before the mouth
-	for _, sx in { -1, 1 } do
-		k:wedge(P.sand.l, 20, 6, 10, sx * 18, 3, front - 5, 0)
-		k:wedge(P.sand.l, D + 8, 8, 12, sx * (W / 2 + 9.6), 4, 0, if sx < 0 then 90 else -90)
-	end
-	k:wedge(P.sand.l, W + 8, 8, 12, 0, 4, D / 2 + 6, 180)
-	-- inside: a carpet to the dais, four striped columns, torches, a glyph band round the walls
-	k:block(P.madder.m, 6, 0.1, 30, 0, 0.65, -4, 0, { smooth = true })
-	for _, sx in { -1, 1 } do
-		k:block(gold, 0.5, 0.12, 30, sx * 3.25, 0.66, -4, 0, { smooth = true })
-	end
-	for _, sx in { -1, 1 } do
-		for _, z in { -12, 1 } do
-			local x = sx * 12
-			k:chamfer(P.stone.l, 3.6, 1, 3.6, x, 0.6, z, 0.3)
-			k:block(face, 3, 17.4, 3, x, 1.6 + 8.7, z)
-			k:block(blue, 3.3, 1.2, 3.3, x, 5, z)
-			k:block(gold, 3.3, 0.6, 3.3, x, 6, z)
-			k:block(blue, 3.3, 1.2, 3.3, x, 15, z)
-			k:block(gold, 3.8, 1, 3.8, x, 19.5, z)
-		end
-	end
-	local inX, inZ = W / 2 - T, D / 2 - T
-	for _, sx in { -1, 1 } do
-		k:block(blue, 0.2, 1, D - 2 * T - 0.4, sx * (inX - 0.1), 11, 0, 0, { smooth = true })
-		k:block(gold, 0.2, 0.4, D - 2 * T - 0.4, sx * (inX - 0.1), 12, 0, 0, { smooth = true })
 		for i = 0, 7 do
-			k:block(P.ink, 0.2, 1.2, 0.8, sx * (inX - 0.12), 13.6, -17 + i * 4.6, 0, { smooth = true, roll = (i % 3) * 30 })
+			local w = 13 - i * 1.0
+			k:block(if i % 2 == 0 then nemesA else nemesB, w, 4.3, 28, sx * (17 + w / 2), 30 + i * 4.3 + 2.15, -42)
 		end
+		-- the lappets falling in front of the shoulders
+		for i = 0, 4 do
+			k:block(if i % 2 == 0 then nemesB else nemesA, 7, 4.3, 3, sx * 21.5, B + i * 4.3 + 2.15, -57.5)
+		end
+		k:block(nemesB, 7.4, 1.4, 3.4, sx * 21.5, B + 22.2, -57.5)
+		-- ears in front of the wings
+		k:block(stone, 2.4, 8, 4.4, sx * 18.2, 49, -53)
+		k:block(shade, 1, 5, 2.4, sx * 19, 49, -53.2)
 	end
-	local function torch(x, z, yaw)
-		k:block(P.ink, 0.6, 0.6, 1.4, x, 7.4, z, yaw)
-		k:cylV(P.ink, 0.8, 1.1, x, 7.7, z)
-		k:neon(P.flame, 0.8, 1, 0.8, x, 8.9, z, 30, { nc = true, name = "Torch" })
-	end
-	torch(-18, -inZ + 0.8, 0)
-	torch(18, -inZ + 0.8, 0)
+	-- the queue of the headcloth down the back, the buried back running off into the dune
+	k:box(nemesB, -5, 38, -24, 5, 64.5, -19)
+	k:box(stone, -15, B, -24, 15, 30.5, 46)
+	k:bevelTop(stone, 30, 70, 0, 30.5, 11, 2.2)
+	-- brows, eyes painted in kohl (dark, no glow), the nose broken off, lips, chin and the stump of the beard
 	for _, sx in { -1, 1 } do
-		torch(sx * (inX - 0.8), -6, 90)
-		torch(sx * (inX - 0.8), 10, 90)
+		local ex = sx * 8.2
+		k:block(shade, 11.5, 1.8, 2.2, ex, 56, F - 0.9, 0, { roll = sx * -4 })
+		k:block(shade, 10, 4.6, 0.6, ex, 52, F - 0.25)
+		k:block(fresh, 7.4, 2.4, 0.5, ex, 51.9, F - 0.55)
+		k:block(P.wood.d, 2.3, 2.3, 0.4, ex + sx * 0.4, 51.9, F - 0.85)
+		k:block(stone, 8.6, 1.3, 0.9, ex, 53.6, F - 0.6)
+		k:block(P.wood.d, 8.8, 0.45, 0.35, ex, 53, F - 1.12)
+		k:block(P.wood.d, 4.6, 0.5, 0.35, ex + sx * 5.6, 51.2, F - 0.62, 0, { roll = sx * 12 })
+		k:block(stone, 6.2, 1.2, 0.8, ex, 50.3, F - 0.5)
+		-- the nostril wings either side of the broken nose
+		k:block(stone, 2.2, 2.4, 1.6, sx * 3.2, 41.4, F - 0.8)
 	end
-	-- the dais: two steps, the golden coffin, a jackal-headed guardian on each side
-	k:block(P.stone.l, 32, 1, 10, 0, 1.1, inZ - 5)
-	k:block(P.stone.l, 24, 1, 7, 0, 2.1, inZ - 3.5)
-	k:block(gold, 4.4, 2.4, 9, 0, 3.8, inZ - 3.6)
-	k:block(blue, 4.8, 0.6, 9.4, 0, 5.3, inZ - 3.6)
-	k:block(goldL, 2.6, 0.6, 2.4, 0, 5.9, inZ - 7)
-	for i = 0, 3 do
-		k:block(if i % 2 == 0 then gold else blue, 4.9, 0.3, 0.6, 0, 5.75, inZ - 5.6 + i * 1.6, 0, { smooth = true })
-	end
+	-- the nose: a narrow bridge widening down to a stump, its front a rough fresh break (lost long ago)
+	k:block(stone, 3.4, 5.4, 1.6, 0, 48.4, F - 0.8)
+	k:block(stone, 4.8, 5, 2.4, 0, 43.4, F - 1.2)
+	k:block(fresh, 2.6, 2.4, 0.4, -0.6, 44.2, F - 2.45, 0, { pitch = -10, roll = 14 })
+	k:block(fresh, 2.2, 2, 0.4, 0.9, 42.6, F - 2.45, 0, { pitch = 8, roll = -9 })
+	k:block(deep, 1.1, 0.6, 0.3, -1.2, 41.1, F - 2.2)
+	k:block(deep, 1.1, 0.6, 0.3, 1.2, 41.1, F - 2.2)
+	-- calm lips with a faint smile, a rounded chin, the stump of the royal beard
+	k:block(stone, 10, 1.4, 1.2, 0, 37.8, F - 0.6)
+	k:block(shade, 10.6, 0.35, 0.9, 0, 36.9, F - 0.5)
+	k:block(stone, 8.6, 1.6, 1.4, 0, 35.9, F - 0.7)
 	for _, sx in { -1, 1 } do
-		local x, z = sx * 9.5, inZ - 3
-		k:chamfer(P.stone.l, 3, 1, 3, x, 2.6, z, 0.3)
-		for _, lx in { -0.5, 0.5 } do
-			k:block(P.ink, 0.8, 5, 1, x + lx, 6.1, z)
-		end
-		k:block(P.ink, 2.4, 3.6, 1.4, x, 10.4, z)
-		k:block(gold, 2.6, 0.8, 1.6, x, 12, z)
-		k:block(P.ink, 1.6, 1.8, 1.8, x, 13.3, z - 0.2)
-		k:block(P.ink, 0.8, 0.8, 1.4, x, 13, z - 1.6)
-		for _, ex in { -0.5, 0.5 } do
-			k:wedge(P.ink, 0.4, 1.6, 0.6, x + ex, 15, z, 180)
-		end
-		k:neon(P.gold, 0.3, 0.2, 0.1, x - 0.4, 13.6, z - 1.15, 0, { nc = true })
-		k:neon(P.gold, 0.3, 0.2, 0.1, x + 0.4, 13.6, z - 1.15, 0, { nc = true })
-		k:block(gold, 0.3, 7, 0.3, x + sx * 1.6, 8.5, z - 0.6)
+		k:block(shade, 1.2, 0.35, 0.9, sx * 5.6, 37.3, F - 0.5, 0, { roll = sx * 25 })
 	end
-	chest(k, 0, 2.6, inZ - 9, 180)
-	-- side alcoves of treasure, a chest in each
+	k:block(stone, 10, 4, 1.2, 0, 31.8, F - 0.6)
+	k:block(stone, 7, 2, 1.2, 0, 29.4, F - 0.6)
+	k:block(fresh, 4.6, 3.6, 2.2, 0, 26.6, F - 1.1, 0, { roll = -6 })
+	-- the cobra on the brow, its hood worn away
+	k:block(nemesB, 2.4, 5.5, 1.8, 0, 61, F - 2.1)
+	k:ball(gold, 2.2, 0, 64, F - 2.1)
+	-- weathering: erosion grooves, chips out of the crown and wings
+	for _, c in { { -12, 40, 8, 0.3 }, { 13, 46, -12, 0.3 }, { -4, 33, 20, 0.25 }, { 24, 40, 0, 0.35 }, { -25, 48, 5, 0.35 }, { 6, 57, -25, 0.25 } } do
+		k:block(deep, c[4], 7, 0.3, c[1], c[2], if math.abs(c[1]) > 17 then -56.2 else F - 0.2, 0, { roll = c[3] })
+	end
+	for _, c in { { -20, 71, -0.5 }, { 15, 76, 1.5 }, { -26, 37, -14 } } do
+		k:block(deep, 3, 2.4, 3, c[1], c[2], F + c[3])
+	end
+	-- sand drifting over the crown and banked against the neck
+	k:wedge(duneL, 22, 3, 12, -4, B + 1.5, F - 6, 0)
+	k:wedge(duneL, 14, 2.4, 10, 8, B + 1.2, F - 4, 0)
+	k:wedge(duneL, 18, 2.4, 9, -3, 80.7, -36, 180)
+	k:wedge(duneL, 12, 1.6, 8, 5, 80.3, -45, 0)
+
+	-- the looters' tunnel: timber-shored cells, 8 wide, 9 high, winding from the dune's foot to the hall door
+	local cells = { { -30, -80 }, { -30, -70 }, { -30, -60 }, { -30, -50 }, { -20, -50 }, { -10, -50 }, { 0, -50 }, { 0, -40 } }
+	local has = {}
+	for _, c in cells do
+		has[c[1] .. "," .. c[2]] = true
+	end
+	local function open(x, z)
+		return has[x .. "," .. z] or (x == -30 and z == -90) or (x == 0 and z == -30)
+	end
+	for i, c in cells do
+		local x, z = c[1], c[2]
+		k:block(P.sand.d, 10, 0.2, 10, x, 0.1, z)
+		k:block(timberD, 10, 1, 10, x, 9.5, z)
+		local alongZ = open(x, z - 10) or open(x, z + 10)
+		for _, s in { { -10, 0 }, { 10, 0 }, { 0, -10 }, { 0, 10 } } do
+			if not open(x + s[1], z + s[2]) then
+				local sx, sz = if s[1] ~= 0 then 1 else 10, if s[2] ~= 0 then 1 else 10
+				k:block(P.sand.d, sx, 9, sz, x + s[1] * 0.45, 4.5, z + s[2] * 0.45)
+			end
+		end
+		-- a frame across the way: two props and a cap beam
+		local yaw = if alongZ and not (open(x - 10, z) or open(x + 10, z)) then 0 else 90
+		if alongZ and (open(x - 10, z) or open(x + 10, z)) then
+			yaw = 45
+		end
+		if yaw ~= 45 then
+			local f = CFrame.new(x, 0, z) * CFrame.Angles(0, rad(yaw), 0)
+			for _, sx in { -1, 1 } do
+				local p = f * CFrame.new(sx * 3.5, 0, 0)
+				k:block(timber, 0.9, 8.2, 0.9, p.X, 4.1, p.Z, yaw)
+			end
+			k:block(timber, 8.2, 0.9, 1, x, 8.55, z, yaw)
+		end
+		if i % 2 == 0 then
+			k:block(P.ink, 0.2, 1.4, 0.2, x, 8.3, z)
+			k:block(P.ink, 0.8, 1, 0.8, x, 7.2, z)
+			k:neon(P.flame, 0.5, 0.6, 0.5, x, 7.2, z, 0, { nc = true, name = "Torch" })
+		end
+	end
+	-- the portal at the dune's foot: heavy posts, a lintel, braces, a warning skull
 	for _, sx in { -1, 1 } do
-		local x = sx * (inX - 3)
-		chest(k, x, 0.6, 4, sx * 90)
-		for i = 0, 5 do
-			k:block(if i % 2 == 0 then goldL else gold, 1.2, 0.5, 0.8, x - sx * 0.4 + (i % 3) * 0.7, 0.85 + (i // 3) * 0.5, 8 + (i % 2) * 0.6, i * 25, { smooth = true })
-		end
-		k:merge(C.pot(P.bronze, P.brass.m, 1.4), x, 0.6, 0.6)
-		k:merge(C.pot(P.madder.d, P.saffron.m, 1), x - sx * 0.6, 0.6, -1.6)
+		k:block(timber, 1.3, 11, 1.3, -30 + sx * 5.3, 5.5, -85.6)
+		k:block(timber, 0.7, 5, 0.7, -30 + sx * 3.6, 9, -85.6, 0, { roll = sx * 45 })
 	end
-	k:merge(skull(1), -6, 0.6, -14, 40)
-	k:merge(skull(2), 9, 0.6, -6, -70)
-	-- where the den's jackals and raiders wait
-	for _, g in { { -7, -8, "Jackal" }, { 7, -4, "Jackal" }, { 0, 6, "Jackal" }, { -16, 6, "Raider" }, { 16, -6, "Raider" }, { 0, 10, "Raider" } } do
+	k:block(timberD, 13, 1.4, 1.6, -30, 11.4, -85.6)
+	k:merge(skull(1), -30, 12.1, -86.2)
+	-- the looters' camp before it: a tent, a cold fire, crates, a barrow and a pick in the sand
+	roundTent(k, -54, -104, P.sand.l, P.madder.d, 12, 3)
+	for i = 0, 6 do
+		local a = rad(i * 360 / 7)
+		k:chamfer(P.stone.m, 1.1, 0.7, 0.9, -32 + cos(a) * 1.6, 0, -104 + sin(a) * 1.6, 0.25, -i * 51)
+	end
+	for i = 0, 2 do
+		k:cylX(P.ink, 2.6, 0.45, -32, 0.35 + i * 0.1, -104, i * 60)
+	end
+	k:block(timber, 3, 3, 3, -16, 1.5, -98, 20)
+	k:block(timberD, 2.4, 2.4, 2.4, -15.6, 4.2, -98.3, 50)
+	k:block(timber, 3, 2.4, 3, -12.4, 1.2, -101, -10)
+	k:block(timberD, 2.2, 1.2, 4.2, -40, 1.4, -94, 15)
+	k:cylX(P.ink, 0.6, 1.6, -40, 0.8, -96.1, 105)
+	k:block(timber, 0.3, 4.6, 0.3, -21, 2, -92, 0, { roll = 25 })
+	k:block(P.stone.d, 2.6, 0.4, 0.4, -21.9, 4.1, -92, 0, { roll = 25 })
+
+	-- the hall under his head: x +-28, z -35..25, a starry blue ceiling
+	local HW, HZ0, HZ1, HH, HT = 56, -35, 25, 21.6, 2
+	local wall = P.stone.m
+	local hz = (HZ0 + HZ1) / 2
+	Bd.face(k, CFrame.new(0, 0, HZ0 + HT / 2), HW, HH, HT, { { x = 0, w = 8, y0 = 0, y1 = 9 } }, wall)
+	Bd.face(k, CFrame.new(0, 0, HZ1 - HT / 2) * CFrame.Angles(0, rad(180), 0), HW, HH, HT, {}, wall)
+	for _, sx in { -1, 1 } do
+		Bd.face(k, CFrame.new(sx * (HW / 2 - HT / 2), 0, hz) * CFrame.Angles(0, rad(-90 * sx), 0), HZ1 - HZ0 - 2 * HT, HH, HT, {}, wall)
+	end
+	k:block(P.cobalt.d, HW - 2 * HT, 0.4, HZ1 - HZ0 - 2 * HT, 0, HH + 0.2, hz)
+	for i = 0, 13 do
+		local sx, sz = ((i * 37) % 48) - 24, ((i * 53) % 52) - 30
+		k:block(P.saffron.l, 0.9, 0.12, 0.9, sx, HH - 0.06, sz, 45, { smooth = true })
+	end
+	k:block(P.stone.l, HW - 2 * HT, 0.3, HZ1 - HZ0 - 2 * HT, 0, 0.15, hz)
+	for i = -2, 2 do
+		k:block(P.stone.m, 0.2, 0.32, HZ1 - HZ0 - 2 * HT, i * 10, 0.16, hz, 0, { smooth = true })
+	end
+	-- a painted frieze round the walls, a row of faded glyphs under it
+	local ix, iz0, iz1 = HW / 2 - HT, HZ0 + HT, HZ1 - HT
+	for _, sx in { -1, 1 } do
+		local x = sx * (ix - 0.2)
+		k:block(P.cobalt.md, 0.4, 1.2, iz1 - iz0, x, 15.5, hz)
+		k:block(P.madder.d, 0.4, 0.6, iz1 - iz0, x, 14.6, hz)
+		for j = 0, 9 do
+			local z = iz0 + 4 + j * 5.2
+			local col = ({ P.wood.d, P.teal.d, P.madder.d })[j % 3 + 1]
+			k:block(col, 0.3, 1.6 + (j % 2) * 0.8, 0.9 + (j % 3) * 0.4, x - sx * 0.05, 12 + (j % 2) * 0.4, z, 0, { smooth = true })
+		end
+	end
+	k:block(P.cobalt.md, ix * 2, 1.2, 0.4, 0, 15.5, iz1 - 0.2)
+	k:block(P.madder.d, ix * 2, 0.6, 0.4, 0, 14.6, iz1 - 0.2)
+	-- two rows of papyrus columns, an architrave over each row
+	for _, sx in { -1, 1 } do
+		for _, z in { -24, -12, 0, 12 } do
+			local x = sx * 13
+			k:chamfer(P.stone.l, 4.4, 1.2, 4.4, x, 0.3, z, 0.35)
+			k:octo(stone, 16.4, 3.4, x, 1.5, z)
+			k:block(nemesA, 3.6, 1, 3.6, x, 4, z, 0, { smooth = true })
+			k:block(P.madder.d, 3.6, 0.5, 3.6, x, 4.9, z, 0, { smooth = true })
+			k:block(P.teal.d, 4.6, 1.6, 4.6, x, 18.7, z)
+			k:block(stone, 5.4, 1.2, 5.4, x, 20.1, z)
+		end
+		k:block(shade, 5, 0.9, 42, sx * 13, 21.1, -6)
+	end
+	-- wall torches in iron cradles
+	for _, t in { { -1, -26 }, { -1, -6 }, { -1, 14 }, { 1, -26 }, { 1, -6 }, { 1, 14 } } do
+		local x = t[1] * (ix - 0.8)
+		k:block(P.ink, 1.2, 0.3, 0.9, x, 8.2, t[2])
+		k:block(P.ink, 0.8, 0.8, 0.8, x + -t[1] * 0.2, 8.8, t[2])
+		k:neon(P.flame, 0.6, 0.9, 0.6, x + -t[1] * 0.2, 9.5, t[2], 20, { nc = true, name = "Torch" })
+	end
+	-- the dais, the gilded coffin, jackal statues on either side
+	k:box(P.stone.l, -11, 0.3, 11, 11, 1.5, 23)
+	k:box(P.stone.m, -8, 1.5, 14, 8, 2.7, 23)
+	k:block(deep, 4.6, 2.2, 10, 0, 3.8, 18.5)
+	k:block(gold, 4, 1.4, 9.4, 0, 5.6, 18.5)
+	k:block(gold, 3, 1.2, 2.6, 0, 6.6, 15)
+	k:block(nemesA, 3.2, 0.5, 2.8, 0, 7.4, 15, 0, { smooth = true })
+	k:block(nemesA, 4.1, 0.4, 0.6, 0, 6.2, 17, 0, { smooth = true })
+	k:block(P.madder.m, 3.2, 0.3, 4, 0, 6.4, 20, 0, { smooth = true })
+	for _, sx in { -1, 1 } do
+		local x = sx * 9
+		k:box(P.stone.l, x - 2.4, 0.3, 12, x + 2.4, 3.3, 20)
+		local jk = P.ink
+		k:block(jk, 3, 2.2, 6, x, 4.4, 16.5)
+		k:block(jk, 2.6, 3.4, 2.8, x, 6.2, 14.6, 0, { pitch = -15 })
+		for _, lx in { -0.8, 0.8 } do
+			k:block(jk, 0.7, 3, 0.7, x + lx, 4.8, 13.4)
+		end
+		k:block(jk, 1.8, 1.8, 2.2, x, 8.6, 13.8)
+		k:block(jk, 1, 1, 2.4, x, 8.3, 12)
+		for _, ex in { -0.55, 0.55 } do
+			k:block(jk, 0.5, 2.4, 0.6, x + ex, 10.6, 14.2, 0, { roll = ex * 10 })
+			k:block(gold, 0.3, 0.3, 0.2, x + ex * 0.9, 8.9, 12.68, 0, { smooth = true })
+		end
+		k:block(gold, 2.9, 0.5, 2.5, x, 7.7, 14.4, 0, { smooth = true })
+		k:block(jk, 0.6, 0.8, 4, x, 3.8, 20.2, 0, { pitch = 40 })
+	end
+	-- the gold, the chests, pots, a broken column, a looter who never left
+	chest(k, 0, 0.3, 8, 180)
+	chest(k, -21, 0.3, 19, 140)
+	chest(k, 21, 0.3, 19, 220)
+	for _, g in { { -18, 14 }, { 18, 13 }, { -6, 10 }, { 6, 9 } } do
+		for i = 0, 4 do
+			k:block(if i % 2 == 0 then gold else P.brass.l, 1.2, 0.5, 0.8, g[1] + (i % 3) * 0.7 - 0.7, 0.55 + (i // 3) * 0.5, g[2] + (i % 2) * 0.6, i * 25, { smooth = true })
+		end
+	end
+	k:merge(C.pot(P.adobe.m, P.teal.m, 1.4), -22, 0.3, 8)
+	k:merge(C.pot(P.madder.d, P.saffron.m, 1.1), -20, 0.3, 4)
+	k:merge(C.pot(P.adobe.m, P.cobalt.m, 1.2), 22, 0.3, 6)
+	k:block(stone, 3.4, 3.4, 9, -20, 1.7, -16, 30)
+	k:octo(stone, 4, 3.4, -18, 0.3, -24)
+	k:block(P.cream, 1.4, 0.4, 2.4, 6, 0.5, -28, 70, { smooth = true })
+	k:block(P.cream, 0.9, 0.9, 0.9, 7.4, 0.75, -27.4, 0, { smooth = true })
+	k:block(P.cream, 2.2, 0.25, 0.25, 4.9, 0.45, -27, 20, { smooth = true })
+	-- sand that has run in: drifts along the walls and a cone under a crack in the ceiling
+	k:wedge(duneL, 10, 2.4, 5, -20, 1.5, -31, 180)
+	k:wedge(duneL, 5, 3, 14, 23.5, 1.8, -22, -90)
+	k:octo(duneL, 1.2, 6, 14, 0.3, 2)
+	k:octo(duneL, 1, 3.6, 14, 1.5, 2)
+
+	-- where the den's jackals and raiders wait, and loose loot
+	for _, g in { { -30, -62, "Jackal" }, { -8, -20, "Jackal" }, { 8, -14, "Jackal" }, { 0, -2, "Jackal" }, { -16, 4, "Raider" }, { 16, -6, "Raider" }, { 0, 10, "Raider" }, { -20, -50, "Raider" } } do
 		k:anchor("Guard", g[1], 1, g[2], 0, { Role = g[3] })
 	end
-	k:anchor("Loot", -inX + 2, 0.8, -14, 0, { Tier = 2 })
-	k:anchor("Loot", inX - 2, 0.8, -14, 0, { Tier = 2 })
-	-- outside: his hand reaching out of the sand, the crook half buried
-	local hx, hz = -W / 2 - 18, -8
-	k:block(face, 8, 7, 5, hx, 3.5, hz, 15, { roll = -8 })
-	for i = 0, 3 do
-		k:block(face, 1.7, 6, 1.9, hx - 2.7 + i * 1.8, 9.6 + (if i == 1 or i == 2 then 0.8 else 0), hz + 0.4, 15, { roll = -8 })
-	end
-	k:block(face, 1.8, 4, 1.9, hx + 5, 6, hz, 15, { roll = -55 })
-	k:block(gold, 6, 0.8, 0.9, hx, 6, hz - 2.3, 15)
-	for i = 0, 5 do
-		k:cylX(if i % 2 == 0 then gold else blue, 2.4, 1, W / 2 + 14 + i * 2.3, 0.4, -14 - i * 0.6, -15)
-	end
-	k:block(gold, 1, 3.6, 1, W / 2 + 12.6, 1.4, -13, 0, { roll = 40 })
+	k:anchor("Loot", -22, 0.8, -28, 0, { Tier = 2 })
+	k:anchor("Loot", 22, 0.8, -28, 0, { Tier = 2 })
+	k:anchor("Loot", -30, 0.6, -72, 0, { Tier = 2 })
 	return k
 end
 
 -- EASTER EGG: a snowman in the desert, half melted: hat, scarf, carrot, a puddle round him; a gift box at his feet
 local function snowman(_v)
 	local k = Kit.prop("Snowman")
-	k:block(P.water, 7, 0.1, 6, 0.4, 0.05, 0.2, 10, { smooth = true })
-	k:ball(P.white, 4.6, 0, 1.6, 0)
-	k:ball(P.white, 3.4, 0.1, 4.6, 0)
-	k:ball(P.white, 2.4, 0.15, 6.9, 0)
-	k:cylV(P.ink, 0.25, 2.4, 0.15, 7.9, 0)
-	k:cylV(P.ink, 1.8, 1.5, 0.15, 8.1, 0)
-	k:cylV(P.madder.m, 0.3, 1.56, 0.15, 8.3, 0)
-	k:block(P.madder.m, 2.8, 0.6, 2.8, 0.1, 5.9, 0, 0, { smooth = true })
-	k:block(P.madder.m, 0.7, 2, 0.3, 0.8, 4.9, -1.45, 0, { smooth = true, roll = 8 })
-	k:wedge(P.saffron.m, 0.4, 0.4, 1.4, 0.15, 6.9, -1.7, 0, { pitch = 90 })
-	for _, sx in { -1, 1 } do
-		k:ball(P.ink, 0.35, 0.15 + sx * 0.45, 7.3, -1.08)
-		k:block(P.wood.d, 0.2, 0.2, 3, sx * 2.3, 5, 0, 90, { roll = sx * 30 })
+	local snow, slush, shade = P.white, P.cream, P.sand.l
+	local function tilt(x, y, z, yaw, pitch, roll)
+		return CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(yaw), 0) * CFrame.Angles(math.rad(pitch), 0, math.rad(roll))
 	end
+
+	k:cylV(P.water, 0.06, 13, 0.6, 0, 0.4)
+	k:block(P.water, 4, 0.06, 3, 5.6, 0.03, 3.2, 25, { smooth = true })
+	k:block(P.water, 3, 0.06, 2.4, -4.6, 0.03, -3.4, -15, { smooth = true })
+	k:cylV(shade, 0.04, 14.4, 0.6, -0.02, 0.4)
+	k:cylV(slush, 0.35, 8.6, 0.2, 0.06, 0.2)
+	k:cylV(snow, 0.55, 7, 0.1, 0.3, 0.1)
+
+	k:ball(snow, 5.6, 0, 1.5, 0)
+	k:ball(snow, 3.8, 0.35, 4.55, 0.1)
+	k:ball(snow, 2.7, 0.85, 6.6, -0.25)
+
+	k:cylV(snow, 0.5, 4.4, 0.3, 3.0, 0.05)
+	k:cylV(snow, 0.35, 3.0, 0.8, 5.55, -0.2)
+	for _, d in { { 2.9, 0.2, -2.6 }, { -2.7, 0.2, -2.4 }, { 3.6, 0.15, 1.9 } } do
+		k:ball(snow, 0.9, d[1], d[2], d[3])
+	end
+
+	k:raw("Cylinder", Vector3.new(0.3, 3.4, 3.4), tilt(1.05, 7.75, -0.25, 0, 0, 90 + 16), P.ink)
+	k:raw("Cylinder", Vector3.new(2.1, 2.1, 2.1), tilt(1.35, 8.75, -0.25, 0, 0, 90 + 16), P.ink)
+	k:raw("Cylinder", Vector3.new(0.42, 2.16, 2.16), tilt(1.17, 8.12, -0.25, 0, 0, 90 + 16), P.madder.m)
+
+	k:raw("Cylinder", Vector3.new(0.9, 0.55, 0.55), tilt(0.8, 6.45, -1.75, 90, 0, -18), P.saffron.m)
+	k:raw("Cylinder", Vector3.new(0.7, 0.36, 0.36), tilt(0.75, 6.22, -2.5, 90, 0, -28), P.saffron.m)
+	k:wedge(P.saffron.d, 0.26, 0.26, 0.5, 0.72, 5.98, -2.95, 0, { pitch = -120 })
+	k:block(P.palm.m, 0.12, 0.35, 0.12, 0.85, 6.7, -1.5, 0, { roll = 20 })
+
+	k:ball(P.ink, 0.42, 0.35, 7.05, -1.32)
+	k:ball(P.ink, 0.42, 1.35, 6.95, -1.32)
+	for i = 0, 4 do
+		local t = (i - 2) / 2
+		k:ball(P.ink, 0.26, 0.85 + t * 0.75, 5.85 - (1 - t * t) * 0.28 + t * 0.12, -1.18 + math.abs(t) * 0.12)
+	end
+
+	k:cylV(P.madder.m, 0.7, 3.15, 0.55, 5.35, 0)
 	for i = 0, 2 do
-		k:ball(P.ink, 0.3, 0.1, 3.9 + i * 0.6, -1.62 + math.abs(i - 1) * 0.06)
+		k:cylV(P.cream, 0.12, 3.2, 0.55, 5.45 + i * 0.22, 0)
 	end
-	k:block(P.cobalt.m, 2, 1.6, 2, 2.6, 0.8, -2, 20, { smooth = true })
-	k:block(P.gold, 2.06, 0.35, 0.4, 2.6, 0.8, -2, 20, { smooth = true })
-	k:anchor("Loot", 2.6, 1.8, -2, 0, { Tier = 2 })
+	k:block(P.madder.m, 0.75, 2.6, 0.3, -0.4, 4.4, -1.6, 0, { smooth = true, roll = -10, pitch = 14 })
+	k:block(P.madder.m, 0.75, 2.1, 0.3, 0.45, 4.6, -1.72, 0, { smooth = true, roll = 6, pitch = 12 })
+	for _, x in { -0.62, -0.4, -0.18 } do
+		k:block(P.cream, 0.1, 0.45, 0.32, x - 0.2, 3.0, -1.95, 0, { roll = -10 })
+	end
+
+	k:raw("Cylinder", Vector3.new(3.2, 0.24, 0.24), tilt(2.85, 5.2, 0.2, 0, 0, 28), P.wood.d)
+	k:raw("Cylinder", Vector3.new(0.9, 0.14, 0.14), tilt(3.9, 6.15, 0.2, 0, 0, 75), P.wood.d)
+	k:raw("Cylinder", Vector3.new(0.8, 0.14, 0.14), tilt(4.15, 5.45, 0.25, 0, 0, -15), P.wood.d)
+	k:raw("Cylinder", Vector3.new(3.2, 0.24, 0.24), tilt(-3.7, 0.18, -1.6, 35, 0, 0), P.wood.d)
+	k:raw("Cylinder", Vector3.new(0.8, 0.14, 0.14), tilt(-4.6, 0.25, -2.4, 80, 0, 4), P.wood.d)
+	k:ball(P.cobalt.m, 0.8, -5.0, 0.35, -2.75)
+	k:block(P.cobalt.l, 0.3, 0.28, 0.5, -4.7, 0.3, -2.95, 35)
+
+	k:ball(P.ink, 0.36, 2.2, 0.12, -3.1)
+	k:ball(P.ink, 0.36, -1.4, 0.12, -3.6)
+	k:ball(P.ink, 0.36, 0.5, 0.12, -4.2)
+
+	local ux, uz = -4.4, 3.2
+	k:raw("Cylinder", Vector3.new(9.4, 0.22, 0.22), tilt(ux + 0.4, 4.6, uz, 0, 0, 90 - 6), P.wood.l)
+	local top = Vector3.new(ux + 0.88, 9.2, uz)
+	for i = 0, 7 do
+		local yaw = i * 45
+		local col = i % 2 == 0 and P.madder.m or P.cream
+		local r = math.rad(yaw)
+		local dir = Vector3.new(math.sin(r), 0, math.cos(r))
+		local c = top + dir * 2.1 - Vector3.new(0, 0.55 + (i % 2) * 0.03, 0)
+		k:raw("Wedge", Vector3.new(3.4, 0.16, 4.2), CFrame.lookAt(c, c + dir) * CFrame.Angles(math.rad(-15), 0, 0) * CFrame.Angles(0, math.rad(180), 0), col)
+	end
+	k:ball(P.gold, 0.45, top.X, top.Y + 0.1, top.Z)
+	k:block(P.sand.m, 1.6, 0.3, 1.6, ux, 0.1, uz, 20, { smooth = true })
+
+	k:block(P.cobalt.m, 2, 1.6, 2, 3.4, 0.8, -3.4, 20, { smooth = true })
+	k:block(P.gold, 2.06, 0.35, 0.4, 3.4, 0.8, -3.4, 20, { smooth = true })
+	k:block(P.gold, 0.4, 0.35, 2.06, 3.4, 1.0, -3.4, 20, { smooth = true })
+	k:ball(P.gold, 0.6, 3.4, 1.75, -3.4)
+	k:anchor("Loot", 3.4, 1.8, -3.4, 0, { Tier = 2 })
 	return k
 end
 

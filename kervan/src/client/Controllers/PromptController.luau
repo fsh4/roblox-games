@@ -304,9 +304,27 @@ local function stepDots(gui)
 end
 
 function PromptController.start()
-	local gui = Instance.new("Folder") -- BillboardGuis live straight under PlayerGui (not inside a ScreenGui)
-	gui.Name = "KervanPrompts"
-	gui.Parent = player:WaitForChild("PlayerGui")
+	-- BillboardGuis live straight under PlayerGui (not inside a ScreenGui). A respawn (a revive) can clear PlayerGui,
+	-- so the holder is made again when it goes, else no Take / Revive button would show after getting up
+	local gui: Folder
+	local function holder()
+		if gui and gui.Parent then
+			return gui
+		end
+		for prompt, bb in dots do
+			bb:Destroy()
+			dots[prompt] = nil
+		end
+		for prompt, close in open do
+			pcall(close)
+			open[prompt] = nil
+		end
+		gui = Instance.new("Folder")
+		gui.Name = "KervanPrompts"
+		gui.Parent = player:WaitForChild("PlayerGui")
+		return gui
+	end
+	holder()
 	for _, d in Workspace:GetDescendants() do
 		track(d)
 	end
@@ -316,7 +334,7 @@ function PromptController.start()
 		acc += dt
 		if acc >= 0.12 then
 			acc = 0
-			stepDots(gui)
+			stepDots(holder())
 		end
 	end)
 	ProximityPromptService.PromptShown:Connect(function(prompt, inputType)
@@ -330,7 +348,7 @@ function PromptController.start()
 		if open[prompt] then
 			open[prompt]()
 		end
-		open[prompt] = build(prompt, inputType, gui)
+		open[prompt] = build(prompt, inputType, holder())
 		prompt.PromptHidden:Once(function()
 			if open[prompt] then
 				open[prompt]()

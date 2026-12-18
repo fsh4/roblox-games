@@ -70,7 +70,7 @@ if tpl then
 	den:PivotTo(CFrame.new(0, 0, 3000))
 	den.Parent = Workspace
 	local size = den:GetExtentsSize()
-	check("the den is big", size.X >= 50 and size.Y >= 30, string.format("%.0f x %.0f x %.0f", size.X, size.Y, size.Z))
+	check("the den is huge: a great dune with the head rising high", size.X >= 150 and size.Z >= 150 and size.Y >= 70, string.format("%.0f x %.0f x %.0f", size.X, size.Y, size.Z))
 	local roles, chests, torches, eyes = { Jackal = 0, Raider = 0 }, 0, 0, 0
 	for _, c in den:GetChildren() do
 		if c.Name == "Guard" then
@@ -86,15 +86,15 @@ if tpl then
 	end
 	check("jackal and raider spots inside", roles.Jackal >= 3 and roles.Raider >= 3, roles.Jackal .. "/" .. roles.Raider)
 	check("treasure chests inside", chests >= 3, chests)
-	check("torches and eyes", torches >= 4 and eyes == 2, torches .. "/" .. eyes)
+	check("torches light the way, nothing glows outside", torches >= 8 and eyes == 0, torches .. "/" .. eyes)
 
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { den }
 	local pv = den:GetPivot()
-	local function clear(fromZ, toZ, y)
-		local a = pv:PointToWorldSpace(Vector3.new(0, y, fromZ))
-		local b = pv:PointToWorldSpace(Vector3.new(0, y, toZ))
+	local function clear(x0, z0, x1, z1, y)
+		local a = pv:PointToWorldSpace(Vector3.new(x0, y, z0))
+		local b = pv:PointToWorldSpace(Vector3.new(x1, y, z1))
 		local hit = Workspace:Raycast(a, b - a, params)
 		while hit and not hit.Instance.CanCollide do
 			local nxt = hit.Position + (b - a).Unit * 0.05
@@ -102,10 +102,13 @@ if tpl then
 		end
 		return hit == nil, hit and hit.Instance.Name
 	end
-	local ok1, by1 = clear(-60, -8, 3)
-	check("the mouth lets a player walk in", ok1, by1)
-	local ok2 = clear(-60, -8, 18)
-	check("the face above the mouth is solid", not ok2)
+	local okA, byA = clear(-30, -96, -30, -52, 3)
+	local okB, byB = clear(-34, -50, -4, -50, 3)
+	local okC, byC = clear(0, -54, 0, -10, 3)
+	check("the tunnel runs in from the dune's foot", okA, byA)
+	check("it turns along inside the dune", okB, byB)
+	check("and opens into the tomb hall", okC, byC)
+	check("the dune is solid above the tunnel", not clear(-30, -100, -30, -52, 18))
 
 	Workspace:SetAttribute("Mode", "Journey")
 	local ES = require(Services.EnemyService)
@@ -115,11 +118,12 @@ if tpl then
 	Secret.dress(den)
 	local lit = 0
 	for _, c in den:GetChildren() do
-		if (c.Name == "Torch" or c.Name == "Eye") and c:FindFirstChildOfClass("PointLight") then
+		local l = c:FindFirstChildOfClass("PointLight")
+		if c.Name == "Torch" and l and l.Shadows and l.Range <= 16 then
 			lit += 1
 		end
 	end
-	check("torches and eyes give light", lit == torches + eyes, lit)
+	check("torch light stays inside (short, with shadows)", lit == torches, lit)
 	local j1, r1 = Secret.counts(1)
 	local j6, r6 = Secret.counts(6)
 	check("a lone player meets a few keepers", j1 == 3 and r1 == 2, j1 .. "/" .. r1)
@@ -131,7 +135,9 @@ if tpl then
 	local inside, low = 0, 0
 	for _, p in (made and made.at or {}) do
 		local loc = pv:PointToObjectSpace(p)
-		if math.abs(loc.X) < 28 and math.abs(loc.Z) < 23 then
+		local hall = math.abs(loc.X) < 28 and loc.Z > -35 and loc.Z < 25
+		local tunnel = loc.X > -35 and loc.X < 5 and loc.Z > -85 and loc.Z < -35
+		if hall or tunnel then
 			inside += 1
 		end
 		if loc.Y < 8 then

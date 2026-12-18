@@ -119,14 +119,14 @@ Cargo.REASON = {
 	far = "Too far away",
 }
 
--- E3 speed: up to 50% load no effect, up to 100% 10% slower, above 30% slower (a saddle cover halves the loss)
+-- E3 speed (v38 lighter): up to 75% load no effect, up to 100% 5% slower, above 12% slower (a saddle cover halves the loss)
 function Cargo.speedFactor(kg: number, limit: number, cover: boolean?): number
 	local r = kg / limit
 	local f = 1
 	if r > 1 then
-		f = 0.7
-	elseif r > 0.5 then
-		f = 0.9
+		f = 0.88
+	elseif r > 0.75 then
+		f = 0.95
 	end
 	if cover then
 		f = 1 - (1 - f) / 2

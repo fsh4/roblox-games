@@ -329,6 +329,16 @@ local wRide = Needs.rates(25, false, true)
 check("running doubles water, riding saves some", math.abs(wRun / wWalk - 2) < 0.01 and wRide < wWalk)
 check("full water lasts about 14 min walking at 25 C", math.abs(100 / wWalk / 60 - Needs.WATER_MIN / Needs.heatFactor(25)) < 0.01)
 check("the cold hurts only under 8 C, more the colder it gets", Needs.coldHurt(10) == 0 and Needs.coldHurt(4) > 0 and Needs.coldHurt(-6) > Needs.coldHurt(4))
+check("v38 the cold bites harder: a freezing night kills in under a minute and a half", 100 / Needs.coldHurt(-6) < 90 and Needs.coldHurt(6) >= 0.8, Needs.coldHurt(-6))
+local fz = 0
+for _ = 1, 20 do
+	fz = Needs.frost(fz, true, 1)
+end
+local half = fz
+for _ = 1, 20 do
+	fz = Needs.frost(fz, false, 1)
+end
+check("v38 freezing turns you blue slowly, warmth brings you back", half > 0.4 and half < 0.6 and fz == 0, string.format("%.2f -> %.2f", half, fz))
 check("the first nights are mild, the last ones freeze", Needs.temperature(2, nil, 0, false, Needs.chill(0)) > 8 and Needs.temperature(2, nil, 0, false, Needs.chill(1)) < 0, string.format("%.1f / %.1f", Needs.temperature(2, nil, 0, false, Needs.chill(0)), Needs.temperature(2, nil, 0, false, Needs.chill(1))))
 check("half way the night already bites", Needs.temperature(2, nil, 0, false, Needs.chill(0.5)) < 8)
 check("chill does not touch the day", Needs.temperature(14, nil, 0, false, Needs.chill(0)) == Needs.temperature(14))

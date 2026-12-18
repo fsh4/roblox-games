@@ -53,6 +53,10 @@ end
 -- ground under a point: the "Camels" group collides with neither characters nor camels, so the ray skips both
 local rayParams = RaycastParams.new()
 rayParams.CollisionGroup = "Camels"
+local ledgeRay = RaycastParams.new()
+ledgeRay.CollisionGroup = "Camels"
+ledgeRay.RespectCanCollide = true
+
 local function groundY(pos)
 	local hit = Workspace:Raycast(pos + Vector3.new(0, 20, 0), Vector3.new(0, -80, 0), rayParams)
 	return hit and hit.Position.Y
@@ -688,6 +692,12 @@ function CamelService.stepCamel(st, dt)
 	local fwd = Vector3.new(-math.sin(st.yaw), 0, -math.cos(st.yaw))
 	root.Move.PlaneVelocity = Vector2.new(fwd.X, fwd.Z) * st.speedWant
 	root.Face.CFrame = CFrame.Angles(0, st.yaw, 0)
+	if st.speedWant > 1.5 and os.clock() > (st.hopAt or 0) then
+		local h = Camel.ledge(root, fwd, ledgeRay)
+		if h and Camel.hop(root, h) then
+			st.hopAt = os.clock() + Camel.STEP_GAP
+		end
+	end
 
 	-- idle long enough -> kneel and rest
 	if not target and st.gait == "Idle" and not st.busy and speed < 1 then

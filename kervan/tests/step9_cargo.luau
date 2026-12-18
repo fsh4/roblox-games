@@ -100,7 +100,7 @@ check("one camel: 18 slots", stop == "Rope" and #got == 18, #got)
 local r = fill("Camel", { "WaterBarrel", "WaterBarrel", "Salt", "Salt", "Salt", "Salt" })
 check("the camel takes 140 kg (up to 120%)", #r == 6 and Cargo.kg(r) == 140, Cargo.kg(r))
 local six = fill("Camel", { "WaterBarrel", "WaterBarrel", "WaterBarrel", "WaterBarrel", "WaterBarrel", "WaterBarrel" })
-check("6 barrels: over the limit, 30% slower, a 7th is too heavy", #six == 6 and Cargo.speedFactor(Cargo.kg(six), 220) == 0.7 and select(2, Cargo.canAdd("Camel", six, "WaterBarrel")) == "heavy")
+check("6 barrels: over the limit, 12% slower, a 7th is too heavy", #six == 6 and Cargo.speedFactor(Cargo.kg(six), 220) == 0.88 and select(2, Cargo.canAdd("Camel", six, "WaterBarrel")) == "heavy")
 check("arms: one heavy thing only", Cargo.canAdd("Carry", {}, "WaterBarrel") and select(2, Cargo.canAdd("Carry", {}, "Rope")) == "light" and select(2, Cargo.canAdd("Carry", { "Salt" }, "Carpet")) == "room")
 check("heavy hands slow you down", Cargo.carrySpeed({ "Rope" }) == nil and Cargo.carrySpeed({ "Salt" }) == 12 and Cargo.carrySpeed({ "WaterBarrel" }) == 9 and Cargo.dragging({ "WaterBarrel" }))
 check("bag: 3 light things (a waterskin fits, salt does not)", Cargo.canAdd("Bag", {}, "Waterskin") and select(2, Cargo.canAdd("Bag", {}, "Salt")) == "heavy" and Cargo.canAdd("Bag", { "Rope", "Torch" }, "Needle") and select(2, Cargo.canAdd("Bag", { "Rope", "Torch", "Bandage" }, "Needle")) == "room")
@@ -115,8 +115,8 @@ check("every item is either light (bag) or heavy (arms)", (function()
 end)())
 check("use texts", Cargo.useText("Waterskin") == "Hold to drink  +40 water" and Cargo.useText("Rope") == nil)
 check("no pack camel, no backpack", Cargo.HOLDERS.Pack == nil and Cargo.HOLDERS.Back == nil and Cargo.HOLDERS.Ride == nil)
-check("E3 speed: <=50% full, <=100% -10%, more -30%", Cargo.speedFactor(30, 60) == 1 and Cargo.speedFactor(45, 60) == 0.9 and Cargo.speedFactor(66, 60) == 0.7)
-check("speed text", Cargo.speedText(30, 60) == "Full speed" and Cargo.speedText(45, 60) == "10% slower")
+check("E3 speed: <=75% full, <=100% -5%, more -12%", Cargo.speedFactor(45, 60) == 1 and Cargo.speedFactor(50, 60) == 0.95 and Cargo.speedFactor(66, 60) == 0.88)
+check("speed text", Cargo.speedText(30, 60) == "Full speed" and Cargo.speedText(50, 60) == "5% slower")
 check("encode / decode", table.concat(Cargo.decode(Cargo.encode({ "Rope", "Silk" })), ",") == "Rope,Silk" and #Cargo.decode("Rope,Nope,") == 1)
 
 -- any load that fits by the rules also fits on the camel's back
@@ -344,7 +344,7 @@ check("...and can be taken back out", ride:GetAttribute("Cargo") == "Carpet,Date
 for _ = 1, 4 do
 	CG.addToCamel(ride, "Salt")
 end
-check("117 kg on the camel: 10% slower", ride:GetAttribute("CargoKg") == 117 and ride:GetAttribute("LoadSpeed") == 0.9, ride:GetAttribute("CargoKg"))
+check("117 kg on the camel: still full speed", ride:GetAttribute("CargoKg") == 117 and ride:GetAttribute("LoadSpeed") == 1, ride:GetAttribute("CargoKg"))
 local more = 0
 while more < 20 and CG.addToCamel(ride, "Salt") do
 	more += 1

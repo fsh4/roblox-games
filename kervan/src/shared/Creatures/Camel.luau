@@ -201,4 +201,46 @@ function Camel.turn(cur: number, want: number, maxStep: number): number
 	return cur + math.clamp(d, -maxStep, maxStep)
 end
 
+-- v38 small ledges (a town kerb, a step, a low wall, a crate): a camel walks up anything up to STEP studs high
+-- instead of stopping at it. Returns the height of the ledge ahead, or nil when there is none it can take
+Camel.STEP = 4.2
+Camel.STEP_GAP = 0.35 -- seconds between two hops
+function Camel.ledge(root: BasePart, fwd: Vector3, params: RaycastParams): number?
+	local ws = workspace
+	local size = C.COLLIDER
+	local bottom = root.Position.Y - size.Y / 2
+	local reach = size.Z / 2 + 1.8
+	local base = Vector3.new(root.Position.X, bottom + 0.4, root.Position.Z)
+	local hit = ws:Raycast(base, fwd * reach, params)
+	if not hit or math.abs(hit.Normal.Y) > 0.5 then
+		return nil
+	end
+	local p = hit.Position + fwd * 0.8
+	local top = ws:Raycast(Vector3.new(p.X, bottom + Camel.STEP + 1, p.Z), Vector3.new(0, -(Camel.STEP + 1.3), 0), params)
+	if not top or top.Normal.Y < 0.7 then
+		return nil
+	end
+	local h = top.Position.Y - bottom
+	if h < 0.6 or h > Camel.STEP then
+		return nil
+	end
+	for _, up in { h + 0.6, h + size.Y * 0.7 } do
+		if ws:Raycast(Vector3.new(root.Position.X, bottom + up, root.Position.Z), fwd * (reach + 1.5), params) then
+			return nil
+		end
+	end
+	return h
+end
+
+-- the hop up: just enough lift to clear the ledge; the plane drive carries the body on over it
+function Camel.hop(root: BasePart, h: number)
+	local v = root.AssemblyLinearVelocity
+	if v.Y > 4 then
+		return false
+	end
+	local up = math.sqrt(2 * workspace.Gravity * (h + 0.45))
+	root.AssemblyLinearVelocity = Vector3.new(v.X, up, v.Z)
+	return true
+end
+
 return Camel
