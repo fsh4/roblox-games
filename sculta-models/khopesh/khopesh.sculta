@@ -1,0 +1,45 @@
+# Antik Misir Khopesh (orak kilic) - Sculta-Pipe
+# Eksenler: X = kilic boyu (ileri), Z = yukari, Y = kalinlik. Birim: metre.
+# Calistir: npx -y sculta-3d eval --strict --scene --out khopesh.glb --render khopesh.png khopesh.sculta
+
+t  = 0.007            # bronz govde kalinligi
+cx = 0.326            # orak yayinin merkezi
+cz = -0.07
+R  = 0.14             # orak orta-hat yaricapi
+a0 = 150              # baslangic acisi (sap ucu), derece
+a1 = -22              # bitis acisi (kanca ucu)
+n  = 64               # yay ornek sayisi
+
+def ang(i) = (a0 + (a1 - a0) * i / n) * pi / 180
+def wid(i) = (0.034 + 0.11 * i / n) * pow(1 - i / n, 0.8)
+def ox(i) = cx + (R + wid(i) / 2) * cos(ang(i))
+def oz(i) = cz + (R + wid(i) / 2) * sin(ang(i))
+def ix(i) = cx + (R - wid(i) / 2) * cos(ang(i))
+def iz(i) = cz + (R - wid(i) / 2) * sin(ang(i))
+
+_outer = [(ox(i), oz(i)) for i in range(n + 1)]
+_inner = [(ix(n - 1 - j), iz(n - 1 - j)) for j in range(n)]
+
+# --- Bronz govde: duz sap + orak agiz (tek parca)
+_sickle = extrude2d(_outer + _inner, -t / 2, t / 2) | rot(90, 0, 0)
+_shaft  = box(0.215, t, 0.032, at=(0.108, 0, 0))
+blade = _shaft | add(_sickle)
+  | mat("bronze", color=(0.74, 0.48, 0.22), metallic=0.92, roughness=0.3)
+
+# --- Altin detaylar
+_gold = (0.88, 0.68, 0.22)
+inlay = box(0.15, t + 0.002, 0.007, at=(0.09, 0, 0))
+  | mat("gold", color=_gold, metallic=0.95, roughness=0.22)
+collar = box(0.012, t + 0.004, 0.04, at=(0.19, 0, 0))
+  | mat("gold", color=_gold, metallic=0.95, roughness=0.22)
+guard = box(0.018, 0.036, 0.05, at=(0.002, 0, 0)) | bevel(all, 0.003)
+  | mat("gold", color=_gold, metallic=0.95, roughness=0.22)
+
+# --- Kabza: lapis lazuli sap, altin bantlar, lotus topuz
+grip = cyl(0.016, 0.13, axis=x, segs=32, at=(-0.075, 0, 0))
+  | mat("lapis", color=(0.09, 0.19, 0.56), metallic=0.1, roughness=0.4)
+bands = [cyl(0.0185, 0.008, axis=x, segs=32, at=(px, 0, 0)) for px in [-0.135, -0.095, -0.055, -0.015]]
+  | mat("gold", color=_gold, metallic=0.95, roughness=0.22)
+pommel = revolve([(0, 0), (0.019, 0), (0.026, 0.012), (0.022, 0.024), (0.012, 0.032), (0, 0.034)], segs=32)
+  | rot(0, -90, 0) | move(-0.138, 0, 0)
+  | mat("gold", color=_gold, metallic=0.95, roughness=0.22)
