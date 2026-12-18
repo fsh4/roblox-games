@@ -70,10 +70,9 @@ function SummaryPanel.build(root, touch: boolean)
 	}, r.chips)
 
 	local bh = if touch then 60 else 52
-	r.home = W.button(panel, "Home", UDim2.new(0.5, -8, 1, -20), UDim2.new(0, 260, 0, bh), T.green, { anchor = V2(1, 1), corner = 14, z = 6 })
-	W.text(r.home, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RETURN TO THE HAN", { font = T.title, size = 21, alignX = Center, z = 9 })
-	r.stay = W.button(panel, "Stay", UDim2.new(0.5, 8, 1, -20), UDim2.new(0, 200, 0, bh), T.tabOff, { anchor = V2(0, 1), corner = 14, z = 6 })
-	W.text(r.stay, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "STAY HERE", { font = T.title, size = 21, alignX = Center, z = 9 })
+	-- v36 no staying on: the road is over, everyone goes back (on their own after a short while)
+	r.home = W.button(panel, "Home", UDim2.new(0.5, 0, 1, -20), UDim2.new(0, 320, 0, bh), T.green, { anchor = V2(0.5, 1), corner = 14, z = 6 })
+	r.homeLabel = W.text(r.home, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "RETURN TO THE HAN", { font = T.title, size = 21, alignX = Center, z = 9 })
 	return r
 end
 
@@ -102,10 +101,15 @@ function SummaryPanel.fill(r, s)
 	for i, l in lines do
 		r.lines[i].key.Text, r.lines[i].val.Text = l[1], l[2]
 	end
-	r.stay.Visible = s.how == "arrived"
-	r.home.AnchorPoint = if s.how == "arrived" then V2(1, 1) else V2(0.5, 1)
-	r.home.Position = if s.how == "arrived" then UDim2.new(0.5, -8, 1, -20) else UDim2.new(0.5, 0, 1, -20)
 	return lines
+end
+
+-- the home button's words, with the seconds left before everyone is sent back
+function SummaryPanel.homeText(left: number?): string
+	if left and left > 0 then
+		return string.format("RETURN TO THE HAN (%d)", math.ceil(left))
+	end
+	return "RETURN TO THE HAN"
 end
 
 return SummaryPanel

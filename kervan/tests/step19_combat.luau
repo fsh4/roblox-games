@@ -208,6 +208,25 @@ if rrec then
 	local camel = st and st.model
 	ES.remove(rrec)
 	check("when the rider goes, its camel goes too", camel ~= nil and camel.Parent == nil)
+	-- v36: a rider that dies leaves a camel that bolts, then is gone
+	local _, r2 = ES.spawnRider(me, false, me + Vector3.new(-40, 0, 0))
+	if r2 then
+		check("a rider takes 200 whatever the night", r2.hum.MaxHealth == Enemies.RIDER.health, r2.hum.MaxHealth)
+		local c2 = r2.mount and r2.mount.model
+		ES.hurt(r2, 9999, nil)
+		task.wait(0.6)
+		check("its camel bolts instead of vanishing", c2 ~= nil and c2.Parent ~= nil and c2:GetAttribute("Riderless") == true, c2 and c2.Parent)
+		ES.remove(r2)
+		if c2 and c2.Parent then
+			require(ServerScriptService.Server.Services.CamelService).despawn(c2)
+		end
+	end
+	local _, r3 = ES.spawnRider(me, false, me + Vector3.new(0, 0, 40))
+	if r3 then
+		ES.hurtCamel(r3, Enemies.RIDER.camelHealth + 1)
+		check("a shot-down camel throws its rider", r3.mount == nil and r3.root:FindFirstChild("RiderWeld") == nil)
+		ES.remove(r3)
+	end
 else
 	check("a rider spawns", false, rm)
 end

@@ -5,6 +5,17 @@ local which = process.args[1] or "lobby"
 local root
 if which == "lobby" then
 	root = require("./lobby").build(nil)
+elseif which == "journey" then
+	local Region = require("./journey/Region")
+	local Kit = require("./lib/Kit")
+	root = roblox.Instance.new("Folder")
+	local x = 0
+	for _, e in Region.props() do
+		if not process.args[2] or e.name == process.args[2] then
+			Kit.build(e.k, root, roblox.CFrame.new(x, 0, 0), 1, e.name)
+			x += 600
+		end
+	end
 else
 	local list = require("./props/sheet_" .. which)
 	local Kit = require("./lib/Kit")

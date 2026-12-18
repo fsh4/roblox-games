@@ -6,7 +6,7 @@ local AnalyticsService = game:GetService("AnalyticsService")
 local Metrics = {}
 
 Metrics.ONBOARD = { Lobby = 1, Launched = 2, Journey = 3, FirstKm = 4, FirstNight = 5, City = 6 }
-Metrics.ROAD = { { km = 0, name = "Start" }, { km = 1, name = "1 km" }, { km = 9, name = "Well oasis" }, { km = 18, name = "Bazaar oasis" }, { km = 27, name = "Mill oasis" } }
+Metrics.ROAD = { { km = 0, name = "Start" }, { km = 1, name = "1 km" }, { km = 10, name = "Well oasis" }, { km = 20, name = "Bazaar oasis" }, { km = 30, name = "Mill oasis" } }
 Metrics.ROAD_CITY = #Metrics.ROAD + 1
 Metrics.CURRENCY = "Silver"
 

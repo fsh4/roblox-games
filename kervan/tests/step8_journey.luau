@@ -129,7 +129,7 @@ do
 				table.insert(bad, "landmark " .. l.kind .. " at " .. l.s)
 			end
 			local alat = math.abs(l.place.lat)
-			if alat < def.r + 10 or alat > def.r + 25 then
+			if alat < def.r + 20 or alat > def.r + 36 then
 				table.insert(bad, l.kind .. " lat " .. alat)
 			end
 		end
@@ -140,7 +140,7 @@ do
 				noModel[Journey.modelName(p)] = true
 			end
 			if p.tier == 1 then
-				if alat - p.r < 28 or alat - p.r > 68 then
+				if alat - p.r < 38 or alat - p.r > 87 then
 					table.insert(bad, p.kind .. " building lat " .. alat)
 				end
 				total += 1
@@ -151,11 +151,11 @@ do
 				end
 				sides[p.lat < 0 and 1 or 2] += 1
 			elseif p.layer == "small" and p.kind ~= "Signpost" and p.kind ~= "Milestone" then
-				if alat < 12 or alat > 40 then
+				if alat < 16 or alat > 48 then
 					table.insert(bad, p.kind .. " roadside lat " .. alat)
 				end
 			elseif p.backdrop then
-				if alat < 130 or alat > 220 then
+				if alat < 155 or alat > 255 then
 					table.insert(bad, p.kind .. " backdrop lat " .. alat)
 				end
 			end
@@ -193,7 +193,7 @@ do
 	for k in noModel do
 		table.insert(nm, k)
 	end
-	check("30 seeds: landmarks at their set km, buildings set back 28-68, roadside 12-40, second row 130-220, no Han / dunes / mesas, nothing solid overlaps or blocks the road", #bad == 0, #bad .. " " .. (bad[1] or ""))
+	check("30 seeds: landmarks at their set km, buildings set back 38-87, roadside 16-48, second row 155-255, no Han / dunes / mesas, nothing solid overlaps or blocks the road", #bad == 0, #bad .. " " .. (bad[1] or ""))
 	check("every planned place has a kit model", #nm == 0, table.concat(nm, ","))
 	check("buildings spread out (Dead Rails): 10-22 a run", total / 30 >= 10 and total / 30 <= 22, string.format("%.1f", total / 30))
 	check("buildings thin out further on", early > late * 1.15, early .. " vs " .. late)
@@ -308,7 +308,7 @@ local function count(t)
 end
 local steps = 0
 local lastPlace = nil
-while not S.arrived and steps < 2000 do
+while not S.arrived and steps < 2600 do
 	riderS += SPEED * DT
 	riderLat = math.sin(riderS / 180) * 30
 	JS.step(DT)

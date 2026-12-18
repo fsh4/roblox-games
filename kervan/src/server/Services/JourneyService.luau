@@ -27,6 +27,7 @@ local S = {
 	length = 0,
 	progress = 0, -- furthest road distance any player has reached
 	arrived = false,
+	atGate = false, -- v36: the caravan reached the shut city gate (the siege); arrived once it opens
 	sites = {}, -- plan place index -> model
 	tiles = {}, -- "tx,tz" -> model
 	roads = {}, -- block -> model
@@ -317,6 +318,25 @@ function JourneyService.goHome(player)
 	return ok
 end
 
+-- v36: GateService runs the siege at the shut gate and calls this when it opens
+JourneyService.siege = false
+function JourneyService.open()
+	S.arrived = true
+end
+
+-- the city model of this run (nil while it is not streamed in)
+function JourneyService.city()
+	if not siteFolder then
+		return nil
+	end
+	for _, m in siteFolder:GetChildren() do
+		if m:GetAttribute("Kind") == "City" then
+			return m
+		end
+	end
+	return nil
+end
+
 -- step -----------------------------------------------------------------------------------------------
 
 function JourneyService.step(dt)
@@ -329,14 +349,17 @@ function JourneyService.step(dt)
 		end
 	end
 	S.progress = best
-	if not S.arrived and S.progress >= S.length - 2 then
-		S.arrived = true
+	if not S.atGate and S.progress >= S.length - 2 then
+		S.atGate = true
+		if not JourneyService.siege then
+			S.arrived = true
+		end
 	end
 	local name, togo = Journey.nextLandmark(S.plan, S.progress)
 	setAttr(Workspace, "JourneyKm", Journey.km(S.progress))
 	setAttr(Workspace, "NextPlace", name)
 	setAttr(Workspace, "NextPlaceKm", Journey.km(togo))
-	setAttr(Workspace, "CaravanState", if S.arrived then "Arrived" else "OnRoad")
+	setAttr(Workspace, "CaravanState", if S.arrived then "Arrived" elseif S.atGate then "Siege" else "OnRoad")
 	S.streamT -= dt
 	if S.streamT <= 0 then
 		S.streamT = 0.5
@@ -388,7 +411,7 @@ function JourneyService.begin(opts)
 	S.sp = Journey.spine(seed)
 	S.plan = Journey.plan(S.sp, seed)
 	S.length = S.sp.length
-	S.progress, S.arrived, S.clock = 0, false, 0
+	S.progress, S.arrived, S.atGate, S.clock = 0, false, false, 0
 	Workspace:SetAttribute("JourneyLength", S.length)
 	Workspace:SetAttribute("JourneyRegion", Journey.REGION_NAME)
 	Workspace:SetAttribute("JourneyLandmarks", #S.plan.landmarks)

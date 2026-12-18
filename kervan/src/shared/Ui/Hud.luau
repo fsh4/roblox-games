@@ -163,7 +163,7 @@ function Hud.placeTouch(refs, jx, jy, jd)
 end
 
 -- D3/D4 journey route stops
-Hud.STOPS = { { km = 0, name = "CAMP" }, { km = 9, name = "WELL" }, { km = 18, name = "MARKET" }, { km = 27, name = "MILL" }, { km = 36, name = "CITY" } }
+Hud.STOPS = { { km = 0, name = "CAMP" }, { km = 10, name = "WELL" }, { km = 20, name = "MARKET" }, { km = 30, name = "MILL" }, { km = 40, name = "CITY" } }
 
 -- D8: at the city, everyone can go back to the Han (the route bar itself is Ui/TopBar)
 function Hud.homeButton(gui)
@@ -177,6 +177,9 @@ end
 function Hud.caravanStatus(state, nextPlace, nextKm)
 	if state == "Arrived" then
 		return '<font color="#FFCC40">BLUE DOME CITY</font>  reached'
+	end
+	if state == "Siege" then
+		return '<font color="#FFCC40">THE GATE</font>  is shut, hold on'
 	end
 	if nextPlace and nextPlace ~= "" then
 		return string.format('<font color="#FFCC40">%s</font>  %.1f km', string.upper(nextPlace), math.max(nextKm or 0, 0))

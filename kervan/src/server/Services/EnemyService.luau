@@ -283,7 +283,7 @@ function EnemyService.spawnRaider(pos: Vector3, opts)
 	if animate then
 		animate:Destroy()
 	end
-	local hp = math.floor((opts.health or Enemies.RAIDER.health) * S.scale.health + 0.5)
+	local hp = math.floor((opts.health or Enemies.RAIDER.health) * (if opts.flat then 1 else S.scale.health) + 0.5)
 	hum.MaxHealth = hp
 	hum.Health = hp
 	hum.WalkSpeed = Enemies.RAIDER.walk
@@ -626,7 +626,41 @@ function EnemyService.gunStep(rec, foe, d: number)
 	end)
 end
 
--- the rider is off: the camel stops, waits a little and goes
+-- a camel with nobody on it bolts away from people and is gone once out of sight
+local function bolt(st)
+	local R = Enemies.RIDER
+	st.drive = { point = st.model.Root.Position, speed = R.flee, gap = 2 }
+	st.model:SetAttribute("Riderless", true)
+	task.spawn(function()
+		local born = os.clock()
+		while st.model.Parent and st.drive do
+			local root = st.model:FindFirstChild("Root") :: BasePart?
+			if not root then
+				break
+			end
+			local pos = root.Position
+			local foe = nearestPlayer(pos, 400)
+			local froot = foe and rootOf(foe)
+			local away = flat(root.CFrame.LookVector)
+			if froot then
+				local v = flat(pos - froot.Position)
+				if v.Magnitude > 0.1 then
+					away = v.Unit
+				end
+			end
+			st.drive.point = pos + away * 60
+			if os.clock() - born > R.fleeFor or (os.clock() - born > 4 and farFromAll(pos, Enemies.SPAWN.gone)) then
+				break
+			end
+			task.wait(0.5)
+		end
+		if st.model.Parent and CamelService then
+			CamelService.despawn(st.model)
+		end
+	end)
+end
+
+-- the rider is off: the camel bolts
 local function dismount(rec)
 	local st = rec.mount
 	if not st then
@@ -642,13 +676,41 @@ local function dismount(rec)
 	if rec.tracks and rec.tracks.sit then
 		rec.tracks.sit:Stop(0.2)
 	end
-	task.delay(6, function()
-		if st.model.Parent and CamelService then
-			CamelService.despawn(st.model)
-		end
-	end)
+	if st.model.Parent then
+		bolt(st)
+	end
 end
 EnemyService.dismount = dismount
+
+-- a shot or blow on a rider's camel: at 0 it throws its rider and bolts
+function EnemyService.hurtCamel(rec, amount: number)
+	local st = rec.mount
+	if not st or not st.model.Parent then
+		return false
+	end
+	st.hp = (st.hp or Enemies.RIDER.camelHealth) - amount
+	local root = st.model:FindFirstChild("Root") :: BasePart?
+	if root then
+		sound(root, "hit", 0.8, 0.8)
+	end
+	if st.hp <= 0 then
+		dismount(rec)
+		if rec.hum.Health > 0 then
+			rec.mode = "fight"
+		end
+	end
+	return true
+end
+
+-- the raider whose camel a part belongs to
+local function riderOfCamel(inst: Instance)
+	for _, rec in raiders do
+		if rec.mount and inst:IsDescendantOf(rec.mount.model) then
+			return rec
+		end
+	end
+	return nil
+end
 
 -- a rider circles its target at a gun's distance, keeps pace with it and shoots from the saddle; at dawn (or
 -- when a day ambush has run its time) it rides off and is gone
@@ -682,18 +744,19 @@ function EnemyService.stepRider(rec, dt: number)
 		return
 	end
 	local froot = rootOf(foe) :: BasePart
-	st.drive.point = Enemies.riderPoint(pos, froot.Position, froot.AssemblyLinearVelocity, rec.side)
-	st.drive.speed = if d > R.gap + 20 then R.speed else math.clamp(flat(froot.AssemblyLinearVelocity).Magnitude + 6, 12, R.speed)
+	local gap = R.gap + (rec.lane or 0) * R.spread
+	st.drive.point = Enemies.riderPoint(pos, froot.Position, froot.AssemblyLinearVelocity, rec.side, gap)
+	st.drive.speed = if d > gap + 20 then R.speed else math.clamp(flat(froot.AssemblyLinearVelocity).Magnitude + 6, 12, R.speed)
 	EnemyService.gunStep(rec, foe, d)
 end
 
 -- a raider on a camel, a gun in hand (near the end of the road, at night, now and then by day)
-function EnemyService.spawnRider(around: Vector3, day: boolean?, spot: Vector3?)
+function EnemyService.spawnRider(around: Vector3, day: boolean?, spot: Vector3?, lane: number?)
 	local at = spot or spawnSpot(around)
 	if not at or not CamelService then
 		return nil
 	end
-	local model, rec = EnemyService.spawnRaider(at, { gun = true, thief = false, target = around, health = Enemies.RIDER.health })
+	local model, rec = EnemyService.spawnRaider(at, { gun = true, thief = false, target = around, health = Enemies.RIDER.health, flat = true })
 	if not model or not rec then
 		return nil
 	end
@@ -709,7 +772,10 @@ function EnemyService.spawnRider(around: Vector3, day: boolean?, spot: Vector3?)
 			p.CanCollide = false
 		end
 	end
+	st.hp = Enemies.RIDER.camelHealth
 	rec.mount = st
+	rec.lane = lane or 0
+	rec.side = if (lane or 0) % 2 == 1 then -rec.side else rec.side
 	rec.day = day == true
 	rec.born = os.clock()
 	model:SetAttribute("Mounted", true)
@@ -729,6 +795,56 @@ function EnemyService.spawnRider(around: Vector3, day: boolean?, spot: Vector3?)
 	end
 	setMove(rec, "sit")
 	return model, rec
+end
+
+-- a band of riders (2 or 3, never one) coming over the same dune
+function EnemyService.spawnRiders(around: Vector3, day: boolean?, count: number?)
+	local n = count or Enemies.riderGroup(#standing(), rng:NextNumber())
+	local at = spawnSpot(around)
+	if not at then
+		return 0
+	end
+	local side = flat(at - around)
+	side = if side.Magnitude > 0.1 then Vector3.new(-side.Unit.Z, 0, side.Unit.X) else Vector3.new(1, 0, 0)
+	for i = 1, n do
+		local off = side * ((i - (n + 1) / 2) * 9)
+		local spot = ground(at + off) or at
+		task.spawn(EnemyService.spawnRider, around, day, spot, i - 1)
+	end
+	return n
+end
+
+-- v36 the siege at the city gate: a wave of raiders on foot (and riders) that fights by day too
+function EnemyService.siegeWave(around: Vector3, foot: number, mounted: boolean)
+	for _ = 1, foot do
+		local at = spawnSpot(around)
+		if at then
+			task.spawn(function()
+				local _, rec = EnemyService.spawnRaider(at, { target = around, thief = false })
+				if rec then
+					rec.forced = true
+					rec.mode = "fight"
+				end
+			end)
+		end
+	end
+	if mounted then
+		EnemyService.spawnRiders(around, true)
+	end
+	if remotes then
+		remotes.Fight:FireAllClients("cue", nil, "raider")
+	end
+end
+
+-- the gate is open: every raider gives up and rides or runs off, the beasts slink away
+function EnemyService.retreat()
+	for _, rec in raiders do
+		rec.forced = false
+		rec.mode = "leave"
+	end
+	for _, rec in jackals do
+		EnemyService.remove(rec)
+	end
 end
 
 -- jackals -------------------------------------------------------------------------------------------------------
@@ -1365,7 +1481,7 @@ function EnemyService.attack(player, dir: Vector3, fist: boolean?, aimed: Instan
 		if want then
 			local v = flat(want.root.Position - root.Position)
 			if v.Magnitude <= w.reach + Enemies.LAG_SLACK then
-				EnemyService.hurt(want, w.damage, player)
+				EnemyService.hurt(want, if want.mount then Enemies.riderDamage(w) else w.damage, player)
 				sound(want.root, "hit", 0.9)
 				return want
 			end
@@ -1382,7 +1498,7 @@ function EnemyService.attack(player, dir: Vector3, fist: boolean?, aimed: Instan
 			end
 		end
 		if best then
-			EnemyService.hurt(best, w.damage, player)
+			EnemyService.hurt(best, if best.mount then Enemies.riderDamage(w) else w.damage, player)
 			sound(best.root, "hit", 0.9)
 			hit = best
 		end
@@ -1390,28 +1506,49 @@ function EnemyService.attack(player, dir: Vector3, fist: boolean?, aimed: Instan
 		local head = player.Character and player.Character:FindFirstChild("Head") :: BasePart?
 		local from = if head then head.Position else root.Position + Vector3.new(0, 1.5, 0)
 		local d = if dir.Magnitude > 1e-3 then dir.Unit else look
-		shotParams.FilterDescendantsInstances = { player.Character :: Instance, Workspace:FindFirstChild("Camels") or folder }
+		local skip: { Instance } = { player.Character :: Instance }
+		local camels = Workspace:FindFirstChild("Camels")
+		if camels then
+			for _, c in camels:GetChildren() do
+				if not c:GetAttribute("Raider") then
+					table.insert(skip, c)
+				end
+			end
+		end
+		shotParams.FilterDescendantsInstances = skip
 		local rec = nil
 		local to
 		if want and (want.root.Position - from).Magnitude <= w.reach then
 			local aimAt = want.root.Position
-			shotParams.FilterDescendantsInstances = { player.Character :: Instance, Workspace:FindFirstChild("Camels") or folder, folder }
+			local clear = table.clone(skip)
+			table.insert(clear, folder)
+			if want.mount then
+				table.insert(clear, want.mount.model)
+			end
+			shotParams.FilterDescendantsInstances = clear
 			local block = Workspace:Raycast(from, aimAt - from, shotParams)
 			if not block then
 				rec, to = want, aimAt
 			end
-			shotParams.FilterDescendantsInstances = { player.Character :: Instance, Workspace:FindFirstChild("Camels") or folder }
+			shotParams.FilterDescendantsInstances = skip
 		end
 		local r = nil
+		local mountOf = nil
 		if not rec then
 			r = Workspace:Raycast(from, d * w.reach, shotParams)
 			to = if r then r.Position else from + d * w.reach
 			rec = r and recOf(r.Instance)
+			if r and not rec then
+				mountOf = riderOfCamel(r.Instance)
+			end
 		end
 		sound(root, "shot", 1)
 		if rec then
 			EnemyService.hurt(rec, w.damage, player)
 			hit = rec
+		elseif mountOf then
+			EnemyService.hurtCamel(mountOf, w.damage)
+			hit = mountOf
 		end
 		if remotes then
 			remotes.Fight:FireAllClients("shot", player, from, to)
@@ -1470,9 +1607,8 @@ local function dayStep(now: number)
 	if not root then
 		return
 	end
-	local n = if #ppl > 1 and rng:NextNumber() < 0.5 then 2 else 1
-	for _ = 1, n do
-		task.spawn(EnemyService.spawnRider, root.Position, true)
+	if EnemyService.spawnRiders(root.Position, true) == 0 then
+		return
 	end
 	if remotes then
 		remotes.Fight:FireAllClients("cue", nil, "raider")
@@ -1572,9 +1708,9 @@ local function spawnStep()
 		if root and at then
 			S.leftRaiders -= n
 			if share() >= Enemies.RIDER.from and rng:NextNumber() < Enemies.RIDER.chance then
-				for _ = 1, math.min(n, 2) do
-					task.spawn(EnemyService.spawnRider, root.Position, false)
-				end
+				local g = Enemies.riderGroup(#ppl, rng:NextNumber())
+				S.leftRaiders = math.max(0, S.leftRaiders + n - g)
+				EnemyService.spawnRiders(root.Position, false, g)
 				notify(nil, "bad", "Riders!", "raiders on camels, with guns", "warn")
 			else
 				for i = 1, n do

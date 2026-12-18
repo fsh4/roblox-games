@@ -386,6 +386,115 @@ end
 -- the BLUE DOME CITY, the end of the road: a long crenellated wall with a tall gate (glowing inside), corner towers
 -- with turquoise domes, two minarets and a huge dome behind the gate - the tallest thing on the map, seen from far.
 -- Front -Z faces the road coming in.
+-- v36 the gate: two wooden leaves (every part named GateDoor turns on its hinge, GateService opens them), iron
+-- straps and studs, a heavy bar; shut, they keep everyone out until the siege is over
+local function cityGate(k, gate, fz, T)
+	local hgt = 15
+	local leaf = gate / 2
+	local z = fz + T / 2 - 0.5
+	for _, sx in { -1, 1 } do
+		local cx = sx * leaf / 2
+		local function door(col, w, h, d, x, y, dz, o)
+			o = o or {}
+			o.name = "GateDoor"
+			o.attrs = { Side = sx, Hinge = sx * leaf - x }
+			k:block(col, w, h, d, x, y, z + dz, 0, o)
+		end
+		door(P.wood.d, leaf - 0.1, hgt - 0.1, 0.8, cx, hgt / 2, 0)
+		for _, y in { 2.5, 7.5, 12.5 } do
+			door(P.ink, leaf - 0.5, 0.6, 0.2, cx, y, -0.5, { smooth = true })
+		end
+		for i = 0, 2 do
+			door(P.wood.m, 0.5, hgt - 1.2, 0.16, cx - leaf / 2 + 1.2 + i * 2.3, hgt / 2, -0.48, { smooth = true })
+		end
+		door(P.brass.m, 0.7, 0.7, 0.3, sx * 0.8, 7.5, -0.6, { smooth = true })
+		door(P.brass.l, 0.36, 1.2, 0.34, sx * 0.8, 6.6, -0.62, { smooth = true })
+	end
+end
+
+-- before the gate: low walls of sacks and crates the caravan can hide behind, fire baskets on both sides of the
+-- road (the road itself stays open)
+local function cityDefence(k, fz)
+	local function sacks(x, z, yaw, n)
+		for i = 0, n - 1 do
+			local lx = (i - (n - 1) / 2) * 2.1
+			local c, sn = cos(rad(yaw)), sin(rad(yaw))
+			local px, pz = x + lx * c, z - lx * sn
+			k:block(P.sand.d, 2, 1, 1.4, px, 0.5, pz, yaw, { smooth = true })
+			if i < n - 1 then
+				k:block(P.sand.md, 2, 1, 1.4, px + 1.05 * c, 1.5, pz - 1.05 * sn, yaw, { smooth = true })
+			end
+		end
+	end
+	for _, sx in { -1, 1 } do
+		sacks(sx * 16, fz - 22, sx * 12, 5)
+		sacks(sx * 30, fz - 14, sx * 30, 4)
+		k:merge(C.crate(3460 + sx), sx * 23, 0, fz - 26, sx * 20)
+		k:merge(C.crate(3470 + sx), sx * 24, 1.6, fz - 25.6, sx * 35, 0.8)
+		k:merge(C.barrel(), sx * 21, 0, fz - 28)
+		-- fire baskets on poles
+		local bx, bz = sx * 10.5, fz - 10
+		k:block(P.ink, 0.5, 5, 0.5, bx, 2.5, bz)
+		k:cylV(P.ink, 1.2, 2.4, bx, 5, bz)
+		k:cylV(P.wood.d, 0.6, 1.8, bx, 6.2, bz)
+		k:neon(P.flame, 1.4, 1.4, 1.4, bx, 7.3, bz, 25, { nc = true })
+		k:neon(P.flameHot, 0.8, 1, 0.8, bx, 7.2, bz, 70, { nc = true })
+	end
+end
+
+-- the city dressed for the caravan: long banners down the front wall, flags on the towers, strings of lanterns and
+-- bunting over the street, stalls and a fountain inside, and the spots the fireworks go up from
+local function cityFestival(k, W, H, T, gate, fz)
+	local cols = { P.madder.m, P.saffron.m, P.teal.m, P.cobalt.m }
+	local front = fz - T / 2
+	for i, x in { -50, -38, 38, 50 } do
+		local c = cols[(i - 1) % 4 + 1]
+		k:block(c, 3.4, 11, 0.2, x, H - 7.6, front - 0.45, 0, { smooth = true })
+		k:block(P.brass.m, 3.6, 0.5, 0.3, x, H - 2, front - 0.5, 0, { smooth = true })
+		k:wedge(c, 0.2, 1.6, 1.7, x - 0.85, H - 13.9, front - 0.45, 90, { pitch = 180 })
+		k:wedge(c, 0.2, 1.6, 1.7, x + 0.85, H - 13.9, front - 0.45, -90, { pitch = 180 })
+	end
+	for _, sx in { -1, 1 } do
+		for _, tx in { W / 2, gate / 2 + 5 } do
+			local x = sx * tx
+			local top = H + (if tx == W / 2 then 8 else 14) + 6
+			k:block(P.ink, 0.3, 6, 0.3, x + sx * 2.5, top + 1, fz)
+			k:block(cols[if tx == W / 2 then 1 else 2], 3.4, 2, 0.1, x + sx * 2.5 + sx * 1.8, top + 2.8, fz, 0, { smooth = true })
+			k:anchor("Firework", x, top + 4, fz, 0, {})
+		end
+	end
+	-- the street: three lines of lanterns and bunting from house to house
+	for j, z in { fz + 8, fz + 24, fz + 40 } do
+		k:cylX(P.wood.d, 22, 0.16, 0, 10.5, z)
+		for i = -4, 4 do
+			local x = i * 2.4
+			local sag = 10.3 - (16 - x * x) * 0.03
+			k:wedge(cols[(i + j) % 4 + 1], 0.1, 1.2, 1.4, x, sag - 0.6, z, 90, { pitch = 180, smooth = true })
+		end
+		for _, x in { -6, 0, 6 } do
+			k:merge(C.lantern(0.9, 1), x, 9.2, z + 0.6)
+		end
+	end
+	-- stalls along the street, facing in
+	local goods = { "fruit", "spice", "cloth", "pots" }
+	for i, z in { fz + 14, fz + 32 } do
+		for _, sx in { -1, 1 } do
+			stall(k, sx * 12.5, z, sx * 90, cols[i], P.cream, goods[(i + sx + 1) % 4 + 1], false)
+		end
+	end
+	-- the fountain before the great dome
+	local fzC = fz + 34
+	k:octo(P.stone.m, 1.2, 12, 0, 0, fzC)
+	k:octo(P.water, 0.25, 10.6, 0, 1.0, fzC)
+	k:octo(P.teal.m, 0.3, 12.6, 0, 1.2, fzC)
+	k:octo(P.stone.l, 3.4, 2, 0, 1, fzC)
+	k:octo(P.teal.l, 0.6, 4.4, 0, 4.4, fzC)
+	k:ball(P.water, 1.4, 0, 5.6, fzC)
+	k:anchor("Firework", 0, 4, fzC, 0, {})
+	k:anchor("Firework", -20, 2, fz + 30, 0, {})
+	k:anchor("Firework", 20, 2, fz + 30, 0, {})
+end
+
 function B.City()
 	local k = Kit.prop("City")
 	local W, H, T = 130, 20, 3
@@ -438,10 +547,10 @@ function B.City()
 	-- inside: a street, houses, the great dome on a high drum and two minarets: the tallest thing on the map
 	k:block(P.stone.l, gate, 0.3, 40, 0, 0.15, fz + 20, 0, { smooth = true })
 	for _, sx in { -1, 1 } do
-		for i = 0, 2 do
-			-- the far pair stays unfurnished: the city is the heaviest kit model
-			local h = Bd.house(1 + (i % 3), 3400 + i + (sx + 1) * 5, { w = 18, d = 16, inside = i < 1 })
-			k:merge(h, sx * (gate / 2 + 14 + i * 3), 0, fz + 16 + i * 18, sx * -90)
+		for i = 0, 1 do
+			-- two a side, unfurnished: the city is the heaviest kit model (the festival takes the parts)
+			local h = Bd.house(1 + (i % 3), 3400 + i + (sx + 1) * 5, { w = 18, d = 16, inside = false })
+			k:merge(h, sx * (gate / 2 + 19 + i * 3), 0, fz + 16 + i * 18, sx * -90)
 		end
 	end
 	local cz = fz + 64
@@ -470,6 +579,9 @@ function B.City()
 	k:merge(C.crate(3453), -14, 0, fz - 6)
 	k:merge(C.barrel(), -12, 0, fz - 4)
 	k:merge(J.well(), 28, 0, fz - 18)
+	cityGate(k, gate, fz, T)
+	cityDefence(k, fz)
+	cityFestival(k, W, H, T, gate, fz)
 	k:anchor("RegionEnd", 0, 0.5, fz + 8, 0, { RegionEnd = true })
 	return k
 end
@@ -776,7 +888,244 @@ end
 
 -- kit ---------------------------------------------------------------------------------------------------------------
 
+-- v36 more than houses along the road (Dead Rails' roadside variety): watchtowers, tombs, an abandoned nomad camp,
+-- standing stones; and two easter eggs, rare and only once a run: the Sand King and a snowman in the desert ---------
+
+-- an old watchtower: four stone legs, a timber deck with a parapet and a canopy, a ladder, a chest under the deck
+local function watchtower(v)
+	local k = Kit.prop("Watchtower")
+	local h = if v == 1 then 13 else 16
+	local stone, trim = P.stone.md, P.stone.l
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			k:chamfer(P.stone.d, 2.6, 1, 2.6, sx * 3.4, 0, sz * 3.4, 0.3)
+			k:block(stone, 1.8, h - 1, 1.8, sx * 3.4, 1 + (h - 1) / 2, sz * 3.4)
+		end
+	end
+	for _, y in { 4.5, h - 4 } do
+		for _, sz in { -1, 1 } do
+			k:block(P.wood.d, 6.4, 0.5, 0.5, 0, y, sz * 3.4, 0, { roll = if y < 6 then 18 else -18 })
+		end
+	end
+	k:block(P.wood.m, 9.6, 0.6, 9.6, 0, h + 0.3, 0)
+	for _, sz in { -1, 1 } do
+		k:block(P.wood.d, 9.6, 1.6, 0.4, 0, h + 1.4, sz * 4.6)
+		k:block(P.wood.d, 0.4, 1.6, 8.78, sz * 4.6, h + 1.4, 0)
+	end
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			k:block(P.wood.d, 0.5, 5, 0.5, sx * 4.3, h + 3.1, sz * 4.3)
+		end
+	end
+	local cloth = if v == 1 then P.madder.m else P.cobalt.m
+	k:block(cloth, 10.4, 0.4, 10.4, 0, h + 5.8, 0, 0, { smooth = true })
+	k:block(P.cream, 10.6, 0.5, 1.2, 0, h + 5.5, -4.8, 0, { smooth = true })
+	k:block(P.wood.d, 0.3, 4, 0.3, 0, h + 8, 0)
+	k:block(cloth, 0.1, 1.4, 2.4, 0, h + 9.2, 1.2, 0, { smooth = true })
+	-- the ladder up the front
+	for _, sx in { -1, 1 } do
+		k:block(P.wood.d, 0.3, h + 1, 0.3, sx * 1, (h + 1) / 2, -5.1)
+	end
+	for i = 1, math.floor(h / 1.6) do
+		k:block(P.wood.m, 2.3, 0.22, 0.22, 0, i * 1.6, -5.1)
+	end
+	k:merge(C.crate(4100 + v), 1.8, 0, 1.5, 12)
+	k:merge(C.barrel(), -2, 0, 2)
+	k:merge(C.lantern(1, 1), 3.9, h - 1.2, -4.3)
+	chest(k, 0, 0.7, -0.5, 180)
+	return k
+end
+
+-- a saint's tomb (turbe): a square hall with a door, an octagonal drum and a tiled dome, a green-draped coffin
+-- inside with a chest at its foot, a few headstones round it and a dead tree
+local function tomb(v)
+	local k = Kit.prop("Tomb")
+	local wall = if v == 1 then P.stone.m else P.adobe.ml
+	local trim = P.stone.l
+	local W, H, T = 11, 8, 0.8
+	k:chamfer(P.stone.d, W + 2, 0.8, W + 2, 0, 0, 0, 0.3)
+	Bd.face(k, CFrame.new(0, 0.8, -W / 2 + T / 2), W, H, T, { { x = 0, w = 3.6, y0 = 0, y1 = 6 } }, wall)
+	Bd.face(k, CFrame.new(0, 0.8, W / 2 - T / 2) * CFrame.Angles(0, rad(180), 0), W, H, T, {}, wall)
+	for _, sx in { -1, 1 } do
+		Bd.face(k, CFrame.new(sx * (W / 2 - T / 2), 0.8, 0) * CFrame.Angles(0, rad(-90 * sx), 0), W - 2 * T, H, T, {}, wall)
+	end
+	k:block(trim, W + 0.6, 0.8, W + 0.6, 0, H + 1.2, 0)
+	k:block(P.teal.m, W + 0.7, 0.4, 0.3, 0, H - 0.6, -W / 2 - 0.12, 0, { smooth = true })
+	k:octo(wall, 2.4, W - 1.6, 0, H + 1.6, 0)
+	k:octo(trim, 0.6, W - 1, 0, H + 4, 0)
+	local dome = if v == 1 then P.teal.m else P.cobalt.m
+	k:ball(dome, W - 2.2, 0, H + 4.4, 0)
+	k:cylV(P.brass.m, 1.6, 0.35, 0, H + 4.4 + (W - 2.2) / 2 - 0.3, 0)
+	k:ball(P.brass.l, 0.8, 0, H + 4.4 + (W - 2.2) / 2 + 1.5, 0)
+	k:block(P.cobalt.d, 4.4, 0.6, 0.4, 0, 7.2, -W / 2 - 0.1)
+	-- inside: the coffin under a green cloth, a carpet, candles
+	k:block(P.madder.m, 6, 0.1, 7, 0, 0.85, 0.6, 0, { smooth = true })
+	k:block(P.stone.l, 2.4, 1.4, 5, 0, 1.5, 2, 0)
+	k:block(P.palm.d, 2.6, 0.6, 5.2, 0, 2.5, 2, 0, { smooth = true })
+	k:block(P.white, 0.8, 0.9, 0.8, 0, 3.25, 4.2, 0, { smooth = true })
+	for _, sx in { -1, 1 } do
+		k:cylV(P.cream, 0.9, 0.3, sx * 2.2, 0.9, 4.2)
+		k:neon(P.flameHot, 0.18, 0.35, 0.18, sx * 2.2, 1.98, 4.2, 0, { nc = true })
+	end
+	chest(k, 0, 0.9, -1.6, 180)
+	-- graves outside
+	local rng = Rng.new(4200 + v)
+	for i = 1, 4 do
+		local x, z = rng:range(-13, 13), rng:range(-12, 10)
+		if math.abs(x) > 8.5 or math.abs(z) > 8.5 then
+			k:block(P.stone.l, 0.4, rng:range(1.4, 2.2), 1.2, x, 0.8, z, rng:range(-15, 15))
+			k:block(P.sand.d, 1.3, 0.3, 2.6, x + 0.9, 0.15, z, rng:range(-15, 15), { smooth = true })
+		end
+	end
+	local tx, tz = if v == 1 then 9 else -9, 7
+	k:block(P.wood.d, 0.6, 6, 0.6, tx, 3, tz, 0, { roll = 6 })
+	k:block(P.wood.d, 0.35, 3, 0.35, tx + 1, 5.6, tz, 0, { roll = -40 })
+	k:block(P.wood.d, 0.3, 2.4, 0.3, tx - 0.9, 5.2, tz + 0.3, 30, { roll = 45 })
+	return k
+end
+
+-- a nomad camp the people left in a hurry: two striped tents, a cold fire with its pot, a rug, crates and sacks,
+-- a fallen pole; the loot lies in the tents
+local function nomadCamp(v)
+	local k = Kit.prop("NomadCamp")
+	local rng = Rng.new(4300 + v)
+	roundTent(k, -8, 4, P.madder.m, P.cream, 14, 4301)
+	roundTent(k, 9, 6, P.cobalt.m, P.saffron.l, 12, 4302)
+	for i = 0, 6 do
+		local a = rad(i * 360 / 7)
+		k:chamfer(P.stone.d, 1.1, 0.7, 0.9, 1 + cos(a) * 1.6, 0, -6 + sin(a) * 1.6, 0.25, -i * 51)
+	end
+	k:block(P.ink, 2.2, 0.15, 2.2, 1, 0.08, -6, 20, { smooth = true })
+	for i = 0, 2 do
+		k:cylX(P.wood.d, 2.4, 0.4, 1, 0.3 + i * 0.1, -6, i * 60)
+	end
+	for i = 0, 2 do
+		local a = rad(i * 120)
+		k:block(P.wood.d, 0.3, 5, 0.3, 1 + cos(a) * 1.4, 2.3, -6 + sin(a) * 1.4, -i * 120, { pitch = 16 })
+	end
+	k:merge(C.pot(P.bronze, P.brass.m, 1.1), 1, 1.6, -6)
+	k:merge(C.carpet(P.madder.m, P.saffron.m, P.cream, 5, 3.4), -3, 0, -9)
+	k:merge(C.crate(4310 + v), 14, 0, -2, 25)
+	k:merge(C.sack(P.cream), 12.6, 0, -4.4)
+	k:merge(C.sack(P.saffron.m), -14, 0, -3)
+	k:merge(C.barrel(), -15.4, 0, 9)
+	k:block(P.wood.d, 0.4, 0.4, 7, 5, 0.25, -11, rng:range(40, 70))
+	k:block(P.cream, 3.4, 0.12, 4, 5.6, 0.12, -12, 30, { smooth = true })
+	k:anchor("Loot", -8, 0.4, 5, 0, { Tier = 1 })
+	k:anchor("Loot", 9, 0.4, 7, 0, { Tier = 1 })
+	chest(k, -8, 0.15, 7.4, 180)
+	return k
+end
+
+-- standing stones: a ring of grey menhirs round a flat altar stone (v1), or an old obelisk with carved bands and
+-- its broken top lying beside it (v2)
+local function stones(v)
+	local k = Kit.prop("Stones")
+	local rng = Rng.new(4400 + v)
+	if v == 1 then
+		for i = 0, 8 do
+			local a = rad(i * 40 + rng:range(-6, 6))
+			local h = rng:range(4.5, 7.5)
+			if i ~= 4 then
+				k:chamfer(if i % 2 == 0 then P.stone.d else P.stone.md, 1.8, h, 1.3, cos(a) * 9, 0, sin(a) * 9, 0.4, -math.deg(a) + 90)
+			else
+				k:block(P.stone.d, 1.8, 1.3, 5.5, cos(a) * 9, 0.65, sin(a) * 9, -math.deg(a) + 20)
+			end
+		end
+		k:chamfer(P.stone.m, 5, 1.4, 3, 0, 0, 0, 0.3)
+		k:block(P.madder.d, 1.2, 0.1, 1.2, 0.8, 1.45, 0.4, 25, { smooth = true })
+		chest(k, 0, 1.4, 0, 180)
+	else
+		k:chamfer(P.stone.d, 6, 1.2, 6, 0, 0, 0, 0.4)
+		k:chamfer(P.stone.m, 4.4, 1, 4.4, 0, 1.2, 0, 0.3)
+		k:block(P.stone.l, 2.6, 12, 2.6, 0, 8.2, 0)
+		for _, y in { 4, 7.5, 11 } do
+			k:block(P.saffron.d, 2.7, 0.5, 2.7, 0, y, 0, 0, { smooth = true })
+		end
+		k:block(P.ink, 0.9, 1.4, 0.1, 0, 9.4, -1.36, 0, { smooth = true })
+		k:block(P.ink, 0.5, 0.5, 0.1, 0, 5.8, -1.36, 0, { smooth = true, roll = 45 })
+		k:wedge(P.stone.l, 2.2, 2.6, 1.1, 4.6, 1.1, 3.2, 70, { roll = 90 })
+		k:wedge(P.stone.l, 2.2, 2.6, 1.1, 4.6, 1.1, 2.1, 250, { roll = 90 })
+		k:block(P.stone.l, 2.2, 2.2, 3, 3.6, 1.1, -3.4, 35)
+		chest(k, -3.6, 0, -1, 200)
+	end
+	return k
+end
+
+-- EASTER EGG: the Sand King, a giant stone head buried to the chin, his eyes glowing; something gold in his mouth
+local function sandKing(_v)
+	local k = Kit.prop("SandKing")
+	local face, dark = P.sand.m, P.sand.d
+	local gold, blue = P.brass.m, P.cobalt.m
+	-- the dune he is buried in
+	k:block(P.sand.l, 30, 1.2, 22, 0, 0.6, 3, 0)
+	k:block(P.sand.ml, 22, 1.2, 16, 0, 1.8, 4, 0)
+	-- the head
+	k:block(face, 14, 14, 12, 0, 8.4, 4, 0)
+	k:block(dark, 14.2, 2, 12.2, 0, 2.4, 4, 0)
+	-- the headcloth (nemes): blue and gold stripes over the top and down the sides
+	k:block(blue, 15, 2.6, 12.6, 0, 16.6, 4.6, 0, { smooth = true })
+	k:block(gold, 15.2, 0.6, 12.8, 0, 15.5, 4.6, 0, { smooth = true })
+	for _, sx in { -1, 1 } do
+		for i = 0, 4 do
+			k:block(if i % 2 == 0 then blue else gold, 1.6, 1.6, 4, sx * 7.8, 13.6 - i * 1.6, 1.2, 0, { smooth = true })
+		end
+	end
+	k:block(gold, 1.4, 2.4, 1.2, 0, 18.8, -1.6, 0)
+	k:ball(P.madder.m, 1.2, 0, 20.2, -1.6)
+	-- brows, eyes, nose, mouth with the chest, a beard
+	for _, sx in { -1, 1 } do
+		k:block(dark, 4, 0.9, 1, sx * 3.2, 12.3, -2.4, 0, { roll = sx * -8 })
+		k:block(P.ink, 3.2, 1.8, 0.4, sx * 3.2, 10.6, -2.1, 0)
+		k:neon(P.gold, 1.4, 1, 0.3, sx * 3.2, 10.6, -2.4, 0, { nc = true, name = "Eye" })
+	end
+	k:wedge(dark, 2.4, 3.4, 2, 0, 8.6, -3, 180)
+	k:block(P.ink, 6, 2.6, 1.2, 0, 5.4, -1.9, 0)
+	k:block(dark, 6.6, 0.5, 1.6, 0, 6.9, -2.3, 0)
+	k:block(gold, 2.2, 3.4, 1.4, 0, 2.6, -2.6, 0, { smooth = true })
+	k:block(blue, 2.24, 0.4, 1.44, 0, 2.4, -2.62, 0, { smooth = true })
+	chest(k, 0, 4.1, -1.6, 180)
+	-- a broken hand sticking out of the sand to one side
+	k:block(face, 3, 4, 2.6, -12, 2.6, -1, 20, { roll = -10 })
+	for i = 0, 3 do
+		k:block(face, 0.7, 2.2, 0.8, -13.2 + i * 0.8, 5.4, -1.6 + i * 0.25, 20, { roll = -10 })
+	end
+	return k
+end
+
+-- EASTER EGG: a snowman in the desert, half melted: hat, scarf, carrot, a puddle round him; a gift box at his feet
+local function snowman(_v)
+	local k = Kit.prop("Snowman")
+	k:block(P.water, 7, 0.1, 6, 0.4, 0.05, 0.2, 10, { smooth = true })
+	k:ball(P.white, 4.6, 0, 1.6, 0)
+	k:ball(P.white, 3.4, 0.1, 4.6, 0)
+	k:ball(P.white, 2.4, 0.15, 6.9, 0)
+	k:cylV(P.ink, 0.25, 2.4, 0.15, 7.9, 0)
+	k:cylV(P.ink, 1.8, 1.5, 0.15, 8.1, 0)
+	k:cylV(P.madder.m, 0.3, 1.56, 0.15, 8.3, 0)
+	k:block(P.madder.m, 2.8, 0.6, 2.8, 0.1, 5.9, 0, 0, { smooth = true })
+	k:block(P.madder.m, 0.7, 2, 0.3, 0.8, 4.9, -1.45, 0, { smooth = true, roll = 8 })
+	k:wedge(P.saffron.m, 0.4, 0.4, 1.4, 0.15, 6.9, -1.7, 0, { pitch = 90 })
+	for _, sx in { -1, 1 } do
+		k:ball(P.ink, 0.35, 0.15 + sx * 0.45, 7.3, -1.08)
+		k:block(P.wood.d, 0.2, 0.2, 3, sx * 2.3, 5, 0, 90, { roll = sx * 30 })
+	end
+	for i = 0, 2 do
+		k:ball(P.ink, 0.3, 0.1, 3.9 + i * 0.6, -1.62 + math.abs(i - 1) * 0.06)
+	end
+	k:block(P.cobalt.m, 2, 1.6, 2, 2.6, 0.8, -2, 20, { smooth = true })
+	k:block(P.gold, 2.06, 0.35, 0.4, 2.6, 0.8, -2, 20, { smooth = true })
+	k:anchor("Loot", 2.6, 1.8, -2, 0, { Tier = 2 })
+	return k
+end
+
 local VARIANT = {
+	Watchtower = watchtower,
+	Tomb = tomb,
+	NomadCamp = nomadCamp,
+	Stones = stones,
+	SandKing = sandKing,
+	Snowman = snowman,
 	House = house,
 	Ruin = ruin,
 	Tent = tent,
@@ -793,7 +1142,7 @@ local VARIANT = {
 	Dune = dune,
 	Grove = grove,
 }
-local VARIANTS = { House = 3, Ruin = 2, Tent = 3, Shed = 2, Hamlet = 2, Wreck = 2, Fallen = 2, Bush = 3, Thorns = 2, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3 }
+local VARIANTS = { Watchtower = 2, Tomb = 2, NomadCamp = 2, Stones = 2, SandKing = 1, Snowman = 1, House = 3, Ruin = 2, Tent = 3, Shed = 2, Hamlet = 2, Wreck = 2, Fallen = 2, Bush = 3, Thorns = 2, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3 }
 -- no collisions at all (soft clutter, far dunes)
 local NO_COLLIDE = { Bush = true, Thorns = true, Skull = true, Dune = true }
 -- camels walk through these whole (small roadside clutter) and through any low, small part of the others

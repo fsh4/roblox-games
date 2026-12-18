@@ -9,7 +9,7 @@ local Vector3 = if ok then lune.Vector3 else Vector3
 
 local Journey = {
 	KM = 600,
-	REGION_LEN = 21600,
+	REGION_LEN = 24000, -- 40 km
 	REGION_NAME = "The Sand Road",
 	ROAD_W = 16,
 	ROAD_TOP = 0.2,
@@ -139,11 +139,23 @@ end
 
 -- J2 fixed backbone: landmarks at set distances (like Dusty Trip's bridge / canyon / ghost town)
 Journey.LANDMARKS = {
-	{ kind = "WellOasis", title = "WELL OASIS", km = 9, r = 92 },
-	{ kind = "MarketOasis", title = "MARKET OASIS", km = 18, r = 96 },
-	{ kind = "MillOasis", title = "MILL OASIS", km = 27, r = 114 },
+	{ kind = "WellOasis", title = "WELL OASIS", km = 10, r = 92 },
+	{ kind = "MarketOasis", title = "MARKET OASIS", km = 20, r = 96 },
+	{ kind = "MillOasis", title = "MILL OASIS", km = 30, r = 114 },
 }
 Journey.END = { kind = "City", title = "BLUE DOME CITY", r = 70 }
+-- v36 the end (after Dead Rails' fort): the city gate is shut when the caravan arrives. Hold out against raider
+-- waves while the guards open it, then the city celebrates, sells what you brought, and everyone goes home
+Journey.SIEGE = {
+	time = 150, -- seconds until the gate is open
+	wave = { 18, 26 }, -- seconds between raider waves
+	foot = { 2, 6 }, -- raiders on foot in a wave: 1 + party, within this
+	riders = 3, -- every this many waves a band of riders comes too
+	creak = 14, -- the doors open this many degrees while the time runs
+	swing = 3, -- then swing wide in this many seconds
+	party = 22, -- seconds of fireworks before the summary
+	home = 70, -- everyone goes back to the Han this long after the gate opens
+}
 -- random buildings beside the road (loot places, a chest inside), kind -> { weight, radius, variants }
 Journey.BUILDINGS = {
 	{ "House", 30, 30, 3 },
@@ -153,15 +165,24 @@ Journey.BUILDINGS = {
 	{ "Wreck", 14, 7, 2 },
 	{ "Shed", 10, 11, 2 },
 	{ "Fallen", 9, 12, 2 },
+	{ "Watchtower", 9, 7, 2 },
+	{ "Tomb", 9, 14, 2 },
+	{ "NomadCamp", 8, 18, 2 },
+	{ "Stones", 7, 11, 2 },
+	{ "SandKing", 2, 16, 1 },
+	{ "Snowman", 1, 5, 1 },
 } :: { { any } }
+-- easter eggs: rare, and never twice on one road
+Journey.ONCE = { SandKing = true, Snowman = true }
 Journey.ROADSIDE = { { "Bush", 22 }, { "Thorns", 14 }, { "Rock", 20 }, { "Cactus", 16 }, { "Skull", 8 }, { "Cairn", 8 } }
 Journey.THORN_RADIUS = { 2.6, 2.9 } -- by variant: a camel's centre this close is in the scrub
 -- the second row, further out: low stepped dunes and now and then a palm grove
 Journey.BACKDROP = { { "Dune", 60, 40 }, { "Grove", 8, 16 } }
 Journey.VARIANTS = {
+	Watchtower = 2, Tomb = 2, NomadCamp = 2, Stones = 2, SandKing = 1, Snowman = 1,
 	House = 3, Hamlet = 2, Tent = 3, Ruin = 2, Wreck = 2, Fallen = 2, Shed = 2, Bush = 3, Thorns = 2, Rock = 3, Cactus = 3, Skull = 2, Cairn = 2, Dune = 3, Grove = 3,
 }
-Journey.BANDS = { building = { 22, 70 }, landmark = { 50, 90 }, roadside = { 12, 40 }, backdrop = { 130, 220 } }
+Journey.BANDS = { building = { 40, 90 }, landmark = { 60, 110 }, roadside = { 18, 46 }, backdrop = { 160, 250 } }
 
 local function pick(r, list)
 	local total = 0
@@ -226,7 +247,7 @@ function Journey.plan(sp, seed)
 	for _, def in Journey.LANDMARKS do
 		local s = def.km * Journey.KM
 		local side = if r() < 0.5 then -1 else 1
-		local lat = side * (def.r + 12 + r() * 10)
+		local lat = side * (def.r + 22 + r() * 12)
 		local p = add({ kind = def.kind, title = def.title, s = s, lat = lat, r = def.r, tier = 2, face = "road", layer = "solid" })
 		add({ kind = "Signpost", title = def.title, s = s - 16, lat = side * 12, r = 2, tier = 0, face = "travel", layer = "small" })
 		table.insert(plan.landmarks, { name = def.title, kind = def.kind, s = s, place = p })
@@ -237,13 +258,20 @@ function Journey.plan(sp, seed)
 		add({ kind = "Milestone", s = km * Journey.KM, lat = 11.5, r = 1.5, tier = 0, face = "road", km = km, layer = "small" })
 	end
 
-	-- Dead Rails spacing: a building every 230-550 studs, sparser further on, either side, set back from the road (its wall 28-68 out)
+	-- Dead Rails spacing: a building every 650-1750 studs, sparser further on, either side, set back from the road (its wall 40-85 out)
 	local s = 140 + r() * 60
+	local used = {}
 	while s < len - 120 do
 		local e = pick(r, Journey.BUILDINGS)
+		while used[e[1]] do
+			e = pick(r, Journey.BUILDINGS)
+		end
+		if Journey.ONCE[e[1]] then
+			used[e[1]] = true
+		end
 		local kind, rr = e[1], e[3]
 		local side = if r() < 0.5 then -1 else 1
-		local lat = side * (rr + 28 + r() * 40)
+		local lat = side * (rr + 40 + r() * 45)
 		local pos = Journey.at(sp, s, lat)
 		if free(pos.X, pos.Z, rr, "solid") then
 			local p = add({ kind = kind, variant = 1 + floor(r() * e[4]), s = s, lat = lat, r = rr, tier = 1, face = "road", layer = "solid" })
@@ -257,9 +285,9 @@ function Journey.plan(sp, seed)
 	while s < len - 40 do
 		local side = if r() < 0.5 then -1 else 1
 		local kind = pick(r, Journey.ROADSIDE)[1]
-		local lat0 = 14 + r() * 24
+		local lat0 = 19 + r() * 24
 		for i = 1, 1 + floor(r() * 2.4) do
-			local ss, ll = s + (i - 1) * (3 + r() * 4), side * clamp(lat0 + (r() * 2 - 1) * 4, 12, 40)
+			local ss, ll = s + (i - 1) * (3 + r() * 4), side * clamp(lat0 + (r() * 2 - 1) * 4, 18, 46)
 			local pos = Journey.at(sp, ss, ll)
 			if free(pos.X, pos.Z, 3, "solid") and free(pos.X, pos.Z, 2, "small") then
 				add({ kind = kind, variant = 1 + floor(r() * Journey.VARIANTS[kind]), s = ss, lat = ll, r = 3, tier = 0, layer = "small" })
@@ -268,13 +296,13 @@ function Journey.plan(sp, seed)
 		s += 40 + r() * 60
 	end
 
-	-- second row: dunes and groves 130-220 out, every 220-420 studs a side
+	-- second row: dunes and groves 160-250 out, every 220-420 studs a side
 	for _, side in { -1, 1 } do
 		local bs = 60 + r() * 200
 		while bs < len - 60 do
 			local e = pick(r, Journey.BACKDROP)
 			local kind, rr = e[1], e[3]
-			local lat = side * (130 + r() * 90)
+			local lat = side * (160 + r() * 90)
 			local pos = Journey.at(sp, bs, lat)
 			if free(pos.X, pos.Z, rr, "solid") then
 				add({ kind = kind, variant = 1 + floor(r() * Journey.VARIANTS[kind]), s = bs, lat = lat, r = rr, tier = 0, face = "road", layer = "solid", backdrop = true })

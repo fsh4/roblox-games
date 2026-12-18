@@ -92,7 +92,7 @@ function RoadService.arrive()
 			RoadService.sell(p, rng)
 		end
 	end
-	notify(nil, "announce", "BLUE DOME CITY", "The caravan made it. Everything you brought is sold.")
+	notify(nil, "announce", "THE GATE IS OPEN", "Welcome to the Blue Dome City. Everything you brought is sold.")
 	if RoadService.onArrive then
 		task.spawn(RoadService.onArrive)
 	end

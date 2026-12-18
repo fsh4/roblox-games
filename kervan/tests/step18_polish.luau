@@ -44,7 +44,7 @@ for _, how in { "arrived", "lost", "fell" } do
 	local ok = pcall(SummaryPanel.fill, r, { how = how, party = 2, lost = 1, km = 12.4, time = 600, nights = 1, oases = 1, found = 5, sold = 2, silver = 40, revives = 0 })
 	check("summary fills for " .. how, ok and string.find(r.km.Text, "12", 1, true) ~= nil)
 	if how == "arrived" then
-		check("an arrival offers both buttons", r.home.Visible and r.stay.Visible)
+		check("an arrival offers only the way home", r.home.Visible and r.stay == nil and SummaryPanel.homeText(12.2) == "RETURN TO THE HAN (13)")
 	else
 		check("a lost run centres the home button", r.home.AnchorPoint.X == 0.5)
 	end

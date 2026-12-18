@@ -50,7 +50,14 @@ Enemies.GUNMAN = {
 Enemies.RIDER = {
 	from = 0.55, -- share of the road after which riders come
 	chance = 0.4, -- a night raid past that point comes mounted this often
-	health = 90,
+	health = 200, -- a flintlock (60) needs 4 shots; not raised by the night scale
+	camelHealth = 240, -- their camels can be shot too: down to 0 and the rider is thrown
+	melee = 1.6, -- a blade or club pulls a rider from the saddle: a scimitar takes 6 swings, a club 9
+	fist = 2.5, -- a punch: 10 of them
+	group = { 2, 3 }, -- riders never come alone
+	spread = 7, -- each rider of a group circles this much further out than the one before
+	flee = 26, -- a riderless camel bolts this fast away from people
+	fleeFor = 30, -- and is gone when out of sight or after this long
 	speed = 30, -- a galloping camel (34) can outrun them
 	gap = 24, -- they circle this far out
 	dayFrom = 0.65,
@@ -60,11 +67,28 @@ Enemies.RIDER = {
 }
 
 -- where a rider heads: a spot on a circle round where its target will be, a little ahead of where it is now
-function Enemies.riderPoint(pos: Vector3, target: Vector3, vel: Vector3, side: number): Vector3
+function Enemies.riderPoint(pos: Vector3, target: Vector3, vel: Vector3, side: number, gap: number?): Vector3
 	local out = Vector3.new(pos.X - target.X, 0, pos.Z - target.Z)
 	out = if out.Magnitude > 0.1 then out.Unit else Vector3.new(1, 0, 0)
 	local turn = CFrame.Angles(0, side * 0.5, 0)
-	return target + Vector3.new(vel.X, 0, vel.Z) * 0.8 + turn:VectorToWorldSpace(out) * Enemies.RIDER.gap
+	return target + Vector3.new(vel.X, 0, vel.Z) * 0.8 + turn:VectorToWorldSpace(out) * (gap or Enemies.RIDER.gap)
+end
+
+-- how many riders come at once: 2, or 3 now and then (always 3 for a big caravan)
+function Enemies.riderGroup(players: number, r: number): number
+	local G = Enemies.RIDER.group
+	if players >= 3 or r < 0.4 then
+		return G[2]
+	end
+	return G[1]
+end
+
+-- what one blow or shot takes from a rider in the saddle
+function Enemies.riderDamage(w: Weapon): number
+	if w.kind ~= "melee" then
+		return w.damage
+	end
+	return w.damage * (if w == Enemies.FIST then Enemies.RIDER.fist else Enemies.RIDER.melee)
 end
 
 -- how likely a shot lands: far, fast-moving targets and shooting from a running camel all miss more

@@ -2,6 +2,7 @@ local R = require("./rbx")
 local Vector3 = R.Vector3
 
 local ZFix = {}
+ZFix.STEP = 0.034
 
 local function q(v)
 	return math.floor(v * 50 + 0.5)
@@ -52,7 +53,7 @@ local function overlap(a, b)
 end
 
 function ZFix.resolve(parts)
-	for _ = 1, 8 do
+	for _ = 1, 40 do
 		local groups = {}
 		for i, part in parts do
 			if part.ClassName == "Part" and part.Shape == R.Enum.PartType.Block and part.Transparency < 1 then
@@ -64,7 +65,7 @@ function ZFix.resolve(parts)
 		end
 		local grow = {}
 		for _, list in groups do
-			if #list > 1 and #list < 1500 then
+			if #list > 1 and #list < 4000 then
 				for i = 1, #list do
 					for j = i + 1, #list do
 						local a, b = list[i], list[j]
@@ -79,14 +80,14 @@ function ZFix.resolve(parts)
 		end
 		local n = 0
 		for part, faces in grow do
-			-- push only the conflicting face outward by 0.05 (keeps the opposite face where it was)
+			-- push only the conflicting face outward by STEP (off the 0.05 grid the kits are built on) (keeps the opposite face where it was)
 			local s = part.Size
 			local add = { 0, 0, 0 }
 			local shift = Vector3.new(0, 0, 0)
 			for key, normal in faces do
 				local ax = key // 2
-				add[ax] += 0.05
-				shift += normal * 0.025
+				add[ax] += ZFix.STEP
+				shift += normal * (ZFix.STEP / 2)
 			end
 			part.Size = Vector3.new(s.X + add[1], s.Y + add[2], s.Z + add[3])
 			part.CFrame = part.CFrame + shift

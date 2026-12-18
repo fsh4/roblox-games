@@ -235,7 +235,7 @@ function TallyService.hook(services)
 			TallyService.best(p, best)
 		end
 		Road.onArrive = function()
-			task.wait(5)
+			task.wait(Journey.SIEGE.party)
 			if Life then
 				Life.close()
 			end

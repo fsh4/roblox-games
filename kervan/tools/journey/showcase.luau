@@ -38,6 +38,13 @@ local row = {
 	{ "Dune_2", 470, 240 },
 	{ "Grove_2", 560, 240 },
 }
+-- lune run tools/journey/showcase.luau <out.json> Name_1,Name_2,...: only those, 45 studs apart
+if process.args[2] then
+	row = {}
+	for i, name in string.split(process.args[2], ",") do
+		table.insert(row, { name, (i - 1) * 45, 0 })
+	end
+end
 for _, r in row do
 	Kit.build(kit[r[1]], folder, roblox.CFrame.new(r[2], 0, r[3]), nil, r[1])
 end

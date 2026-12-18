@@ -407,7 +407,7 @@ function TutorialController.finish(skipped)
 	remotes.Tutorial:FireServer(if skipped then "skip" else "done")
 	if not skipped then
 		SoundController.play("sparkle", 0.6, 1)
-		NotifyController.announce("THE ROAD IS YOURS", "Next: Well Oasis at 9 km  ·  sell goods for silver  ·  reach the city at 36 km")
+		NotifyController.announce("THE ROAD IS YOURS", "Next: Well Oasis at 10 km  ·  sell goods for silver  ·  reach the city at 40 km")
 	end
 end
 

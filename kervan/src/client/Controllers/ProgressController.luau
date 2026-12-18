@@ -3,6 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -67,11 +69,11 @@ local function build()
 		remotes.Katar:FireServer("home")
 		refs.home.Active = false
 	end)
-	refs.stay.Activated:Connect(function()
-		SoundController.play("click", 0.6)
-		gui.Enabled = false
-		if HudController.gui then
-			HudController.gui.Enabled = true
+	RunService.Heartbeat:Connect(function()
+		local at = Workspace:GetAttribute("HomeAt")
+		local text = SummaryPanel.homeText(if at then at - Workspace:GetServerTimeNow() else nil)
+		if refs.homeLabel.Text ~= text then
+			refs.homeLabel.Text = text
 		end
 	end)
 end
