@@ -55,6 +55,10 @@ local function readyCount(z)
 	return r
 end
 
+local function memberIndex(z, player)
+	return table.find(z.members, player)
+end
+
 local function publish(z, i)
 	local a = z.anchor
 	a:SetAttribute("Count", #z.members)
@@ -73,12 +77,17 @@ local function publish(z, i)
 		if p:GetAttribute("CaravanLeader") ~= lead then
 			p:SetAttribute("CaravanLeader", lead)
 		end
+		local k = memberIndex(z, p)
+		if p:GetAttribute("CaravanSeat") ~= k then
+			p:SetAttribute("CaravanSeat", k)
+		end
+		local ready = z.ready[p] == true
+		if p:GetAttribute("CaravanReady") ~= ready then
+			p:SetAttribute("CaravanReady", ready)
+		end
 	end
 end
 
-local function memberIndex(z, player)
-	return table.find(z.members, player)
-end
 
 -- friends of the leader, asked once per pair; nil while Roblox has not answered yet
 local friendCache: { [string]: boolean } = {}
@@ -121,9 +130,10 @@ local function lock(z, player)
 	end
 	local hum = root.Parent:FindFirstChildOfClass("Humanoid")
 	if hum and not z.saved[player] then
-		z.saved[player] = { jp = hum.JumpPower, jh = hum.JumpHeight }
+		z.saved[player] = { jp = hum.JumpPower, jh = hum.JumpHeight, ws = hum.WalkSpeed }
 		hum.JumpPower = 0
 		hum.JumpHeight = 0
+		hum.WalkSpeed = 0
 	end
 	PlayerService.markTeleport(player, 1.5)
 	player.Character:PivotTo(slotCFrame(z, memberIndex(z, player) or 1, root))
@@ -137,6 +147,7 @@ local function unlock(z, player)
 	if s and hum then
 		hum.JumpPower = s.jp
 		hum.JumpHeight = s.jh
+		hum.WalkSpeed = s.ws
 	end
 end
 
@@ -210,6 +221,8 @@ local function drop(z, i, at)
 	if player.Parent then
 		player:SetAttribute("CaravanZone", 0)
 		player:SetAttribute("CaravanLeader", false)
+		player:SetAttribute("CaravanSeat", 0)
+		player:SetAttribute("CaravanReady", false)
 	end
 	if z.leader == player then
 		z.leader = z.members[1]
@@ -222,6 +235,9 @@ local function drop(z, i, at)
 		reset(z)
 	end
 	publish(z, i)
+	for _, p in z.members do
+		lock(z, p)
+	end
 	return player
 end
 
@@ -266,6 +282,7 @@ function LobbyService.startNow(player)
 		return false
 	end
 	z.timer = math.min(z.timer or K.WAIT, K.START_WAIT)
+	z.ready[player] = true
 	publish(z, i)
 	return true
 end

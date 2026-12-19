@@ -72,8 +72,8 @@ root.Size = UDim2.fromScale(1, 1)
 root.Parent = sg
 for _, touch in { false, true } do
 	local p = CaravanPanel.build(root, touch)
-	check("the caravan plate has an invite button (" .. (if touch then "phone" else "pc") .. ")", p.invite ~= nil and p.invite:IsA("GuiButton") and p.invite.Parent == p.plate)
-	check("the invite sits above the plate, clear of READY and LEAVE", p.invite.AnchorPoint.Y == 1 and p.invite.Position.Y.Offset <= 0)
+	check("the caravan plate has an invite button (" .. (if touch then "phone" else "pc") .. ")", p.invite ~= nil and p.invite:IsA("GuiButton") and p.invite:IsDescendantOf(p.plate))
+	check("the invite sits in the button row beside READY and LEAVE", p.invite.Parent == p.buttons and p.ready.Parent == p.buttons and p.leave.Parent == p.buttons)
 	local h = if touch then 46 else 38
 	check("the invite is big enough to tap", p.invite.Size.Y.Offset >= (if touch then 44 else 36), h)
 	p.plate:Destroy()

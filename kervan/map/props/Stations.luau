@@ -375,26 +375,24 @@ local function tint(prop, col)
 end
 S.tint = tint
 
+-- v44: a low three-step podium; on each step a small camel facing the courtyard, and on it the avatar of one of the
+-- three best travellers by merit (LeaderboardService seats them on the PodiumSeat anchors, small to match)
+S.PODIUM_CAMEL = 0.42
 function S.rankStone()
 	local k = Kit.prop("RankStone")
-	k:chamfer(P.stone.d, 30, 1.0, 14, 0, 0, 0, 0.4)
-	local pods = { { 0, 5.0, P.gold, 1 }, { -9.5, 3.6, P.silver, 2 }, { 9.5, 2.6, P.bronze, 3 } }
+	local s = S.PODIUM_CAMEL
+	k:chamfer(P.stone.d, 24, 0.8, 9, 0, 0, 0, 0.4)
+	local pods = { { 0, 2.6, P.gold, 1 }, { -7.4, 1.8, P.silver, 2 }, { 7.4, 1.1, P.bronze, 3 } }
 	for _, p in pods do
-		local x, h, col = p[1], p[2], p[3]
-		k:chamfer(P.stone.m, 9, h, 9, x, 1.0, -0.5, 0.4)
-		k:block(col, 9.1, 0.5, 9.1, x, 1.0 + h - 0.9, -0.5)
-		k:block(P.stone.l, 2.4, 2.4, 0.3, x, 1.0 + h / 2, -5.05, 0, { roll = 45 })
-		k:block(col, 1.4, 1.4, 0.35, x, 1.0 + h / 2, -5.15, 0, { roll = 45 })
-		k:merge(tint(C.camel("stand"), col), x, 1.0 + h, -0.5, 90, 0.62)
+		local x, h, col, n = p[1], p[2], p[3], p[4]
+		k:chamfer(P.stone.m, 6.6, h, 6.6, x, 0.8, 0, 0.35)
+		k:block(col, 6.7, 0.35, 6.7, x, 0.8 + h - 0.6, 0)
+		k:block(P.stone.l, 1.7, 1.7, 0.3, x, 0.8 + h / 2 - 0.15, -3.35, 0, { roll = 45 })
+		k:block(col, 1.0, 1.0, 0.35, x, 0.8 + h / 2 - 0.15, -3.45, 0, { roll = 45 })
+		local top = 0.8 + h - 0.25
+		k:merge(tint(C.camel("stand"), col), x, top, 0.4, 0, s)
+		k:anchor("PodiumSeat", x, top + 8.9 * s, 0.4 + 0.5 * s, 0, { Place = n })
 	end
-	k:chamfer(P.stone.m, 12, 14, 2.4, 0, 1.0, 5.6, 0.4)
-	k:block(P.cobalt.d, 10, 10, 0.3, 0, 8.6, 4.3, 0, { name = "Board" })
-	k:chamfer(P.wood.m, 12.6, 3.4, 0.5, 0, 15.2, 4.1, 0.2)
-	k:block(P.wood.d, 12.0, 2.8, 0.15, 0, 16.9, 3.8, 0, { name = "Header", sign = { text = "LEADERBOARD", color = P.cream }, face = "Front" })
-	k:block(P.brass.m, 10.6, 0.4, 0.5, 0, 13.8, 4.3)
-	k:block(P.brass.m, 10.6, 0.4, 0.5, 0, 3.4, 4.3)
-	k:merge(C.parapet(12.4, 2.4, true), 0, 15, 5.6)
-	k:anchor("Leaderboard", 0, 8.6, 4.1, 0, { Board = "Weekly" })
 	return k
 end
 

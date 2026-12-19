@@ -125,7 +125,27 @@ check("leader sees size, privacy and START", okA and p.options.Visible and p.rea
 Panel.apply(p, { count = 2, size = 3, ready = 0, timer = 10, leaving = false, leader = "Traveller1", isLeader = false, friends = true, meReady = false, max = 4 })
 check("member sees who leads, no options", not p.options.Visible and p.readyLabel.Text == "READY" and string.find(p.title.Text, "TRAVELLER1") ~= nil)
 check("panel status text", string.find(Panel.statusText(2, 4, 1, 15, false), "2/4") ~= nil and Panel.statusText(4, 4, 0, 0, true) == "Setting out...")
+check("v44 the plate sits small at the top, clear of the carpet", p.plate.AnchorPoint.Y == 0 and p.plate.Position.Y.Scale == 0 and p.fullH <= 170 and p.width <= 440)
+check("v44 ready shows on the carpet, not as text", string.find(Panel.statusText(2, 4, 1, 15, false), "ready") == nil)
 g:Destroy()
+
+local SitPose = require(Shared.Creatures.SitPose)
+check("v44 four carpet spots, four sitting poses", #SitPose.CARPET == 4 and SitPose.carpet(5) == SitPose.carpet(1) and SitPose.carpet(2).drop > 0.5)
+check("v44 podium riders straddle the camel", SitPose.RIDE.RightHip[3] > 10 and SitPose.RIDE.LeftHip[3] < -10)
+local LB = require(ServerScriptService.Server.Services.LeaderboardService)
+local top = LB.merge({ { userId = 1, merit = 500 }, { userId = 2, merit = 90 }, { userId = 3, merit = 40 } }, { { userId = 2, merit = 700 }, { userId = 9, merit = 0 } }, 3)
+check("v44 the podium takes the best three, players here count with their fresh merit", #top == 3 and top[1].userId == 2 and top[1].merit == 700 and top[2].userId == 1 and top[3].userId == 3)
+check("v44 merit reads with thousands", LB.thousands(1154) == "1,154" and LB.thousands(87) == "87" and LB.thousands(1234567) == "1,234,567")
+local seats = 0
+for _, d in Workspace.Lobby:GetDescendants() do
+	if d.Name == "PodiumSeat" then
+		seats += 1
+	end
+	if d.Name == "Board" or d.Name == "Header" then
+		seats = -99
+	end
+end
+check("v44 three podium camels to sit on, the empty board is gone", seats == 3, seats)
 
 local client = StarterPlayer.StarterPlayerScripts:FindFirstChild("Client")
 for _, name in { "LobbyController", "HudController", "CamelController" } do
