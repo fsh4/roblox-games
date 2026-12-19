@@ -63,6 +63,9 @@ check("a club is weak and quick, a flintlock strong and slow", Enemies.WEAPONS.C
 check("a club kills a jackal in two blows, a flintlock a raider in two shots", Enemies.WEAPONS.Club.damage * 2 >= Enemies.JACKAL.health and Enemies.WEAPONS.Flintlock.damage * 2 >= Enemies.RAIDER.health)
 -- v22: they hurt more and keep at it; bare hands are weaker than any weapon and cost breath; kills drop feed
 check("v22: a jackal bite and a raider cut hurt (12+ / 18+)", Enemies.JACKAL.damage >= 12 and Enemies.RAIDER.damage >= 18, Enemies.JACKAL.damage .. "/" .. Enemies.RAIDER.damage)
+local still = Vector3.new(0, 0, 0)
+check("v46: a jackal bites only up close (about 3 studs, not 4.5)", Enemies.canBite(Vector3.new(0, 0, 0), Vector3.new(3, 0, 0), still) and not Enemies.canBite(Vector3.new(0, 0, 0), Vector3.new(4.5, 0, 0), still) and Enemies.JACKAL.reach <= 3.5)
+check("v46: a jackal aims where a running player really is", not Enemies.canBite(Vector3.new(0, 0, 0), Vector3.new(3, 0, 0), Vector3.new(16, 0, 0)) and Enemies.canBite(Vector3.new(0, 0, 0), Vector3.new(4.2, 0, 0), Vector3.new(-12, 0, 0)))
 check("v22: a jackal keeps biting more often than it backs off and chases for seconds", Enemies.JACKAL.stay >= 0.5 and Enemies.JACKAL.chase >= 5)
 check("v22: a punch is weaker than a club and costs stamina", Enemies.FIST.damage < Enemies.WEAPONS.Club.damage and Enemies.FIST.kind == "melee" and Enemies.FIST_STAMINA > 0 and Enemies.FIST_SHOW >= 10 and Enemies.FIST_SHOW <= 16)
 check("v22: dead jackals and raiders can drop camel feed", (Enemies.DROPS.Jackal.FeedSack or 0) > 0 and (Enemies.DROPS.Jackal.DryGrass or 0) > 0 and (Enemies.DROPS.Raider.FeedSack or 0) > 0)

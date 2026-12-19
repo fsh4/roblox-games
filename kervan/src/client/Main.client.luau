@@ -1,6 +1,6 @@
 local Controllers = script.Parent:WaitForChild("Controllers")
 
-for _, name in { "SoundController", "HudController", "InputController", "SettingsController", "NotifyController", "PromptController", "LobbyController", "ShopController", "CamelController", "CamelGuide", "LineController", "CargoController", "TradeController", "CampController", "PoseController", "YelpController", "LobbyPoseController", "HeldController", "PlayController", "FlameController", "BirdController", "WaterController", "WeatherController", "TutorialController", "LifeController", "CityController", "WrongWayController", "ProgressController", "EnemyController", "DreadController", "CritterController", "FootstepController", "AdminController" } do
+for _, name in { "SoundController", "HudController", "InputController", "SettingsController", "NotifyController", "PromptController", "LobbyController", "ShopController", "CamelController", "CamelGuide", "LineController", "CargoController", "TradeController", "CampController", "PoseController", "YelpController", "LobbyPoseController", "HeldController", "PlayController", "FlameController", "BirdController", "WaterController", "WeatherController", "TutorialController", "LifeController", "CityController", "WrongWayController", "MapController", "ProgressController", "EnemyController", "DreadController", "CritterController", "FootstepController", "AdminController" } do
 	local ok, err = pcall(function()
 		require(Controllers:WaitForChild(name)).start()
 	end)

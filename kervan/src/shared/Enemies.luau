@@ -112,7 +112,9 @@ Enemies.JACKAL = {
 	health = 30,
 	speed = 21,
 	damage = 13,
-	reach = 4.5,
+	reach = 3.3, -- centre to centre, measured to where the target will be `lead` seconds on
+	lead = 0.12, -- the server sees a running player this far in the past: aim at where they really are
+	contact = 2.5, -- a biting jackal is pulled in to this distance so every screen sees the teeth touch
 	cooldown = 0.85,
 	ring = 15, -- they circle this far out and dart in
 	chase = 7, -- seconds a lunging jackal keeps after its target before it circles again
@@ -282,6 +284,13 @@ function Enemies.afraid(pos: Vector3, fires: { Vector3 }, torches: { Vector3 }):
 		end
 	end
 	return nil
+end
+
+-- can a jackal at `from` bite a target at `to` moving at `vel`? (flat distance to the target's position a moment on)
+function Enemies.canBite(from: Vector3, to: Vector3, vel: Vector3): boolean
+	local J = Enemies.JACKAL
+	local at = to + Vector3.new(vel.X, 0, vel.Z) * J.lead
+	return Vector3.new(at.X - from.X, 0, at.Z - from.Z).Magnitude <= J.reach
 end
 
 -- melee: is the target inside the swing (in reach and in front of where you face)?

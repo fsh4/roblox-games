@@ -218,6 +218,9 @@ while #MS.mounds == 0 and os.clock() - tw < 5 do
 	task.wait(0.2)
 end
 check("v45 the road has its sand mounds", #MS.mounds >= 10 and MS.mounds[1].PrimaryPart ~= nil and MS.mounds[1]:FindFirstChild("Rag") ~= nil, #MS.mounds)
+local MapPanel = require(Shared.Ui.MapPanel)
+local mapped0 = MapPanel.parse(Workspace:GetAttribute("MoundMap"))
+check("v46 the map knows every undug mound", #mapped0 == #MS.mounds and math.abs(mapped0[1][2]) >= Mound.LAT[1] - 1, #mapped0)
 empty()
 local function digOne()
 	local m = MS.build(hrp.Position + hrp.CFrame.LookVector * 5 - Vector3.new(0, 3, 0), 0)
@@ -255,6 +258,14 @@ for _, d in Workspace:GetDescendants() do
 	end
 end
 check("v45 the last stroke opens it and something lies in the sand", m1:GetAttribute("Opened") == true and found >= 1, found)
+check("v46 a dug mound leaves no stake, rag or stones", #m1:GetChildren() == 0 and m1.PrimaryPart == nil, #m1:GetChildren())
+local roadMound = MS.mounds[1]
+local mapBefore = #MapPanel.parse(Workspace:GetAttribute("MoundMap"))
+roadMound:SetAttribute("Opened", true)
+MS.publish()
+check("v46 a dug mound comes off the map", #MapPanel.parse(Workspace:GetAttribute("MoundMap")) == mapBefore - 1, mapBefore)
+roadMound:SetAttribute("Opened", nil)
+MS.publish()
 for _ = 2, Mound.WEAR do
 	digOne()
 end

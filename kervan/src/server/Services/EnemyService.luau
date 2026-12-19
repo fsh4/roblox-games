@@ -938,6 +938,11 @@ end
 
 local function bite(r, pack, troot: BasePart, tpos: Vector3, now: number)
 	r.nextHit = now + Enemies.JACKAL.cooldown
+	local gap = flat(tpos - r.root.Position)
+	if gap.Magnitude > Enemies.JACKAL.contact then
+		local at = tpos - gap.Unit * Enemies.JACKAL.contact
+		r.model:PivotTo(CFrame.lookAt(Vector3.new(at.X, r.root.Position.Y, at.Z), Vector3.new(tpos.X, r.root.Position.Y, tpos.Z)))
+	end
 	face(r, tpos)
 	r.model:SetAttribute("Bite", (r.model:GetAttribute("Bite") or 0) + 1)
 	sound(r.root, "snarl", 0.8, 1.1)
@@ -1026,7 +1031,7 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 			r.hum.WalkSpeed = pace * S.scale.speed
 			r.hum:MoveTo(Enemies.chasePoint(tpos, tvel, r.slot))
 			local d = flat(tpos - pos).Magnitude
-			if d <= J.reach + 2.5 and now >= r.nextHit then
+			if Enemies.canBite(pos, tpos, tvel) and now >= r.nextHit then
 				bite(r, pack, troot :: BasePart, tpos, now)
 			elseif d > J.giveUp then
 				r.mode = "leave"
@@ -1048,10 +1053,9 @@ function EnemyService.stepPack(pack, dt: number, dawn: boolean, fires, lit)
 		elseif r.mode == "lunge" then
 			setState(r, "Run")
 			local tpos = (troot :: BasePart).Position
-			local d = flat(tpos - pos).Magnitude
 			r.hum.WalkSpeed = Enemies.JACKAL.speed * S.scale.speed
 			r.hum:MoveTo(tpos)
-			if d <= Enemies.JACKAL.reach and now >= r.nextHit then
+			if Enemies.canBite(pos, tpos, tvel) and now >= r.nextHit then
 				bite(r, pack, troot :: BasePart, tpos, now)
 				if rng:NextNumber() < Enemies.JACKAL.stay then
 					r.modeT = math.max(r.modeT, Enemies.JACKAL.chase * 0.6)

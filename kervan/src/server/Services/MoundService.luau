@@ -105,9 +105,25 @@ function MoundService.place()
 		end
 		local at = Vector3.new(pos.X, groundY(pos), pos.Z)
 		local m = MoundService.build(at, (spot.s % 628) / 100)
+		local s0, lat = Journey.project(st.sp, at)
+		m:SetAttribute("S", s0)
+		m:SetAttribute("Lat", lat)
 		m.Parent = f
 		table.insert(mounds, m)
 	end
+	MoundService.publish()
+end
+
+-- the mounds still to dig, for the map: "s,lat;s,lat" in road studs (Workspace attribute MoundMap)
+function MoundService.publish()
+	local parts = {}
+	for _, m in mounds do
+		local s0, lat = m:GetAttribute("S"), m:GetAttribute("Lat")
+		if type(s0) == "number" and type(lat) == "number" and not m:GetAttribute("Opened") then
+			table.insert(parts, string.format("%d,%d", math.floor(s0), math.floor(lat)))
+		end
+	end
+	Workspace:SetAttribute("MoundMap", table.concat(parts, ";"))
 end
 
 local function nearest(root: BasePart): Model?
@@ -147,14 +163,11 @@ local function open(player: Player, m: Model)
 		local off = Vector3.new(math.cos(i * 2.1) * 1.6, 0, math.sin(i * 2.1) * 1.6)
 		CargoService.spawnLoose(id, at + off, { glow = true, yaw = rng:NextNumber() * 6.28 })
 	end
-	for _, p in m:GetChildren() do
-		if p:IsA("BasePart") and p.Name ~= "Stake" and p.Name ~= "Rag" and not string.find(p.Name, "Stone") then
-			p:Destroy()
-		end
-	end
 	m.PrimaryPart = nil
+	m:ClearAllChildren()
 	m:SetAttribute("Strokes", 0)
 	m:SetAttribute("Opened", true)
+	MoundService.publish()
 	CargoService.say(player.DisplayName .. " dug up a sand mound")
 	wear[player] = (wear[player] or 0) + 1
 	if wear[player] >= Mound.WEAR then
