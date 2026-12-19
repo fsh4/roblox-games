@@ -297,6 +297,9 @@ Cargo.PLAY = {
 Cargo.BEATS = { "doum", "tek", "tek", "doum", "tek", "doum", "tek", "tek" }
 Cargo.BEAT_RESET = 1.2
 Cargo.WHIP = { reach = 17, damage = 34, scare = 2.6, spur = 1.2, spurFor = 3 }
+-- v43 a friend in the lash's reach takes no damage: they yelp, leap like a cartoon and turn round to glare (once per
+-- rest, when the crack lands)
+Cargo.YELP = { rest = 1.8, delay = 0.24, time = 1.9 }
 -- a held light keeps jackals off like a torch
 Cargo.LIGHTS = { Torch = true, OilLamp = true }
 Cargo.USE_TIME = 0.8

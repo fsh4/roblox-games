@@ -1306,6 +1306,33 @@ end
 
 -- tap to play what you hold: a darbuka beat or a whip crack. Everyone else hears and sees it; the whip stings what is in
 -- front and spurs the camel you ride.
+-- v43 the lash catches a friend: no damage, they yelp and leap (every client plays it, Controllers/YelpController)
+local yelped = setmetatable({}, { __mode = "k" })
+function CargoService.yelps(player, root: BasePart)
+	local look = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+	if look.Magnitude < 1e-3 then
+		return 0
+	end
+	local now = os.clock()
+	local n = 0
+	for _, other in Players:GetPlayers() do
+		local ch = other.Character
+		local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if other ~= player and r and hum and hum.Health > 0 and now - (yelped[other] or 0) > Cargo.YELP.rest
+			and Enemies.inSwing(root.Position, look.Unit, r.Position, Cargo.WHIP.reach) then
+			yelped[other] = now
+			n += 1
+			task.delay(Cargo.YELP.delay, function()
+				if other.Parent and player.Parent then
+					remotes.Cargo:FireAllClients("yelp", other, player)
+				end
+			end)
+		end
+	end
+	return n
+end
+
 function CargoService.play(player, beat)
 	local p = person(player)
 	local id = p.held > 0 and p.Bag[p.held] or nil
@@ -1332,6 +1359,7 @@ function CargoService.play(player, beat)
 		if EnemyService then
 			EnemyService.lash(player, root)
 		end
+		CargoService.yelps(player, root)
 		local camel = CamelService and CamelService.ownedBy(player)
 		if camel and hum.SeatPart and hum.SeatPart:IsDescendantOf(camel) then
 			camel:SetAttribute("SpurMul", Cargo.WHIP.spur)

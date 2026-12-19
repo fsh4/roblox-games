@@ -195,6 +195,18 @@ function AdminService.run(player: Player, cmd: string, arg: any): boolean
 		end
 	elseif cmd == "clearWanderer" then
 		svc("WandererService").despawn()
+	elseif cmd == "yelp" then
+		-- v43: try the cartoon yelp on yourself, as if the nearest other player had cracked the whip
+		local by = player
+		local best = math.huge
+		for _, other in Players:GetPlayers() do
+			local r = other ~= player and rootOf(other)
+			if r and root and (r.Position - root.Position).Magnitude < best then
+				best = (r.Position - root.Position).Magnitude
+				by = other
+			end
+		end
+		remotes.Cargo:FireAllClients("yelp", player, by)
 	elseif cmd == "clearEnemies" then
 		svc("EnemyService").clear()
 	elseif cmd == "addBot" then

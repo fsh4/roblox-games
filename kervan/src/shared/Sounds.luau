@@ -102,6 +102,9 @@ Sounds.SFX.doum = Sounds.DRUM.doum
 Sounds.SFX.tek = Sounds.DRUM.tek
 Sounds.SFX.crack = Sounds.WHIP
 Sounds.SFX.chime = Sounds.CHIME
+-- v43 (own recordings, ElevenLabs): a friend's cartoon yelp when the whip catches them
+Sounds.YELP = { 75942376609797, 121275926534329, 91185139088280 }
+Sounds.SFX.yelp = Sounds.YELP
 -- v22: the low dread bed under a night with enemies close
 Sounds.DREAD = { 9112775629, 9112795571 }
 

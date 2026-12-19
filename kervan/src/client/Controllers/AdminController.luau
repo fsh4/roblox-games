@@ -72,6 +72,12 @@ local function sections()
 			},
 		},
 		{
+			title = "New: whip a friend",
+			rows = {
+				{ name = "The lash makes a friend yelp, leap and glare at you (no damage)", cols = 1, items = { { "Try the yelp on me", "yelp", color = T.GROUP.Rare } } },
+			},
+		},
+		{
 			title = "World",
 			rows = {
 				{ name = "Weather", group = "weather", cols = 5, items = weather },

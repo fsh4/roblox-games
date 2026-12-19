@@ -54,6 +54,18 @@ check("a whip crack winds up and throws the arm", HoldPose.strike("crack", "Righ
 
 -- the darbuka is a lucky find: in chests now and then
 local CG = require(Services.CargoService)
+local Sounds = require(Shared.Sounds)
+local Admin = require(Shared.Admin)
+check("v43 a whipped friend yelps: own recordings and a rest between takes", type(Sounds.SFX.yelp) == "table" and #Sounds.SFX.yelp == 3 and Cargo.YELP.rest >= Cargo.YELP.time - 0.2 and Cargo.YELP.delay < 0.5)
+check("the admin can try the yelp", Admin.check("yelp", nil) == "yelp")
+do
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CFrame = CFrame.new(0, 500, 0)
+	p.Parent = Workspace
+	check("a crack with nobody in reach makes nobody yelp", CG.yelps({}, p) == 0)
+	p:Destroy()
+end
 local total = 0
 for _, w in CG.CHEST do
 	total += w
