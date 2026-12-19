@@ -17,6 +17,7 @@ local JackalRig = require(Shared.JackalRig)
 local ScorpionRig = require(Shared.ScorpionRig)
 local Outfit = require(Shared.Outfit)
 local Items = require(Shared.Items)
+local Cargo = require(Shared.Cargo)
 local Sounds = require(Shared.Sounds)
 local NpcTune = require(Shared.NpcTune)
 
@@ -917,8 +918,13 @@ local function torches()
 	for _, p in Players:GetPlayers() do
 		local ch = p.Character
 		local root = rootOf(p)
-		if root and ch and ch:FindFirstChild("Held_Torch") then
-			table.insert(out, root.Position)
+		if root and ch then
+			for id in Cargo.LIGHTS do
+				if ch:FindFirstChild("Held_" .. id) then
+					table.insert(out, root.Position)
+					break
+				end
+			end
 		end
 	end
 	return out
@@ -1355,6 +1361,29 @@ function EnemyService.remove(rec)
 	end
 end
 
+-- a whip crack: what is in front and in reach takes a sting, and jackals run off
+function EnemyService.lash(player, root: BasePart): number
+	local look = flat(root.CFrame.LookVector)
+	if look.Magnitude < 1e-3 then
+		return 0
+	end
+	look = look.Unit
+	local n = 0
+	for _, list in { jackals, critters, raiders } do
+		for _, r in list do
+			if r.hum.Health > 0 and Enemies.inSwing(root.Position, look, r.root.Position, Cargo.WHIP.reach) then
+				EnemyService.hurt(r, Cargo.WHIP.damage, player)
+				sound(r.root, "hit", 0.7)
+				if r.kind == "Jackal" and r.hum.Health > 0 then
+					r.mode, r.modeT = "flee", Cargo.WHIP.scare
+				end
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
 function EnemyService.hurt(rec, amount: number, by)
 	if rec.hum.Health <= 0 then
 		return false
@@ -1423,6 +1452,9 @@ function EnemyService.died(rec)
 	if by and typeof(by) == "Instance" then
 		S.kills[by] = (S.kills[by] or 0) + 1
 		by:SetAttribute("Kills", (by:GetAttribute("Kills") or 0) + 1)
+		if EnemyService.onKill then
+			EnemyService.onKill(by, rec.kind)
+		end
 	end
 	task.delay(5, function()
 		if not rec.gone then
@@ -1811,6 +1843,7 @@ function EnemyService.start()
 	end
 	remotes = Net.server()
 	CargoService = require(script.Parent.CargoService)
+	CargoService.enemies = EnemyService
 	CampService = require(script.Parent.CampService)
 	PlayerService = require(script.Parent.PlayerService)
 	JourneyService = require(script.Parent.JourneyService)

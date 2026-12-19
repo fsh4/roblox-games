@@ -28,13 +28,13 @@ ShopService.HIDE_DEPTH = 7
 
 local last = {}
 
-local function describe()
+local function describe(look)
 	local d = Instance.new("HumanoidDescription")
-	for k, v in ShopService.OUTFIT do
+	for k, v in (look and look.outfit) or ShopService.OUTFIT do
 		(d :: any)[k] = v
 	end
 	for _, part in { "HeadColor", "TorsoColor", "LeftArmColor", "RightArmColor", "LeftLegColor", "RightLegColor" } do
-		(d :: any)[part] = ShopService.SKIN
+		(d :: any)[part] = (look and look.skin) or ShopService.SKIN
 	end
 	d.HeightScale = 1.05
 	d.WidthScale = 1.08
@@ -52,8 +52,8 @@ local function plainRig()
 end
 
 -- the merchant model, feet on the spot, sunk HIDE_DEPTH studs (clients raise him when someone comes near)
-function ShopService.buildMerchant(spot: BasePart)
-	local ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, describe(), Enum.HumanoidRigType.R15)
+function ShopService.buildMerchant(spot: BasePart, look: any?)
+	local ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, describe(look), Enum.HumanoidRigType.R15)
 	if not ok then
 		warn("[Kervan] merchant outfit failed, plain rig: " .. tostring(model))
 		ok, model = pcall(Players.CreateHumanoidModelFromDescriptionAsync, Players, plainRig(), Enum.HumanoidRigType.R15)

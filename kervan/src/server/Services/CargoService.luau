@@ -48,7 +48,7 @@ CargoService.LOOT = {
 	MillOasis = { WaterBarrel = 3, Waterskin = 3, FeedSack = 4, Honey = 1, DryGrass = 2 },
 	Watchtower = { Ammo = 2, Torch = 2, Rope = 2, Waterskin = 2, DriedMeat = 1.5, Firewood = 2, Club = 0.8, Flintlock = 0.15 },
 	Tomb = { Pottery = 2, SilverPlate = 1.5, Lapis = 1, Kilim = 1.5, Carpet = 1, CaravanSeal = 0.5, Decree = 0.3, Medicine = 1 },
-	NomadCamp = { FeedSack = 3, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 1.5, Carpet = 1, Tent = 0.8, Firewood = 2 },
+	NomadCamp = { FeedSack = 3, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 1.5, Carpet = 1, Tent = 0.8, Firewood = 2, Darbuka = 0.3 },
 	Stones = { Lapis = 1.5, SilverPlate = 1.5, Pottery = 2, OldSword = 0.4, CaravanSeal = 0.4, Ammo = 1 },
 	SandKing = { GoldCup = 3, Lapis = 2, Silk = 2, Decree = 1, Flintlock = 1 },
 	Snowman = { Medicine = 2, GoldCup = 1, Silk = 1, Honey = 2 },
@@ -56,7 +56,7 @@ CargoService.LOOT = {
 	Forage = { DryGrass = 3, Brushwood = 3 },
 }
 -- what a chest holds: the site's table plus a better chance at relics and trade goods
-CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1, Scimitar = 0.6, Flintlock = 0.3, Ammo = 1.2 }
+CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1, Scimitar = 0.6, Flintlock = 0.3, Ammo = 1.2, Darbuka = 0.45 }
 CargoService.EMPTY = { House = 0.3, Hamlet = 0.3, Tent = 0.3, Ruin = 0.4, Wreck = 0.3, Fallen = 0.3, Shed = 0.3, Watchtower = 0.3, Tomb = 0.35, NomadCamp = 0.3, Stones = 0.4, SandKing = 0, Snowman = 0, Forage = 0.65 }
 -- the first camp teaches the loop: these always lie there (v9: just three, the camel should not fill at the start)
 CargoService.CAMP = { "Waterskin", "Dates", "Carpet" }
@@ -139,7 +139,7 @@ local function publishCamel(model)
 end
 
 -- where a small thing is gripped, as a share of its height from the bottom (tools low on the shaft)
-local HOLD_GRIP = { torch = 0.22, shovel = 0.3, flask = 0.6, waterskin = 0.55 }
+local HOLD_GRIP = { torch = 0.22, shovel = 0.3, flask = 0.6, waterskin = 0.55, whip = 0.25, lamp = 0.62, hourglass = 0.5 }
 
 local function weldHandModels(player, p)
 	for _, m in p.handModels do
@@ -171,7 +171,7 @@ local function weldHandModels(player, p)
 				continue
 			end
 		end
-		local m = Items.build(id)
+		local m = Items.build(id, { hand = true })
 		m.Name = "Held_" .. id
 		local pp = m.PrimaryPart
 		if not pp then
@@ -180,7 +180,10 @@ local function weldHandModels(player, p)
 		end
 		local size = m:GetExtentsSize()
 		local part, c0
-		if Cargo.isHeavy(id) and torso then
+		if id == "Darbuka" and torso then
+			part = torso
+			c0 = CFrame.new(-0.78, -0.5, -0.1) * CFrame.Angles(0, math.rad(-24), 0) * CFrame.Angles(math.rad(-70), 0, 0)
+		elseif Cargo.isHeavy(id) and torso then
 			part = torso
 			local turn = if size.Z > size.X then CFrame.Angles(0, math.rad(90), 0) else CFrame.new()
 			if Cargo.dragging(p.Carry) then
@@ -216,6 +219,46 @@ local function weldHandModels(player, p)
 	end
 end
 
+-- sand goggles anywhere on you are worn up on the forehead and keep the grit out of your eyes in a sandstorm
+local function wearGoggles(player, p)
+	local on = table.find(p.Bag, "Goggles") ~= nil or table.find(p.Carry, "Goggles") ~= nil
+	player:SetAttribute("Goggled", on)
+	local ch = player.Character
+	local head = ch and ch:FindFirstChild("Head") :: BasePart?
+	local worn = p.goggles
+	if worn and (not on or not head or worn.Parent ~= ch) then
+		worn:Destroy()
+		p.goggles = nil
+		worn = nil
+	end
+	if on and head and not worn then
+		local m = Items.build("Goggles")
+		m.Name = "WornGoggles"
+		local pp = m.PrimaryPart
+		if not pp then
+			m:Destroy()
+			return
+		end
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide = false
+				d.CanQuery = false
+				d.Massless = true
+			end
+		end
+		local c0 = CFrame.new(0, head.Size.Y * 0.32, -head.Size.Z * 0.42) * CFrame.Angles(math.rad(-62), 0, 0) * CFrame.new(0, 0, -0.1)
+		local w = Instance.new("Weld")
+		w.Part0 = head
+		w.Part1 = pp
+		w.C0 = c0
+		w.C1 = pp.CFrame:Inverse() * m:GetPivot()
+		w.Parent = pp
+		m:PivotTo(head.CFrame * c0)
+		m.Parent = ch
+		p.goggles = m
+	end
+end
+
 local function publishPerson(player)
 	local p = person(player)
 	if p.held > 0 and not p.Bag[p.held] then
@@ -226,6 +269,7 @@ local function publishPerson(player)
 	player:SetAttribute("Held", p.held)
 	player:SetAttribute("DragSpeed", Cargo.carrySpeed(p.Carry))
 	weldHandModels(player, p)
+	wearGoggles(player, p)
 end
 
 CargoService.publishCamel = publishCamel
@@ -979,6 +1023,11 @@ function CargoService.openChest(player, m, contents, setOpen, opened)
 		taken[site] = taken[site] or {}
 		taken[site][key] = true
 	end
+	local plan = site and JourneyService and JourneyService.state.plan
+	local place = plan and plan.places[site]
+	if place and CargoService.onChest and typeof(player) == "Instance" then
+		CargoService.onChest(player, place.kind)
+	end
 	local glow = m:FindFirstChild("Glow")
 	local sparks = glow and glow:FindFirstChild("Sparks")
 	local light = glow and glow:FindFirstChildOfClass("PointLight")
@@ -1176,6 +1225,12 @@ function CargoService.use(player)
 	if not hum or hum.Health <= 0 then
 		return false
 	end
+	p.cool = p.cool or {}
+	local wait = (p.cool[id] or 0) - os.clock()
+	if u.cooldown and wait > 0 then
+		tell(player, string.format("The %s fills again in %ds", string.lower(Items.BY_ID[id].name), math.ceil(wait)))
+		return false
+	end
 	if u.stat == "Fire" or u.stat == "Tent" then
 		local camp = CargoService.onCamp
 		if not camp or not camp(player, id, u) then
@@ -1195,6 +1250,10 @@ function CargoService.use(player)
 		end
 		player:SetAttribute(u.stat, math.min(100, v + u.amount))
 	end
+	if u.cooldown then
+		p.cool[id] = os.clock() + u.cooldown
+		player:SetAttribute("Cool_" .. id, Workspace:GetServerTimeNow() + u.cooldown)
+	end
 	if not u.keep then
 		table.remove(p[from], index)
 		if from == "Bag" then
@@ -1204,6 +1263,51 @@ function CargoService.use(player)
 	publishPerson(player)
 	if remotes and typeof(player) == "Instance" then
 		remotes.Cargo:FireClient(player, "used", id, u.text)
+	end
+	return true
+end
+
+-- tap to play what you hold: a darbuka beat or a whip crack. Everyone else hears and sees it; the whip stings what is in
+-- front and spurs the camel you ride.
+function CargoService.play(player, beat)
+	local p = person(player)
+	local id = p.held > 0 and p.Bag[p.held] or nil
+	local rule = id and Cargo.PLAY[id]
+	if not rule then
+		return false
+	end
+	local now = os.clock()
+	if now - (p.played or 0) < rule.gap * 0.8 then
+		return false
+	end
+	p.played = now
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not hum or not root or hum.Health <= 0 then
+		return false
+	end
+	if id == "Darbuka" then
+		beat = if beat == "tek" then "tek" else "doum"
+	else
+		beat = "crack"
+		local EnemyService = CargoService.enemies
+		if EnemyService then
+			EnemyService.lash(player, root)
+		end
+		local camel = CamelService and CamelService.ownedBy(player)
+		if camel and hum.SeatPart and hum.SeatPart:IsDescendantOf(camel) then
+			camel:SetAttribute("SpurMul", Cargo.WHIP.spur)
+			camel:SetAttribute("SpurUntil", Workspace:GetServerTimeNow() + Cargo.WHIP.spurFor)
+		end
+	end
+	if CargoService.onPlay then
+		CargoService.onPlay(player, id)
+	end
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			remotes.Cargo:FireClient(other, "play", player, id, beat)
+		end
 	end
 	return true
 end
@@ -1477,7 +1581,7 @@ function CargoService.start()
 	end
 
 	remotes.Cargo.OnServerEvent:Connect(function(player, action, a, b, c)
-		if type(action) ~= "string" or not allow(player, "act", 0.12) then
+		if type(action) ~= "string" or not allow(player, if action == "play" then "play" else "act", 0.12) then
 			return
 		end
 		if action == "move" and VALID[a] and VALID[c] then
@@ -1490,6 +1594,8 @@ function CargoService.start()
 			CargoService.stow(player)
 		elseif action == "use" then
 			CargoService.use(player)
+		elseif action == "play" then
+			CargoService.play(player, a)
 		elseif action == "feed" and VALID[a] then
 			CargoService.feedCamel(player, a, b, if typeof(c) == "Instance" then c else nil)
 		elseif action == "using" then

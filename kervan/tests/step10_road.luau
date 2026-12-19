@@ -405,7 +405,7 @@ torch:Destroy()
 icon:Destroy()
 
 -- the camel runs on one bar: food or water (v19) ----------------------------------------------------------------------
-check("the road is 40 km with oases at 10, 20 and 30", Journey.REGION_LEN == 40 * Journey.KM and Journey.KM == 600)
+check("v39 the road is 60 km with oases at 12, 24, 36 and 48", Journey.REGION_LEN == 60 * Journey.KM and Journey.KM == 600 and #Journey.LANDMARKS == 4 and Journey.LANDMARKS[4].km == 48)
 local f8 = Needs.camelDrain(8 * Journey.KM, Journey.KM, 1, 25)
 check("a full bar lasts 8 km at a trot at 25 C", math.abs(f8 - 100) < 0.5, string.format("%.1f", f8))
 local fg = Needs.camelDrain(1000, Journey.KM, Needs.gaitCost(C.GALLOP, C.WALK, C.GALLOP), 25)
@@ -414,7 +414,7 @@ check("galloping eats more per km than walking", fg > fw * 2, string.format("%.1
 local wHot = Needs.camelDrain(1000, Journey.KM, 1, 44)
 local wMild = Needs.camelDrain(1000, Journey.KM, 1, 25)
 check("midday heat drains the camel faster", wHot > wMild * 1.2, string.format("%.1f vs %.1f", wHot, wMild))
-check("40 km cannot be done on one bar", Needs.camelDrain(40 * Journey.KM, Journey.KM, 0.7, 25) > 200)
+check("60 km cannot be done on one bar", Needs.camelDrain(60 * Journey.KM, Journey.KM, 0.7, 25) > 200)
 CS.setNeeds(ride, 100)
 check("full bar: it can gallop", ride:GetAttribute("NeedSpeed") == C.GALLOP)
 CS.setNeeds(ride, 20)

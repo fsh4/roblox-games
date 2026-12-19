@@ -58,7 +58,7 @@ for id, list in Enemies.COMBO do
 end
 check("strides match the raiders' speeds", Enemies.STRIDE.walk <= Enemies.RAIDER.walk and Enemies.STRIDE.run == Enemies.RAIDER.run)
 check("a blade is quicker than before", Enemies.WEAPONS.Scimitar.cooldown <= 0.55 and Enemies.WEAPONS.Club.cooldown <= 0.6)
-check("a flintlock is held low and ready", HoldPose.pick(nil, nil, 1, false, true) == "HoldGun" and HoldPose.pick(nil, nil, 1, false, false) == "Hold")
+check("a flintlock is held low and ready", HoldPose.pick(nil, nil, 1, false, "HoldGun") == "HoldGun" and HoldPose.pick(nil, nil, 1, false, nil) == "Hold")
 
 -- the server honours the locked enemy ----------------------------------------------------------------------------------
 local base = CFrame.new(-2600, 300, 2600)

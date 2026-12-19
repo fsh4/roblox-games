@@ -561,7 +561,8 @@ function CamelService.stepCamel(st, dt)
 	local cap = model:GetAttribute("NeedSpeed") or C.GALLOP
 	if st.rider then
 		-- rider drives on the client: check the speed only
-		local limit = math.min(Camel.maxSpeed(st.fat.tired), cap) * (model:GetAttribute("LoadSpeed") or 1) * (Workspace:GetAttribute("AdminCamelSpeed") or 1) + C.SPEED_SLACK
+		local spur = if (model:GetAttribute("SpurUntil") or 0) > Workspace:GetServerTimeNow() then model:GetAttribute("SpurMul") or 1 else 1
+		local limit = math.min(Camel.maxSpeed(st.fat.tired), cap) * (model:GetAttribute("LoadSpeed") or 1) * (Workspace:GetAttribute("AdminCamelSpeed") or 1) * spur + C.SPEED_SLACK
 		if speed > limit then
 			st.over = (st.over or 0) + dt
 			if st.over > 0.6 then

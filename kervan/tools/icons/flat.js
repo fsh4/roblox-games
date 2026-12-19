@@ -97,6 +97,12 @@ const ICONS = {
   horn: `<path d="M44 104 L 98 104 L 196 48 L 196 208 L 98 152 L 44 152 Z" fill="#ffffff" ${o}/>
     <path d="M214 96 C 228 116 228 140 214 160" fill="none" stroke="${INK}" stroke-width="26" stroke-linecap="round"/>
     <path d="M214 96 C 228 116 228 140 214 160" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round"/>`,
+  drum: `<defs>${grad('g', '#e0664c', '#9c2e22')}</defs>
+    <path d="M44 70 C 44 124 82 150 106 164 L 98 206 C 80 212 74 222 74 230 L 182 230 C 182 222 176 212 158 206 L 150 164 C 174 150 212 124 212 70 Z" fill="url(#g)" ${o}/>
+    <path d="M60 100 C 100 116 156 116 196 100" fill="none" stroke="#f4efe4" stroke-width="10"/>
+    <path d="M78 136 C 110 148 146 148 178 136" fill="none" stroke="#2ab0a0" stroke-width="9"/>
+    <ellipse cx="128" cy="68" rx="88" ry="26" fill="#f4e6c8" ${o}/>
+    <ellipse cx="128" cy="66" rx="60" ry="14" fill="#fffaf0"/>`,
   flame: `<defs>${grad('g', '#ffd35c', '#f05a14')}${grad('h', '#fff4c2', '#ffb02e')}</defs>
     <path d="M128 20 C 150 62 204 96 204 160 A 76 76 0 0 1 52 160 C 52 124 72 102 88 84 C 92 108 100 120 114 126 C 106 86 110 52 128 20 Z" fill="url(#g)" ${o}/>
     <path d="M128 118 C 140 140 166 156 166 186 A 38 38 0 0 1 90 186 C 90 166 102 152 112 142 C 116 152 122 158 128 160 C 124 146 122 132 128 118 Z" fill="url(#h)"/>

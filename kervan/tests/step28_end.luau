@@ -42,7 +42,7 @@ local a = Enemies.riderPoint(Vector3.zero, Vector3.new(50, 0, 0), Vector3.zero, 
 local b = Enemies.riderPoint(Vector3.zero, Vector3.new(50, 0, 0), Vector3.zero, 1, R.gap + R.spread)
 check("riders of a band circle at their own distance", (b - Vector3.new(50, 0, 0)).Magnitude > (a - Vector3.new(50, 0, 0)).Magnitude)
 
-check("the road is 40 km", Journey.REGION_LEN == 40 * Journey.KM, Journey.REGION_LEN)
+check("the road is 60 km", Journey.REGION_LEN == 60 * Journey.KM, Journey.REGION_LEN)
 local twice, kinds, near = 0, {}, 0
 for seed = 1, 25 do
 	local sp = Journey.spine(seed)

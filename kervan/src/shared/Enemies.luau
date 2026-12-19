@@ -101,9 +101,9 @@ end
 function Enemies.nightScale(night: number)
 	local k = math.max(0, night - 1)
 	return {
-		speed = math.min(1 + 0.08 * k, 1.4),
-		health = math.min(1 + 0.12 * k, 1.6),
-		count = math.min(1 + 0.25 * k, 2),
+		speed = math.min(1 + 0.06 * k, 1.4),
+		health = math.min(1 + 0.1 * k, 1.6),
+		count = math.min(1 + 0.2 * k, 2),
 		guns = math.min(Enemies.GUNMAN.share + 0.1 * k, 0.55),
 	}
 end

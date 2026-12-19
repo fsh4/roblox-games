@@ -127,6 +127,16 @@ function ActionButton.fill(r, id, word: string?)
 		r.sub.Text = "TAP"
 		return
 	end
+	local play = id and Cargo.PLAY[id]
+	if play then
+		r.button.Visible = true
+		local c = T.GROUP.Rare or T.gold
+		r.grad.Color = E.ColorSequence.new(c:Lerp(E.Color3.new(1, 1, 1), 0.22), c:Lerp(T.ink, 0.2))
+		r.icon.Image = T.IMG[if id == "Darbuka" then "horn" else "stamina"] or T.IMG.check
+		r.word.Text = play.word
+		r.sub.Text = "TAP"
+		return
+	end
 	local u = id and Cargo.USE[id]
 	r.button.Visible = u ~= nil
 	if not u then

@@ -221,7 +221,7 @@ Progress.ACHIEVEMENTS = {
 	{ id = "Apprentice", name = "Apprentice", text = "Finish the first-journey guide", merit = 20, test = function() return false end },
 	{ id = "FirstSteps", name = "First Steps", text = "Travel 1 km down the Sand Road", merit = 10, test = function(r) return r.km >= 1 end },
 	{ id = "NightOwl", name = "Night Owl", text = "Live through a desert night", merit = 25, test = function(r) return r.nights >= 1 end },
-	{ id = "OasisHopper", name = "Oasis Hopper", text = "Reach all three oases in one caravan", merit = 40, test = function(r) return r.oases >= 3 end },
+	{ id = "OasisHopper", name = "Oasis Hopper", text = "Reach three oases in one caravan", merit = 40, test = function(r) return r.oases >= 3 end },
 	{ id = "BlueDome", name = "Blue Dome", text = "Bring a caravan to the city", merit = 60, test = function(r) return r.arrived end },
 	{ id = "Firekeeper", name = "Firekeeper", text = "Light 10 campfires", merit = 25, test = function(_, s) return (s.Fires or 0) >= 10 end },
 	{ id = "GoodFriend", name = "Good Friend", text = "Revive a fallen traveller", merit = 30, test = function(r) return r.revives >= 1 end },
@@ -231,6 +231,11 @@ Progress.ACHIEVEMENTS = {
 	{ id = "NoOneBehind", name = "No One Left Behind", text = "Reach the city with nobody lost", merit = 50, test = function(r) return r.arrived and r.party >= 2 and r.lost == 0 end },
 	{ id = "LoneRider", name = "Lone Rider", text = "Reach the city alone", merit = 80, test = function(r) return r.arrived and r.party == 1 end },
 	{ id = "Veteran", name = "Veteran", text = "Reach the city 10 times", merit = 150, test = function(_, s) return (s.Arrivals or 0) >= 10 end },
+	{ id = "Drummer", name = "Drummer", text = "Play 50 beats on a darbuka", merit = 20, test = function(r) return (r.beats or 0) >= 50 end },
+	{ id = "LuckyMeeting", name = "Lucky Meeting", text = "Trade with the wandering merchant", merit = 30, test = function(r) return (r.wanderer or 0) >= 1 end },
+	{ id = "TombRaider", name = "Tomb Raider", text = "Open a chest deep in the Sand King's tomb", merit = 40, test = function(r) return r.kingChest == true end },
+	{ id = "Mirage", name = "Mirage", text = "Find the snowman in the desert", merit = 30, test = function(r) return r.snowman == true end },
+	{ id = "JackalHunter", name = "Jackal Hunter", text = "Bring down 10 jackals in one caravan", merit = 35, test = function(r) return (r.jackals or 0) >= 10 end },
 }
 Progress.ACH_BY = {}
 for i, a in Progress.ACHIEVEMENTS do
@@ -283,7 +288,7 @@ function Progress.withBonus(base: number, party: number, firstToday: boolean): (
 end
 
 function Progress.newTally()
-	return { km = 0, oases = 0, nights = 0, found = 0, sold = 0, silver = 0, best = nil, bestValue = 0, revives = 0, deaths = 0, fires = 0, stormKm = 0, arrived = false, party = 1, lost = 0, time = 0 }
+	return { km = 0, oases = 0, nights = 0, found = 0, sold = 0, silver = 0, best = nil, bestValue = 0, revives = 0, deaths = 0, fires = 0, stormKm = 0, arrived = false, party = 1, lost = 0, time = 0, beats = 0, cracks = 0, wanderer = 0, jackals = 0, kingChest = false, snowman = false }
 end
 
 return Progress

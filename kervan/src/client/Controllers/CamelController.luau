@@ -218,7 +218,8 @@ local function stepDrive(model, dt)
 		full = C.WALK
 	end
 	full = math.min(full, model:GetAttribute("NeedSpeed") or C.GALLOP)
-	local load = (model:GetAttribute("LoadSpeed") or 1) * (workspace:GetAttribute("WeatherSpeed") or 1) * (workspace:GetAttribute("AdminCamelSpeed") or 1)
+	local spur = if (model:GetAttribute("SpurUntil") or 0) > workspace:GetServerTimeNow() then model:GetAttribute("SpurMul") or 1 else 1
+	local load = (model:GetAttribute("LoadSpeed") or 1) * (workspace:GetAttribute("WeatherSpeed") or 1) * (workspace:GetAttribute("AdminCamelSpeed") or 1) * spur
 	drive.yaw = drive.yaw or select(2, root.CFrame:ToEulerAnglesYXZ())
 	local front = CamelController.byId(model:GetAttribute("TiedTo") or 0)
 	local frontRoot = front and front:FindFirstChild("Root") :: BasePart?

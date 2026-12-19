@@ -9,7 +9,7 @@ local Vector3 = if ok then lune.Vector3 else Vector3
 
 local Journey = {
 	KM = 600,
-	REGION_LEN = 24000, -- 40 km
+	REGION_LEN = 36000, -- 60 km
 	REGION_NAME = "The Sand Road",
 	ROAD_W = 16,
 	ROAD_TOP = 0.2,
@@ -139,9 +139,10 @@ end
 
 -- J2 fixed backbone: landmarks at set distances (like Dusty Trip's bridge / canyon / ghost town)
 Journey.LANDMARKS = {
-	{ kind = "WellOasis", title = "WELL OASIS", km = 10, r = 92 },
-	{ kind = "MarketOasis", title = "MARKET OASIS", km = 20, r = 96 },
-	{ kind = "MillOasis", title = "MILL OASIS", km = 30, r = 114 },
+	{ kind = "WellOasis", title = "WELL OASIS", km = 12, r = 92 },
+	{ kind = "MarketOasis", title = "MARKET OASIS", km = 24, r = 96 },
+	{ kind = "MillOasis", title = "MILL OASIS", km = 36, r = 114 },
+	{ kind = "WellOasis", title = "OLD WELL", km = 48, r = 92 },
 }
 Journey.END = { kind = "City", title = "BLUE DOME CITY", r = 70 }
 -- v36 the end (after Dead Rails' fort): the city gate is shut when the caravan arrives. Hold out against raider
@@ -174,7 +175,7 @@ Journey.BUILDINGS = {
 -- easter eggs: rare, and never twice on one road
 Journey.ONCE = { Snowman = true }
 -- the Sand King's den: on some roads only, far out in the dunes; his head over the dune is the beacon
-Journey.SECRET = { kind = "SandKing", chance = 0.6, km = { 12, 34 }, r = 115, lat = { 150, 200 }, tries = 8 }
+Journey.SECRET = { kind = "SandKing", chance = 0.6, km = { 16, 52 }, r = 115, lat = { 150, 200 }, tries = 8 }
 Journey.ROADSIDE = { { "Bush", 22 }, { "Thorns", 14 }, { "Rock", 20 }, { "Cactus", 16 }, { "Skull", 8 }, { "Cairn", 8 } }
 Journey.THORN_RADIUS = { 2.6, 2.9 } -- by variant: a camel's centre this close is in the scrub
 -- the second row, further out: low stepped dunes and now and then a palm grove
@@ -335,7 +336,7 @@ function Journey.placeCF(p)
 	return CFrame.new(p.x, 0, p.z) * CFrame.Angles(0, p.yaw, 0)
 end
 
-local SIGN_OF = { ["WELL OASIS"] = "WellOasis", ["MARKET OASIS"] = "MarketOasis", ["MILL OASIS"] = "MillOasis" }
+local SIGN_OF = { ["WELL OASIS"] = "WellOasis", ["OLD WELL"] = "OldWell", ["MARKET OASIS"] = "MarketOasis", ["MILL OASIS"] = "MillOasis" }
 function Journey.modelName(p)
 	if p.kind == "Signpost" then
 		return "Signpost_" .. (SIGN_OF[p.title] or "WellOasis")

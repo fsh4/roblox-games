@@ -26,6 +26,7 @@ local SoundController = require(script.Parent.SoundController)
 local Dust = require(script.Parent.Dust)
 local NotifyController = require(script.Parent.NotifyController)
 local EnemyController = require(script.Parent.EnemyController)
+local PlayController = require(script.Parent.PlayController)
 
 local player = Players.LocalPlayer
 local CargoController = {}
@@ -339,6 +340,10 @@ end
 local toldUsing = false
 local function useBegin()
 	local id = heldNow()
+	if id and Cargo.PLAY[id] then
+		PlayController.play(id)
+		return
+	end
 	if id and EnemyController.weapon(id) then
 		EnemyController.attack(id)
 		return
@@ -862,7 +867,9 @@ function CargoController.start()
 		end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 and not (gui and gui.Enabled) then
 			local id = heldNow()
-			if id and EnemyController.weapon(id) then
+			if id and Cargo.PLAY[id] then
+				PlayController.play(id)
+			elseif id and EnemyController.weapon(id) then
 				EnemyController.attack(id)
 			elseif EnemyController.canPunch(id) then
 				EnemyController.punch()

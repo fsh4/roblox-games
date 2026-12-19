@@ -201,6 +201,15 @@ function TallyService.step()
 					end
 				end
 				S.lastPos[p] = root.Position
+				if not t.snowman then
+					local plan = JourneyService.state.plan
+					for i, m in JourneyService.state.sites do
+						local place = plan and plan.places[i]
+						if place and place.kind == "Snowman" and typeof(m) == "Instance" and m:IsA("Model") and (m:GetPivot().Position - root.Position).Magnitude < 34 then
+							t.snowman = true
+						end
+					end
+				end
 			end
 		end
 	end
@@ -243,6 +252,9 @@ function TallyService.hook(services)
 		end
 	end
 	if Trade then
+		Trade.onWanderer = function(p)
+			TallyService.add(p, "wanderer")
+		end
 		Trade.onSold = function(p, id, price)
 			TallyService.add(p, "sold")
 			TallyService.add(p, "silver", price)
@@ -250,6 +262,14 @@ function TallyService.hook(services)
 		end
 	end
 	if Cargo then
+		Cargo.onPlay = function(p, id)
+			TallyService.add(p, if id == "Darbuka" then "beats" else "cracks")
+		end
+		Cargo.onChest = function(p, kind)
+			if kind == "SandKing" then
+				TallyService.of(p).kingChest = true
+			end
+		end
 		Cargo.onFound = function(p, id)
 			TallyService.add(p, "found")
 			TallyService.best(p, id)
@@ -258,6 +278,13 @@ function TallyService.hook(services)
 	if Camp then
 		Camp.onLit = function(p)
 			TallyService.add(p, "fires")
+		end
+	end
+	if services.Enemy then
+		services.Enemy.onKill = function(p, kind)
+			if kind == "Jackal" then
+				TallyService.add(p, "jackals")
+			end
 		end
 	end
 	if Life then
@@ -293,6 +320,7 @@ function TallyService.start()
 		Cargo = require(script.Parent.CargoService),
 		Camp = require(script.Parent.CampService),
 		Life = require(script.Parent.LifeService),
+		Enemy = require(script.Parent.EnemyService),
 	})
 	JourneyService.canLeave = function(p)
 		return isDead(p) or (LifeService ~= nil and LifeService.state.ended)

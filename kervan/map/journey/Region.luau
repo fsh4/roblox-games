@@ -1473,7 +1473,7 @@ local NO_COLLIDE = { Bush = true, Thorns = true, Skull = true, Dune = true }
 -- camels walk through these whole (small roadside clutter) and through any low, small part of the others
 local CAMEL_PASS = { Rock = true, Cairn = true, Wreck = true, Cactus = true, Fallen = true }
 local PASS = "CamelPass"
-local SIGNS = { WellOasis = "WELL OASIS", MarketOasis = "MARKET OASIS", MillOasis = "MILL OASIS" }
+local SIGNS = { WellOasis = "WELL OASIS", OldWell = "OLD WELL", MarketOasis = "MARKET OASIS", MillOasis = "MILL OASIS" }
 
 local function finish(model, kind, variant)
 	local origin = Instance.new("Part")

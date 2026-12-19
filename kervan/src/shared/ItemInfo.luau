@@ -21,6 +21,7 @@ ItemInfo.TAGS = {
 	Goods = { text = "GOODS", color = rgb(176, 120, 220) },
 	Relic = { text = "RELIC", color = rgb(255, 204, 64) },
 	Tool = { text = "TOOL", color = rgb(166, 156, 142) },
+	Rare = { text = "RARE", color = rgb(40, 176, 160) },
 }
 
 -- the few things whose use lives outside the tables
@@ -29,6 +30,12 @@ local EXTRA: { [string]: { tag: string, you: string } } = {
 	Medicine = { tag = "Camel", you = "Hold it by your camel and press TREAT" },
 	FirePot = { tag = "Fire", you = "Carry it on a cold night: keeps you warm" },
 	Ammo = { tag = "Weapon", you = "6 rounds for the flintlock, added to your rounds (takes no slot)" },
+	OilLamp = { tag = "Rare", you = "Hold it: a bright light that keeps jackals back, and it never burns out" },
+	Hourglass = { tag = "Rare", you = "Keep it on you: shows how long until night falls or the sun comes up" },
+	GoldSkin = { tag = "Rare", you = "Drink it: full water, then it fills again by itself after 90 s" },
+	Goggles = { tag = "Rare", you = "Keep it on you: sandstorms no longer blind you or blur your eyes" },
+	Whip = { tag = "Rare", you = "Tap to crack it: stings what is in front, scares jackals, spurs your camel" },
+	Darbuka = { tag = "Rare", you = "Tap to play a beat for the caravan" },
 }
 
 local function tagOf(id: string, group: string?): string

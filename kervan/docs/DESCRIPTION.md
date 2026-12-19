@@ -13,7 +13,7 @@ Genre in Creator Hub: Survival (closest match to Dead Rails / a dusty trip style
 
 ## Description
 
-Ride your own camel 40 km across a deadly desert with friends. Loot abandoned houses, trade at oases and survive the night to reach the blue-domed city.
+Ride your own camel 60 km across a deadly desert with friends. Loot abandoned houses, trade at oases and survive the night to reach the blue-domed city.
 
 NEW GAME! Raiders on camels, jackal packs at night, sandstorms and heat.
 

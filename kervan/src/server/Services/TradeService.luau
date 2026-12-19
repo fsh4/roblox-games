@@ -50,7 +50,8 @@ end
 
 -- what this player can sell here, and what the trader has
 function TradeService.state(player, place, trader)
-	local out = { place = place, title = Trade.PLACES[place].title, silver = silverOf(player), sell = {}, buy = {} }
+	local info = Trade.PLACES[place]
+	local out = { place = place, title = info.title, line = info.line, goodsOnly = info.goodsOnly == true, silver = silverOf(player), sell = {}, buy = {} }
 	local tr = trader and trader:FindFirstChild("HumanoidRootPart")
 	out.pos = tr and tr.Position
 	local sold = soldAt[place] or {}
@@ -61,10 +62,12 @@ function TradeService.state(player, place, trader)
 	for _, kind in kinds do
 		local list = CargoService.holderOf(player, kind)
 		for i, id in list or {} do
-			table.insert(out.sell, { from = kind, index = i, id = id, price = Trade.sellPrice(id, place, sold[id]) })
+			if Trade.takes(id, place) then
+				table.insert(out.sell, { from = kind, index = i, id = id, price = Trade.sellPrice(id, place, sold[id]) })
+			end
 		end
 	end
-	for _, b in Trade.BUY do
+	for _, b in Trade.stock(place) do
 		table.insert(out.buy, { id = b.id, price = Trade.buyPrice(b.id, place) })
 	end
 	out.camel = camelNear(player)
@@ -98,7 +101,7 @@ function TradeService.sell(player, trader, from, index)
 	end
 	local list = CargoService.holderOf(player, from)
 	local id = list and type(index) == "number" and list[index]
-	if not id then
+	if not id or not Trade.takes(id, place) then
 		return false, "item"
 	end
 	soldAt[place] = soldAt[place] or {}
@@ -110,6 +113,9 @@ function TradeService.sell(player, trader, from, index)
 	pay(player, price, "Sell:" .. id)
 	if TradeService.onSold then
 		TradeService.onSold(player, id, price)
+	end
+	if place == "Wanderer" and TradeService.onWanderer then
+		TradeService.onWanderer(player)
 	end
 	return true, id, price
 end
@@ -161,6 +167,9 @@ function TradeService.buy(player, trader, id)
 		return false, "room"
 	end
 	pay(player, -price, "Buy:" .. id)
+	if place == "Wanderer" and TradeService.onWanderer then
+		TradeService.onWanderer(player)
+	end
 	return true, where, price
 end
 
@@ -176,6 +185,14 @@ function TradeService.spawnTrader(point)
 	end
 	model.Name = "Trader"
 	model:PivotTo(point.CFrame * CFrame.new(0, model:GetAttribute("ShownY") or 3, 0))
+	model.Parent = point
+	TradeService.register(model, place)
+	return model
+end
+
+-- make an NPC a trader: the Trade prompt, the idle stance, the panel on use
+function TradeService.register(model, place, opts)
+	opts = opts or {}
 	model:SetAttribute("HideDepth", 0)
 	model:SetAttribute("Trader", place)
 	local root = model.HumanoidRootPart
@@ -191,11 +208,10 @@ function TradeService.spawnTrader(point)
 	pr.RequiresLineOfSight = false
 	pr.Style = Enum.ProximityPromptStyle.Custom
 	pr.Parent = root
-	model.Parent = point
 	traders[model] = place
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local animator = hum and (hum:FindFirstChildOfClass("Animator") or Instance.new("Animator", hum))
-	if animator then
+	if animator and not opts.noIdle then
 		local a = Instance.new("Animation")
 		a.AnimationId = TradeService.IDLE_ANIM
 		local ok, track = pcall(animator.LoadAnimation, animator, a)
@@ -210,7 +226,7 @@ function TradeService.spawnTrader(point)
 	model.Destroying:Connect(function()
 		traders[model] = nil
 	end)
-	return model
+	return pr
 end
 
 function TradeService.open(player, trader)

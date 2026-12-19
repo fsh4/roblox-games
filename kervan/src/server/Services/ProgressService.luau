@@ -31,6 +31,11 @@ ProgressService.BADGES = {
 	RichCaravan = 1808400251877140,
 	NoOneBehind = 3190060602352546,
 	Veteran = 409939123226772,
+	Drummer = 238626661829280,
+	LuckyMeeting = 3255932224445629,
+	TombRaider = 1956448990074960,
+	Mirage = 1144631919806695,
+	JackalHunter = 3598070117106861,
 }
 ProgressService.COOLDOWN = 0.3
 

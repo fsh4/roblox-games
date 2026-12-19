@@ -52,6 +52,13 @@ Items.LIST = {
 	{ id = "Fur", name = "Fur", group = "Trade", slots = 1, kg = 8, value = { 15, 60 }, shape = "folded", color = { 128, 96, 70 } },
 	{ id = "Honey", name = "Honey Jar", group = "Trade", slots = 1, kg = 6, value = { 15, 35 }, shape = "jar", color = { 232, 170, 48 } },
 	{ id = "Lapis", name = "Lapis Stone", group = "Trade", slots = 1, kg = 2, value = { 50, 140 }, small = true, shape = "gem", color = { 38, 70, 170 } },
+	-- v39 rare things: the wandering merchant's wares (dear, never in chests) and a drum to play by the fire
+	{ id = "OilLamp", name = "Oil Lamp", group = "Rare", slots = 1, kg = 2, value = 60, small = true, shape = "lamp", color = { 214, 160, 62 } },
+	{ id = "Hourglass", name = "Hourglass", group = "Rare", slots = 1, kg = 1, value = 70, small = true, shape = "hourglass", color = { 150, 98, 52 } },
+	{ id = "GoldSkin", name = "Golden Waterskin", group = "Rare", slots = 1, kg = 6, value = 110, shape = "goldskin", color = { 232, 178, 58 } },
+	{ id = "Goggles", name = "Sand Goggles", group = "Rare", slots = 1, kg = 1, value = 80, small = true, shape = "goggles", color = { 112, 72, 40 } },
+	{ id = "Whip", name = "Camel Whip", group = "Rare", slots = 1, kg = 2, value = 90, small = true, shape = "whip", color = { 96, 58, 32 } },
+	{ id = "Darbuka", name = "Darbuka", group = "Rare", slots = 1, kg = 3, value = 45, small = true, shape = "darbuka", color = { 168, 58, 44 } },
 	-- relics
 	{ id = "GoldCup", name = "Golden Cup", group = "Relic", slots = 1, kg = 8, value = 250, shape = "cup", color = { 240, 190, 60 } },
 	{ id = "OldSword", name = "Old Sword", group = "Relic", slots = 1, kg = 10, value = 200, shape = "sword", color = { 180, 184, 190 } },
@@ -484,6 +491,126 @@ local function shapes(add, it)
 		cy("Face", 0.04, 0.7, 0, 0.02, 0, INK)
 		bx("Mark", 0.5, 0.05, 0.12, 0, 0.35, -0.38, GOLD, 1.15)
 		ball("Gem", 0.16, 0, 1.13, 0, RED, 1, "Neon")
+	elseif s == "lamp" then
+		-- a brass oil lamp: round belly on a foot, a long spout with the wick and a small flame, a lid with a finial,
+		-- a curled handle at the back
+		cy("Main", 0.42, 0.95, 0, 0.42, 0, col)
+		ball("Belly", 1.0, 0, 0.45, 0, col, 1.04)
+		cy("Foot", 0.12, 0.62, 0, 0.06, 0, col, 0.78)
+		cy("Waist", 0.1, 0.4, 0, 0.16, 0, col, 0.85)
+		cy("Band", 0.07, 1.02, 0, 0.45, 0, col, 0.72)
+		ball("Lid", 0.6, 0, 0.82, 0, col, 1.12)
+		cy("LidRim", 0.06, 0.66, 0, 0.78, 0, col, 0.8)
+		ball("Finial", 0.2, 0, 1.14, 0, col, 0.9)
+		cy("FinialStem", 0.12, 0.08, 0, 1.03, 0, col, 0.75)
+		bx("Spout", 0.26, 0.2, 0.75, 0, 0.62, -0.68, col, 0.98, nil, CF.Angles(math.rad(-14), 0, 0))
+		bx("SpoutTip", 0.2, 0.16, 0.3, 0, 0.76, -1.12, col, 0.9, nil, CF.Angles(math.rad(-22), 0, 0))
+		cy("Wick", 0.12, 0.08, 0, 0.9, -1.2, { 60, 44, 32 })
+		ball("Flame", 0.26, 0, 1.02, -1.2, { 255, 170, 60 }, 1, "Neon")
+		ball("FlameTip", 0.14, 0, 1.17, -1.2, { 255, 230, 160 }, 1, "Neon")
+		bx("Handle", 0.12, 0.12, 0.42, 0, 0.72, 0.62, col, 0.85, nil, CF.Angles(math.rad(30), 0, 0))
+		bx("HandleLoop", 0.12, 0.42, 0.12, 0, 0.5, 0.82, col, 0.85)
+		bx("HandleFoot", 0.12, 0.12, 0.3, 0, 0.3, 0.7, col, 0.85)
+		for k = 0, 5 do
+			local a = math.rad(k * 60 + 30)
+			ball("Stud" .. k, 0.1, math.sin(a) * 0.5, 0.45, math.cos(a) * 0.5, { 168, 50, 42 })
+		end
+		ball("Shine", 0.22, -0.25, 0.62, -0.32, col, 1.5)
+	elseif s == "hourglass" then
+		-- two turned wooden plates and three posts round a glass with sand running from the top bulb into the bottom
+		cy("Main", 0.14, 1.0, 0, 0.07, 0, col)
+		cy("Top", 0.14, 1.0, 0, 1.73, 0, col)
+		cy("BaseRim", 0.06, 1.08, 0, 0.16, 0, col, 0.75)
+		cy("TopRim", 0.06, 1.08, 0, 1.64, 0, col, 0.75)
+		ball("Knob", 0.24, 0, 1.86, 0, col, 1.1)
+		for k = 0, 2 do
+			local a = math.rad(k * 120)
+			local x, z = math.sin(a) * 0.4, math.cos(a) * 0.4
+			cy("Post" .. k, 1.5, 0.1, x, 0.9, z, col, 0.9)
+			ball("PostKnobA" .. k, 0.16, x, 0.42, z, col, 1.1)
+			ball("PostKnobB" .. k, 0.16, x, 1.38, z, col, 1.1)
+		end
+		ball("BulbLow", 0.6, 0, 0.5, 0, { 200, 226, 232 }, 1, "Glass")
+		ball("BulbHigh", 0.6, 0, 1.3, 0, { 200, 226, 232 }, 1, "Glass")
+		cy("Neck", 0.22, 0.12, 0, 0.9, 0, { 200, 226, 232 }, 1, "Glass")
+		cy("SandLow", 0.16, 0.42, 0, 0.3, 0, { 236, 196, 120 })
+		cy("SandPile", 0.1, 0.22, 0, 0.42, 0, { 236, 196, 120 }, 1.05)
+		cy("SandHigh", 0.12, 0.3, 0, 1.18, 0, { 236, 196, 120 })
+		cy("Stream", 0.5, 0.03, 0, 0.72, 0, { 236, 196, 120 }, 1.1)
+	elseif s == "goldskin" then
+		-- the waterskin in gold leather: the same fat belly, gold bands with red and blue stones, a brass spout
+		bx("Main", 1.15, 1.0, 0.8, 0, 0.85, 0, col)
+		cz("Belly", 0.8, 1.2, 0, 0.6, 0, col, 0.95)
+		cz("Shoulder", 0.78, 0.9, 0, 1.3, 0, col, 1.05)
+		bx("Seam", 1.2, 0.09, 0.84, 0, 0.95, 0, { 168, 50, 42 })
+		bx("Band", 1.22, 0.06, 0.86, 0, 0.5, 0, col, 0.75)
+		for k, x in { -0.35, 0, 0.35 } do
+			ball("Stone" .. k, 0.16, x, 0.95, -0.44, if k == 2 then BLUE else RED, 1, "Neon")
+		end
+		cy("Neck", 0.4, 0.42, 0, 1.85, 0, col, 0.85)
+		cy("Collar", 0.1, 0.52, 0, 1.72, 0, { 190, 150, 70 }, 0.9)
+		cy("Spout", 0.18, 0.3, 0, 2.12, 0, { 190, 150, 70 })
+		cy("Cap", 0.1, 0.36, 0, 2.26, 0, { 190, 150, 70 }, 0.8)
+		ball("CapGem", 0.14, 0, 2.36, 0, RED, 1, "Neon")
+		bx("Strap", 0.14, 1.75, 0.12, 0.1, 1.05, -0.42, RED, 0.9, nil, CF.Angles(0, 0, math.rad(32)))
+		bx("Shine", 0.5, 0.1, 0.05, -0.25, 1.15, -0.42, col, 1.4)
+	elseif s == "goggles" then
+		-- desert goggles: two brass cups with dark lenses on a leather strap, a riveted bridge
+		bx("Main", 1.3, 0.12, 0.5, 0, 0.06, 0.15, col)
+		for k, x in { -0.34, 0.34 } do
+			cy("Cup" .. k, 0.34, 0.56, x, 0.17, -0.12, { 190, 150, 70 })
+			cy("Rim" .. k, 0.08, 0.64, x, 0.36, -0.12, { 190, 150, 70 }, 0.8)
+			cy("Lens" .. k, 0.04, 0.46, x, 0.39, -0.12, { 40, 70, 78 }, 1, "Glass")
+			ball("Glint" .. k, 0.1, x - 0.1, 0.42, -0.24, { 230, 250, 255 }, 1, "Neon")
+		end
+		bx("Bridge", 0.2, 0.1, 0.12, 0, 0.3, -0.12, { 190, 150, 70 }, 0.75)
+		for k, x in { -0.66, 0.66 } do
+			bx("StrapEnd" .. k, 0.2, 0.1, 0.6, x, 0.06, 0.35, col, 0.85)
+			ball("Rivet" .. k, 0.1, x, 0.13, 0.12, { 190, 150, 70 })
+		end
+		bx("Buckle", 0.3, 0.12, 0.12, 0, 0.08, 0.62, { 190, 150, 70 })
+	elseif s == "whip" then
+		-- a coiled camel whip on the ground: a wrapped handle with a brass knob, the plaited thong in two loops, the tail
+		cx("Main", 1.1, 0.2, -0.2, 0.12, 0.62, col, 0.9)
+		for k = 0, 3 do
+			cx("Wrap" .. k, 0.08, 0.23, -0.6 + k * 0.22, 0.12, 0.62, { 168, 50, 42 })
+		end
+		ball("Knob", 0.26, -0.8, 0.12, 0.62, { 190, 150, 70 })
+		cx("Ferrule", 0.12, 0.24, 0.38, 0.12, 0.62, { 190, 150, 70 })
+		for loop = 1, 2 do
+			local r0 = if loop == 1 then 0.62 else 0.42
+			for k = 0, 11 do
+				local a = k / 12 * math.pi * 2
+				bx("Coil" .. loop .. "_" .. k, 0.36, 0.1, 0.12, math.cos(a) * r0 + 0.1, 0.05 + loop * 0.08, math.sin(a) * r0 - 0.05, col, 0.95 + (k % 2) * 0.1, nil, CF.Angles(0, -a + math.rad(90), 0))
+			end
+		end
+		bx("Tail", 0.06, 0.04, 0.7, 0.75, 0.05, -0.6, { 214, 196, 150 }, 1, nil, CF.Angles(0, math.rad(30), 0))
+	elseif s == "whiphand" then
+		-- the whip in the hand: only the handle (the client draws the lash)
+		cy("Main", 1.1, 0.2, 0, 0.55, 0, col, 0.9)
+		for k = 0, 3 do
+			cy("Wrap" .. k, 0.08, 0.23, 0, 0.18 + k * 0.22, 0, { 168, 50, 42 })
+		end
+		ball("Knob", 0.26, 0, 0.0 + 0.1, 0, { 190, 150, 70 })
+		cy("Ferrule", 0.12, 0.24, 0, 1.12, 0, { 190, 150, 70 })
+		ball("Tip", 0.12, 0, 1.2, 0, col, 0.8)
+	elseif s == "darbuka" then
+		-- a goblet drum: goat-skin head on a brass rim, the round bowl with mother-of-pearl inlay bands, the narrow
+		-- waist and the flared foot
+		cy("Main", 0.5, 1.06, 0, 1.12, 0, col)
+		cy("Head", 0.06, 1.0, 0, 1.4, 0, { 240, 226, 196 })
+		cy("Rim", 0.1, 1.12, 0, 1.36, 0, { 190, 150, 70 })
+		ball("Bowl", 1.1, 0, 0.98, 0, col, 1.02)
+		cy("InlayA", 0.08, 1.12, 0, 1.18, 0, { 236, 230, 214 })
+		cy("InlayB", 0.08, 1.1, 0, 0.88, 0, { 236, 230, 214 })
+		for k = 0, 7 do
+			local a = math.rad(k * 45)
+			bx("Pearl" .. k, 0.14, 0.14, 0.05, math.sin(a) * 0.56, 1.03, math.cos(a) * 0.56, if k % 2 == 0 then { 40, 150, 140 } else { 236, 230, 214 }, 1, nil, CF.Angles(0, a, math.rad(45)))
+		end
+		cy("Waist", 0.4, 0.42, 0, 0.42, 0, col, 0.9)
+		cy("WaistBand", 0.06, 0.46, 0, 0.5, 0, { 190, 150, 70 })
+		cy("Foot", 0.18, 0.7, 0, 0.09, 0, col, 0.85)
+		cy("FootRim", 0.05, 0.76, 0, 0.2, 0, { 236, 230, 214 })
 	else
 		bx("Main", 1, 1, 1, 0, 0.5, 0, col)
 	end
@@ -503,7 +630,10 @@ function Items.build(id: string, opts)
 		p.Size = size
 		p.CFrame = cf
 		p.Color = c3(col, k)
-		p.Material = if material == "Neon" then R.Enum.Material.Neon else R.Enum.Material.SmoothPlastic
+		p.Material = if material == "Neon" then R.Enum.Material.Neon elseif material == "Glass" then R.Enum.Material.Glass else R.Enum.Material.SmoothPlastic
+		if material == "Glass" then
+			p.Transparency = 0.45
+		end
 		p.CastShadow = name == "Main"
 		p.TopSurface = R.Enum.SurfaceType.Smooth
 		p.BottomSurface = R.Enum.SurfaceType.Smooth
@@ -518,7 +648,12 @@ function Items.build(id: string, opts)
 		end
 		return p
 	end
-	shapes(add, it or { shape = "", color = { 200, 0, 200 } })
+	local look = it
+	if it and opts.hand and it.shape == "whip" then
+		look = table.clone(it)
+		look.shape = "whiphand"
+	end
+	shapes(add, look or { shape = "", color = { 200, 0, 200 } })
 	if it and it.shape == "torch" and not opts.icon then
 		local flame = model:FindFirstChild("Flame")
 		if flame then
@@ -543,6 +678,17 @@ function Items.build(id: string, opts)
 			crackle.RollOffMaxDistance = 36
 			crackle.Playing = true
 			crackle.Parent = flame
+		end
+	end
+	if it and it.shape == "lamp" and not opts.icon then
+		local flame = model:FindFirstChild("Flame")
+		if flame then
+			local light = R.Instance.new("PointLight")
+			light.Color = rgb(255, 186, 100)
+			light.Range = 22
+			light.Brightness = 1.5
+			light.Shadows = true
+			light.Parent = flame
 		end
 	end
 	model.PrimaryPart = main

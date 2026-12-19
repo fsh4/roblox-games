@@ -127,7 +127,8 @@ function SandEyes.step(dt: number, storm: number, enabled: boolean)
 		push(dt, storm, gust)
 	end
 	local exposure = if enabled then Weather.exposure(storm, sheltered, cam.CFrame.LookVector) else 0
-	if exposure > 0.25 then
+	local goggled = player:GetAttribute("Goggled") == true
+	if exposure > 0.25 and not goggled then
 		nextSting -= dt * exposure * (0.6 + gust * 0.4)
 		if nextSting <= 0 then
 			nextSting = rng:NextNumber(4, 9)
@@ -139,7 +140,7 @@ function SandEyes.step(dt: number, storm: number, enabled: boolean)
 	g.Enabled = exposure > 0.01 or sting > 0.01
 	local b = blur
 	if b then
-		b.Size = exposure * 3 + sting * 10
+		b.Size = if goggled then 0 else exposure * 3 + sting * 10
 	end
 	if not g.Enabled then
 		return
@@ -147,7 +148,7 @@ function SandEyes.step(dt: number, storm: number, enabled: boolean)
 	for _, f in rim do
 		f.BackgroundTransparency = 1 - math.clamp(exposure * (0.45 + 0.2 * gust), 0, 0.8)
 	end
-	local lid = SandEyes.squint(exposure, sting)
+	local lid = if goggled then 0 else SandEyes.squint(exposure, sting)
 	lids[1].Position = UDim2.fromScale(0, lid)
 	lids[2].Position = UDim2.fromScale(0, 1 - lid)
 	local right = cam.CFrame.RightVector

@@ -88,6 +88,7 @@ function TradePanel.build(parent, touch)
 	local panel = W.wood(parent, "Trade", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0, P.W, 0, P.H), { anchor = V2(0.5, 0.5), corner = 12, z = 21, top = T.panelTop, bottom = T.panelBottom })
 	refs.panel = panel
 	refs.title = W.text(panel, "Title", UDim2.new(0, 22, 0, 6), UDim2.new(0, 360, 0, 56), "Trader", { font = T.title, size = 36, strokeThick = 3.5, z = 24 })
+	refs.line = W.text(panel, "Line", UDim2.new(0, 384, 0, P.HEAD_H + 4), UDim2.new(1, -404, 0, 40), "", { font = T.body, size = 15, wrap = true, color = T.GROUP.Rare or T.cream, z = 24, stroke = false, alignX = Left })
 	local purse, purseText = W.plaque(panel, "Purse", UDim2.new(1, -78, 0, 8), 120, "silver", "0", T.cream, false, 24)
 	purse.AnchorPoint = V2(1, 0)
 	refs.purse = purseText
@@ -166,6 +167,7 @@ function TradePanel.fill(refs, state, tab, name, icon, goodsTotal, sel)
 	W.setTab(refs.tabSell, tab == "sell")
 	W.setTab(refs.tabBuy, tab == "buy")
 	refs.title.Text = state.title or "Trader"
+	refs.line.Text = state.line or ""
 	refs.purse.Text = tostring(state.silver or 0)
 	local entries = if tab == "sell" then state.sell or {} else state.buy or {}
 	local count = math.min(#entries, P.ROWS)
@@ -200,11 +202,11 @@ function TradePanel.fill(refs, state, tab, name, icon, goodsTotal, sel)
 		end
 	end
 	refs.list.CanvasSize = UDim2.new(0, 0, 0, 6 + count * (P.ROW + P.GAP))
-	refs.empty.Text = if #entries > 0 then "" elseif tab == "sell" then "Nothing to sell. Bring your camel close to sell its load." else "This trader has nothing left."
+	refs.empty.Text = if #entries > 0 then "" elseif tab == "sell" then (if state.goodsOnly then "He buys only trade goods and relics. Bring your camel close to sell its load." else "Nothing to sell. Bring your camel close to sell its load.") else "This trader has nothing left."
 	refs.all.Visible = tab == "sell"
 	refs.allLabel.Text = if (goodsTotal or 0) > 0 then "SELL ALL GOODS  " .. goodsTotal else "SELL ALL GOODS"
 	refs.all.BackgroundTransparency = if (goodsTotal or 0) > 0 then 0 else 0.45
-	refs.note.Text = if tab == "sell" then (if state.camel then "The city pays more. Sell here to be safe." else "Your camel is not here: only what you carry.") else "Tap a row to see what it does."
+	refs.note.Text = if tab == "sell" then (if state.goodsOnly then "He pays more than the city for goods." elseif state.camel then "The city pays more. Sell here to be safe." else "Your camel is not here: only what you carry.") else "Tap a row to see what it does."
 	TradePanel.detail(refs, shown[pick], state, name, icon)
 	return shown, pick
 end

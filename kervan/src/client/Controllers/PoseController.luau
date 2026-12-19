@@ -15,6 +15,8 @@ local RANGE = 160
 local BLEND = 7 -- per second
 
 local states = setmetatable({}, { __mode = "k" }) -- character -> { joints, weights }
+local hits = setmetatable({}, { __mode = "k" }) -- character -> { kind, at }
+local HOLDS = { Flintlock = "HoldGun", Darbuka = "Drum", Whip = "HoldWhip", OilLamp = "HoldLamp" }
 local me = Players.LocalPlayer
 
 local function findJoints(ch)
@@ -75,7 +77,16 @@ local function wanted(p)
 	local carry = p:GetAttribute("Carry")
 	local dragging = (p:GetAttribute("DragSpeed") or 16) <= 9
 	local ch = p.Character
-	return HoldPose.pick(using, carry, p:GetAttribute("Held"), dragging, ch ~= nil and ch:FindFirstChild("Held_Flintlock") ~= nil)
+	local hold = nil
+	if ch then
+		for id, pose in HOLDS do
+			if ch:FindFirstChild("Held_" .. id) then
+				hold = pose
+				break
+			end
+		end
+	end
+	return HoldPose.pick(using, carry, p:GetAttribute("Held"), dragging, hold)
 end
 
 local function step(dt)
@@ -113,11 +124,22 @@ local function step(dt)
 			any = any or w > 0.001
 		end
 		st.struck = strike
-		if not any then
+		local hit = hits[ch]
+		if hit and t - hit.at > (HoldPose.STRIKE_TIME[hit.kind] or 0) then
+			hits[ch] = nil
+			hit = nil
+		end
+		if not any and not hit then
 			continue
 		end
 		for name, j in st.joints do
 			local off = CFrame.identity
+			if hit then
+				local o = HoldPose.strike(hit.kind, name, t - hit.at)
+				if o then
+					off = o
+				end
+			end
 			for pose, w in st.weights do
 				if w > 0.001 then
 					local o = HoldPose.offset(pose, name, t, w)
@@ -131,6 +153,11 @@ local function step(dt)
 			end
 		end
 	end
+end
+
+-- a darbuka beat or a whip crack on this character (kind: doum, tek, crack)
+function PoseController.hit(ch: Model, kind: string)
+	hits[ch] = { kind = kind, at = os.clock() }
 end
 
 function PoseController.start()

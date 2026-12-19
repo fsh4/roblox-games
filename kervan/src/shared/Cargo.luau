@@ -285,7 +285,20 @@ Cargo.USE = {
 	Brushwood = { verb = "Burn", stat = "Fire", amount = 45, text = "fire 0:45" },
 	DryGrass = { verb = "Burn", stat = "Fire", amount = 20, text = "fire 0:20" },
 	Tent = { verb = "Pitch", stat = "Tent", amount = 0, text = "a roof and a bed" },
+	GoldSkin = { verb = "Drink", stat = "Thirst", amount = 100, text = "full water, fills again", keep = true, cooldown = 90 },
 }
+
+-- tap to play: a thing in hand that does something on each click (the darbuka beats, the whip cracks)
+Cargo.PLAY = {
+	Darbuka = { word = "PLAY", gap = 0.16 },
+	Whip = { word = "CRACK", gap = 0.85 },
+}
+-- the darbuka beat pattern on repeated taps (doum in the middle of the head, tek on the rim); a pause starts it again
+Cargo.BEATS = { "doum", "tek", "tek", "doum", "tek", "doum", "tek", "tek" }
+Cargo.BEAT_RESET = 1.2
+Cargo.WHIP = { reach = 17, damage = 10, scare = 2.6, spur = 1.2, spurFor = 3 }
+-- a held light keeps jackals off like a torch
+Cargo.LIGHTS = { Torch = true, OilLamp = true }
 Cargo.USE_TIME = 0.8
 
 -- what your camel eats and drinks (both fill its one bar): hold it by the camel and press FEED / WATER

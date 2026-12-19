@@ -92,6 +92,16 @@ Sounds.FIRE = 9112780193
 Sounds.SNORE = 9113587030
 -- v28: fear up close (own recordings, ElevenLabs): a pounding heart and short scared breaths
 Sounds.PANIC = { heart = 112114150119047, breath = 105199381655124 }
+-- v39 (own recordings, ElevenLabs): the darbuka's low doum and high tek, the whip's crack, the wandering
+-- merchant's cart and the chime when he shows up
+Sounds.DRUM = { doum = { 100918831903754, 119066963948727 }, tek = { 127856910937248, 101001172614430 } }
+Sounds.WHIP = { 89042880747281, 126026255164559 }
+Sounds.CART = 107280647624164
+Sounds.CHIME = 111096001787169
+Sounds.SFX.doum = Sounds.DRUM.doum
+Sounds.SFX.tek = Sounds.DRUM.tek
+Sounds.SFX.crack = Sounds.WHIP
+Sounds.SFX.chime = Sounds.CHIME
 -- v22: the low dread bed under a night with enemies close
 Sounds.DREAD = { 9112775629, 9112795571 }
 

@@ -16,6 +16,22 @@ Trade.PLACES = {
 	WellOasis = { title = "Well Oasis Trader", pays = 0.5, dear = 1 },
 	MarketOasis = { title = "Bazaar Trader", pays = 0.75, dear = 1.1 },
 	MillOasis = { title = "Mill Trader", pays = 0.6, dear = 0.85 },
+	-- v39 the wandering merchant met on the road now and then: takes only goods, pays above the city, and sells
+	-- nothing but his rare things
+	Wanderer = {
+		title = "Zahir the Wanderer",
+		line = "Rare things from far roads. I buy only goods, and I pay well.",
+		pays = 1.3,
+		dear = 1,
+		goodsOnly = true,
+		stock = {
+			{ id = "OilLamp", price = 120 },
+			{ id = "Hourglass", price = 160 },
+			{ id = "Goggles", price = 180 },
+			{ id = "Whip", price = 200 },
+			{ id = "GoldSkin", price = 240 },
+		},
+	},
 }
 
 Trade.BUY = {
@@ -45,9 +61,21 @@ function Trade.base(id: string): number
 	return v
 end
 
+-- what a trader sells: its own stock, else the oasis supplies
+function Trade.stock(place: string): { { id: string, price: number } }
+	local p: any = Trade.PLACES[place]
+	return if p and p.stock then p.stock else Trade.BUY
+end
+
+-- will this trader take this thing at all
+function Trade.takes(id: string, place: string): boolean
+	local p: any = Trade.PLACES[place]
+	return p ~= nil and Items.BY_ID[id] ~= nil and (not p.goodsOnly or Trade.isGoods(id))
+end
+
 function Trade.sellPrice(id: string, place: string, sold: number?): number
 	local p: any = Trade.PLACES[place]
-	if not p or not Items.BY_ID[id] then
+	if not p or not Items.BY_ID[id] or not Trade.takes(id, place) then
 		return 0
 	end
 	local v = Trade.base(id) * p.pays * Trade.GLUT ^ (sold or 0)
@@ -59,7 +87,7 @@ function Trade.buyPrice(id: string, place: string): number?
 	if not p then
 		return nil
 	end
-	for _, b in Trade.BUY do
+	for _, b in Trade.stock(place) do
 		if b.id == id then
 			return math.max(1, math.floor(b.price * p.dear + 0.5))
 		end
