@@ -12,19 +12,18 @@ HoldPose.POSES = {
 	-- a flintlock held low and ready, the barrel pointing ahead at the ground
 	HoldGun = { RightShoulder = { 35, 0, -6 }, RightElbow = { 30, 0, 0 } },
 	-- v40: the rest are ABSOLUTE poses that replace the walk swing of the arm (see OVERRIDE), solved on the real R15
-	-- joints so the hand sits where the item is placed (Controllers/HeldController): upper arm by the side, forearm
-	-- level in front.
-	-- a small thing in the right hand, a stride in front of the chest
-	HoldItem = { RightShoulder = { 25, 0, -40 }, RightElbow = { 91, 0, 0 } },
+	-- joints: the upper arm down by the side, the forearm level and pointing ahead, so the fist is a stride in front of
+	-- the chest and clear of the body. What is held is placed at the fist every frame (Controllers/HeldController).
+	HoldItem = { RightShoulder = { 20, 0, -8 }, RightElbow = { 70, 0, 0 } },
 	-- the whip handle low in front, the lash trailing
-	HoldWhip = { RightShoulder = { 16, 0, -28 }, RightElbow = { 85, 0, 0 } },
-	-- the lantern held out a little higher, hanging from the ring
-	HoldLamp = { RightShoulder = { 40, 0, -31 }, RightElbow = { 85, 0, 0 } },
+	HoldWhip = { RightShoulder = { 22, 0, -6 }, RightElbow = { 62, 0, 0 } },
+	-- the lantern held out a little lower, hanging from the ring
+	HoldLamp = { RightShoulder = { 25, 0, -6 }, RightElbow = { 55, 0, 0 } },
 	-- the torch up in front at chest height
-	HoldTorch = { RightShoulder = { 49, 0, -37 }, RightElbow = { 100, 0, 0 } },
-	-- the darbuka worn at the waist, its head tilted up and forward: the left hand rests on the rim, the right hand
-	-- hovers over the middle of the head ready to strike, the head nods with the beat
-	Drum = { LeftShoulder = { 0, -40, 38 }, LeftElbow = { 130, 0, 0 }, RightShoulder = { 72, 20, -58 }, RightElbow = { 52, 0, 0 }, Neck = { -8, 0, 0 } },
+	HoldTorch = { RightShoulder = { 35, 0, -6 }, RightElbow = { 70, 0, 0 } },
+	-- the darbuka tucked under the left arm on the left hip, its head facing ahead and to the right: the left forearm
+	-- lies along the drum with the hand on the rim, the right hand hovers over the head ready to strike
+	Drum = { LeftShoulder = { 10, -50, 2 }, LeftElbow = { 75, 0, 0 }, RightShoulder = { 42, 0, -42 }, RightElbow = { 20, 0, 0 }, Neck = { -8, 0, 0 } },
 	-- something heavy in both arms against the chest
 	Carry = { RightShoulder = { 72, 0, -20 }, LeftShoulder = { 72, 0, 20 }, RightElbow = { 38, 0, 0 }, LeftElbow = { 38, 0, 0 } },
 	-- dragging something heavy: arms low and back
@@ -137,9 +136,9 @@ function HoldPose.strike(kind: string, joint: string, s: number): CFrame?
 	if kind == "doum" then
 		local b = bump(s, 0.07, len)
 		if joint == "RightShoulder" then
-			return CFrame.Angles(math.rad(-34 * b), math.rad(10 * b), math.rad(-6 * b))
+			return CFrame.Angles(math.rad(-8 * b), math.rad(16 * b), 0)
 		elseif joint == "RightElbow" then
-			return CFrame.Angles(math.rad(26 * b), 0, 0)
+			return CFrame.Angles(math.rad(14 * b), 0, 0)
 		elseif joint == "Neck" then
 			return CFrame.Angles(math.rad(-6 * b), 0, 0)
 		end

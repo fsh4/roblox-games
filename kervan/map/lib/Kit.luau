@@ -134,6 +134,8 @@ local function makePart(p)
 	local cls = "Part"
 	if p.shape == "Wedge" then
 		cls = "WedgePart"
+	elseif p.shape == "Truss" then
+		cls = "TrussPart"
 	end
 	local part = Instance.new(cls)
 	part.Name = p.name or (p.shape == "Wedge" and "Wedge" or "Part")

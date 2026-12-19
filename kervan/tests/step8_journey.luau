@@ -140,7 +140,8 @@ do
 				noModel[Journey.modelName(p)] = true
 			end
 			if p.tier == 1 then
-				if alat - p.r < 38 or alat - p.r > 87 then
+				local back = Journey.BUILDING_SPOT[p.kind] and Journey.BUILDING_SPOT[p.kind].back or 0
+				if alat - p.r - back < 38 or alat - p.r - back > 87 or (Journey.BUILDING_SPOT[p.kind] and p.s < Journey.BUILDING_SPOT[p.kind].from) then
 					table.insert(bad, p.kind .. " building lat " .. alat)
 				end
 				total += 1

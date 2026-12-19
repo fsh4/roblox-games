@@ -166,12 +166,14 @@ Journey.BUILDINGS = {
 	{ "Wreck", 14, 7, 2 },
 	{ "Shed", 10, 11, 2 },
 	{ "Fallen", 9, 12, 2 },
-	{ "Watchtower", 9, 7, 2 },
+	{ "Watchtower", 9, 9, 2 },
 	{ "Tomb", 9, 14, 2 },
 	{ "NomadCamp", 8, 18, 2 },
 	{ "Stones", 7, 11, 2 },
 	{ "Snowman", 1, 5, 1 },
 } :: { { any } }
+-- v40 kinds with their own spot: not before km (studs) and set further back from the road (extra studs)
+Journey.BUILDING_SPOT = { Watchtower = { from = 2400, back = 55 } }
 -- easter eggs: rare, and never twice on one road
 Journey.ONCE = { Snowman = true }
 -- the Sand King's den: on some roads only, far out in the dunes; his head over the dune is the beacon
@@ -279,7 +281,7 @@ function Journey.plan(sp, seed)
 	local used = {}
 	while s < len - 120 do
 		local e = pick(r, Journey.BUILDINGS)
-		while used[e[1]] do
+		while used[e[1]] or (Journey.BUILDING_SPOT[e[1]] and s < Journey.BUILDING_SPOT[e[1]].from) do
 			e = pick(r, Journey.BUILDINGS)
 		end
 		if Journey.ONCE[e[1]] then
@@ -287,7 +289,8 @@ function Journey.plan(sp, seed)
 		end
 		local kind, rr = e[1], e[3]
 		local side = if r() < 0.5 then -1 else 1
-		local lat = side * (rr + 40 + r() * 45)
+		local spot = Journey.BUILDING_SPOT[kind]
+		local lat = side * (rr + 40 + r() * 45 + (if spot then spot.back else 0))
 		local pos = Journey.at(sp, s, lat)
 		if free(pos.X, pos.Z, rr, "solid") then
 			local p = add({ kind = kind, variant = 1 + floor(r() * e[4]), s = s, lat = lat, r = rr, tier = 1, face = "road", layer = "solid" })

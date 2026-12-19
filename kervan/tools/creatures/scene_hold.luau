@@ -80,18 +80,23 @@ local function figure(at: CFrame, pose: string, id: string)
 			hi = math.max(hi, p.CFrame.Position.Y + p.Size.Y / 2)
 		end
 	end
-	local size = V3.new(1, hi - lo, 1)
+	local g = HoldGrip.of(it.shape)
+	local sc = g.scale or 1
+	local size = V3.new(1, (hi - lo) * sc, 1)
 	local pivot
-	if id == "Darbuka" then
-		pivot = torso * CF.new(0, -1.0, 0.05) * CF.Angles(0, math.rad(10), 0) * CF.Angles(math.rad(-38), 0, 0)
+	if g.drum then
+		local d = HoldGrip.DRUM_AT
+		pivot = torso * CF.new(d.x, d.y, d.z) * CF.Angles(0, math.rad(d.yaw), 0) * CF.Angles(math.rad(d.pitch), 0, 0)
 	else
-		local g = HoldGrip.of(it.shape)
+		local fist = (hand * CF.new(0, -0.12, 0)).Position
 		local rot = torso.Rotation * CF.Angles(-math.rad(g.pitch), 0, 0)
-		pivot = CF.new(hand.Position - rot * V3.new(0, g.grip * size.Y, 0)) * rot
+		pivot = CF.new(fist - rot * V3.new(0, g.grip * size.Y, 0)) * rot
 	end
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
-			p.CFrame = pivot * p.CFrame
+			local c = p.CFrame
+			p.Size = p.Size * sc
+			p.CFrame = pivot * (c.Rotation + c.Position * sc)
 		end
 	end
 	m.Parent = world

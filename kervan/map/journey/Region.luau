@@ -891,48 +891,92 @@ end
 -- v36 more than houses along the road (Dead Rails' roadside variety): watchtowers, tombs, an abandoned nomad camp,
 -- standing stones; and two easter eggs, rare and only once a run: the Sand King and a snowman in the desert ---------
 
--- an old watchtower: four stone legs, a timber deck with a parapet and a canopy, a ladder, a chest under the deck
+-- v40 an old watchtower, set far out from the road: stone footings and four timber legs braced with crosses, a
+-- wide plank deck with a parapet (a gap at the ladder), a tall striped canopy on posts with room to stand under it,
+-- a pitched cloth roof and a pennant; a climbable ladder up the front, a chest, crates and a barrel under the deck
 local function watchtower(v)
 	local k = Kit.prop("Watchtower")
-	local h = if v == 1 then 13 else 16
-	local stone, trim = P.stone.md, P.stone.l
-	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			k:chamfer(P.stone.d, 2.6, 1, 2.6, sx * 3.4, 0, sz * 3.4, 0.3)
-			k:block(stone, 1.8, h - 1, 1.8, sx * 3.4, 1 + (h - 1) / 2, sz * 3.4)
-		end
-	end
-	for _, y in { 4.5, h - 4 } do
-		for _, sz in { -1, 1 } do
-			k:block(P.wood.d, 6.4, 0.5, 0.5, 0, y, sz * 3.4, 0, { roll = if y < 6 then 18 else -18 })
-		end
-	end
-	k:block(P.wood.m, 9.6, 0.6, 9.6, 0, h + 0.3, 0)
-	for _, sz in { -1, 1 } do
-		k:block(P.wood.d, 9.6, 1.6, 0.4, 0, h + 1.4, sz * 4.6)
-		k:block(P.wood.d, 0.4, 1.6, 8.78, sz * 4.6, h + 1.4, 0)
-	end
-	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			k:block(P.wood.d, 0.5, 5, 0.5, sx * 4.3, h + 3.1, sz * 4.3)
-		end
-	end
+	local h = if v == 1 then 14 else 17
+	local L, D = 4.6, 6.4
 	local cloth = if v == 1 then P.madder.m else P.cobalt.m
-	k:block(cloth, 10.4, 0.4, 10.4, 0, h + 5.8, 0, 0, { smooth = true })
-	k:block(P.cream, 10.6, 0.5, 1.2, 0, h + 5.5, -4.8, 0, { smooth = true })
-	k:block(P.wood.d, 0.3, 4, 0.3, 0, h + 8, 0)
-	k:block(cloth, 0.1, 1.4, 2.4, 0, h + 9.2, 1.2, 0, { smooth = true })
-	-- the ladder up the front
 	for _, sx in { -1, 1 } do
-		k:block(P.wood.d, 0.3, h + 1, 0.3, sx * 1, (h + 1) / 2, -5.1)
+		for _, sz in { -1, 1 } do
+			k:chamfer(P.stone.d, 3, 1.2, 3, sx * L, 0, sz * L, 0.35)
+			k:block(P.stone.md, 2.2, 1.4, 2.2, sx * L, 1.9, sz * L)
+			k:block(P.wood.d, 1.3, h - 2.6, 1.3, sx * L, 2.6 + (h - 2.6) / 2, sz * L)
+			k:block(P.wood.m, 1.5, 0.4, 1.5, sx * L, h - 0.6, sz * L)
+		end
 	end
-	for i = 1, math.floor(h / 1.6) do
-		k:block(P.wood.m, 2.3, 0.22, 0.22, 0, i * 1.6, -5.1)
+	-- X braces on every side, two storeys
+	local span = 2 * L
+	for _, y0 in { 3, 3 + (h - 3) / 2 } do
+		local hh = (h - 3) / 2
+		local len = math.sqrt(span * span + hh * hh)
+		local ang = math.deg(math.atan2(hh, span))
+		for _, sz in { -1, 1 } do
+			k:block(P.wood.m, len, 0.4, 0.4, 0, y0 + hh / 2, sz * L, 0, { roll = ang })
+			k:block(P.wood.m, len, 0.4, 0.4, 0, y0 + hh / 2, sz * L, 0, { roll = -ang })
+		end
+		for _, sx in { -1, 1 } do
+			k:block(P.wood.m, len, 0.4, 0.4, sx * L, y0 + hh / 2, 0, 90, { roll = ang })
+			k:block(P.wood.m, len, 0.4, 0.4, sx * L, y0 + hh / 2, 0, 90, { roll = -ang })
+		end
+		k:block(P.wood.d, span + 1.3, 0.5, 0.5, 0, y0 + hh, -L)
+		k:block(P.wood.d, span + 1.3, 0.5, 0.5, 0, y0 + hh, L)
 	end
-	k:merge(C.crate(4100 + v), 1.8, 0, 1.5, 12)
-	k:merge(C.barrel(), -2, 0, 2)
-	k:merge(C.lantern(1, 1), 3.9, h - 1.2, -4.3)
-	chest(k, 0, 0.7, -0.5, 180)
+	-- the deck: planks with darker seams and a beam round the edge
+	k:block(P.wood.m, 2 * D, 0.7, 2 * D, 0, h + 0.05, 0)
+	for i = -2, 2 do
+		k:block(P.wood.d, 2 * D - 0.2, 0.06, 0.12, 0, h + 0.42, i * 2.4, 0, { smooth = true })
+	end
+	k:block(P.wood.d, 2 * D + 0.4, 0.5, 0.5, 0, h - 0.4, -D)
+	k:block(P.wood.d, 2 * D + 0.4, 0.5, 0.5, 0, h - 0.4, D)
+	-- the parapet: three closed sides, the front open where the ladder comes up
+	local rail = h + 0.4
+	k:block(P.wood.d, 2 * D, 1.8, 0.4, 0, rail + 0.9, D - 0.2)
+	for _, sx in { -1, 1 } do
+		k:block(P.wood.d, 0.4, 1.8, 2 * D - 0.4, sx * (D - 0.2), rail + 0.9, 0)
+		k:block(P.wood.d, D - 1.6, 1.8, 0.4, sx * (D + 1.6) / 2, rail + 0.9, -D + 0.2)
+	end
+	k:block(P.wood.l, 2 * D + 0.3, 0.25, 0.6, 0, rail + 1.9, D - 0.2)
+	for _, sx in { -1, 1 } do
+		k:block(P.wood.l, 0.6, 0.25, 2 * D + 0.3, sx * (D - 0.2), rail + 1.9, 0)
+		k:block(P.wood.l, D - 1.6, 0.25, 0.6, sx * (D + 1.6) / 2, rail + 1.9, -D + 0.2)
+	end
+	-- the canopy: four posts, a striped valance and a pitched cloth roof high enough to stand under
+	local top = rail + 8.5
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			k:block(P.wood.d, 0.55, top - rail, 0.55, sx * (D - 0.5), rail + (top - rail) / 2, sz * (D - 0.5))
+		end
+	end
+	for _, sz in { -1, 1 } do
+		k:block(P.wood.d, 2 * D, 0.45, 0.45, 0, top, sz * (D - 0.5))
+	end
+	for i = 0, 5 do
+		local col = if i % 2 == 0 then cloth else P.cream
+		local w = (2 * D + 0.6) / 6
+		for _, sz in { -1, 1 } do
+			k:block(col, w, 1.0, 0.12, -D - 0.3 + w * (i + 0.5), top - 0.6, sz * (D + 0.05), 0, { smooth = true })
+		end
+	end
+	k:gable(cloth, 2 * D + 0.8, 2 * D + 0.8, 3, 0, top + 0.25, 0, 90, P.wood.d)
+	k:block(P.wood.d, 0.3, 4.2, 0.3, 0, top + 3.2, 0)
+	k:wedge(cloth, 0.1, 1.2, 2.6, 0, top + 4.6, 1.3, 0, { smooth = true })
+	-- the ladder up the front, rungs on two rails, a truss behind them to climb
+	local lz = -D - 0.9
+	for _, sx in { -1, 1 } do
+		k:block(P.wood.d, 0.35, h + 2.2, 0.35, sx * 1.15, (h + 2.2) / 2, lz)
+	end
+	for i = 1, math.floor((h + 1) / 1.2) do
+		k:block(P.wood.m, 2.3, 0.22, 0.26, 0, i * 1.2, lz)
+	end
+	k:raw("Truss", Vector3.new(2, h + 1, 2), CFrame.new(0, (h + 1) / 2, lz + 0.2), P.wood.d, { tr = 1, name = "Ladder" })
+	k:merge(C.crate(4100 + v), 2.4, 0, 2.2, 12)
+	k:merge(C.crate(4200 + v), 2.6, 1.5, 2.1, -8)
+	k:merge(C.barrel(), -2.6, 0, 2.4)
+	k:merge(C.lantern(1, 1), D - 0.6, rail + 6, -D + 0.6)
+	chest(k, 0, 0.7, -1.2, 180)
 	return k
 end
 

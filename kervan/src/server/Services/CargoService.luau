@@ -176,12 +176,37 @@ local function weldHandModels(player, p)
 			m:Destroy()
 			continue
 		end
+		local shape = Items.get(id) and Items.get(id).shape
+		local grip = HoldGrip.of(shape)
+		if not Cargo.isHeavy(id) then
+			-- v40 held in the hand (or the darbuka on the hip): anchored and unwelded, every client places it at the
+			-- real fist after physics (Controllers/HeldController)
+			if grip.scale then
+				m:ScaleTo(grip.scale)
+			end
+			HoldGrip.tag(m, shape, m:GetExtentsSize().Y)
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+					d.CanCollide = false
+					d.CanQuery = false
+					d.CanTouch = false
+					d.Massless = true
+				elseif d:IsA("WeldConstraint") then
+					d:Destroy()
+				end
+			end
+			local at = if grip.drum and torso then (torso :: BasePart).CFrame * HoldGrip.drum() else (right or left or torso) and ((right or left or torso) :: BasePart).CFrame
+			if at then
+				m:PivotTo(at)
+			end
+			m.Parent = ch
+			table.insert(p.handModels, m)
+			continue
+		end
 		local size = m:GetExtentsSize()
 		local part, c0
-		if id == "Darbuka" and torso then
-			part = torso
-			c0 = CFrame.new(0, -1.0, 0.05) * CFrame.Angles(0, math.rad(10), 0) * CFrame.Angles(math.rad(-38), 0, 0)
-		elseif Cargo.isHeavy(id) and torso then
+		if torso then
 			part = torso
 			local turn = if size.Z > size.X then CFrame.Angles(0, math.rad(90), 0) else CFrame.new()
 			if Cargo.dragging(p.Carry) then
@@ -190,15 +215,8 @@ local function weldHandModels(player, p)
 				c0 = CFrame.new(0, -torso.Size.Y / 2 + 0.1 - size.Y / 2, -1.5) * turn
 			end
 		else
-			part = right or left or torso
-			if not part then
-				m:Destroy()
-				continue
-			end
-			local shape = Items.get(id) and Items.get(id).shape
-			local grip = HoldGrip.of(shape).grip
-			c0 = CFrame.new(0, -part.Size.Y / 2 + 0.1, -0.05) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, -size.Y * grip, 0)
-			HoldGrip.tag(m, shape, size.Y)
+			m:Destroy()
+			continue
 		end
 		local w = Instance.new("Weld")
 		w.Name = "HandGrip"
