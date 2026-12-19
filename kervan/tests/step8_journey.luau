@@ -195,7 +195,7 @@ do
 	end
 	check("30 seeds: landmarks at their set km, buildings set back 38-87, roadside 16-48, second row 155-255, no Han / dunes / mesas, nothing solid overlaps or blocks the road", #bad == 0, #bad .. " " .. (bad[1] or ""))
 	check("every planned place has a kit model", #nm == 0, table.concat(nm, ","))
-	check("buildings spread out (Dead Rails): 10-22 a run", total / 30 >= 10 and total / 30 <= 22, string.format("%.1f", total / 30))
+	check("buildings spread out (Dead Rails): 15-34 a run (60 km)", total / 30 >= 15 and total / 30 <= 34, string.format("%.1f", total / 30))
 	check("buildings thin out further on", early > late * 1.15, early .. " vs " .. late)
 	check("buildings on both sides of the road", sides[1] > total * 0.35 and sides[2] > total * 0.35, sides[1] .. "/" .. sides[2])
 end
@@ -308,7 +308,7 @@ local function count(t)
 end
 local steps = 0
 local lastPlace = nil
-while not S.arrived and steps < 2600 do
+while not S.arrived and steps < 4000 do
 	riderS += SPEED * DT
 	riderLat = math.sin(riderS / 180) * 30
 	JS.step(DT)

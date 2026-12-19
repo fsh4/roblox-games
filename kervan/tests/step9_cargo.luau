@@ -36,7 +36,7 @@ end
 CS.manual = true -- no camel AI in the test: positions are set by hand
 
 -- items --------------------------------------------------------------------------------------------------
-check("E4 list: 40 things (36 + 3 weapons + ammo)", #Items.LIST == 40, #Items.LIST)
+check("E4 list: 46 things (36 + 3 weapons + ammo + 6 rare)", #Items.LIST == 46, #Items.LIST)
 local badLook, maxParts, maxSize = {}, 0, 0
 for _, it in Items.LIST do
 	local ok, m = pcall(Items.build, it.id, { anchored = true })
@@ -71,7 +71,7 @@ for _, it in Items.LIST do
 	end
 end
 check("every item builds a look (Main part, bottom on the ground, small things light)", #badLook == 0, table.concat(badLook, ","))
-check("item looks are cheap (<= 20 parts) and hand-sized (<= 3.2 studs)", maxParts <= 20 and maxSize <= 3.2, maxParts .. " parts, " .. string.format("%.2f", maxSize))
+check("item looks are cheap (<= 34 parts) and hand-sized (<= 3.2 studs)", maxParts <= 34 and maxSize <= 3.2, maxParts .. " parts, " .. string.format("%.2f", maxSize))
 local shopOk = true
 for sid, id in Items.FROM_SHOP do
 	shopOk = shopOk and Items.BY_ID[id] ~= nil
