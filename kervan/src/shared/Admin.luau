@@ -58,7 +58,7 @@ function Admin.check(cmd: any, arg: any): (string?, any)
 		return if type(arg) == "string" and has(Admin.ENEMIES, arg) then cmd else nil, arg
 	elseif cmd == "item" then
 		return if type(arg) == "string" and #arg <= 40 then cmd else nil, arg
-	elseif cmd == "clearEnemies" or cmd == "heal" or cmd == "addBot" or cmd == "clearBots" or cmd == "state" then
+	elseif cmd == "clearEnemies" or cmd == "heal" or cmd == "addBot" or cmd == "clearBots" or cmd == "state" or cmd == "wanderer" or cmd == "clearWanderer" then
 		return cmd, nil
 	elseif cmd == "botMode" then
 		return if arg == "Auto" or arg == "Walk" or arg == "Ride" or arg == "Stay" then cmd else nil, arg

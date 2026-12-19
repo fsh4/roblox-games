@@ -56,7 +56,21 @@ local function sections()
 		table.insert(enemies, { e, "enemy", e, color = T.madderDark })
 	end
 	table.insert(enemies, { "Clear all", "clearEnemies" })
+	local rare = {}
+	for _, id in { "Darbuka", "Whip", "OilLamp", "Hourglass", "GoldSkin", "Goggles" } do
+		local it = Items.get(id)
+		if it then
+			table.insert(rare, { it.name, "item", id, color = T.GROUP[it.group] })
+		end
+	end
 	return {
+		{
+			title = "New: wandering merchant",
+			rows = {
+				{ name = "Zahir drives toward you from down the road", cols = 2, items = { { "Call the merchant", "wanderer", color = T.GROUP.Rare }, { "Send him away", "clearWanderer", color = T.madderDark } } },
+				{ name = "Rare things", cols = 3, items = rare },
+			},
+		},
 		{
 			title = "World",
 			rows = {

@@ -83,6 +83,9 @@ end
 check("he sells the five rare things, all dear", #Trade.stock("Wanderer") == 5 and dear and cheapest >= 100, cheapest)
 check("he sells no feed or water", Trade.buyPrice("FeedSack", "Wanderer") == nil and Trade.buyPrice("Whip", "Wanderer") == 200)
 
+local Admin = require(Shared.Admin)
+check("admins can call and send away the merchant", Admin.check("wanderer", nil) == "wanderer" and Admin.check("clearWanderer", nil) == "clearWanderer" and Admin.check("item", "Darbuka") == "item")
+
 -- achievements and badges ------------------------------------------------------------------------------------------
 local PS = require(Services.ProgressService)
 local missing = {}

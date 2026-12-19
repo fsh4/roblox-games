@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Admin = require(Shared.Admin)
 local Config = require(Shared.Config)
 local Items = require(Shared.Items)
+local Journey = require(Shared.Journey)
 local Net = require(Shared.Net)
 
 local AdminService = {}
@@ -181,6 +182,19 @@ function AdminService.run(player: Player, cmd: string, arg: any): boolean
 			local near = if camelRoot then camelRoot.Position else root.Position
 			EnemyService.spawnScorpion(ahead(root, 10) + (near - root.Position) * 0.5, near)
 		end
+	elseif cmd == "wanderer" then
+		-- v39: call Zahir now, a little way down the road ahead of the admin
+		local WandererService = svc("WandererService")
+		WandererService.despawn()
+		local JS = svc("JourneyService")
+		local here = if root then Journey.project(JS.state.sp, root.Position) else JS.state.progress
+		local rig = WandererService.spawn(math.min(here + 260, JS.state.length - 300))
+		if not rig then
+			tell(player, "bad", "No merchant", "he could not be placed here")
+			return false
+		end
+	elseif cmd == "clearWanderer" then
+		svc("WandererService").despawn()
 	elseif cmd == "clearEnemies" then
 		svc("EnemyService").clear()
 	elseif cmd == "addBot" then
