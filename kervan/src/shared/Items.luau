@@ -42,6 +42,7 @@ Items.LIST = {
 	{ id = "Lockpick", name = "Lockpick", group = "Tool", slots = 1, kg = 1, value = 5, small = true, shape = "pouch", color = { 70, 64, 60 } },
 	{ id = "Padlock", name = "Padlock", group = "Tool", slots = 1, kg = 2, value = 15, small = true, shape = "lock", color = { 196, 150, 60 } },
 	{ id = "Bell", name = "Camel Bell", group = "Tool", slots = 1, kg = 1, value = 10, small = true, shape = "bell", color = { 214, 162, 58 } },
+	{ id = "Map", name = "Map", group = "Tool", slots = 1, kg = 1, value = 10, small = true, shape = "map", color = { 222, 204, 160 } },
 	{ id = "Cover", name = "Saddle Cover", group = "Tool", slots = 1, kg = 3, value = 6, shape = "folded", color = { 44, 79, 138 } },
 	{ id = "Tent", name = "Tent", group = "Tool", slots = 2, kg = 12, value = 25, shape = "bigroll", color = { 226, 210, 176 } },
 	{ id = "FirePot", name = "Fire Pot", group = "Tool", slots = 1, kg = 2, value = 10, small = true, shape = "firepot", color = { 150, 84, 50 } },
@@ -484,6 +485,18 @@ local function shapes(add, it)
 		bx("Hammer", 0.06, 0.24, 0.08, 0.13, 0.95, 0.38, IRON, 1.2, nil, CF.Angles(math.rad(-25), 0, 0))
 		bx("Trigger", 0.05, 0.16, 0.08, 0, 0.46, 0.25, IRON)
 		bx("Band", 0.26, 0.26, 0.08, 0, 0.75, -0.45, GOLD)
+	elseif s == "map" then
+		-- an open sheet of map paper: a brown frame, the road across it and a red X
+		bx("Main", 1.3, 0.06, 1.0, 0, 0.05, 0, col)
+		bx("EdgeN", 1.3, 0.08, 0.08, 0, 0.06, -0.48, col, 0.72)
+		bx("EdgeS", 1.3, 0.08, 0.08, 0, 0.06, 0.48, col, 0.72)
+		bx("EdgeW", 0.08, 0.08, 1.0, -0.63, 0.06, 0, col, 0.72)
+		bx("EdgeE", 0.08, 0.08, 1.0, 0.63, 0.06, 0, col, 0.72)
+		bx("Road", 0.14, 0.07, 0.86, -0.1, 0.07, 0, { 151, 109, 77 })
+		bx("Oasis", 0.22, 0.07, 0.22, 0.3, 0.07, -0.22, { 64, 88, 220 })
+		bx("Grass", 0.32, 0.065, 0.32, 0.3, 0.068, -0.22, { 88, 150, 52 })
+		bx("XA", 0.3, 0.08, 0.07, 0.25, 0.08, 0.2, RED, 1.15, nil, CF.Angles(0, math.rad(45), 0))
+		bx("XB", 0.3, 0.08, 0.07, 0.25, 0.08, 0.2, RED, 1.15, nil, CF.Angles(0, math.rad(-45), 0))
 	elseif s == "scroll" then
 		cx("Main", 1.1, 0.34, 0, 0.18, 0, col)
 		cx("Rod", 1.36, 0.12, 0, 0.18, 0, WOOD)

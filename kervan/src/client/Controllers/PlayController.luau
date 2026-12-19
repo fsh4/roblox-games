@@ -214,6 +214,9 @@ function PlayController.show(p: Player, id: string, beat: string)
 	end
 end
 
+-- things that only open on this screen when tapped (the map): id -> function, set by their controllers
+PlayController.opens = {} :: { [string]: () -> () }
+
 -- the local player taps: play now, tell the server
 function PlayController.play(id: string): boolean
 	local rule = Cargo.PLAY[id]
@@ -222,6 +225,13 @@ function PlayController.play(id: string): boolean
 		return rule ~= nil
 	end
 	last = now
+	if rule.client then
+		local open = PlayController.opens[id]
+		if open then
+			open()
+		end
+		return true
+	end
 	local beat = if id == "Shovel" then "dig" else "crack"
 	if id == "Darbuka" then
 		if now - beatAt > Cargo.BEAT_RESET then

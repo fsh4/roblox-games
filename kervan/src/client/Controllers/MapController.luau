@@ -1,25 +1,26 @@
--- v46 the road map: M, the MAP button or the gamepad's Select opens it. The whole road, the oases and the city, the
--- undug sand mounds (red X, from the server's Workspace.MoundMap) and where everyone is.
+-- v46 the Map item: hold it and tap (PlayController.opens.Map) to open a sheet of the land around you. The sheet
+-- follows you square by square down the road; undug sand mounds are red X (Workspace.MoundMap), players diamonds.
+-- It shuts when the map leaves your hand, on Escape / B, the close button or a tap beside it.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Cargo = require(Shared.Cargo)
 local Config = require(Shared.Config)
 local Journey = require(Shared.Journey)
 local MapPanel = require(Shared.Ui.MapPanel)
-local Scale = require(Shared.Ui.Scale)
+local PlayController = require(script.Parent.PlayController)
 
 local MapController = {}
 
 local player = Players.LocalPlayer
-local sheetGui: ScreenGui
-local buttonRoot: Frame
-local buttonScale: UIScale
+local gui: ScreenGui
 local refs = nil
 local layout = nil
 local open = false
+local sp, plan = nil, nil
 local builtFor = Vector2.zero
 
 local function isTouch()
@@ -31,18 +32,43 @@ local function viewport(): Vector2
 	return if cam then cam.ViewportSize else Vector2.new(1280, 720)
 end
 
-local function ensureLayout()
-	if layout then
-		return layout
+local function root(): BasePart?
+	local c = player.Character
+	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- the map in hand: in the arms, or the bag slot picked
+local function holding(): boolean
+	local carry = Cargo.decode(player:GetAttribute("Carry"))
+	if carry[1] then
+		return carry[1] == "Map"
 	end
+	local bag = Cargo.decode(player:GetAttribute("Bag"))
+	local held = player:GetAttribute("Held")
+	return type(held) == "number" and bag[held] == "Map"
+end
+
+local function world()
 	local seed = Workspace:GetAttribute("JourneySeed")
 	if not seed then
-		return nil
+		return false
 	end
-	local sp = Journey.spine(seed)
-	sp.seed = seed
-	layout = MapPanel.layout(sp, Journey.plan(sp, seed))
-	return layout
+	if not sp or sp.seed ~= seed then
+		sp = Journey.spine(seed)
+		sp.seed = seed
+		plan = Journey.plan(sp, seed)
+		layout = nil
+	end
+	return true
+end
+
+local function tileNow(): number
+	local r = root()
+	if not r or not sp then
+		return 0
+	end
+	local s = Journey.project(sp, r.Position)
+	return MapPanel.tileOf(sp, s)
 end
 
 local function refreshMounds()
@@ -74,14 +100,11 @@ local function refreshPlayers()
 	MapPanel.setPlayers(refs, layout, list)
 end
 
-local function build()
-	local m = ensureLayout()
-	if not m then
-		return false
-	end
-	for _, ch in sheetGui:GetChildren() do
+local function build(k: number)
+	for _, ch in gui:GetChildren() do
 		ch:Destroy()
 	end
+	layout = MapPanel.layout(sp, plan, k)
 	local v = viewport()
 	builtFor = v
 	local shade = Instance.new("TextButton")
@@ -93,28 +116,31 @@ local function build()
 	shade.BorderSizePixel = 0
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.ZIndex = 1
-	shade.Parent = sheetGui
+	shade.Parent = gui
 	shade.Activated:Connect(function()
 		MapController.toggle(false)
 	end)
-	refs = MapPanel.build(sheetGui, isTouch(), m, MapPanel.cellPx(v.X, v.Y))
+	refs = MapPanel.build(gui, isTouch(), layout, MapPanel.cellPx(v.X, v.Y))
 	refs.close.Activated:Connect(function()
 		MapController.toggle(false)
 	end)
 	refreshMounds()
 	refreshPlayers()
-	return true
 end
 
 function MapController.toggle(want: boolean?)
 	local on = if want == nil then not open else want
-	if on and (not refs or (viewport() - builtFor).Magnitude > 1) then
-		if not build() then
+	if on then
+		if not world() then
 			return
+		end
+		local k = tileNow()
+		if not refs or not layout or layout.k ~= k or (viewport() - builtFor).Magnitude > 1 then
+			build(k)
 		end
 	end
 	open = on
-	sheetGui.Enabled = on
+	gui.Enabled = on
 	if on then
 		refreshMounds()
 		refreshPlayers()
@@ -125,77 +151,38 @@ function MapController.isOpen(): boolean
 	return open
 end
 
-local function placeButton()
-	local v = viewport()
-	buttonScale.Scale = Scale.of(v.X, v.Y, isTouch())
-end
-
 function MapController.start()
 	if not Config.isJourney() then
 		return
 	end
-	local pg = player:WaitForChild("PlayerGui")
-	sheetGui = Instance.new("ScreenGui")
-	sheetGui.Name = "KervanMap"
-	sheetGui.ResetOnSpawn = false
-	sheetGui.IgnoreGuiInset = true
-	sheetGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	sheetGui.DisplayOrder = 12
-	sheetGui.Enabled = false
-	sheetGui.Parent = pg
-
-	local bg = Instance.new("ScreenGui")
-	bg.Name = "KervanMapButton"
-	bg.ResetOnSpawn = false
-	bg.ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets
-	bg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	bg.DisplayOrder = 4
-	bg.Parent = pg
-	buttonRoot = Instance.new("Frame")
-	buttonRoot.Name = "Root"
-	buttonRoot.BackgroundTransparency = 1
-	buttonRoot.Size = UDim2.fromScale(1, 1)
-	buttonRoot.Parent = bg
-	buttonScale = Instance.new("UIScale")
-	buttonScale.Parent = buttonRoot
-	local button = MapPanel.button(buttonRoot, isTouch())
-	button.Size = UDim2.new(0, button.Size.X.Offset, 0, button.Size.Y.Offset)
-	button.Activated:Connect(function()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "KervanMap"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 12
+	gui.Enabled = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+	PlayController.opens.Map = function()
 		MapController.toggle()
-	end)
-	placeButton()
-	bg:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		placeButton()
-		buttonRoot.Size = UDim2.fromScale(1 / buttonScale.Scale, 1 / buttonScale.Scale)
-		if open then
-			build()
-		end
-	end)
-	buttonRoot.Size = UDim2.fromScale(1 / buttonScale.Scale, 1 / buttonScale.Scale)
-
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or UserInputService:GetFocusedTextBox() then
-			return
-		end
-		if input.KeyCode == Enum.KeyCode.M or input.KeyCode == Enum.KeyCode.ButtonSelect then
-			MapController.toggle()
-		elseif input.KeyCode == Enum.KeyCode.Escape and open then
+	end
+	UserInputService.InputBegan:Connect(function(input)
+		if open and (input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB) then
 			MapController.toggle(false)
 		end
 	end)
 	Workspace:GetAttributeChangedSignal("MoundMap"):Connect(refreshMounds)
-	Workspace:GetAttributeChangedSignal("JourneySeed"):Connect(function()
-		layout = nil
-		refs = nil
-		if open then
-			MapController.toggle(true)
-		end
-	end)
 	task.spawn(function()
 		while true do
 			task.wait(0.25)
 			if open then
-				refreshPlayers()
+				if not holding() then
+					MapController.toggle(false)
+				elseif layout and tileNow() ~= layout.k then
+					build(tileNow())
+				else
+					refreshPlayers()
+				end
 			end
 		end
 	end)

@@ -26,6 +26,7 @@ ItemInfo.TAGS = {
 
 -- the few things whose use lives outside the tables
 local EXTRA: { [string]: { tag: string, you: string } } = {
+	Map = { tag = "Tool", you = "Hold it and tap: the land around you, and a red X where a sand mound waits for a shovel" },
 	Shovel = { tag = "Tool", you = "Hold it by a sand mound near the road and press DIG. Wears out after 3 digs" },
 	Torch = { tag = "Light", you = "Hold it at night: light and a little warmth, jackals keep back" },
 	Medicine = { tag = "Camel", you = "Hold it by your camel and press TREAT" },

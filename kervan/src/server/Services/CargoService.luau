@@ -37,19 +37,19 @@ CargoService.log = log
 
 -- what lies where: site kind -> weighted list (an anchor stays empty with EMPTY chance)
 CargoService.LOOT = {
-	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5, Firewood = 2 },
+	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5, Firewood = 2, Map = 0.6 },
 	Hamlet = { FeedSack = 3, DryGrass = 2, Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4, Firewood = 2.5, Tent = 0.4 },
-	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5 },
+	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5, Map = 0.6 },
 	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3, Scimitar = 0.5, Ammo = 0.6 },
-	Wreck = { FeedSack = 2, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5 },
-	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 2, Bandage = 1.5, Medicine = 1, Club = 0.8, Rope = 1, Torch = 1, Silk = 0.4, Ammo = 1 },
+	Wreck = { FeedSack = 2, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5, Map = 0.7 },
+	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 2, Bandage = 1.5, Medicine = 1, Club = 0.8, Rope = 1, Torch = 1, Silk = 0.4, Ammo = 1, Map = 0.8 },
 	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1, Club = 1.5, Ammo = 0.5 },
 	WellOasis = { FeedSack = 3, Waterskin = 4, WaterBarrel = 1, Dates = 3, Honey = 1, Pottery = 1 },
 	MarketOasis = { FeedSack = 3, Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
 	MillOasis = { WaterBarrel = 3, Waterskin = 3, FeedSack = 4, Honey = 1, DryGrass = 2 },
-	Watchtower = { Ammo = 2, Torch = 2, Rope = 2, Waterskin = 2, DriedMeat = 1.5, Firewood = 2, Club = 0.8, Flintlock = 0.15 },
+	Watchtower = { Ammo = 2, Torch = 2, Rope = 2, Waterskin = 2, DriedMeat = 1.5, Firewood = 2, Club = 0.8, Flintlock = 0.15, Map = 1.5 },
 	Tomb = { Pottery = 2, SilverPlate = 1.5, Lapis = 1, Kilim = 1.5, Carpet = 1, CaravanSeal = 0.5, Decree = 0.3, Medicine = 1 },
-	NomadCamp = { FeedSack = 3, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 1.5, Carpet = 1, Tent = 0.8, Firewood = 2, Darbuka = 0.3 },
+	NomadCamp = { FeedSack = 3, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 1.5, Carpet = 1, Tent = 0.8, Firewood = 2, Darbuka = 0.3, Map = 1.0 },
 	Stones = { Lapis = 1.5, SilverPlate = 1.5, Pottery = 2, OldSword = 0.4, CaravanSeal = 0.4, Ammo = 1 },
 	SandKing = { GoldCup = 3, Lapis = 2, Silk = 2, Decree = 1, Flintlock = 1 },
 	Snowman = { Medicine = 2, GoldCup = 1, Silk = 1, Honey = 2 },
@@ -1367,7 +1367,7 @@ function CargoService.play(player, beat)
 	local p = person(player)
 	local id = CargoService.heldId(player)
 	local rule = id and Cargo.PLAY[id]
-	if not rule then
+	if not rule or rule.client then
 		return false
 	end
 	local now = os.clock()

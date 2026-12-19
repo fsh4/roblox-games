@@ -293,6 +293,7 @@ Cargo.PLAY = {
 	Darbuka = { word = "PLAY", gap = 0.16 },
 	Whip = { word = "WHIP", gap = 0.85, plain = true },
 	Shovel = { word = "DIG", gap = 0.75, plain = true },
+	Map = { word = "MAP", gap = 0.3, plain = true, client = true },
 }
 -- the darbuka beat pattern on repeated taps (doum in the middle of the head, tek on the rim); a pause starts it again
 Cargo.BEATS = { "doum", "tek", "tek", "doum", "tek", "doum", "tek", "tek" }

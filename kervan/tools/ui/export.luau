@@ -140,7 +140,9 @@ local scenes = {
 	{ name = "phone_trade_buy", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, trade = "buy" },
 	{ name = "pc_map", vw = 1920, vh = 1080, inset = 0, touch = false, map = true },
 	{ name = "phone_map", vw = 800, vh = 360, inset = 0, safeX = 44, touch = true, map = true },
-	{ name = "tablet_map", vw = 1024, vh = 768, inset = 0, touch = true, map = true },
+	{ name = "tablet_map", vw = 1024, vh = 768, inset = 0, touch = true, map = true, at = 0 },
+	{ name = "pc_map_road", vw = 1920, vh = 1080, inset = 0, touch = false, map = true, at = 5400 },
+	{ name = "pc_map_city", vw = 1920, vh = 1080, inset = 0, touch = false, map = true, at = 35900 },
 }
 
 local Scale = require("../../src/shared/Ui/Scale")
@@ -180,15 +182,17 @@ for _, sc in scenes do
 		scale = 1
 		local sp = Journey.spine(4242)
 		local plan = Journey.plan(sp, 4242)
-		local m = MapPanel.layout(sp, plan)
-		local r = MapPanel.build(root, sc.touch, m, MapPanel.cellPx(gw, gh))
 		local list = {}
 		for _, it in Mound.plan(Journey.KM, Journey.rng(77)) do
 			table.insert(list, { it.s, it.lat })
 		end
+		local k = MapPanel.tileOf(sp, sc.at or plan.landmarks[1].s)
+		local m = MapPanel.layout(sp, plan, k)
+		local r = MapPanel.build(root, sc.touch, m, MapPanel.cellPx(gw, gh))
 		MapPanel.setMounds(r, m, list)
-		local me = Journey.at(sp, 7300, 20)
-		local o1 = Journey.at(sp, 6900, -30)
+		local mid = k * MapPanel.SPAN
+		local me = Journey.at(sp, mid - 200, 20)
+		local o1 = Journey.at(sp, mid - 330, -30)
 		MapPanel.setPlayers(r, m, { { o1.X, o1.Z, false }, { me.X, me.Z, true } })
 		print("map frames", r.frames)
 		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
@@ -367,9 +371,6 @@ for _, sc in scenes do
 		local p = Caravan.build(root, sc.touch)
 		local lead = sc.caravan == "leader"
 		Caravan.apply(p, { count = 2, size = 3, ready = 1, timer = 14, leaving = false, leader = "Farx", isLeader = lead, friends = not lead, meReady = false, max = 4 })
-	end
-	if sc.journey and not sc.bag then
-		require("../../src/shared/Ui/MapPanel").button(root, sc.touch)
 	end
 	local entry = { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh), top = topNode, notice = noticeNode }
 	if sc.settings then
