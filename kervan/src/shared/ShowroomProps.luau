@@ -51,6 +51,14 @@ function Props.gear(id: string)
 		add("neck2", V(0.8, 0.8, 0.8), CF(0, 5.8, -5.2), GOLD, METAL, BALL)
 		add("neck2", V(0.12, 0.9, 0.9), CF(0, 5.55, -5.2) * UP, GOLD, METAL, CYL)
 		add("neck2", V(0.24, 0.24, 0.24), CF(0, 5.3, -5.2), rgb(90, 66, 30), METAL, BALL)
+	elseif id == "Padlock" then
+		local iron = rgb(70, 62, 56)
+		add("body", V(0.2, 0.62, 0.56), CF(1.98, 4.75, 1.05), BRASS, METAL)
+		add("body", V(0.24, 0.16, 0.6), CF(1.99, 5.06, 1.05), GOLD, METAL)
+		add("body", V(0.22, 0.14, 0.14), CF(2.0, 4.72, 1.05), iron, METAL)
+		add("body", V(0.12, 0.42, 0.1), CF(1.98, 5.24, 0.86), iron, METAL)
+		add("body", V(0.12, 0.42, 0.1), CF(1.98, 5.24, 1.24), iron, METAL)
+		add("body", V(0.12, 0.1, 0.48), CF(1.98, 5.42, 1.05), iron, METAL)
 	elseif id == "Cover" then
 		local blue, trim, red = rgb(44, 79, 138), rgb(230, 190, 90), rgb(168, 48, 44)
 		for _, sx in { -1, 1 } do

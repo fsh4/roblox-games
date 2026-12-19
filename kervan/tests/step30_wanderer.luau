@@ -122,7 +122,7 @@ check("a fresh run earns none of them", #Progress.newAchievements({}, Progress.n
 
 -- in the world -----------------------------------------------------------------------------------------------------
 Workspace:SetAttribute("Mode", "Journey")
-for _, name in { "WorldService", "DataService", "JourneyService", "ShopService", "CamelService", "CargoService", "TradeService", "RoadService", "WandererService" } do
+for _, name in { "WorldService", "DataService", "JourneyService", "ShopService", "CamelService", "CargoService", "TradeService", "RoadService", "WandererService", "MoundService" } do
 	local ok, err = pcall(require(Services[name]).start)
 	check(name .. " starts", ok, err)
 end
@@ -202,6 +202,92 @@ check("it must fill again before the next drink", not CG.use(fake) and attrs.Thi
 empty()
 CG.add(fake, "Bag", "Goggles")
 check("goggles in the bag protect your eyes", attrs.Goggled == true)
+
+-- v45 supplies: sand mounds dug with a shovel, a padlock and a bell fixed on the camel ------------------------------
+local Mound = require(Shared.Mound)
+local MS = require(Services.MoundService)
+local planRng = Random.new(4)
+local planned = Mound.plan(600, function()
+	return planRng:NextNumber()
+end)
+check("v45 a mound about every five km of road", #planned >= 10 and #planned <= 12 and math.abs(planned[1].lat) >= Mound.LAT[1], #planned)
+check("v45 the loot table runs from spice to an old sword", Mound.find(0) == "Spice" and Mound.find(0.9999) == "OldSword" and Items.BY_ID[Mound.find(0.5)] ~= nil)
+check("v45 the shovel digs by tapping", Cargo.PLAY.Shovel ~= nil and Cargo.PLAY.Shovel.word == "DIG" and HoldPose.strike("dig", "Waist", 0.3) ~= nil)
+local tw = os.clock()
+while #MS.mounds == 0 and os.clock() - tw < 5 do
+	task.wait(0.2)
+end
+check("v45 the road has its sand mounds", #MS.mounds >= 10 and MS.mounds[1].PrimaryPart ~= nil and MS.mounds[1]:FindFirstChild("Rag") ~= nil, #MS.mounds)
+empty()
+local function digOne()
+	local m = MS.build(hrp.Position + hrp.CFrame.LookVector * 5 - Vector3.new(0, 3, 0), 0)
+	m.Parent = Workspace
+	table.insert(MS.mounds, m)
+	for _ = 1, Mound.STROKES do
+		task.wait(Cargo.PLAY.Shovel.gap + 0.05)
+		CG.play(fake, "dig")
+	end
+	return m
+end
+while #Cargo.decode(attrs.Carry) > 0 do
+	CG.takeAt(fake, "Carry", 1)
+end
+local function takeShovel()
+	CG.add(fake, "Bag", "Shovel")
+	CG.equip(fake, table.find(Cargo.decode(attrs.Bag), "Shovel"))
+end
+takeShovel()
+check("v45 a shovel in hand", CG.heldId(fake) == "Shovel", attrs.Bag)
+local m1 = MS.build(hrp.Position + hrp.CFrame.LookVector * 5 - Vector3.new(0, 3, 0), 0)
+m1.Parent = Workspace
+table.insert(MS.mounds, m1)
+task.wait(Cargo.PLAY.Shovel.gap + 0.05)
+CG.play(fake, "dig")
+check("v45 one stroke takes a layer off", m1:GetAttribute("Strokes") == Mound.STROKES - 1 and m1:FindFirstChild("Layer3") == nil)
+for _ = 2, Mound.STROKES do
+	task.wait(Cargo.PLAY.Shovel.gap + 0.05)
+	CG.play(fake, "dig")
+end
+local found = 0
+for _, d in Workspace:GetDescendants() do
+	if d:IsA("Model") and string.sub(d.Name, 1, 6) == "Loose_" and d.PrimaryPart and (d.PrimaryPart.Position - hrp.Position).Magnitude < 12 then
+		found += 1
+	end
+end
+check("v45 the last stroke opens it and something lies in the sand", m1:GetAttribute("Opened") == true and found >= 1, found)
+for _ = 2, Mound.WEAR do
+	digOne()
+end
+check("v45 the shovel breaks after a few mounds", string.find(attrs.Bag or "", "Shovel") == nil, attrs.Bag)
+
+local camel = CS.spawn("Ride", CFrame.new(hrp.Position + Vector3.new(6, 0, 0)), fake).model
+CG.registerCamel(camel, "Camel")
+local ownedBy0 = CS.ownedBy
+CS.ownedBy = function(pl)
+	if pl == fake then
+		return camel
+	end
+	return ownedBy0(pl)
+end
+local thief = CG.addToCamel(camel, "Silk")
+CG.add(fake, "Bag", "Padlock")
+local okLock = CG.feedCamel(fake, "Bag", table.find(Cargo.decode(attrs.Bag), "Padlock"))
+local lockInfo = string.format("%s owned=%s bag=%s lock=%s", tostring(okLock), tostring(CS.ownedBy(fake) == camel), tostring(attrs.Bag), tostring(camel:GetAttribute("Locked")))
+check("v45 a padlock goes on the camel, not in its bags", okLock and camel:GetAttribute("Locked") == true and string.find(attrs.Bag or "", "Padlock") == nil, lockInfo)
+check("v45 a raider cannot rob a padlocked camel", thief and CG.stealFromCamel(camel) == nil and camel:GetAttribute("LockHits") == Cargo.CAMEL_FOOD.Padlock.amount - 1)
+CG.stealFromCamel(camel)
+CG.stealFromCamel(camel)
+check("v45 the lock gives after a few tries", camel:GetAttribute("Locked") == false and CG.stealFromCamel(camel) == "Silk")
+local call0 = camel:GetAttribute("CallMul") or 1
+CG.add(fake, "Bag", "Bell")
+local okBell = CG.feedCamel(fake, "Bag", table.find(Cargo.decode(attrs.Bag), "Bell"))
+check("v45 a bell on the camel: it hears you from farther", okBell and camel:GetAttribute("Belled") == true and (camel:GetAttribute("CallMul") or 1) > call0 * 1.4)
+CG.add(fake, "Bag", "Bell")
+check("v45 one bell is enough", not CG.feedCamel(fake, "Bag", table.find(Cargo.decode(attrs.Bag), "Bell")))
+empty()
+CS.ownedBy = ownedBy0
+camel:Destroy()
+check("the admin can make a sand mound", Admin.check("mound", nil) == "mound")
 
 -- the merchant on the road
 local s0 = 900

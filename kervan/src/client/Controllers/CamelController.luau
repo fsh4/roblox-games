@@ -20,6 +20,7 @@ local InputController = require(script.Parent.InputController)
 local RiderSync = require(script.Parent.RiderSync)
 local SoundController = require(script.Parent.SoundController)
 local Dust = require(script.Parent.Dust)
+local Props = require(Shared.ShowroomProps)
 
 local C = Config.CAMEL
 local player = Players.LocalPlayer
@@ -57,6 +58,31 @@ function CamelController.every(pos: Vector3, cam: Camera): number
 	return if d < L.near then 1 elseif d < L.mid then 2 else 4
 end
 
+-- the padlock and bell a traveller fixed on their camel on the road (server attributes Locked / Belled)
+local WORN = { Locked = "Padlock", Belled = "Bell" }
+local function dress(model, rec)
+	rec.worn = rec.worn or {}
+	for attr, gear in WORN do
+		local on = model:GetAttribute(attr) == true
+		local have = rec.worn[attr]
+		if on and not have then
+			local parts = {}
+			for _, p in Props.gear(gear) do
+				p.part.Parent = rec.look.Model
+				rec.look:Attach(p.bone, p.part, p.cf)
+				table.insert(parts, p.part)
+			end
+			rec.worn[attr] = parts
+		elseif not on and have then
+			for _, part in have do
+				rec.look:Detach(part)
+				part:Destroy()
+			end
+			rec.worn[attr] = nil
+		end
+	end
+end
+
 local function track(model)
 	if anims[model] or not model:GetAttribute("Camel") then
 		return
@@ -75,7 +101,16 @@ local function track(model)
 		local look = Camel.visual(model:GetAttribute("Kind") or "Ride", breed and breed.colors)
 		look.Model.Name = model.Name
 		look.Model.Parent = looks
-		anims[model] = { anim = RigAnimator.new(Camel.CLIPS), look = look, clip = nil, idleT = 0, nextVar = 4 + math.random() * 6, phase = math.random(0, 3) }
+		local rec = { anim = RigAnimator.new(Camel.CLIPS), look = look, clip = nil, idleT = 0, nextVar = 4 + math.random() * 6, phase = math.random(0, 3) }
+		anims[model] = rec
+		dress(model, rec)
+		for attr in WORN do
+			model:GetAttributeChangedSignal(attr):Connect(function()
+				if anims[model] == rec then
+					dress(model, rec)
+				end
+			end)
+		end
 	end)
 end
 

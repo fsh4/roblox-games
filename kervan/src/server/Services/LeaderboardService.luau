@@ -118,9 +118,9 @@ local function tag(model: Model, place: number, name: string, merit: number)
 	end
 	local g = Instance.new("BillboardGui")
 	g.Name = "PodiumTag"
-	g.Size = UDim2.fromOffset(170, 52)
-	g.StudsOffsetWorldSpace = Vector3.new(0, 2.4, 0)
-	g.MaxDistance = 80
+	g.Size = UDim2.fromScale(3.4, 1)
+	g.StudsOffsetWorldSpace = Vector3.new(0, 1.3, 0)
+	g.MaxDistance = 36
 	g.LightInfluence = 0
 	g.Adornee = head
 	local top = Instance.new("TextLabel")
@@ -131,7 +131,7 @@ local function tag(model: Model, place: number, name: string, merit: number)
 	top.TextColor3 = COLORS[place]
 	top.Text = string.format("#%d  %s", place, name)
 	local s1 = Instance.new("UIStroke")
-	s1.Thickness = 2.5
+	s1.Thickness = 1.5
 	s1.Color = Color3.fromRGB(40, 24, 12)
 	s1.Parent = top
 	top.Parent = g

@@ -99,7 +99,7 @@ def build(K):
     limb((0, 0.84, 1.62), (0, 0.88, 1.16), 0.08, 0.08, 'C3', 'tail')
     span(0.82, 0.94, -0.06, 0.06, 1.00, 1.16, 'C4', 'tail')
     # ---- tack ----
-    span(-0.34, 0.46, -0.345, 0.345, 1.70, 1.86, 'BL', 'body')              # blanket over the hump base
+    span(-0.34, 0.46, -0.45, 0.45, 1.70, 1.86, 'BL', 'body')                # blanket over the hump base, out to the drops
     sym(-0.34, 0.46, 0.42, 0.45, 1.40, 1.86, 'BL', 'body')                  # blanket drop
     sym(-0.34, 0.46, 0.42, 0.46, 1.34, 1.40, 'BT', 'body')                  # brass trim
     for y in (-0.28, 0.06, 0.40):

@@ -207,6 +207,17 @@ function AdminService.run(player: Player, cmd: string, arg: any): boolean
 			end
 		end
 		remotes.Cargo:FireAllClients("yelp", player, by)
+	elseif cmd == "mound" then
+		-- v45: a sand mound in front of you and a shovel at your feet
+		if not root then
+			return false
+		end
+		local MoundService = svc("MoundService")
+		local at = ahead(root, 12)
+		local m = MoundService.build(Vector3.new(at.X, root.Position.Y - 3, at.Z), 0)
+		m.Parent = Workspace:FindFirstChild("Mounds") or Workspace
+		table.insert(MoundService.mounds, m)
+		svc("CargoService").spawnLoose("Shovel", ahead(root, 4))
 	elseif cmd == "clearEnemies" then
 		svc("EnemyService").clear()
 	elseif cmd == "addBot" then

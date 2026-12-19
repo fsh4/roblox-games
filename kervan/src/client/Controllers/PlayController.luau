@@ -193,6 +193,12 @@ function PlayController.show(p: Player, id: string, beat: string)
 			SoundController.playAt(head, beat, if beat == "doum" then 1 else 0.85, 90, if beat == "tek" then 1.02 else 1)
 			burst(head.Position + head.CFrame.UpVector * 0.2, SPARK, Color3.fromRGB(255, 214, 120), if beat == "doum" then 6 else 3, 0.35, 5, 0.6)
 		end
+	elseif id == "Shovel" then
+		task.delay(0.3, function()
+			local at = root.Position + root.CFrame.LookVector * 2.6 - Vector3.new(0, 2.6, 0)
+			SoundController.playAt(root, "sandstep", 1, 60, 0.8)
+			burst(at, PUFF, Color3.fromRGB(226, 196, 140), 10, 1.2, 7, 0.7)
+		end)
 	else
 		local l = lashes[held] or newLash(held)
 		snap(l, root)
@@ -216,7 +222,7 @@ function PlayController.play(id: string): boolean
 		return rule ~= nil
 	end
 	last = now
-	local beat = "crack"
+	local beat = if id == "Shovel" then "dig" else "crack"
 	if id == "Darbuka" then
 		if now - beatAt > Cargo.BEAT_RESET then
 			beatI = 0

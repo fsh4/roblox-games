@@ -373,7 +373,7 @@ end
 -- LOAD / FEED / WATER by your camel: what you hold feeds it if it is hungry for it, else goes on its back; holding
 -- nothing, a hungry or thirsty camel eats from its own bags
 local function needs(camel, stat)
-	return Cargo.camelWants(camel:GetAttribute("Feed") :: number?, camel:GetAttribute("Wound") :: number?, stat)
+	return Cargo.camelWants(camel:GetAttribute("Feed") :: number?, camel:GetAttribute("Wound") :: number?, stat, camel)
 end
 
 -- a friend's camel close by that wants what you hold (you may feed any traveller's camel)
@@ -428,6 +428,16 @@ local function loadable()
 			return "feed", from, i, f.word
 		end
 		return "move", from, i, "LOAD"
+	end
+	for _, stat in { "Lock", "Bell" } do
+		if needs(camel, stat) then
+			for k, id in st.camel.items do
+				local f = Cargo.CAMEL_FOOD[id]
+				if f and f.stat == stat then
+					return "feed", "Camel", k, f.word
+				end
+			end
+		end
 	end
 	if needs(camel, "Wound") and (camel:GetAttribute("Wound") or 0) >= 30 then
 		for k, id in st.camel.items do
@@ -797,10 +807,21 @@ function CargoController.start()
 			if root and ((root :: BasePart).Position - data).Magnitude < 16 then
 				SoundController.play("grab", 0.5)
 			end
+		elseif kind == "dug" and typeof(data) == "Vector3" then
+			Dust.burst(data, if a == 0 then 3 else 1.5)
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if a == 0 and root and ((root :: BasePart).Position - data).Magnitude < 40 then
+				SoundController.play("sparkle", 0.7)
+			end
 		elseif kind == "got" and type(data) == "string" then
 			onGot(data, a)
 		elseif kind == "fed" and type(data) == "string" then
-			SoundController.play(if a == "Feed" then "chew" elseif a == "Wound" then "rustle" else "gulp", 0.6, 0.8)
+			SoundController.play(if a == "Feed" then "chew" elseif a == "Wound" then "rustle" elseif a == "Lock" then "buckle" elseif a == "Bell" then "chime" else "gulp", 0.6, 0.8)
+			if a == "Lock" then
+				NotifyController.push("Camel padlocked", "raiders cannot rob its bags for a while", "good", "camel")
+			elseif a == "Bell" then
+				NotifyController.push("Bell on your camel", "it hears your call from much farther", "good", "camel")
+			end
 			local camel = myCamel()
 			local root = camel and camel:FindFirstChild("Root") :: BasePart?
 			if root then

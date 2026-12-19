@@ -96,20 +96,19 @@ function S.stall(name, clothA, clothB, goods, signText)
 	return k
 end
 
--- the lobby shop: a plain stall in the lobby's own style. The eight goods are brick meshes the server puts on
+-- the lobby shop: a plain stall in the lobby's own style. The seven goods are brick meshes the server puts on
 -- the "ShopItem" anchors on two shelves behind the merchant, laid out like the shop window's grid as the buyer
 -- sees it (top row on the upper boards). The counter stays clear but for a brass tray ("ShopDisplay") where
 -- the merchant sets down whatever the buyer picks. He rises out of the trap door in the long step behind.
-S.SHOP_ITEMS = { "water", "feed", "rope", "torch", "bandage", "shovel", "padlock", "bell" }
+S.SHOP_ITEMS = { "water", "feed", "torch", "bandage", "shovel", "padlock", "bell" }
 S.SHOP_SLOTS = { -- { x, tier }; the buyer faces +z, so +x is on their left
 	water = { 5.0, 1 },
 	feed = { 3.3, 1 },
-	rope = { -3.3, 1 },
-	torch = { -5.0, 1 },
-	bandage = { 5.0, 0 },
-	shovel = { 3.3, 0 },
-	padlock = { -3.3, 0 },
-	bell = { -5.0, 0 },
+	torch = { -3.3, 1 },
+	bandage = { -5.0, 1 },
+	shovel = { 5.0, 0 },
+	padlock = { 3.3, 0 },
+	bell = { -3.3, 0 },
 }
 S.SHOP_SHELF_Z = 2.3
 S.SHOP_TIER_Y = { [0] = 3.2, [1] = 5.4 } -- board tops above the plinth

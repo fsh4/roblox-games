@@ -10,15 +10,16 @@ Shop.BUY_RANGE = 24 -- server check: buyers must be near the stall
 Shop.COOLDOWN = 0.25
 
 Shop.ITEMS = {
-	{ id = "water", name = "Water Jug", price = 10, text = "Three days of water for one traveler." },
-	{ id = "feed", name = "Feed Sack", price = 12, text = "Keeps a camel strong on the long road." },
-	{ id = "rope", name = "Rope", price = 8, text = "Ties loads, pulls carts out of the sand." },
-	{ id = "torch", name = "Torch", price = 6, text = "Light for the night road. Jackals fear it." },
-	{ id = "bandage", name = "Bandage", price = 12, text = "Stops the bleeding after a bad fall." },
-	{ id = "shovel", name = "Shovel", price = 15, text = "Digs out old wells and buried chests." },
-	{ id = "padlock", name = "Padlock", price = 30, text = "Locks a saddlebag against thieves." },
-	{ id = "bell", name = "Camel Bell", price = 20, text = "A lost camel follows its ring back home." },
+	{ id = "water", name = "Water Jug", price = 14, text = "A full waterskin for the road. Drink when the sun bites." },
+	{ id = "feed", name = "Feed Sack", price = 16, text = "Keeps a camel strong on the long road." },
+	{ id = "torch", name = "Torch", price = 9, text = "Light for the night road. Jackals fear it." },
+	{ id = "bandage", name = "Bandage", price = 16, text = "Stops the bleeding after a bad fall." },
+	{ id = "shovel", name = "Shovel", price = 24, text = "Digs up the sand mounds by the road. Three digs." },
+	{ id = "padlock", name = "Padlock", price = 40, text = "Lock it on your camel. Raiders cannot rob its bags." },
+	{ id = "bell", name = "Camel Bell", price = 28, text = "Hang it on your camel. It hears your call from far away." },
 }
+
+Shop.RETIRED = { rope = 8 } -- goods no longer sold: silver handed back for any still waiting at the Han
 
 Shop.BY_ID = {}
 for i, it in Shop.ITEMS do

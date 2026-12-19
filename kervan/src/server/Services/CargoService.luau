@@ -335,9 +335,39 @@ function CargoService.camelValue()
 end
 
 -- a raider's hand in a camel's bags: the dearest thing goes; returns its id
+-- a padlock or a bell fixed on the camel itself, not carried in its bags
+function CargoService.wear(model, id)
+	local f = Cargo.CAMEL_FOOD[id]
+	if not f or not Cargo.camelWants(nil, nil, f.stat, model) then
+		return false
+	end
+	if f.stat == "Lock" then
+		model:SetAttribute("Locked", true)
+		model:SetAttribute("LockHits", f.amount)
+	elseif f.stat == "Bell" then
+		model:SetAttribute("Belled", true)
+		model:SetAttribute("CallMul", (model:GetAttribute("CallMul") or 1) * f.amount)
+	else
+		return false
+	end
+	return true
+end
+
+-- a padlocked camel turns the thief away a few times before the lock gives
 function CargoService.stealFromCamel(model)
 	local rec = camelItems[model]
 	if not rec or #rec.items == 0 then
+		return nil
+	end
+	if model:GetAttribute("Locked") == true then
+		local left = (model:GetAttribute("LockHits") or 1) - 1
+		model:SetAttribute("LockHits", math.max(left, 0))
+		if left <= 0 then
+			model:SetAttribute("Locked", false)
+			CargoService.say("A raider broke a padlock off a camel")
+		else
+			CargoService.say("The padlock held against a raider")
+		end
 		return nil
 	end
 	local best, bestV = nil, -1
@@ -1335,7 +1365,7 @@ end
 
 function CargoService.play(player, beat)
 	local p = person(player)
-	local id = p.held > 0 and p.Bag[p.held] or nil
+	local id = CargoService.heldId(player)
 	local rule = id and Cargo.PLAY[id]
 	if not rule then
 		return false
@@ -1353,6 +1383,11 @@ function CargoService.play(player, beat)
 	end
 	if id == "Darbuka" then
 		beat = if beat == "tek" then "tek" else "doum"
+	elseif id == "Shovel" then
+		beat = "dig"
+		if CargoService.onDig then
+			CargoService.onDig(player, root)
+		end
 	else
 		beat = "crack"
 		local EnemyService = CargoService.enemies
@@ -1404,12 +1439,15 @@ function CargoService.feedCamel(player, from, index, target)
 	end
 	local v = model:GetAttribute("Feed") or 100
 	local wound = model:GetAttribute("Wound") or 0
-	if not Cargo.camelWants(v, wound, f.stat) then
+	if not Cargo.camelWants(v, wound, f.stat, model) then
 		local whose = if friend then "That camel" else "Your camel"
-		tell(player, if f.stat == "Wound" then whose .. " has no wounds" else whose .. " is full")
+		local why = if f.stat == "Wound" then " has no wounds" elseif f.stat == "Lock" then " is already locked" elseif f.stat == "Bell" then " already wears a bell" else " is full"
+		tell(player, whose .. why)
 		return false
 	end
-	if f.stat == "Wound" then
+	if f.stat == "Lock" or f.stat == "Bell" then
+		CargoService.wear(model, id)
+	elseif f.stat == "Wound" then
 		CamelService.setWound(model, wound - f.amount)
 	else
 		CamelService.setNeeds(model, v + f.amount)
@@ -1424,8 +1462,8 @@ function CargoService.feedCamel(player, from, index, target)
 		publishCamel(model)
 	end
 	publishPerson(player)
-	local how = if f.stat == "Wound" then "Wound" elseif f.word == "WATER" then "Water" else "Feed"
-	local verb = if how == "Wound" then "treated" elseif how == "Water" then "watered" else "fed"
+	local how = if f.stat == "Wound" or f.stat == "Lock" or f.stat == "Bell" then f.stat elseif f.word == "WATER" then "Water" else "Feed"
+	local verb = if how == "Wound" then "treated" elseif how == "Water" then "watered" elseif how == "Lock" then "padlocked" elseif how == "Bell" then "hung a bell on" else "fed"
 	if friend then
 		local name = if typeof(friend) == "Instance" then friend.DisplayName else "a friend"
 		CargoService.say(string.format("%s %s %s's camel", player.DisplayName, verb, name))
@@ -1579,7 +1617,7 @@ local function loadSupplies(player, model)
 		local n = data.Supplies[s.id] or 0
 		local id = Items.FROM_SHOP[s.id]
 		for _ = 1, n do
-			if id and CargoService.addToCamel(model, id) then
+			if id and (CargoService.wear(model, id) or CargoService.addToCamel(model, id)) then
 				loaded[s.id] = (loaded[s.id] or 0) + 1
 			end
 		end

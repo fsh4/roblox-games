@@ -294,7 +294,7 @@ local function buildGui()
 	ui.Parent = layer
 	local function fit()
 		local sz = gui.AbsoluteSize
-		local sc = Scale.of(sz.X, sz.Y, touch)
+		local sc = ShopPanel.scale(Scale.of(sz.X, sz.Y, touch), sz.X, sz.Y, touch)
 		ui.Scale = sc
 		layer.Size = UDim2.fromScale(1 / sc, 1 / sc)
 	end

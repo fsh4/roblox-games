@@ -45,9 +45,9 @@ local slotOk = #slots == #Shop.ITEMS
 for i, it in Shop.ITEMS do
 	slotOk = slotOk and slots[i] == it.id
 end
-check("eight shelf anchors match the item list", slotOk, #slots)
+check("seven shelf anchors match the item list", slotOk, #slots)
 check("counter tray between the merchant and the buyer", displayA and spot and station and (displayA.Position - spot.Position):Dot(spot.CFrame.LookVector) > 1.5 and (station.Position - displayA.Position):Dot(spot.CFrame.LookVector) > 1)
-local behind = shelfParts ~= nil and #shelfParts == 8
+local behind = shelfParts ~= nil and #shelfParts == #Shop.ITEMS
 for _, a in shelfParts or {} do
 	local rel = spot.CFrame:PointToObjectSpace(a.Position)
 	if rel.Z < 0.8 or math.abs(rel.X) > 5.5 then
@@ -69,7 +69,7 @@ check("no SHOP proximity prompt", prompts == 0, prompts)
 -- rules
 check("canBuy: ok", Shop.canBuy(100, 0, "padlock") == true)
 check("canBuy: poor", select(2, Shop.canBuy(5, 0, "padlock")) == "poor")
-check("canBuy: full", select(2, Shop.canBuy(100, Shop.MAX_EACH, "rope")) == "full")
+check("canBuy: full", select(2, Shop.canBuy(100, Shop.MAX_EACH, "torch")) == "full")
 check("canBuy: unknown item", select(2, Shop.canBuy(100, 0, "sword")) == "item")
 check("canBuy: non-string id", select(2, Shop.canBuy(100, 0, { 1 })) == "item")
 local lines = true
@@ -95,7 +95,7 @@ while os.clock() - t0 < 25 do
 	end
 	task.wait(0.5)
 end
-check("goods meshes loaded (8)", goodsF ~= nil and #goodsF:GetChildren() == 8, goodsF and #goodsF:GetChildren())
+check("goods meshes loaded (7)", goodsF ~= nil and #goodsF:GetChildren() == #Shop.ITEMS, goodsF and #goodsF:GetChildren())
 if goodsF then
 	local onPlate, lit = true, 0
 	for _, m in goodsF:GetChildren() do
@@ -131,7 +131,7 @@ if goodsF then
 		end
 	end
 	check("shelved goods do not overlap", clash == nil, clash)
-	check("every good has an outline", lit == 8, lit)
+	check("every good has an outline", lit == #Shop.ITEMS, lit)
 	local counter = 0
 	for _, d in spot.Parent:GetChildren() do
 		if d:IsA("BasePart") and d.Transparency < 1 then
@@ -177,7 +177,7 @@ fake.Name = "Buyer"
 DS.load(fake)
 check("memory profile has Supplies", type(DS.get(fake).Supplies) == "table")
 local ok1, r1 = SS.buy(fake, "padlock")
-check("buy padlock: silver -30, padlock 1", ok1 and DS.get(fake).Silver == 70 and DS.get(fake).Supplies.padlock == 1 and fake:GetAttribute("Has_padlock") == 1, tostring(r1))
+check("buy padlock: silver -40, padlock 1", ok1 and DS.get(fake).Silver == 60 and DS.get(fake).Supplies.padlock == 1 and fake:GetAttribute("Has_padlock") == 1, tostring(r1))
 local ok2, r2 = SS.buy(fake, "padlock")
 check("cooldown blocks spam", not ok2 and r2 == "busy", r2)
 task.wait(0.3)
@@ -191,8 +191,10 @@ check("padlocks stop at the limit or the purse", DS.get(fake).Supplies.padlock <
 task.wait(0.3)
 local okP, rP = SS.buy(fake, "padlock")
 check("poor buyer refused", not okP and (rP == "poor" or rP == "full"), rP)
-local clean = DS.reconcile({ Supplies = { rope = 3, sword = 2, water = 99, bell = "x" } })
-check("reconcile keeps known supplies, caps them", clean.Supplies.rope == 3 and clean.Supplies.sword == nil and clean.Supplies.water == Shop.MAX_EACH and clean.Supplies.bell == nil)
+local clean = DS.reconcile({ Silver = 10, Supplies = { rope = 3, torch = 3, sword = 2, water = 99, bell = "x" } })
+check("reconcile keeps known supplies, caps them", clean.Supplies.torch == 3 and clean.Supplies.sword == nil and clean.Supplies.water == Shop.MAX_EACH and clean.Supplies.bell == nil)
+check("v45: the rope is gone from the shop and paid back", Shop.BY_ID.rope == nil and clean.Supplies.rope == nil and clean.Silver == 10 + 3 * Shop.RETIRED.rope, clean.Silver)
+check("v45: prices went up", Shop.BY_ID.water.price == 14 and Shop.BY_ID.padlock.price == 40 and Shop.BY_ID.shovel.price == 24 and Shop.BY_ID.bell.price == 28)
 
 -- far buyer: a character away from the stall is refused
 if station then
@@ -216,7 +218,7 @@ check("sound ids present", idsOk and #Sounds.SFX.grunt == 3)
 local ShopPanel = require(Shared.Ui.ShopPanel)
 local g = Instance.new("ScreenGui")
 local okB, p = pcall(ShopPanel.build, g, false, Shop.ITEMS)
-check("shop window builds with 8 picture tiles", okB and p.buy ~= nil and p.close ~= nil and #p.tiles == 8, not okB and p or nil)
+check("shop window builds with 7 picture tiles", okB and p.buy ~= nil and p.close ~= nil and #p.tiles == #Shop.ITEMS, not okB and p or nil)
 if okB then
 	local can = ShopPanel.fill(p, Shop.ITEMS, 7, function()
 		return 0

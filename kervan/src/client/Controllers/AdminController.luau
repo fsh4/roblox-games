@@ -72,6 +72,13 @@ local function sections()
 			},
 		},
 		{
+			title = "New: supplies",
+			rows = {
+				{ name = "A sand mound in front of you and a shovel: hold it, press DIG", cols = 1, items = { { "Sand mound + shovel", "mound", color = T.GROUP.Tool } } },
+				{ name = "Hold one by your camel and press LOCK / HANG", cols = 2, items = { { "Padlock", "item", "Padlock", color = T.GROUP.Tool }, { "Camel Bell", "item", "Bell", color = T.GROUP.Tool } } },
+			},
+		},
+		{
 			title = "New: whip a friend",
 			rows = {
 				{ name = "The lash makes a friend yelp, leap and glare at you (no damage)", cols = 1, items = { { "Try the yelp on me", "yelp", color = T.GROUP.Rare } } },

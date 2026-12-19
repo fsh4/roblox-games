@@ -179,7 +179,7 @@ function Stage.build(origin: CFrame?)
 		local pl = Instance.new("PointLight")
 		pl.Color = rgb(255, 186, 110)
 		pl.Range = 20
-		pl.Brightness = 1.4
+		pl.Brightness = 0.9
 		pl.Parent = lamp
 	end
 
@@ -222,7 +222,7 @@ function Stage.build(origin: CFrame?)
 	sl.Face = Enum.NormalId.Front
 	sl.Angle = 75
 	sl.Range = 45
-	sl.Brightness = 2.6
+	sl.Brightness = 1.4
 	sl.Color = rgb(255, 234, 204)
 	sl.Shadows = true
 	sl.Parent = key
@@ -231,7 +231,7 @@ function Stage.build(origin: CFrame?)
 	local fl = Instance.new("PointLight")
 	fl.Color = rgb(255, 214, 176)
 	fl.Range = 26
-	fl.Brightness = 0.7
+	fl.Brightness = 0.4
 	fl.Parent = fill
 
 	-- an invisible box over the turntable that the client fills with floating dust

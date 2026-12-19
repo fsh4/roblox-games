@@ -155,7 +155,6 @@ local function plaza(root)
 		m:block(P.brass.l, 0.6, 0.6, 0.6, math.sin(a) * 5.6, 0.54, -math.cos(a) * 5.6, 45 + i * 45)
 	end
 	put(f, m, 0, CY, SPAWN_Z, 0)
-	put(f, S.pool(7), 0, CY, 24, 0, 1, "Pool")
 	put(f, S.rankStone(), 0, CY, 45, 0, 1, "Leaderboard")
 	for _, sx in { -1, 1 } do
 		local k = Kit.prop("Planter")

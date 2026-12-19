@@ -65,6 +65,12 @@ function DataService.reconcile(data)
 	data.Settings = clean
 	local sup = {}
 	for k, v in data.Supplies do
+		local back = Shop.RETIRED[k]
+		if back and type(v) == "number" and v >= 1 and type(data.Silver) == "number" then
+			data.Silver += math.min(math.floor(v), Shop.MAX_EACH) * back
+		end
+	end
+	for k, v in data.Supplies do
 		if Shop.BY_ID[k] and type(v) == "number" and v >= 1 then
 			sup[k] = math.min(math.floor(v), Shop.MAX_EACH)
 		end

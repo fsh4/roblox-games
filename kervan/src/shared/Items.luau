@@ -87,7 +87,6 @@ end
 Items.FROM_SHOP = {
 	water = "Waterskin",
 	feed = "FeedSack",
-	rope = "Rope",
 	torch = "Torch",
 	bandage = "Bandage",
 	shovel = "Shovel",

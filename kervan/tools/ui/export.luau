@@ -303,6 +303,8 @@ for _, sc in scenes do
 		end
 	end
 	if sc.shop then
+		scale = ShopPanel.scale(scale, gw, gh, sc.touch)
+		root.Size = UDim2.fromScale(1 / scale, 1 / scale)
 		for _, ch in root:GetChildren() do
 			if ch:IsA("GuiObject") and not string.find(ch.Name, "Silver") and not string.find(ch.Name, "Merit") then
 				ch.Visible = false

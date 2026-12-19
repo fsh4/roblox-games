@@ -6,7 +6,7 @@ local UDim2 = E.UDim2
 local V2 = E.Vector2.new
 
 -- the merchant's window, built like Settings: one walnut panel on the right (the merchant stays in view on the
--- left), title + purse + close in the header, the eight goods as picture tiles (price under each, how many you
+-- left), title + purse + close in the header, the goods as picture tiles (price under each, how many you
 -- carry in the corner), and under them the chosen item's name, use and the BUY button
 local ShopPanel = {}
 
@@ -17,6 +17,18 @@ ShopPanel.TILE = 116
 ShopPanel.GAP = 12
 ShopPanel.COLS = 4
 ShopPanel.TABS = { "Supplies", "Classes", "Camels" }
+ShopPanel.SHARE = { phone = 0.5, tablet = 0.42 } -- on touch screens the window takes at most this much of the width, so the stage stays in view
+
+-- the UIScale of the shop layer: the HUD's scale, held down on touch screens to SHARE of the width (phones a little
+-- more, so the text stays readable)
+function ShopPanel.scale(hud: number, width: number, height: number, touch: boolean): number
+	if not touch then
+		return hud
+	end
+	local t = math.clamp((math.min(width, height) - 420) / 300, 0, 1)
+	local share = ShopPanel.SHARE.phone + (ShopPanel.SHARE.tablet - ShopPanel.SHARE.phone) * t
+	return math.min(hud, share * width / (ShopPanel.W + 36))
+end
 
 local function button(parent, name, pos, w, h, text, color, size, z)
 	local b = W.box(parent, name, pos, UDim2.new(0, w, 0, h), color, { anchor = V2(1, 1), corner = 12, z = z, button = true })
@@ -73,7 +85,9 @@ function ShopPanel.build(parent, touch, items)
 	for i, item in items do
 		local c = (i - 1) % P.COLS
 		local r = (i - 1) // P.COLS
-		refs.tiles[i] = tile(area, i, item, gx + c * (P.TILE + P.GAP), gy + r * (P.TILE + P.GAP))
+		local inRow = math.min(P.COLS, #items - r * P.COLS)
+		local ox = (P.COLS - inRow) * (P.TILE + P.GAP) / 2
+		refs.tiles[i] = tile(area, i, item, gx + ox + c * (P.TILE + P.GAP), gy + r * (P.TILE + P.GAP))
 	end
 
 	local dy = gy + 2 * P.TILE + P.GAP + 12

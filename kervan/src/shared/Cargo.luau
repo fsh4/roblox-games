@@ -292,6 +292,7 @@ Cargo.USE = {
 Cargo.PLAY = {
 	Darbuka = { word = "PLAY", gap = 0.16 },
 	Whip = { word = "WHIP", gap = 0.85, plain = true },
+	Shovel = { word = "DIG", gap = 0.75, plain = true },
 }
 -- the darbuka beat pattern on repeated taps (doum in the middle of the head, tek on the rim); a pause starts it again
 Cargo.BEATS = { "doum", "tek", "tek", "doum", "tek", "doum", "tek", "tek" }
@@ -312,12 +313,18 @@ Cargo.CAMEL_FOOD = {
 	Waterskin = { stat = "Feed", amount = 30, word = "WATER" },
 	WaterBarrel = { stat = "Feed", amount = 70, word = "WATER" },
 	Medicine = { stat = "Wound", amount = 60, word = "TREAT" },
+	Padlock = { stat = "Lock", amount = 3, word = "LOCK" },
+	Bell = { stat = "Bell", amount = 1.5, word = "HANG" },
 }
 
--- does the camel want this (stat "Feed": not full; "Wound": hurt)
-function Cargo.camelWants(feed: number?, wound: number?, stat: string): boolean
+-- does the camel want this (stat "Feed": not full; "Wound": hurt; "Lock" / "Bell": not wearing one yet)
+function Cargo.camelWants(feed: number?, wound: number?, stat: string, camel: Instance?): boolean
 	if stat == "Wound" then
 		return (wound or 0) > 3
+	elseif stat == "Lock" then
+		return camel ~= nil and camel:GetAttribute("Locked") ~= true
+	elseif stat == "Bell" then
+		return camel ~= nil and camel:GetAttribute("Belled") ~= true
 	end
 	return (feed or 100) < 97
 end

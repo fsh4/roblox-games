@@ -97,7 +97,7 @@ end
 -- strikes on top of a hold pose: s = seconds since the hit. A darbuka doum is the right palm dropping onto the
 -- middle of the head, a tek the left fingers flicking on the rim; a whip crack winds the arm up and back, then throws
 -- it forward and down.
-HoldPose.STRIKE_TIME = { doum = 0.22, tek = 0.16, crack = 0.62 }
+HoldPose.STRIKE_TIME = { doum = 0.22, tek = 0.16, crack = 0.62, dig = 0.6 }
 
 local function bump(s: number, peak: number, len: number): number
 	if s <= 0 or s >= len then
@@ -148,6 +148,18 @@ function HoldPose.strike(kind: string, joint: string, s: number): CFrame?
 			return CFrame.Angles(math.rad(-22 * b), 0, 0)
 		elseif joint == "LeftShoulder" then
 			return CFrame.Angles(math.rad(6 * b), 0, 0)
+		end
+	elseif kind == "dig" then
+		local lift = bump(s, 0.18, 0.3)
+		local push = bump(s - 0.18, 0.14, 0.42)
+		if joint == "RightShoulder" or joint == "LeftShoulder" then
+			return CFrame.Angles(math.rad(62 * lift - 18 * push), 0, 0)
+		elseif joint == "RightElbow" or joint == "LeftElbow" then
+			return CFrame.Angles(math.rad(30 * lift + 10 * push), 0, 0)
+		elseif joint == "Waist" then
+			return CFrame.Angles(math.rad(8 * lift - 26 * push), 0, 0)
+		elseif joint == "Neck" then
+			return CFrame.Angles(math.rad(10 * push), 0, 0)
 		end
 	elseif kind == "crack" then
 		local sh, el = crack(s)

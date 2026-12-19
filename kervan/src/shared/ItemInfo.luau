@@ -26,6 +26,7 @@ ItemInfo.TAGS = {
 
 -- the few things whose use lives outside the tables
 local EXTRA: { [string]: { tag: string, you: string } } = {
+	Shovel = { tag = "Tool", you = "Hold it by a sand mound near the road and press DIG. Wears out after 3 digs" },
 	Torch = { tag = "Light", you = "Hold it at night: light and a little warmth, jackals keep back" },
 	Medicine = { tag = "Camel", you = "Hold it by your camel and press TREAT" },
 	FirePot = { tag = "Fire", you = "Carry it on a cold night: keeps you warm" },
@@ -102,7 +103,15 @@ function ItemInfo.get(id: string): Info
 	local camel: string? = nil
 	local f = Cargo.CAMEL_FOOD[id]
 	if f then
-		camel = if f.stat == "Wound" then string.format("Camel: treats wounds (+%d)", f.amount) else string.format("Camel: +%d %s", f.amount, if f.word == "WATER" then "water" else "feed")
+		if f.stat == "Lock" then
+			camel = string.format("Camel: raiders cannot rob its bags (holds %d tries)", f.amount)
+		elseif f.stat == "Bell" then
+			camel = string.format("Camel: hears your call %d%% farther", math.floor((f.amount - 1) * 100 + 0.5))
+		elseif f.stat == "Wound" then
+			camel = string.format("Camel: treats wounds (+%d)", f.amount)
+		else
+			camel = string.format("Camel: +%d %s", f.amount, if f.word == "WATER" then "water" else "feed")
+		end
 	end
 	local where = if it.small then "fits your bag" elseif (it.slots or 1) > 1 then "2 camel slots" else "camel or arms"
 	return { name = it.name, tag = tag, tagText = t.text, tagColor = t.color, you = you, camel = camel, weight = string.format("%d kg  ·  %s", it.kg or 0, where) }
