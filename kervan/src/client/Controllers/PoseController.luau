@@ -16,7 +16,7 @@ local BLEND = 7 -- per second
 
 local states = setmetatable({}, { __mode = "k" }) -- character -> { joints, weights }
 local hits = setmetatable({}, { __mode = "k" }) -- character -> { kind, at }
-local HOLDS = { Flintlock = "HoldGun", Darbuka = "Drum", Whip = "HoldWhip", OilLamp = "HoldLamp" }
+local HOLDS = { Flintlock = "HoldGun", Darbuka = "Drum", Whip = "HoldWhip", OilLamp = "HoldLamp", Torch = "HoldTorch", Shovel = "HoldWhip" }
 local me = Players.LocalPlayer
 
 local function findJoints(ch)
@@ -79,9 +79,11 @@ local function wanted(p)
 	local ch = p.Character
 	local hold = nil
 	if ch then
-		for id, pose in HOLDS do
-			if ch:FindFirstChild("Held_" .. id) then
-				hold = pose
+		for _, m in ch:GetChildren() do
+			local id = if m:IsA("Model") and string.sub(m.Name, 1, 5) == "Held_" then string.sub(m.Name, 6) else nil
+			if id then
+				-- a weapon keeps the plain hold (its gear has its own grip); every other thing has its own pose
+				hold = HOLDS[id] or (if Enemies.WEAPONS[id] then nil else "HoldItem")
 				break
 			end
 		end
@@ -134,6 +136,15 @@ local function step(dt)
 		end
 		for name, j in st.joints do
 			local off = CFrame.identity
+			-- the arm of a hold pose is set outright (blended in by weight) so it stays put while the player walks
+			for pose, w in st.weights do
+				if w > 0.001 then
+					local abs = HoldPose.absolute(pose, name)
+					if abs then
+						j.Transform = j.Transform:Lerp(abs, math.min(w, 1))
+					end
+				end
+			end
 			if hit then
 				local o = HoldPose.strike(hit.kind, name, t - hit.at)
 				if o then

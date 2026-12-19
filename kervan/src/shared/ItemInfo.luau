@@ -34,7 +34,7 @@ local EXTRA: { [string]: { tag: string, you: string } } = {
 	Hourglass = { tag = "Rare", you = "Keep it on you: shows how long until night falls or the sun comes up" },
 	GoldSkin = { tag = "Rare", you = "Drink it: full water, then it fills again by itself after 90 s" },
 	Goggles = { tag = "Rare", you = "Keep it on you: sandstorms no longer blind you or blur your eyes" },
-	Whip = { tag = "Rare", you = "Tap to crack it: stings what is in front, scares jackals, spurs your camel" },
+	Whip = { tag = "Rare", you = "Tap to crack it: hits hard what is in front, scares jackals, spurs your camel" },
 	Darbuka = { tag = "Rare", you = "Tap to play a beat for the caravan" },
 }
 

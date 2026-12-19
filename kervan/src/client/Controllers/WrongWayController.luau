@@ -1,4 +1,5 @@
--- v38 going back the way you came: a banner at the top of the screen blinks WRONG WAY until you turn round
+-- v38 going back the way you came: a small banner at the top of the screen says WRONG WAY. v40: only once you are
+-- well behind the furthest point you reached, and it stays until you are close to it again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +18,8 @@ local samples: { { t: number, s: number } } = {}
 local sp = nil
 local gui, box
 local showing = false
+local best = 0
+local BACK_FAR, BACK_NEAR = 300, 140
 
 local function build()
 	gui = Instance.new("ScreenGui")
@@ -25,9 +28,9 @@ local function build()
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 5
 	gui.Enabled = false
-	box = W.box(gui, "Box", UDim2.new(0.5, 0, 0, 70), UDim2.new(0, 300, 0, 58), T.ink, { anchor = Vector2.new(0.5, 0), corner = 14, tr = 0.3, z = 2 })
-	W.text(box, "Title", UDim2.new(0, 0, 0, 4), UDim2.new(1, 0, 0, 30), "WRONG WAY", { font = T.title, size = 28, color = Color3.fromRGB(255, 96, 72), alignX = Enum.TextXAlignment.Center, z = 3 })
-	W.text(box, "Hint", UDim2.new(0, 0, 0, 34), UDim2.new(1, 0, 0, 18), "the city is the other way - turn round", { font = T.body, size = 14, color = T.cream, alignX = Enum.TextXAlignment.Center, z = 3, stroke = false })
+	box = W.box(gui, "Box", UDim2.new(0.5, 0, 0, 56), UDim2.new(0, 190, 0, 38), T.ink, { anchor = Vector2.new(0.5, 0), corner = 10, tr = 0.35, z = 2 })
+	W.text(box, "Title", UDim2.new(0, 0, 0, 2), UDim2.new(1, 0, 0, 20), "WRONG WAY", { font = T.title, size = 17, color = Color3.fromRGB(255, 96, 72), alignX = Enum.TextXAlignment.Center, z = 3 })
+	W.text(box, "Hint", UDim2.new(0, 0, 0, 21), UDim2.new(1, 0, 0, 14), "the city is the other way", { font = T.body, size = 11, color = T.cream, alignX = Enum.TextXAlignment.Center, z = 3, stroke = false })
 	gui.Parent = player:WaitForChild("PlayerGui")
 end
 
@@ -41,6 +44,7 @@ function WrongWayController.step()
 	local r = root()
 	if not seed or not r or Workspace:GetAttribute("CaravanState") ~= "OnRoad" then
 		table.clear(samples)
+		best = 0
 		return false
 	end
 	if not sp or sp.seed ~= seed then
@@ -48,6 +52,15 @@ function WrongWayController.step()
 		sp.seed = seed
 	end
 	local s, off = Journey.project(sp, r.Position)
+	best = math.max(best, s)
+	local back = best - s
+	if showing then
+		return back > BACK_NEAR and math.abs(off) <= Journey.WRONG_WAY.near
+	end
+	if back < BACK_FAR then
+		table.clear(samples)
+		return false
+	end
 	local now = os.clock()
 	table.insert(samples, { t = now, s = s })
 	while #samples > 1 and now - samples[1].t > Journey.WRONG_WAY.window do
@@ -77,7 +90,7 @@ function WrongWayController.start()
 		if showing then
 			local k = (math.sin(os.clock() * 7) + 1) / 2
 			box.BackgroundTransparency = 0.15 + 0.45 * k
-			box.Position = UDim2.new(0.5, 0, 0, 70 + 4 * k)
+			box.Position = UDim2.new(0.5, 0, 0, 56 + 3 * k)
 		end
 	end)
 end

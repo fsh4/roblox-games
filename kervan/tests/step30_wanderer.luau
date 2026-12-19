@@ -41,7 +41,7 @@ for _, id in RARE do
 end
 check("six rare things, each a detailed model", built == 6, built)
 local lamp = Items.build("OilLamp")
-check("the oil lamp gives light", lamp:FindFirstChild("PointLight", true) ~= nil)
+check("the oil lamp gives light", lamp:FindFirstChild("FlameLight", true) ~= nil and lamp:FindFirstChild("FlameLight", true):IsA("PointLight"))
 lamp:Destroy()
 local hand = Items.build("Whip", { hand = true })
 check("the whip in hand is its handle, with a tip for the lash", hand:FindFirstChild("Tip") ~= nil and hand:FindFirstChild("Coil1_0") == nil)

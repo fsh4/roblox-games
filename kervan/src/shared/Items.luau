@@ -3,12 +3,23 @@
 -- Items.build(id) makes the item's look: a few stud-style parts around a centre part "Main" (PrimaryPart),
 -- about 1-2 studs across, bottom at y = 0 of the pivot. It runs in the game and in Lune (preview renders).
 local R = if script
-	then { Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum }
+	then { Instance = Instance, Vector3 = Vector3, CFrame = CFrame, Color3 = Color3, Enum = Enum, Vector2 = Vector2, ColorSequence = ColorSequence, NumberSequence = NumberSequence, NumberSequenceKeypoint = NumberSequenceKeypoint, NumberRange = NumberRange }
 	else require("@lune/roblox")
 
 local V3, CF, rgb = R.Vector3.new, R.CFrame, R.Color3.fromRGB
 
 local Items = {}
+
+-- v40 a flame's light is tagged so every client flickers it (Controllers/FlameController); the base values are kept
+-- on the light. Only in the game: the preview tool has no tags.
+local function flicker(light)
+	if not script then
+		return
+	end
+	light:SetAttribute("BaseB", light.Brightness)
+	light:SetAttribute("BaseR", light.Range)
+	game:GetService("CollectionService"):AddTag(light, "FlameLight")
+end
 
 Items.LIST = {
 	-- survival
@@ -492,30 +503,37 @@ local function shapes(add, it)
 		bx("Mark", 0.5, 0.05, 0.12, 0, 0.35, -0.38, GOLD, 1.15)
 		ball("Gem", 0.16, 0, 1.13, 0, RED, 1, "Neon")
 	elseif s == "lamp" then
-		-- a brass oil lamp: round belly on a foot, a long spout with the wick and a small flame, a lid with a finial,
-		-- a curled handle at the back
-		cy("Main", 0.42, 0.95, 0, 0.42, 0, col)
-		ball("Belly", 1.0, 0, 0.45, 0, col, 1.04)
-		cy("Foot", 0.12, 0.62, 0, 0.06, 0, col, 0.78)
-		cy("Waist", 0.1, 0.4, 0, 0.16, 0, col, 0.85)
-		cy("Band", 0.07, 1.02, 0, 0.45, 0, col, 0.72)
-		ball("Lid", 0.6, 0, 0.82, 0, col, 1.12)
-		cy("LidRim", 0.06, 0.66, 0, 0.78, 0, col, 0.8)
-		ball("Finial", 0.2, 0, 1.14, 0, col, 0.9)
-		cy("FinialStem", 0.12, 0.08, 0, 1.03, 0, col, 0.75)
-		bx("Spout", 0.26, 0.2, 0.75, 0, 0.62, -0.68, col, 0.98, nil, CF.Angles(math.rad(-14), 0, 0))
-		bx("SpoutTip", 0.2, 0.16, 0.3, 0, 0.76, -1.12, col, 0.9, nil, CF.Angles(math.rad(-22), 0, 0))
-		cy("Wick", 0.12, 0.08, 0, 0.9, -1.2, { 60, 44, 32 })
-		ball("Flame", 0.26, 0, 1.02, -1.2, { 255, 170, 60 }, 1, "Neon")
-		ball("FlameTip", 0.14, 0, 1.17, -1.2, { 255, 230, 160 }, 1, "Neon")
-		bx("Handle", 0.12, 0.12, 0.42, 0, 0.72, 0.62, col, 0.85, nil, CF.Angles(math.rad(30), 0, 0))
-		bx("HandleLoop", 0.12, 0.42, 0.12, 0, 0.5, 0.82, col, 0.85)
-		bx("HandleFoot", 0.12, 0.12, 0.3, 0, 0.3, 0.7, col, 0.85)
-		for k = 0, 5 do
-			local a = math.rad(k * 60 + 30)
-			ball("Stud" .. k, 0.1, math.sin(a) * 0.5, 0.45, math.cos(a) * 0.5, { 168, 50, 42 })
+		-- v40 a brass desert lantern: a round foot, four posts round amber glass with the oil cup and a little flame
+		-- inside, a stepped roof with a finial and a carrying ring (the hand holds the ring, the lantern hangs)
+		local BRASS = { 190, 146, 62 }
+		cy("Main", 0.16, 1.0, 0, 0.08, 0, col, 0.82)
+		cy("FootRim", 0.08, 1.1, 0, 0.19, 0, BRASS, 0.9)
+		for k = 0, 3 do
+			local a = math.rad(k * 90 + 45)
+			local x, z = math.sin(a) * 0.43, math.cos(a) * 0.43
+			bx("Post" .. k, 0.1, 0.96, 0.1, x, 0.72, z, BRASS)
+			ball("Stud" .. k, 0.13, x, 0.27, z, RED)
 		end
-		ball("Shine", 0.22, -0.25, 0.62, -0.32, col, 1.5)
+		for k, z in { -0.43, 0.43 } do
+			bx("PaneF" .. k, 0.76, 0.86, 0.05, 0, 0.72, z, { 255, 208, 128 }, 1, "Glass")
+		end
+		for k, x in { -0.43, 0.43 } do
+			bx("PaneS" .. k, 0.05, 0.86, 0.76, x, 0.72, 0, { 255, 208, 128 }, 1, "Glass")
+		end
+		cy("OilCup", 0.22, 0.46, 0, 0.32, 0, BRASS, 0.8)
+		cy("Oil", 0.04, 0.38, 0, 0.44, 0, { 70, 46, 24 })
+		cy("Wick", 0.2, 0.05, 0, 0.54, 0, { 40, 30, 24 })
+		ball("Flame", 0.3, 0, 0.8, 0, { 255, 170, 64 }, 1, "Neon")
+		ball("FlameCore", 0.16, 0, 0.74, 0, { 255, 238, 176 }, 1, "Neon")
+		bx("Plate", 1.12, 0.1, 1.12, 0, 1.2, 0, col, 0.78)
+		bx("Roof1", 0.9, 0.14, 0.9, 0, 1.31, 0, col, 0.95)
+		bx("Roof2", 0.62, 0.14, 0.62, 0, 1.45, 0, BRASS, 1.05)
+		bx("Roof3", 0.34, 0.14, 0.34, 0, 1.59, 0, col, 1.1)
+		ball("Cap", 0.22, 0, 1.74, 0, BRASS, 1.1)
+		for k = 0, 7 do
+			local a = k / 8 * math.pi * 2
+			bx("Ring" .. k, 0.23, 0.09, 0.09, math.cos(a) * 0.26, 1.98 + math.sin(a) * 0.26, 0, BRASS, 0.9, nil, CF.Angles(0, 0, a + math.pi / 2))
+		end
 	elseif s == "hourglass" then
 		-- two turned wooden plates and three posts round a glass with sand running from the top bulb into the bottom
 		cy("Main", 0.14, 1.0, 0, 0.07, 0, col)
@@ -662,7 +680,9 @@ function Items.build(id: string, opts)
 			light.Range = 18
 			light.Brightness = 1.6
 			light.Shadows = true
+			light.Name = "FlameLight"
 			light.Parent = flame
+			flicker(light)
 			local fire = R.Instance.new("Fire")
 			fire.Size = 2
 			fire.Heat = 6
@@ -684,11 +704,27 @@ function Items.build(id: string, opts)
 		local flame = model:FindFirstChild("Flame")
 		if flame then
 			local light = R.Instance.new("PointLight")
+			light.Name = "FlameLight"
 			light.Color = rgb(255, 186, 100)
-			light.Range = 22
-			light.Brightness = 1.5
+			light.Range = 24
+			light.Brightness = 1.6
 			light.Shadows = true
 			light.Parent = flame
+			flicker(light)
+			if script then
+				local embers = R.Instance.new("ParticleEmitter")
+				embers.Name = "Embers"
+				embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+				embers.Color = R.ColorSequence.new(rgb(255, 190, 90))
+				embers.LightEmission = 1
+				embers.Size = R.NumberSequence.new({ R.NumberSequenceKeypoint.new(0, 0.12), R.NumberSequenceKeypoint.new(1, 0) })
+				embers.Transparency = R.NumberSequence.new({ R.NumberSequenceKeypoint.new(0, 0.2), R.NumberSequenceKeypoint.new(1, 1) })
+				embers.Lifetime = R.NumberRange.new(0.6, 1.1)
+				embers.Speed = R.NumberRange.new(0.6, 1.4)
+				embers.SpreadAngle = R.Vector2.new(25, 25)
+				embers.Rate = 5
+				embers.Parent = flame
+			end
 		end
 	end
 	model.PrimaryPart = main

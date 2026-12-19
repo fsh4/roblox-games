@@ -7,16 +7,24 @@ HoldPose.JOINTS = { "RightShoulder", "RightElbow", "LeftShoulder", "LeftElbow", 
 HoldPose.R6 = { RightShoulder = "Right Shoulder", LeftShoulder = "Left Shoulder", Neck = "Neck" }
 
 HoldPose.POSES = {
-	-- a small thing in the right hand, held a little out in front
+	-- a weapon in the hand (the gear's own grip): a little out in front
 	Hold = { RightShoulder = { 50, 0, -6 }, RightElbow = { 42, 0, 0 } },
 	-- a flintlock held low and ready, the barrel pointing ahead at the ground
 	HoldGun = { RightShoulder = { 35, 0, -6 }, RightElbow = { 30, 0, 0 } },
-	-- the darbuka under the left arm against the hip, the left hand over the rim, the right hand ready over the head
-	Drum = { LeftShoulder = { 26, 0, 12 }, LeftElbow = { 72, 0, 0 }, RightShoulder = { 52, 0, -30 }, RightElbow = { 58, 0, 0 }, Neck = { -10, 0, 0 } },
-	-- the whip handle low at the side, the lash trailing behind
-	HoldWhip = { RightShoulder = { 22, 0, 8 }, RightElbow = { 30, 0, 0 } },
-	-- a lamp held up in front to light the way
-	HoldLamp = { RightShoulder = { 72, 0, -8 }, RightElbow = { 26, 0, 0 } },
+	-- v40: the rest are ABSOLUTE poses that replace the walk swing of the arm (see OVERRIDE), solved on the real R15
+	-- joints so the hand sits where the item is placed (Controllers/HeldController): upper arm by the side, forearm
+	-- level in front.
+	-- a small thing in the right hand, a stride in front of the chest
+	HoldItem = { RightShoulder = { 25, 0, -40 }, RightElbow = { 91, 0, 0 } },
+	-- the whip handle low in front, the lash trailing
+	HoldWhip = { RightShoulder = { 16, 0, -28 }, RightElbow = { 85, 0, 0 } },
+	-- the lantern held out a little higher, hanging from the ring
+	HoldLamp = { RightShoulder = { 40, 0, -31 }, RightElbow = { 85, 0, 0 } },
+	-- the torch up in front at chest height
+	HoldTorch = { RightShoulder = { 49, 0, -37 }, RightElbow = { 100, 0, 0 } },
+	-- the darbuka worn at the waist, its head tilted up and forward: the left hand rests on the rim, the right hand
+	-- hovers over the middle of the head ready to strike, the head nods with the beat
+	Drum = { LeftShoulder = { 0, -40, 38 }, LeftElbow = { 130, 0, 0 }, RightShoulder = { 72, 20, -58 }, RightElbow = { 52, 0, 0 }, Neck = { -8, 0, 0 } },
 	-- something heavy in both arms against the chest
 	Carry = { RightShoulder = { 72, 0, -20 }, LeftShoulder = { 72, 0, 20 }, RightElbow = { 38, 0, 0 }, LeftElbow = { 38, 0, 0 } },
 	-- dragging something heavy: arms low and back
@@ -34,6 +42,20 @@ HoldPose.POSES = {
 	-- throwing the tent cloth up over the poles
 	Pitch = { RightShoulder = { 128, 0, -16 }, LeftShoulder = { 128, 0, 16 }, RightElbow = { 22, 0, 0 }, LeftElbow = { 22, 0, 0 }, Neck = { 18, 0, 0 } },
 }
+
+-- poses that set the arm outright instead of adding to the animation
+HoldPose.OVERRIDE = { HoldItem = true, HoldWhip = true, HoldLamp = true, HoldTorch = true, Drum = true }
+HoldPose.ARMS = { RightShoulder = true, RightElbow = true, LeftShoulder = true, LeftElbow = true }
+
+-- the full joint rotation of an override pose (nil where the pose leaves the joint alone)
+function HoldPose.absolute(pose: string, joint: string): CFrame?
+	local p = HoldPose.POSES[pose]
+	local a = HoldPose.OVERRIDE[pose] and HoldPose.ARMS[joint] and p and p[joint]
+	if not a then
+		return nil
+	end
+	return CFrame.Angles(math.rad(a[1]), math.rad(a[2]), math.rad(a[3]))
+end
 
 -- what pose a player is in: using beats carrying beats holding (hold: a special hold pose for what is in hand)
 function HoldPose.pick(using: string?, carry: string?, held: number?, dragging: boolean?, hold: string?): string?
@@ -53,7 +75,7 @@ end
 function HoldPose.offset(pose: string, joint: string, t: number, w: number): CFrame?
 	local p = HoldPose.POSES[pose]
 	local a = p and p[joint]
-	if not a then
+	if not a or (HoldPose.OVERRIDE[pose] and HoldPose.ARMS[joint]) then
 		return nil
 	end
 	local x, y, z = a[1], a[2], a[3]
@@ -65,6 +87,8 @@ function HoldPose.offset(pose: string, joint: string, t: number, w: number): CFr
 		y += math.sin(t * 7) * 14
 	elseif pose == "Burn" and (joint == "RightElbow" or joint == "LeftElbow") then
 		x += math.sin(t * 8 + (if joint == "LeftElbow" then 1.6 else 0)) * 10
+	elseif pose == "Drum" and joint == "Neck" then
+		x += math.sin(t * 7) * 3
 	elseif pose == "Pitch" and (joint == "RightShoulder" or joint == "LeftShoulder") then
 		x += math.sin(t * 5) * 16
 	end
@@ -113,18 +137,18 @@ function HoldPose.strike(kind: string, joint: string, s: number): CFrame?
 	if kind == "doum" then
 		local b = bump(s, 0.07, len)
 		if joint == "RightShoulder" then
-			return CFrame.Angles(math.rad(-26 * b), 0, 0)
+			return CFrame.Angles(math.rad(-34 * b), math.rad(10 * b), math.rad(-6 * b))
 		elseif joint == "RightElbow" then
-			return CFrame.Angles(math.rad(-22 * b), 0, 0)
+			return CFrame.Angles(math.rad(26 * b), 0, 0)
 		elseif joint == "Neck" then
 			return CFrame.Angles(math.rad(-6 * b), 0, 0)
 		end
 	elseif kind == "tek" then
 		local b = bump(s, 0.05, len)
 		if joint == "LeftElbow" then
-			return CFrame.Angles(math.rad(18 * b), 0, 0)
+			return CFrame.Angles(math.rad(-22 * b), 0, 0)
 		elseif joint == "LeftShoulder" then
-			return CFrame.Angles(math.rad(6 * b), 0, math.rad(-6 * b))
+			return CFrame.Angles(math.rad(6 * b), 0, 0)
 		end
 	elseif kind == "crack" then
 		local sh, el = crack(s)

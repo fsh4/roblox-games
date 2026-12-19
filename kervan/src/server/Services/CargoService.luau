@@ -16,6 +16,7 @@ local Cargo = require(ReplicatedStorage.Shared.Cargo)
 local Journey = require(ReplicatedStorage.Shared.Journey)
 local Enemies = require(ReplicatedStorage.Shared.Enemies)
 local Outfit = require(ReplicatedStorage.Shared.Outfit)
+local HoldGrip = require(ReplicatedStorage.Shared.HoldGrip)
 
 local CargoService = {}
 
@@ -138,9 +139,6 @@ local function publishCamel(model)
 	model:SetAttribute("LoadSpeed", Cargo.speedFactor(kg, h.limit, model:GetAttribute("Cover") == true) * (model:GetAttribute("SpeedMul") or 1))
 end
 
--- where a small thing is gripped, as a share of its height from the bottom (tools low on the shaft)
-local HOLD_GRIP = { torch = 0.22, shovel = 0.3, flask = 0.6, waterskin = 0.55, whip = 0.25, lamp = 0.62, hourglass = 0.5 }
-
 local function weldHandModels(player, p)
 	for _, m in p.handModels do
 		m:Destroy()
@@ -182,7 +180,7 @@ local function weldHandModels(player, p)
 		local part, c0
 		if id == "Darbuka" and torso then
 			part = torso
-			c0 = CFrame.new(-0.78, -0.5, -0.1) * CFrame.Angles(0, math.rad(-24), 0) * CFrame.Angles(math.rad(-70), 0, 0)
+			c0 = CFrame.new(0, -1.0, 0.05) * CFrame.Angles(0, math.rad(10), 0) * CFrame.Angles(math.rad(-38), 0, 0)
 		elseif Cargo.isHeavy(id) and torso then
 			part = torso
 			local turn = if size.Z > size.X then CFrame.Angles(0, math.rad(90), 0) else CFrame.new()
@@ -197,10 +195,13 @@ local function weldHandModels(player, p)
 				m:Destroy()
 				continue
 			end
-			local grip = HOLD_GRIP[Items.get(id) and Items.get(id).shape or ""] or 0.5
+			local shape = Items.get(id) and Items.get(id).shape
+			local grip = HoldGrip.of(shape).grip
 			c0 = CFrame.new(0, -part.Size.Y / 2 + 0.1, -0.05) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, -size.Y * grip, 0)
+			HoldGrip.tag(m, shape, size.Y)
 		end
 		local w = Instance.new("Weld")
+		w.Name = "HandGrip"
 		w.Part0 = part
 		w.Part1 = pp
 		w.C0 = c0

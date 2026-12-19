@@ -13,7 +13,6 @@ local Journey = require(Shared.Journey)
 local Wanderer = require(Shared.Wanderer)
 local Cart = require(Shared.WandererCart)
 local Sounds = require(Shared.Sounds)
-local Trade = require(Shared.Trade)
 
 local WandererService = {}
 
@@ -70,40 +69,6 @@ local function sound(parent: Instance, id: number, volume: number, looped: boole
 	s.RollOffMaxDistance = far
 	s.Parent = parent
 	return s
-end
-
--- the floating name over his head
-local function nameTag(npc: Model)
-	local head = npc:FindFirstChild("Head") :: BasePart?
-	if not head then
-		return
-	end
-	local g = Instance.new("BillboardGui")
-	g.Name = "WandererTag"
-	g.Size = UDim2.fromOffset(220, 54)
-	g.StudsOffset = Vector3.new(0, 2.6, 0)
-	g.MaxDistance = 90
-	g.LightInfluence = 0
-	g.Parent = head
-	local name = Instance.new("TextLabel")
-	name.BackgroundTransparency = 1
-	name.Size = UDim2.new(1, 0, 0, 30)
-	name.Font = Enum.Font.FredokaOne
-	name.TextSize = 24
-	name.TextColor3 = Color3.fromRGB(255, 226, 150)
-	name.TextStrokeTransparency = 0.2
-	name.Text = Trade.PLACES.Wanderer.title
-	name.Parent = g
-	local sub = Instance.new("TextLabel")
-	sub.BackgroundTransparency = 1
-	sub.Position = UDim2.fromOffset(0, 28)
-	sub.Size = UDim2.new(1, 0, 0, 20)
-	sub.Font = Enum.Font.FredokaOne
-	sub.TextSize = 15
-	sub.TextColor3 = Color3.fromRGB(80, 220, 200)
-	sub.TextStrokeTransparency = 0.3
-	sub.Text = "RARE TRADER"
-	sub.Parent = g
 end
 
 local function track(npc: Model, key: string, looped: boolean)
@@ -369,7 +334,10 @@ function WandererService.spawn(s: number)
 	npc.Name = "Zahir"
 	npc:SetAttribute("Wanderer", true)
 	npc.Parent = folder
-	nameTag(npc)
+	local hum = npc:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
 	local rig = {
 		folder = folder,
 		cart = cart,

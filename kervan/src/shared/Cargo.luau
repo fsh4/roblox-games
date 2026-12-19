@@ -291,12 +291,12 @@ Cargo.USE = {
 -- tap to play: a thing in hand that does something on each click (the darbuka beats, the whip cracks)
 Cargo.PLAY = {
 	Darbuka = { word = "PLAY", gap = 0.16 },
-	Whip = { word = "CRACK", gap = 0.85 },
+	Whip = { word = "WHIP", gap = 0.85, plain = true },
 }
 -- the darbuka beat pattern on repeated taps (doum in the middle of the head, tek on the rim); a pause starts it again
 Cargo.BEATS = { "doum", "tek", "tek", "doum", "tek", "doum", "tek", "tek" }
 Cargo.BEAT_RESET = 1.2
-Cargo.WHIP = { reach = 17, damage = 10, scare = 2.6, spur = 1.2, spurFor = 3 }
+Cargo.WHIP = { reach = 17, damage = 34, scare = 2.6, spur = 1.2, spurFor = 3 }
 -- a held light keeps jackals off like a torch
 Cargo.LIGHTS = { Torch = true, OilLamp = true }
 Cargo.USE_TIME = 0.8

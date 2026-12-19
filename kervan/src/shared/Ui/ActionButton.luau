@@ -117,6 +117,8 @@ end
 
 -- id = what you hold (nil hides the button); word overrides the label (ADD WOOD by a fire)
 function ActionButton.fill(r, id, word: string?)
+	r.icon.Visible = true
+	r.word.Position = UDim2.new(0, 0, 0.62, 0)
 	local w = id and Enemies.WEAPONS[id]
 	if w then
 		r.button.Visible = true
@@ -132,7 +134,11 @@ function ActionButton.fill(r, id, word: string?)
 		r.button.Visible = true
 		local c = T.GROUP.Rare or T.gold
 		r.grad.Color = E.ColorSequence.new(c:Lerp(E.Color3.new(1, 1, 1), 0.22), c:Lerp(T.ink, 0.2))
-		r.icon.Image = T.IMG[if id == "Darbuka" then "horn" else "stamina"] or T.IMG.check
+		r.icon.Image = T.IMG.horn or T.IMG.check
+		r.icon.Visible = not play.plain
+		if play.plain then
+			r.word.Position = UDim2.new(0, 0, 0.44, 0)
+		end
 		r.word.Text = play.word
 		r.sub.Text = "TAP"
 		return

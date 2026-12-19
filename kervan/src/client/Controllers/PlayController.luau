@@ -108,9 +108,22 @@ end
 local function stepLash(l, dt: number)
 	local tip = l.tip
 	if not tip or not tip.Parent then
-		return
+		-- the handle can arrive before its tip does: look again every frame until it is there
+		tip = l.handle:FindFirstChild("Tip") :: BasePart?
+		l.tip = tip
+		l.ready = false
+		if not tip then
+			return
+		end
 	end
 	local pos, prev = l.pos, l.prev
+	if not l.ready then
+		l.ready = true
+		for i = 0, SEGMENTS do
+			pos[i] = tip.Position - Vector3.new(0, i * SEG_LEN, 0)
+			prev[i] = pos[i]
+		end
+	end
 	pos[0] = tip.Position
 	local g = l.ground or -math.huge
 	local damp = if l.snapT and os.clock() - l.snapT < 0.5 then 0.995 else 0.965
