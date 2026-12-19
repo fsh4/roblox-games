@@ -181,24 +181,42 @@ local function weldHandModels(player, p)
 		if not Cargo.isHeavy(id) then
 			-- v40 held in the hand (or the darbuka on the hip): anchored and unwelded, every client places it at the
 			-- real fist after physics (Controllers/HeldController)
-			if grip.scale then
-				m:ScaleTo(grip.scale)
-			end
-			HoldGrip.tag(m, shape, m:GetExtentsSize().Y)
+			-- loose and anchored first. Items.build makes the item round the origin, bottom centre, upright; an
+			-- invisible "Pivot" part there becomes the primary part, so the model's pivot is that upright frame (the
+			-- main part is often a cylinder lying on its side) and clients place the item by this part's CFrame
 			for _, d in m:GetDescendants() do
-				if d:IsA("BasePart") then
+				if d:IsA("WeldConstraint") or d:IsA("Weld") then
+					d:Destroy()
+				elseif d:IsA("BasePart") then
 					d.Anchored = true
 					d.CanCollide = false
 					d.CanQuery = false
 					d.CanTouch = false
 					d.Massless = true
-				elseif d:IsA("WeldConstraint") then
-					d:Destroy()
 				end
 			end
-			local at = if grip.drum and torso then (torso :: BasePart).CFrame * HoldGrip.drum() else (right or left or torso) and ((right or left or torso) :: BasePart).CFrame
-			if at then
-				m:PivotTo(at)
+			local anchor = Instance.new("Part")
+			anchor.Name = "Pivot"
+			anchor.Size = Vector3.new(0.1, 0.1, 0.1)
+			anchor.Transparency = 1
+			anchor.Anchored = true
+			anchor.CanCollide = false
+			anchor.CanQuery = false
+			anchor.CanTouch = false
+			anchor.Massless = true
+			anchor.CFrame = CFrame.new()
+			anchor.Parent = m
+			m.PrimaryPart = anchor
+			if grip.scale then
+				m:ScaleTo(grip.scale)
+			end
+			HoldGrip.tag(m, shape, m:GetExtentsSize().Y)
+			local base = right or left or torso
+			if grip.drum and torso then
+				m:PivotTo((torso :: BasePart).CFrame * HoldGrip.drum())
+			elseif base and torso then
+				local rot = (torso :: BasePart).CFrame.Rotation
+				m:PivotTo(CFrame.new((base :: BasePart).Position - rot * Vector3.new(0, m:GetAttribute("GripY") :: number, 0)) * rot)
 			end
 			m.Parent = ch
 			table.insert(p.handModels, m)

@@ -5,6 +5,7 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local HoldGrip = require(ReplicatedStorage.Shared.HoldGrip)
 
@@ -43,9 +44,44 @@ local function swing(model: Model, pos: Vector3, torso: CFrame, dt: number): (nu
 	return s.x, s.z
 end
 
+-- each part's place relative to the model's "Pivot" part, read once (the server never moves them after)
+type Layout = { parts: { BasePart }, offsets: { CFrame }, count: number }
+local layouts = setmetatable({}, { __mode = "k" }) :: { [Model]: Layout }
+
+local function layoutOf(model: Model, pivot: BasePart): Layout
+	local count = #model:GetDescendants()
+	local l = layouts[model]
+	if l and l.count == count then
+		return l
+	end
+	local inv = pivot.CFrame:Inverse()
+	l = { parts = {}, offsets = {}, count = count }
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(l.parts, d)
+			table.insert(l.offsets, inv * d.CFrame)
+		end
+	end
+	layouts[model] = l
+	return l
+end
+
+local function moveTo(model: Model, target: CFrame)
+	local pivot = model:FindFirstChild("Pivot") :: BasePart?
+	if not pivot then
+		return
+	end
+	local l = layoutOf(model, pivot)
+	local cfs = table.create(#l.parts)
+	for i, off in l.offsets do
+		cfs[i] = target * off
+	end
+	Workspace:BulkMoveTo(l.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+end
+
 local function place(model: Model, hand: BasePart, torso: BasePart, dt: number)
 	if model:GetAttribute("GripDrum") then
-		model:PivotTo(torso.CFrame * DRUM)
+		moveTo(model, torso.CFrame * DRUM)
 		return
 	end
 	local gripY = model:GetAttribute("GripY")
@@ -59,7 +95,7 @@ local function place(model: Model, hand: BasePart, torso: BasePart, dt: number)
 		sx, sz = swing(model, fist, torso.CFrame, dt)
 	end
 	local rot = torso.CFrame.Rotation * CFrame.Angles(-pitch + sx, 0, sz)
-	model:PivotTo(CFrame.new(fist - rot * Vector3.new(0, gripY, 0)) * rot)
+	moveTo(model, CFrame.new(fist - rot * Vector3.new(0, gripY, 0)) * rot)
 end
 
 local function frame(dt: number)
@@ -72,7 +108,7 @@ local function frame(dt: number)
 			continue
 		end
 		for _, m in ch:GetChildren() do
-			if m:IsA("Model") and string.sub(m.Name, 1, 5) == "Held_" and m.PrimaryPart and m.PrimaryPart.Anchored then
+			if m:IsA("Model") and string.sub(m.Name, 1, 5) == "Held_" and m:GetAttribute("GripY") ~= nil then
 				place(m, hand, torso, dt)
 			end
 		end

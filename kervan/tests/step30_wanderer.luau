@@ -158,8 +158,26 @@ CG.add(fake, "Bag", "Darbuka")
 local slot = table.find(Cargo.decode(attrs.Bag), "Darbuka")
 CG.equip(fake, slot)
 check("the darbuka is held under the arm (on the torso)", char:FindFirstChild("Held_Darbuka") ~= nil)
+do
+	local drum = char:FindFirstChild("Held_Darbuka") :: Model
+	local piv = drum and drum:FindFirstChild("Pivot") :: BasePart?
+	local head, foot = drum and drum:FindFirstChild("Head") :: BasePart?, drum and drum:FindFirstChild("Foot") :: BasePart?
+	local up = if piv and head and foot then piv.CFrame:VectorToObjectSpace(head.Position - foot.Position) else Vector3.zero
+	check("the held darbuka is anchored, unwelded and lies along its Pivot's up", piv ~= nil and piv.Anchored and drum:FindFirstChildWhichIsA("WeldConstraint", true) == nil and up.Y > 1 and math.abs(up.X) < 0.01 and math.abs(up.Z) < 0.01, up)
+end
 task.wait(0.2)
 check("a beat plays", CG.play(fake, "doum") == true)
+empty()
+CG.add(fake, "Bag", "OilLamp")
+CG.equip(fake, table.find(Cargo.decode(attrs.Bag), "OilLamp"))
+do
+	local lamp = char:FindFirstChild("Held_OilLamp") :: Model
+	local piv = lamp and lamp:FindFirstChild("Pivot") :: BasePart?
+	local cap, foot = lamp and lamp:FindFirstChild("Cap") :: BasePart?, lamp and lamp:FindFirstChild("FootRim") :: BasePart?
+	local up = if piv and cap and foot then piv.CFrame:VectorToObjectSpace(cap.Position - foot.Position) else Vector3.zero
+	check("the lamp in hand stands upright on its Pivot, scaled down and in one piece", up.Y > 0.9 and up.Y < 1.0 and math.abs(up.X) < 0.01 and math.abs(up.Z) < 0.01, up)
+	check("the lamp's grip is at its ring", lamp and math.abs((lamp:GetAttribute("GripY") :: number) - 1.38) < 0.15, lamp and lamp:GetAttribute("GripY"))
+end
 -- the golden waterskin
 empty()
 CG.add(fake, "Bag", "GoldSkin")
