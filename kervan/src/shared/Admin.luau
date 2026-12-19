@@ -32,6 +32,19 @@ function Admin.isAdmin(userId: number, creatorId: number, studio: boolean): bool
 	return Admin.USERS[userId] == true
 end
 
+-- a Roblox user name as typed in the panel: 3-20 letters, digits or one underscore inside; nil when it cannot be one
+function Admin.cleanName(v: any): string?
+	if type(v) ~= "string" then
+		return nil
+	end
+	local name = string.gsub(string.gsub(v, "^%s+", ""), "%s+$", "")
+	name = string.gsub(name, "^@", "")
+	if #name < 3 or #name > 20 or not string.match(name, "^[%w_]+$") then
+		return nil
+	end
+	return name
+end
+
 local function has(list: { any }, v: any): boolean
 	return table.find(list, v) ~= nil
 end
@@ -58,6 +71,9 @@ function Admin.check(cmd: any, arg: any): (string?, any)
 		return if type(arg) == "string" and has(Admin.ENEMIES, arg) then cmd else nil, arg
 	elseif cmd == "item" then
 		return if type(arg) == "string" and #arg <= 40 then cmd else nil, arg
+	elseif cmd == "join" then
+		local name = Admin.cleanName(arg)
+		return if name then cmd else nil, name
 	elseif cmd == "clearEnemies" or cmd == "heal" or cmd == "addBot" or cmd == "clearBots" or cmd == "state" or cmd == "wanderer" or cmd == "clearWanderer" or cmd == "yelp" or cmd == "mound" then
 		return cmd, nil
 	elseif cmd == "botMode" then

@@ -239,6 +239,10 @@ holder:Destroy()
 me:Destroy()
 floor:Destroy()
 
+-- v46 JOIN a player: only a clean user name passes
+check("JOIN: a user name passes, trimmed and without @", select(2, Admin.check("join", "  @Farx_01 ")) == "Farx_01" and Admin.check("join", "Farx_01") == "join")
+check("JOIN: junk names are refused", Admin.check("join", "ab") == nil and Admin.check("join", "a b c") == nil and Admin.check("join", string.rep("x", 21)) == nil and Admin.check("join", 42) == nil and Admin.check("join", "x;drop") == nil)
+
 print(table.concat(results, "\n"))
 print(string.format("%d checks, %d failed", #results, failed))
 return string.format("%d checks, %d failed", #results, failed)

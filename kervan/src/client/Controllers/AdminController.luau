@@ -65,6 +65,12 @@ local function sections()
 	end
 	return {
 		{
+			title = "Join a player",
+			rows = {
+				{ name = "Type a user name: you go to their server, Han or caravan", group = "join", input = { cmd = "join", placeholder = "user name", button = "JOIN" } },
+			},
+		},
+		{
 			title = "New: wandering merchant",
 			rows = {
 				{ name = "Zahir drives toward you from down the road", cols = 2, items = { { "Call the merchant", "wanderer", color = T.GROUP.Rare }, { "Send him away", "clearWanderer", color = T.madderDark } } },
@@ -181,7 +187,19 @@ local function build()
 	refs.close.Activated:Connect(close)
 	for _, b in refs.buttons do
 		b.Activated:Connect(function()
-			send(b:GetAttribute("Cmd"), b:GetAttribute("Arg"))
+			local cmd = b:GetAttribute("Cmd")
+			if b:GetAttribute("FromInput") then
+				local box = refs.inputs[cmd]
+				local name = box and Admin.cleanName(box.Text)
+				if not name then
+					Panel.say(refs, cmd, "That is not a user name (3-20 letters, digits, _)")
+					return
+				end
+				Panel.say(refs, cmd, "Looking for " .. name .. "...")
+				send(cmd, name)
+				return
+			end
+			send(cmd, b:GetAttribute("Arg"))
 		end)
 	end
 	paint()
@@ -223,6 +241,8 @@ local function setup()
 		if kind == "state" and type(data) == "table" then
 			state = data
 			paint()
+		elseif kind == "say" and type(data) == "table" and refs and type(data.group) == "string" and type(data.text) == "string" then
+			Panel.say(refs, data.group, data.text)
 		end
 	end)
 	UserInputService.InputBegan:Connect(function(input, processed)

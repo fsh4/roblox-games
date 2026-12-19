@@ -104,6 +104,16 @@ function AdminService.run(player: Player, cmd: string, arg: any): boolean
 	elseif cmd == "temp" then
 		Workspace:SetAttribute("AdminTemp", if arg == 0 then nil else arg)
 		return true
+	elseif cmd == "join" then
+		task.spawn(function()
+			tell(player, "info", "Looking for " .. arg)
+			local ok, msg = svc("CaravanServers").follow(player, arg)
+			tell(player, if ok then "good" else "bad", msg)
+			if remotes and player.Parent then
+				remotes.Admin:FireClient(player, "say", { group = "join", text = msg })
+			end
+		end)
+		return true
 	elseif cmd == "heal" then
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")

@@ -39,6 +39,21 @@ else
 	check("memory store reachable", false, tostring(map))
 end
 
+-- v46 admin JOIN: where a player is decides the teleport
+local function codeOf(psid)
+	return if psid == "PS1" then "CODE1" else nil
+end
+local o1, w1 = CS.route(nil, codeOf)
+check("JOIN: a player not on any server cannot be joined", o1 == nil and w1 ~= nil)
+local o2 = CS.route({ job = "JOB-LOBBY", psid = "", lobby = true }, codeOf)
+check("JOIN: a player in a Han goes by server id", o2 ~= nil and o2.ServerInstanceId == "JOB-LOBBY" and o2:GetTeleportData().admin == true)
+local o3 = CS.route({ job = "JOB-ROAD", psid = "PS1", lobby = false }, codeOf)
+check("JOIN: a player on the road goes by the caravan's access code", o3 ~= nil and o3.ReservedServerAccessCode == "CODE1" and o3:GetTeleportData().server == "PS1")
+local o4, w4 = CS.route({ job = "JOB-ROAD", psid = "PS9", lobby = false }, codeOf)
+check("JOIN: a caravan with no code on record is refused", o4 == nil and w4 ~= nil)
+local o5 = CS.route({ job = game.JobId, psid = "", lobby = true }, codeOf)
+check("JOIN: never to the server you are on", o5 == nil)
+
 print(table.concat(results, "\n"))
 print(string.format("%d checks, %d failed", #results, failed))
 return string.format("%d checks, %d failed", #results, failed)

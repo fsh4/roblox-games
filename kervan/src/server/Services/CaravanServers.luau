@@ -40,6 +40,22 @@ local function store(): MemoryStoreSortedMap?
 	return map
 end
 
+-- where every player is now (any server, lobby or caravan), for the admin's JOIN: "W<userId>" -> { job, psid, lobby }
+CaravanServers.WHERE = "KervanWhere"
+CaravanServers.WHERE_TTL = 180
+CaravanServers.WHERE_BEAT = 60
+
+local whereMap: MemoryStoreSortedMap? = nil
+local function whereStore(): MemoryStoreSortedMap?
+	if not whereMap then
+		local ok, m = pcall(MemoryStoreService.GetSortedMap, MemoryStoreService, CaravanServers.WHERE)
+		if ok then
+			whereMap = m
+		end
+	end
+	return whereMap
+end
+
 local function userKey(id: number): string
 	return "U" .. id
 end
@@ -185,6 +201,106 @@ local function startLobby()
 	end)
 end
 
+-- where players are (both kinds of server) ----------------------------------------------------------------------
+
+local function here(): { job: string, psid: string, lobby: boolean }
+	local psid = if Config.isJourney() then (CaravanServers.state.psid or "") else ""
+	return { job = game.JobId, psid = psid, lobby = not Config.isJourney() }
+end
+
+local function markWhere(player: Player)
+	local m = whereStore()
+	if m and player.Parent then
+		pcall(m.SetAsync, m, "W" .. player.UserId, here(), CaravanServers.WHERE_TTL)
+	end
+end
+
+local function startWhere()
+	Players.PlayerAdded:Connect(function(p)
+		task.delay(3, markWhere, p)
+	end)
+	for _, p in Players:GetPlayers() do
+		task.delay(3, markWhere, p)
+	end
+	Players.PlayerRemoving:Connect(function(p)
+		local m = whereStore()
+		if m then
+			local id = p.UserId
+			task.spawn(function()
+				pcall(m.UpdateAsync, m, "W" .. id, function(old: any): any
+					if type(old) == "table" and old.job == game.JobId then
+						return nil
+					end
+					return old
+				end, CaravanServers.WHERE_TTL)
+			end)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(CaravanServers.WHERE_BEAT)
+			for _, p in Players:GetPlayers() do
+				markWhere(p)
+			end
+		end
+	end)
+end
+
+-- the teleport that takes an admin to the server a player is on now; nil and a reason when there is none
+function CaravanServers.route(w: any, codeOf: (string) -> string?): (TeleportOptions?, string?)
+	if type(w) ~= "table" or type(w.job) ~= "string" or w.job == "" then
+		return nil, "not playing Kervan right now"
+	end
+	if w.job == game.JobId then
+		return nil, "already in this server"
+	end
+	local opts: any = Instance.new("TeleportOptions")
+	if w.lobby == true then
+		opts.ServerInstanceId = w.job
+		opts:SetTeleportData({ admin = true })
+		return opts, nil
+	end
+	local code = type(w.psid) == "string" and w.psid ~= "" and codeOf(w.psid)
+	if not code then
+		return nil, "their caravan server cannot be reached"
+	end
+	opts.ReservedServerAccessCode = code
+	opts:SetTeleportData({ admin = true, server = w.psid })
+	return opts, nil
+end
+
+-- admin only (AdminService checks): send `admin` to the server the user `name` is on. Returns ok, message.
+function CaravanServers.follow(admin: Player, name: string): (boolean, string)
+	local okId, userId = pcall(Players.GetUserIdFromNameAsync, Players, name)
+	if not okId or type(userId) ~= "number" then
+		return false, "No player called " .. name
+	end
+	if Players:GetPlayerByUserId(userId) then
+		return false, name .. " is already in this server"
+	end
+	local m = whereStore()
+	if not m then
+		return false, "Server list is not available"
+	end
+	local okW, w = pcall(m.GetAsync, m, "W" .. userId)
+	if not okW then
+		return false, "Server list is busy, try again"
+	end
+	local opts, why = CaravanServers.route(w, function(psid)
+		local c = store()
+		local okE, e = if c then pcall(c.GetAsync, c, psid) else false, nil
+		return if okE and type(e) == "table" and type(e.code) == "string" and e.code ~= "" then e.code else nil
+	end)
+	if not opts then
+		return false, name .. ": " .. tostring(why)
+	end
+	local okT, err = pcall(TeleportService.TeleportAsync, TeleportService, game.PlaceId, { admin }, opts)
+	if not okT then
+		return false, "Teleport failed: " .. tostring(err)
+	end
+	return true, "Joining " .. name .. (if w.lobby then " in the Han" else " on the road")
+end
+
 -- caravan server -----------------------------------------------------------------------------------------------
 
 local S = { party = nil :: { [number]: boolean }?, caravan = 0, psid = "", at = os.time(), open = true, done = {} :: { [number]: boolean } }
@@ -253,6 +369,12 @@ local function arrive(player: Player)
 			task.spawn(beat)
 		end
 	end
+	if type(data) == "table" and data.admin == true then
+		local AdminService: any = require(script.Parent.AdminService)
+		if AdminService.isAdmin(player) then
+			return
+		end
+	end
 	if not CaravanServers.admit(S.party, player.UserId) or S.done[player.UserId] then
 		turnAway(player)
 	end
@@ -291,6 +413,7 @@ local function startCaravan()
 end
 
 function CaravanServers.start()
+	startWhere()
 	if Config.isJourney() then
 		startCaravan()
 	else

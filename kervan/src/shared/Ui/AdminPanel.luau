@@ -19,7 +19,7 @@ P.SECTION_H = 32
 
 -- sections: { { title, rows = { { name?, cols, group?, items = { { text, cmd, arg } } } } } }
 function P.build(gui, sections)
-	local refs = { groups = {}, buttons = {}, values = {} }
+	local refs = { groups = {}, buttons = {}, values = {}, inputs = {} }
 	local panel = W.wood(gui, "Admin", UDim2.new(1, -12, 0.5, 0), UDim2.new(0, P.W, 0, P.H), { anchor = V2(1, 0.5), corner = 12, z = 21 })
 	refs.panel = panel
 	W.text(panel, "Title", UDim2.new(0, 20, 0, 4), UDim2.new(0, 300, 0, 54), "Admin", { font = T.title, size = 40, strokeThick = 3.5, z = 24 })
@@ -51,6 +51,36 @@ function P.build(gui, sections)
 					refs.values[row.group] = value
 				end
 				y += 26
+			end
+			if row.input then
+				local inp = row.input
+				local bw0 = 110
+				local box = W.box(list, inp.cmd .. "Field", UDim2.new(0, 0, 0, y), UDim2.new(0, inner - bw0 - P.GAP, 0, P.BTN_H), T.track, { corner = 9, z = 25 })
+				W.stroke(box, T.brass, 2, 0)
+				local tb = W.new("TextBox", {
+					Name = "Input",
+					Position = UDim2.new(0, 10, 0, 0),
+					Size = UDim2.new(1, -20, 1, 0),
+					BackgroundTransparency = 1,
+					Text = "",
+					PlaceholderText = inp.placeholder,
+					PlaceholderColor3 = T.muted,
+					TextColor3 = T.cream,
+					FontFace = T.body,
+					TextSize = 18,
+					TextXAlignment = E.Enum.TextXAlignment.Left,
+					ClearTextOnFocus = false,
+					ZIndex = 27,
+				}, box)
+				refs.inputs[inp.cmd] = tb
+				local b = W.button(list, inp.button, UDim2.new(0, inner - bw0, 0, y), UDim2.new(0, bw0, 0, P.BTN_H), inp.color or T.green, { corner = 9, z = 25, outline = 2.5 })
+				W.text(b, "Label", UDim2.new(0, 4, 0, 0), UDim2.new(1, -8, 1, 0), inp.button, { font = T.label, size = 16, alignX = E.Enum.TextXAlignment.Center, strokeThick = 2, z = 28 })
+				b:SetAttribute("Cmd", inp.cmd)
+				b:SetAttribute("FromInput", true)
+				b:SetAttribute("Base", inp.color or T.green)
+				table.insert(refs.buttons, b)
+				y += P.BTN_H + P.GAP + 4
+				continue
 			end
 			local cols = row.cols or 4
 			local bw = (inner - (cols - 1) * P.GAP) / cols
