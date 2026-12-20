@@ -46,6 +46,8 @@ Items.LIST = {
 	{ id = "Cover", name = "Saddle Cover", group = "Tool", slots = 1, kg = 3, value = 6, shape = "folded", color = { 44, 79, 138 } },
 	{ id = "Tent", name = "Tent", group = "Tool", slots = 2, kg = 12, value = 25, shape = "bigroll", color = { 226, 210, 176 } },
 	{ id = "FirePot", name = "Fire Pot", group = "Tool", slots = 1, kg = 2, value = 10, small = true, shape = "firepot", color = { 150, 84, 50 } },
+	-- v49 a brass tap: pushed into a cactus it gives water for you, your camel and a small waterskin (once a cactus)
+	{ id = "CactusTap", name = "Cactus Tap", group = "Tool", slots = 1, kg = 2, value = 12, small = true, shape = "tap", color = { 204, 154, 62 } },
 	-- weapons (step 8e): held in the hand they show the real Roblox gear (Enemies.WEAPONS); these are the looks on the ground
 	{ id = "Club", name = "Wooden Club", group = "Weapon", slots = 1, kg = 3, value = 6, small = true, shape = "club", color = { 120, 84, 52 } },
 	{ id = "Scimitar", name = "Scimitar", group = "Weapon", slots = 1, kg = 3, value = 30, small = true, shape = "scimitar", color = { 196, 200, 206 } },
@@ -63,6 +65,9 @@ Items.LIST = {
 	{ id = "SilverPlate", name = "Silver Plate", group = "Trade", slots = 1, kg = 2, value = { 40, 70 }, small = true, shape = "plate", color = { 210, 214, 222 } },
 	{ id = "Fur", name = "Fur", group = "Trade", slots = 1, kg = 8, value = { 15, 60 }, shape = "folded", color = { 128, 96, 70 } },
 	{ id = "Honey", name = "Honey Jar", group = "Trade", slots = 1, kg = 6, value = { 15, 35 }, shape = "jar", color = { 232, 170, 48 } },
+	-- v49 goods worth carrying: binoculars (hold and tap LOOK to see far) and a painting of the desert
+	{ id = "Binoculars", name = "Binoculars", group = "Trade", slots = 1, kg = 2, value = { 35, 80 }, small = true, shape = "binoculars", color = { 92, 62, 40 } },
+	{ id = "Painting", name = "Painting", group = "Trade", slots = 1, kg = 6, value = { 60, 150 }, shape = "painting", color = { 200, 152, 60 } },
 	{ id = "Lapis", name = "Lapis Stone", group = "Trade", slots = 1, kg = 2, value = { 50, 140 }, small = true, shape = "gem", color = { 38, 70, 170 } },
 	-- v39 rare things: the wandering merchant's wares (dear, never in chests) and a drum to play by the fire
 	{ id = "OilLamp", name = "Oil Lamp", group = "Rare", slots = 1, kg = 2, value = 60, small = true, shape = "lamp", color = { 214, 160, 62 } },
@@ -641,6 +646,59 @@ local function shapes(add, it)
 		cy("WaistBand", 0.06, 0.46, 0, 0.5, 0, { 190, 150, 70 })
 		cy("Foot", 0.18, 0.7, 0, 0.09, 0, col, 0.85)
 		cy("FootRim", 0.05, 0.76, 0, 0.2, 0, { 236, 230, 214 })
+	elseif s == "binoculars" then
+		-- two leather barrels with brass rims, glass lenses in front, eyepieces behind, a bridge with a focus wheel
+		cz("Main", 1.0, 0.5, -0.3, 0.3, 0, col)
+		cz("Barrel2", 1.0, 0.5, 0.3, 0.3, 0, col)
+		for k, x in { -0.3, 0.3 } do
+			cz("Rim" .. k, 0.14, 0.58, x, 0.3, -0.5, GOLD)
+			cz("Lens" .. k, 0.04, 0.42, x, 0.3, -0.58, { 150, 196, 220 }, 1, "Glass")
+			cz("Eye" .. k, 0.22, 0.4, x, 0.3, 0.58, IRON)
+			cz("EyeRim" .. k, 0.06, 0.44, x, 0.3, 0.42, GOLD, 0.85)
+			bx("Grip" .. k, 0.06, 0.3, 0.5, x + (if x < 0 then -0.23 else 0.23), 0.3, 0, col, 0.75)
+		end
+		bx("Bridge", 0.36, 0.14, 0.46, 0, 0.42, 0.12, GOLD)
+		cx("Wheel", 0.2, 0.26, 0, 0.56, 0.12, GOLD, 0.8)
+		bx("Strap", 1.1, 0.05, 0.08, 0, 0.08, 0.46, LEATHER)
+		bx("Shine", 0.06, 0.05, 0.6, -0.42, 0.5, -0.05, col, 1.6)
+	elseif s == "painting" then
+		-- a gilded frame round a little desert scene (sky, dunes, sun, a camel), propped on a back leg
+		bx("Main", 1.78, 1.44, 0.1, 0, 0.88, 0, { 136, 182, 220 })
+		bx("Sky2", 1.78, 0.5, 0.04, 0, 1.36, -0.06, { 170, 204, 230 })
+		cz("Sun", 0.04, 0.36, -0.48, 1.22, -0.09, { 250, 214, 110 })
+		bx("Dune", 1.78, 0.5, 0.04, 0, 0.41, -0.07, { 222, 170, 96 })
+		bx("Dune2", 1.1, 0.34, 0.04, 0.32, 0.6, -0.075, { 196, 140, 74 }, nil, nil, CF.Angles(0, 0, math.rad(8)))
+		bx("CamelBody", 0.3, 0.12, 0.02, 0.22, 0.8, -0.1, INK)
+		bx("CamelHump", 0.13, 0.08, 0.02, 0.2, 0.89, -0.1, INK)
+		bx("CamelNeck", 0.05, 0.18, 0.02, 0.39, 0.88, -0.1, INK, nil, nil, CF.Angles(0, 0, math.rad(-20)))
+		bx("CamelHead", 0.11, 0.05, 0.02, 0.45, 0.96, -0.1, INK)
+		bx("CamelLegA", 0.03, 0.14, 0.02, 0.12, 0.68, -0.1, INK)
+		bx("CamelLegB", 0.03, 0.14, 0.02, 0.32, 0.68, -0.1, INK)
+		bx("FrameTop", 2.1, 0.17, 0.2, 0, 1.68, 0, col)
+		bx("FrameBottom", 2.1, 0.17, 0.2, 0, 0.085, 0, col)
+		bx("FrameLeft", 0.17, 1.76, 0.2, -0.97, 0.88, 0, col, 0.92)
+		bx("FrameRight", 0.17, 1.76, 0.2, 0.97, 0.88, 0, col, 0.92)
+		bx("Inner", 1.82, 0.05, 0.14, 0, 1.58, -0.02, col, 0.7)
+		for k, at in { { -0.97, 1.68 }, { 0.97, 1.68 }, { -0.97, 0.085 }, { 0.97, 0.085 } } do
+			ball("Stud" .. k, 0.24, at[1], at[2], -0.04, col, 1.2)
+		end
+		bx("Back", 1.8, 1.46, 0.03, 0, 0.88, 0.065, WOOD, 0.9)
+		bx("Leg", 0.12, 1.3, 0.1, 0, 0.62, 0.3, WOOD, nil, nil, CF.Angles(math.rad(-22), 0, 0))
+	elseif s == "tap" then
+		-- a brass spigot: an iron spike to push into the cactus, a fat body with bands, a T handle and a spout
+		cz("Main", 0.7, 0.36, 0, 0.3, 0, col)
+		cz("Collar", 0.1, 0.46, 0, 0.3, -0.36, col, 0.8)
+		cz("Band", 0.06, 0.42, 0, 0.3, 0.2, col, 1.2)
+		cz("Spike", 0.4, 0.16, 0, 0.3, -0.6, IRON)
+		cz("Tip", 0.2, 0.09, 0, 0.3, -0.88, IRON, 1.25)
+		cy("Stem", 0.3, 0.12, 0, 0.56, 0.02, col, 0.9)
+		cx("Handle", 0.6, 0.1, 0, 0.72, 0.02, col)
+		ball("KnobA", 0.18, -0.3, 0.72, 0.02, RED)
+		ball("KnobB", 0.18, 0.3, 0.72, 0.02, RED)
+		bx("Spout", 0.14, 0.14, 0.32, 0, 0.3, 0.46, col, 0.9)
+		cy("Lip", 0.22, 0.16, 0, 0.2, 0.6, col, 0.85)
+		ball("Drop", 0.12, 0, 0.06, 0.6, { 120, 190, 230 }, 1, "Glass")
+		bx("Shine", 0.4, 0.04, 0.05, 0, 0.47, -0.04, col, 1.5)
 	else
 		bx("Main", 1, 1, 1, 0, 0.5, 0, col)
 	end

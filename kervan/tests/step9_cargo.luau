@@ -36,7 +36,7 @@ end
 CS.manual = true -- no camel AI in the test: positions are set by hand
 
 -- items --------------------------------------------------------------------------------------------------
-check("E4 list: 47 things (36 + 3 weapons + ammo + 6 rare + map)", #Items.LIST == 47, #Items.LIST)
+check("E4 list: 50 things (36 + 3 weapons + ammo + 6 rare + map + 3 v49 items)", #Items.LIST == 50, #Items.LIST)
 local badLook, maxParts, maxSize = {}, 0, 0
 for _, it in Items.LIST do
 	local ok, m = pcall(Items.build, it.id, { anchored = true })
@@ -209,6 +209,40 @@ if siteIdx then
 	local gone = siteItems(siteIdx) == ""
 	CG.fillSite(siteIdx, siteModel, JS.state.plan.places[siteIdx])
 	check("a site that streams back in has the same things", gone and siteItems(siteIdx) == before, before)
+end
+
+-- v49 variety: things found often this run come up less; an overdue tool is sure to turn up
+do
+	local saved = table.clone(CG.seen)
+	table.clear(CG.seen)
+	local base = CG.varied({ Pottery = 1, Waterskin = 1 })
+	CG.seen.Pottery = 4
+	CG.seen.Waterskin = 4
+	local after = CG.varied({ Pottery = 1, Waterskin = 1 })
+	check("v49: a trade good found 4 times is much rarer, water only a little", after.Pottery < base.Pottery * 0.45 and after.Waterskin > base.Waterskin * 0.6, string.format("%.2f %.2f", after.Pottery, after.Waterskin))
+	table.clear(CG.seen)
+	check("v49: no tool is overdue at the very start", CG.overdue(0.02) == nil)
+	check("v49: the shovel is the first tool due down the road", CG.overdue(0.12) == "Shovel")
+	CG.seen.Shovel = 1
+	check("v49: once a shovel is found, the next tool is due", CG.overdue(0.12) == nil and CG.overdue(0.16) == "Rope")
+	table.clear(CG.seen)
+	for k, v in saved do
+		CG.seen[k] = v
+	end
+	local shovelHomes = 0
+	for _, kind in { "House", "Hamlet", "Tent", "Wreck", "Shed", "NomadCamp", "Ruin", "MillOasis" } do
+		if (CG.LOOT[kind].Shovel or 0) > 0 then
+			shovelHomes += 1
+		end
+	end
+	check("v49: shovels lie in houses, hamlets, tents, wrecks, sheds and camps", shovelHomes == 8, shovelHomes)
+	check("v49: water lies thick at the wells", CG.LOOT.WellOasis.Waterskin >= 6 and CG.EMPTY.WellOasis <= 0.1 and CG.LOOT.MillOasis.WaterBarrel >= 4)
+	check("v49: binoculars and paintings are goods, the tap is a tool", Items.BY_ID.Binoculars.group == "Trade" and Items.BY_ID.Painting.group == "Trade" and Items.BY_ID.CactusTap.group == "Tool")
+	check("v49: watchtowers hold binoculars, tombs paintings, sheds taps", (CG.LOOT.Watchtower.Binoculars or 0) > 1 and (CG.LOOT.Tomb.Painting or 0) > 0 and (CG.LOOT.Shed.CactusTap or 0) > 0)
+	if siteIdx then
+		local memo = CG.rolled[siteIdx]
+		check("v49: a site's roll is kept for the run", memo ~= nil)
+	end
 end
 
 check("the journey has no pack camel", CS.packCamel == nil)
@@ -462,6 +496,38 @@ do
 	check("an opened chest comes back open, with no prompt", again:GetAttribute("Opened") == true and again:FindFirstChild("Open", true) == nil and ((again.Lid.LidTop.Position - again.Main.Position) - rel0).Magnitude > 0.3)
 	chest:Destroy()
 	again:Destroy()
+end
+
+-- v49 the cactus tap: a cactus by you gives water once
+do
+	local sites = Workspace:FindFirstChild("Journey") and Workspace.Journey:FindFirstChild("Sites")
+	if sites then
+		local cactus = Instance.new("Model")
+		cactus.Name = "999_Cactus"
+		local trunk = Instance.new("Part")
+		trunk.Anchored = true
+		trunk.Size = Vector3.new(2, 8, 2)
+		trunk.CFrame = hrp.CFrame * CFrame.new(4, 0, 0)
+		trunk.Parent = cactus
+		cactus.PrimaryPart = trunk
+		cactus.Parent = sites
+		attrs.Thirst = 30
+		local ok = CG.tapCactus(fake, hrp)
+		check("v49: tapping a cactus gives water and marks it", ok == true and (attrs.Thirst or 0) >= 30 + Cargo.TAP.thirst and cactus:GetAttribute("Tapped") == true, attrs.Thirst)
+		check("v49: a tapped cactus gives no more", CG.tapCactus(fake, hrp) == false)
+		cactus:Destroy()
+		check("v49: no cactus near, no water", CG.tapCactus(fake, hrp) == false)
+	end
+	check("v49: the tap and the binoculars are tapped in hand", Cargo.PLAY.CactusTap ~= nil and Cargo.PLAY.Binoculars ~= nil and Cargo.PLAY.Binoculars.client == true)
+	local looks = 0
+	for _, id in { "Binoculars", "Painting", "CactusTap" } do
+		local m = Items.build(id)
+		if m.PrimaryPart and #m:GetChildren() > 8 then
+			looks += 1
+		end
+		m:Destroy()
+	end
+	check("v49: the three new things have their own looks", looks == 3, looks)
 end
 
 info(string.format("took %.1f s", os.clock() - t0))

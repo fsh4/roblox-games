@@ -3,7 +3,7 @@
 local Admin = {}
 
 -- the game is group-owned: admins are the group's owner and the members holding one of these roles (Studio is always admin)
-Admin.ROLES = { Admin = true } :: { [string]: boolean }
+Admin.ROLES = { Admin = true, Friends = true } :: { [string]: boolean }
 
 Admin.WEATHER = { "Clear", "Heat", "Sandstorm", "Storm", "Rain" }
 Admin.HOURS = { 6, 9, 12, 15, 18, 21, 0, 3 }

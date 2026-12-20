@@ -33,6 +33,7 @@ function DataService.defaultProfile()
 		Stats = { Joins = 0, PlayTime = 0, Runs = 0, Delivered = 0, BestKm = 0, Arrivals = 0, Nights = 0, Fires = 0, Revives = 0, Deaths = 0, Earned = 0 },
 		Supplies = {},
 		Tutorial = false,
+		NightGuide = false,
 		BonusDay = 0,
 		ReviveCredits = 0,
 		Receipts = {},

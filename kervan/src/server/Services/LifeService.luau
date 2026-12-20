@@ -195,6 +195,55 @@ local function layBody(player, character)
 	end)
 end
 
+-- a rider who dies falls off: the seat's weld would carry the body away on the camel (and anchoring the body
+-- later would freeze the camel with it)
+function LifeService.unseat(character)
+	local hum = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = hum and hum.SeatPart
+	if seat then
+		for _, w in seat:GetChildren() do
+			if w:IsA("Weld") and w.Name == "SeatWeld" then
+				w:Destroy()
+			end
+		end
+		hum.Sit = false
+	end
+end
+
+-- a dead traveller who leaves the server: their body stays on the road for the others (Dead Rails), a copy
+-- anchored where it lay, without the Revive prompt
+function LifeService.keepBody(character)
+	if not character or not character.Parent then
+		return nil
+	end
+	character.Archivable = true
+	local ok, copy = pcall(character.Clone, character)
+	if not ok or not copy then
+		return nil
+	end
+	for _, d in copy:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+			d.CanCollide = false
+		elseif d:IsA("ProximityPrompt") or d:IsA("Script") or d:IsA("LocalScript") then
+			d:Destroy()
+		end
+	end
+	local hum = copy:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+	end
+	local folder = Workspace:FindFirstChild("Bodies")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Bodies"
+		folder.Parent = Workspace
+	end
+	copy.Name = "Body"
+	copy.Parent = folder
+	return copy
+end
+
 -- a player died: they stay down until someone revives them
 function LifeService.down(player, cause: string?)
 	if dead[player] or S.ended then
@@ -213,6 +262,7 @@ function LifeService.down(player, cause: string?)
 	notify(nil, "bad", player.DisplayName .. " has fallen", "revive them with a bandage", "warn")
 	if typeof(player) == "Instance" and player.Character then
 		local ch = player.Character
+		LifeService.unseat(ch)
 		pcall(LifeService.ragdoll, ch)
 		task.delay(LifeService.RAGDOLL_TIME, function()
 			if dead[player] and ch.Parent then
@@ -519,6 +569,9 @@ function LifeService.start()
 		added(p)
 	end
 	Players.PlayerRemoving:Connect(function(p)
+		if dead[p] and not S.ended then
+			pcall(LifeService.keepBody, p.Character)
+		end
 		dead[p] = nil
 		S.asked[p] = nil
 		task.defer(LifeService.checkWipe)

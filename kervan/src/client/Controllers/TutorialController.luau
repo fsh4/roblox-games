@@ -391,6 +391,11 @@ local function follow(st)
 	end
 end
 
+-- the night guide shares the world guide: a trail and outline to an item id or "camel", nil clears it
+function TutorialController.guide(target)
+	follow({ target = target })
+end
+
 -- tracker and HUD glow ---------------------------------------------------------------------------------------
 
 local function setPulse(name)

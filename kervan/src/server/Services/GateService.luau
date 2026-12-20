@@ -1,7 +1,8 @@
 -- v36 the end of the road (after Dead Rails' fort and bridge): the caravan reaches the Blue Dome City and finds the
--- gate shut. A countdown runs while the guards open it, raiders come in waves from the dunes, the doors creak
--- open a little at a time. At zero they swing wide, the raiders give up, the city celebrates (fireworks are drawn by
--- the clients), everything is sold, the summary shows and everyone goes back to the Han. No staying on.
+-- gate shut. v49: the guards open it while the caravan holds off counted waves (3 raiders and 2 jackals, one more of
+-- each every wave, riders with the last). Each beaten wave the heavy doors give a little with a thud; after the last
+-- they swing wide, the raiders give up, the city celebrates (fireworks are drawn by the clients), everything is
+-- sold, the summary shows and everyone goes back to the Han. No staying on.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,7 +17,19 @@ local LifeService = require(script.Parent.LifeService)
 
 local GateService = {}
 
-local S = { phase = "road", left = 0, nextWave = 0, waves = 0, doors = nil :: { any }?, doorsOf = nil :: Instance?, openAt = 0 }
+local S = {
+	phase = "road",
+	wave = 0,
+	recs = {} :: { any },
+	waveT = 0,
+	breakT = 0,
+	total = 0,
+	angle = 0,
+	swing = nil :: { from: number, to: number, t: number, len: number }?,
+	doors = nil :: { any }?,
+	doorsOf = nil :: Instance?,
+	openAt = 0,
+}
 GateService.state = S
 
 local remotes
@@ -25,16 +38,6 @@ local function notify(kind, title, text, icon)
 	if remotes then
 		remotes.Notify:FireAllClients(kind, title, text, icon)
 	end
-end
-
-local function standing()
-	local n = 0
-	for _, p in Players:GetPlayers() do
-		if not LifeService.isDead(p) then
-			n += 1
-		end
-	end
-	return n
 end
 
 -- the door parts of the city model (this run's, or the one given), each with its hinge
@@ -88,30 +91,94 @@ local function gatePos(): Vector3?
 	return city and city:GetPivot().Position or nil
 end
 
+-- the doors move to an angle over a while, with a little overshoot (heavy wood settling on its hinges)
+local function swingTo(angle: number, len: number)
+	S.swing = { from = S.angle, to = angle, t = 0, len = len }
+	Workspace:SetAttribute("GateCreak", (Workspace:GetAttribute("GateCreak") or 0) + 1)
+end
+
+local function outBack(k: number): number
+	local c = 1.4
+	return 1 + (c + 1) * (k - 1) ^ 3 + c * (k - 1) ^ 2
+end
+
+local function stepDoors(dt: number)
+	local sw = S.swing
+	if not sw then
+		return
+	end
+	sw.t += dt
+	local k = math.clamp(sw.t / sw.len, 0, 1)
+	S.angle = sw.from + (sw.to - sw.from) * outBack(k)
+	GateService.setDoors(S.angle)
+	if k >= 1 then
+		S.swing = nil
+	end
+end
+
+-- how many of the wave are still up
+function GateService.alive(): number
+	local n = 0
+	for _, rec in S.recs do
+		if not rec.dead and rec.hum and rec.hum.Health > 0 and rec.root and rec.root.Parent then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function publish()
+	Workspace:SetAttribute("SiegeWave", S.wave)
+	Workspace:SetAttribute("SiegeWaves", Journey.SIEGE.waves)
+	Workspace:SetAttribute("SiegeLeft", GateService.alive())
+end
+
+local function rest(seconds: number)
+	S.breakT = seconds
+	Workspace:SetAttribute("SiegeNext", Workspace:GetServerTimeNow() + seconds)
+end
+
 function GateService.begin()
 	if S.phase ~= "road" then
 		return
 	end
 	local G = Journey.SIEGE
 	S.phase = "siege"
-	S.left = G.time
-	S.nextWave = 4
-	S.waves = 0
-	Workspace:SetAttribute("SiegeEnd", Workspace:GetServerTimeNow() + G.time)
-	notify("announce", "THE GATE IS SHUT", string.format("Hold out %d seconds while the guards open it", G.time), "warn")
+	S.wave = 0
+	S.recs = {}
+	S.total = 0
+	S.waveT = 0
+	rest(6)
+	S.angle = 0
+	Workspace:SetAttribute("SiegeOn", true)
+	publish()
+	notify("warn", "The city gate is shut", string.format("Hold it through %d waves while the guards open it", G.waves), "warn")
 end
 
 local function wave()
-	local G = Journey.SIEGE
 	local at = gatePos()
 	if not at then
 		return
 	end
-	S.waves += 1
-	local foot = math.clamp(1 + standing(), G.foot[1], G.foot[2])
-	local mounted = S.waves % G.riders == 0
-	EnemyService.siegeWave(at, foot, mounted)
-	notify("bad", if mounted then "Riders at the gate!" else "Raiders at the gate!", "hold them off", "warn")
+	S.wave += 1
+	S.waveT = 0
+	Workspace:SetAttribute("SiegeNext", nil)
+	local raiders, jackals, riders = Journey.siegeWave(S.wave)
+	S.recs = EnemyService.siegeWave(at, raiders, jackals, riders)
+	local G = Journey.SIEGE
+	local last = S.wave >= G.waves
+	notify("bad", if last then "Last wave!" else string.format("Wave %d of %d", S.wave, G.waves), if riders > 0 then "raiders, jackals and riders" else "raiders and jackals at the gate", "warn")
+end
+
+local function beaten()
+	local G = Journey.SIEGE
+	if S.wave >= G.waves then
+		GateService.open()
+		return
+	end
+	swingTo(G.creak * S.wave, 1.4)
+	rest(G.breather)
+	notify("good", "Wave beaten", "the gate gives a little - pick up what they dropped", "check")
 end
 
 function GateService.open()
@@ -121,17 +188,12 @@ function GateService.open()
 	local G = Journey.SIEGE
 	S.phase = "open"
 	S.openAt = os.clock()
-	Workspace:SetAttribute("SiegeEnd", nil)
+	S.breakT = 0
+	Workspace:SetAttribute("SiegeOn", nil)
+	Workspace:SetAttribute("SiegeNext", nil)
 	Workspace:SetAttribute("HomeAt", Workspace:GetServerTimeNow() + G.home)
 	EnemyService.retreat()
-	task.spawn(function()
-		local t = 0
-		while t < G.swing do
-			t += task.wait()
-			local k = math.clamp(t / G.swing, 0, 1)
-			GateService.setDoors(G.creak + (100 - G.creak) * (1 - (1 - k) ^ 3))
-		end
-	end)
+	swingTo(100, G.swing)
 	JourneyService.open()
 	task.delay(G.home, function()
 		for _, p in Players:GetPlayers() do
@@ -141,6 +203,7 @@ function GateService.open()
 end
 
 function GateService.step(dt: number)
+	stepDoors(dt)
 	local js = JourneyService.state
 	if S.phase == "road" then
 		if js.atGate and not js.arrived then
@@ -153,19 +216,32 @@ function GateService.step(dt: number)
 	end
 	if LifeService.state and LifeService.state.ended then
 		S.phase = "lost"
-		Workspace:SetAttribute("SiegeEnd", nil)
+		Workspace:SetAttribute("SiegeOn", nil)
+		Workspace:SetAttribute("SiegeNext", nil)
 		return
 	end
 	local G = Journey.SIEGE
-	S.left -= dt
-	S.nextWave -= dt
-	if S.nextWave <= 0 and S.left > 12 then
-		S.nextWave = G.wave[1] + math.random() * (G.wave[2] - G.wave[1])
-		wave()
+	S.total += dt
+	if S.breakT > 0 then
+		S.breakT -= dt
+		if S.breakT <= 0 then
+			S.breakT = 0
+			wave()
+		end
+	else
+		S.waveT += dt
+		-- spawning is spread over a moment: a wave counts as beaten once it is out and all of it is down
+		if S.waveT > 3 and GateService.alive() == 0 then
+			beaten()
+		elseif S.waveT > G.waveMax then
+			beaten()
+		end
 	end
-	GateService.setDoors(G.creak * math.clamp(1 - S.left / G.time, 0, 1))
-	if S.left <= 0 then
+	if S.phase == "siege" and S.total > G.time then
 		GateService.open()
+	end
+	if S.phase == "siege" then
+		publish()
 	end
 end
 

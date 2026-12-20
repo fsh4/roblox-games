@@ -137,6 +137,20 @@ CG.equip(fake, 1)
 local lit = CG.use(fake)
 local fire = next(Camps.fires)
 check("hold firewood and USE: a fire at your feet, the wood gone", lit and fire ~= nil and attrs.Bag == "" and fire.Parent == campFolder, attrs.Bag)
+-- v49 night guide: one bundle of firewood for a traveller who has none, once a run
+do
+	local camelCargo = ride:GetAttribute("Cargo") or ""
+	local hadOnCamel = string.find(camelCargo, "Firewood", 1, true) ~= nil
+	local where = RS.nightWood(fake)
+	if hadOnCamel then
+		check("v49: firewood already on the camel: none given", where == nil)
+	else
+		check("v49: no firewood: the night guide puts a bundle in your bag", where == "Bag" and attrs.Bag == "Firewood", where)
+		check("v49: only once a run", RS.nightWood(fake) == nil)
+		CG.takeAt(fake, "Bag", 1)
+	end
+	RS.woodGiven[fake] = nil
+end
 if fire then
 	local d = (fire.PrimaryPart.Position - hrp.Position) * Vector3.new(1, 0, 1)
 	check("it burns 2:30 and sits just in front of you", fire:GetAttribute("Fuel") == 150 and d.Magnitude < 4 and d:Dot(hrp.CFrame.LookVector) > 0, d.Magnitude)

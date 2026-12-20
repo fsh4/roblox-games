@@ -38,6 +38,9 @@ local EXTRA: { [string]: { tag: string, you: string } } = {
 	Goggles = { tag = "Rare", you = "Keep it on you: sandstorms no longer blind you or blur your eyes" },
 	Whip = { tag = "Rare", you = "Tap to crack it: hits hard what is in front, scares jackals, spurs your camel" },
 	Darbuka = { tag = "Rare", you = "Tap to play a beat for the caravan" },
+	CactusTap = { tag = "Water", you = "Stand by a cactus and press TAP: water for you, your camel and a small waterskin. Once a cactus" },
+	Binoculars = { tag = "Goods", you = "Hold it and press LOOK to see far down the road. A trader pays well for it" },
+	Painting = { tag = "Goods", you = "A painting of the desert. A trader pays well for it" },
 }
 
 local function tagOf(id: string, group: string?): string

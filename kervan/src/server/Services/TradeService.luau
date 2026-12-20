@@ -1,6 +1,6 @@
 -- Step 8b: a trader at every oasis. Sell what you found for silver (less than the city pays, and less again for
 -- each one of a kind already sold to that trader), buy feed, water and tools. Everything is checked here: you must
--- stand by the trader, a camel's load only counts when the camel stands near you, and silver never goes negative.
+-- stand by the trader, your camel's load counts wherever the camel is (v49), and silver never goes negative.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -36,11 +36,10 @@ local function near(player, trader)
 	return root ~= nil and tr ~= nil and flatDist(root.Position, tr.Position) <= Trade.REACH
 end
 
+-- v49: the trader deals with your camel's load wherever the camel is (it only has to exist)
 local function camelNear(player)
 	local model = CamelService.ownedBy(player)
-	local root = hrp(player)
-	local cr = model and model:FindFirstChild("Root")
-	return cr ~= nil and root ~= nil and flatDist(cr.Position, root.Position) <= 40
+	return model ~= nil and model.Parent ~= nil and model:FindFirstChild("Root") ~= nil
 end
 
 local function silverOf(player)
@@ -120,7 +119,7 @@ function TradeService.sell(player, trader, from, index)
 	return true, id, price
 end
 
--- sell every trade good and relic you have here (arms, bag, and the camel if it stands near)
+-- sell every trade good and relic you have here (arms, bag, and your camel's load)
 function TradeService.sellGoods(player, trader)
 	local place = traders[trader]
 	if not place or not near(player, trader) then
@@ -162,7 +161,7 @@ function TradeService.buy(player, trader, id)
 	if silverOf(player) < price then
 		return false, "silver"
 	end
-	local where = CargoService.give(player, id)
+	local where = CargoService.give(player, id, { anyCamel = true })
 	if not where then
 		return false, "room"
 	end

@@ -46,7 +46,8 @@ end
 
 check("the group owner rank is admin", Admin.groupAdmin(255, "Owner"))
 check("the Admin role is admin", Admin.groupAdmin(254, "Admin"))
-check("another rank 254 role is not", not Admin.groupAdmin(254, "Friends"))
+check("v49: the Friends role is admin too (rank 2)", Admin.groupAdmin(2, "Friends"))
+check("a role not on the list is not", not Admin.groupAdmin(254, "Moderator"))
 check("members and guests are not", not Admin.groupAdmin(1, "Member") and not Admin.groupAdmin(0, "Guest"))
 check("a failed lookup is not", not Admin.groupAdmin(nil, nil) and not Admin.groupAdmin(0, "Admin"))
 

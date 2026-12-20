@@ -193,6 +193,13 @@ function PlayController.show(p: Player, id: string, beat: string)
 			SoundController.playAt(head, beat, if beat == "doum" then 1 else 0.85, 90, if beat == "tek" then 1.02 else 1)
 			burst(head.Position + head.CFrame.UpVector * 0.2, SPARK, Color3.fromRGB(255, 214, 120), if beat == "doum" then 6 else 3, 0.35, 5, 0.6)
 		end
+	elseif id == "CactusTap" then
+		task.delay(0.35, function()
+			local at = root.Position + root.CFrame.LookVector * 2.4
+			SoundController.playAt(root, "splash", 0.5, 50, 1.3)
+			burst(at, PUFF, Color3.fromRGB(150, 205, 235), 12, 0.6, 5, 0.6)
+			burst(at + Vector3.new(0, 1, 0), SPARK, Color3.fromRGB(200, 235, 255), 5, 0.3, 4, 0.5)
+		end)
 	elseif id == "Shovel" then
 		task.delay(0.3, function()
 			local at = root.Position + root.CFrame.LookVector * 2.6 - Vector3.new(0, 2.6, 0)
@@ -232,7 +239,15 @@ function PlayController.play(id: string): boolean
 		end
 		return true
 	end
-	local beat = if id == "Shovel" then "dig" else "crack"
+	local beat = if id == "Shovel" then "dig" elseif id == "CactusTap" then "tap" else "crack"
+	if id == "CactusTap" then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local j = Workspace:FindFirstChild("Journey")
+		if not root or not Cargo.cactusNear(j and j:FindFirstChild("Sites"), root.Position) then
+			remotes.Cargo:FireServer("play", beat)
+			return true
+		end
+	end
 	if id == "Darbuka" then
 		if now - beatAt > Cargo.BEAT_RESET then
 			beatI = 0

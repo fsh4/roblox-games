@@ -1,5 +1,6 @@
--- v36 the end of the road, on this screen: while the city gate is shut a banner counts down the siege; when it
--- opens, fireworks go up over the walls and the fountain until the summary shows (GateService runs the rest)
+-- v36 the end of the road, on this screen. v49: while the city gate is shut a small pill under the top bar shows the
+-- wave (and how many are left, or when the next comes); each time the doors give, a thud and a puff of dust at the
+-- gate; when it opens, fireworks go up over the walls and the fountain until the summary shows (GateService runs it)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,6 +13,7 @@ local Journey = require(Shared.Journey)
 local T = require(Shared.Ui.Theme)
 local W = require(Shared.Ui.Widgets)
 local SoundController = require(script.Parent.SoundController)
+local Dust = require(script.Parent.Dust)
 
 local CityController = {}
 
@@ -25,13 +27,7 @@ local COLOURS = {
 	Color3.fromRGB(120, 230, 120),
 }
 
--- "1:05"
-function CityController.clock(s: number): string
-	s = math.max(0, math.ceil(s))
-	return string.format("%d:%02d", s // 60, s % 60)
-end
-
-local banner, timeLabel
+local banner, waveLabel, infoLabel
 
 local function buildBanner()
 	local gui = Instance.new("ScreenGui")
@@ -40,11 +36,19 @@ local function buildBanner()
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 4
 	gui.Enabled = false
-	local box = W.box(gui, "Box", UDim2.new(0.5, 0, 0, 96), UDim2.new(0, 300, 0, 74), T.ink, { anchor = Vector2.new(0.5, 0), corner = 14, tr = 0.35, z = 2 })
-	W.text(box, "Title", UDim2.new(0, 0, 0, 6), UDim2.new(1, 0, 0, 26), "HOLD THE GATE", { font = T.title, size = 24, color = T.gold, alignX = Enum.TextXAlignment.Center, z = 3 })
-	timeLabel = W.text(box, "Time", UDim2.new(0, 0, 0, 34), UDim2.new(1, 0, 0, 34), "2:30", { font = T.title, size = 32, alignX = Enum.TextXAlignment.Center, z = 3 })
+	local box = W.glass(gui, "Pill", UDim2.new(0.5, 0, 0, 76), UDim2.new(0, 230, 0, 34), { anchor = Vector2.new(0.5, 0), corner = 17, z = 2, tr = 0.3 })
+	waveLabel = W.text(box, "Wave", UDim2.new(0, 14, 0, 0), UDim2.new(0, 96, 1, 0), "WAVE 1/4", { font = T.title, size = 18, color = T.gold, z = 3, stroke = false })
+	infoLabel = W.text(box, "Info", UDim2.new(0, 110, 0, 0), UDim2.new(1, -122, 1, 0), "", { font = T.body, size = 16, color = T.cream, alignX = Enum.TextXAlignment.Right, z = 3, stroke = false })
 	gui.Parent = player:WaitForChild("PlayerGui")
 	banner = gui
+end
+
+-- "WAVE 2/4", "3 left" / "next in 7"
+function CityController.pillText(wave: number, waves: number, left: number, nextIn: number?): (string, string)
+	if nextIn then
+		return if wave == 0 then "GET READY" else string.format("WAVE %d/%d", wave, waves), string.format("next in %d", math.max(0, math.ceil(nextIn)))
+	end
+	return string.format("WAVE %d/%d", wave, waves), if left == 1 then "1 left" else string.format("%d left", left)
 end
 
 local function city(): Model?
@@ -169,16 +173,42 @@ function CityController.start()
 		end
 	end
 	Workspace:GetAttributeChangedSignal("CaravanState"):Connect(changed)
+	Workspace:GetAttributeChangedSignal("GateCreak"):Connect(function()
+		local m = city()
+		if not m then
+			return
+		end
+		local cam = Workspace.CurrentCamera
+		for _, d in m:GetChildren() do
+			if d:IsA("BasePart") and d.Name == "GateDoor" then
+				SoundController.playAt(d, "thud", 1, 160, 0.55)
+				Dust.burst(d.Position - Vector3.new(0, d.Size.Y / 2 - 1, 0), 2)
+			end
+		end
+		local gate = m:FindFirstChild("GateDoor") :: BasePart?
+		if cam and gate and (cam.CFrame.Position - gate.Position).Magnitude < 120 then
+			task.spawn(function()
+				for i = 1, 8 do
+					local k = (8 - i) / 8
+					cam.CFrame *= CFrame.Angles(math.rad((math.random() - 0.5) * 0.8 * k), math.rad((math.random() - 0.5) * 0.8 * k), 0)
+					RunService.RenderStepped:Wait()
+				end
+			end)
+		end
+	end)
 	RunService.Heartbeat:Connect(function()
-		local at = Workspace:GetAttribute("SiegeEnd")
-		local on = at ~= nil and Workspace:GetAttribute("CaravanState") == "Siege"
+		local on = Workspace:GetAttribute("SiegeOn") == true and Workspace:GetAttribute("CaravanState") == "Siege"
 		if banner.Enabled ~= on then
 			banner.Enabled = on
 		end
 		if on then
-			local text = CityController.clock(at - Workspace:GetServerTimeNow())
-			if timeLabel.Text ~= text then
-				timeLabel.Text = text
+			local nextAt = Workspace:GetAttribute("SiegeNext")
+			local a, b = CityController.pillText(Workspace:GetAttribute("SiegeWave") or 0, Workspace:GetAttribute("SiegeWaves") or 4, Workspace:GetAttribute("SiegeLeft") or 0, if nextAt then nextAt - Workspace:GetServerTimeNow() else nil)
+			if waveLabel.Text ~= a then
+				waveLabel.Text = a
+			end
+			if infoLabel.Text ~= b then
+				infoLabel.Text = b
 			end
 		end
 	end)

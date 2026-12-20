@@ -216,6 +216,8 @@ Enemies.DROPS = {
 	Gunman = { Ammo = 5, Flintlock = 0.6, DriedMeat = 1, Bandage = 1, [""] = 1 },
 	Jackal = { Fur = 2, DryGrass = 2, FeedSack = 1, DriedMeat = 1.5, [""] = 1.5 },
 	Scorpion = { [""] = 1 },
+	-- v49 raiders at the city gate always leave something to fight with (and a pouch of shot besides)
+	Siege = { Ammo = 3, Flintlock = 1.4, Scimitar = 1.2 },
 } :: { [string]: { [string]: number } }
 
 -- 8d2: the day's scorpions (they sting camels, not people)

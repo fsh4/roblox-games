@@ -65,6 +65,14 @@ check("easter eggs show at most once a road", twice == 0, twice)
 check("new roadside kinds turn up", kinds.Watchtower and kinds.Tomb and kinds.NomadCamp and kinds.Stones)
 check("buildings keep off the road", near == 0, near)
 check("the siege is a few minutes", Journey.SIEGE.time >= 90 and Journey.SIEGE.time <= 240)
+do
+	local r1, j1, m1 = Journey.siegeWave(1)
+	local r2, j2 = Journey.siegeWave(2)
+	local _, _, mLast = Journey.siegeWave(Journey.SIEGE.waves)
+	check("v49: wave 1 is 3 raiders and 2 jackals, each wave one more", r1 == 3 and j1 == 2 and r2 == 4 and j2 == 3 and m1 == 0, string.format("%d %d %d %d", r1, j1, r2, j2))
+	check("v49: riders come only with the last wave", mLast > 0)
+	check("v49: raiders at the gate drop guns and ammo", (Enemies.DROPS.Siege.Ammo or 0) > 0 and (Enemies.DROPS.Siege.Flintlock or 0) > 0 and Enemies.DROPS.Siege[""] == nil)
+end
 
 local kit = ServerStorage:FindFirstChild("JourneyKit")
 local region = kit and kit:FindFirstChild("Region1")
@@ -99,6 +107,12 @@ if cityKit then
 	check("an open leaf swings into the city", open > inward + 2, string.format("%.1f -> %.1f", inward, open))
 	Gate.setDoors(0, city)
 	check("a shut leaf is back in place", (main.Position - shut.Position).Magnitude < 0.05)
+	local saved = Gate.state.recs
+	local up = { hum = { Health = 50 }, root = main }
+	local down = { dead = true, hum = { Health = 0 }, root = main }
+	Gate.state.recs = { up, down }
+	check("v49: the gate counts only the wave still standing", Gate.alive() == 1, Gate.alive())
+	Gate.state.recs = saved
 	city:Destroy()
 end
 

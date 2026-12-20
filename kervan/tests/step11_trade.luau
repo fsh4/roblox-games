@@ -117,7 +117,7 @@ if trader then
 	local ok, id, price = TS.sell(fake, trader, "Bag", 1)
 	check("sell from the bag: silver in, the thing gone", ok and id == "Spice" and price == p0 and attrs.Silver == p0 and attrs.Bag == "", attrs.Silver)
 	check("a second spice is cheaper here now", Trade.sellPrice("Spice", "MarketOasis", TS.soldAt.MarketOasis.Spice) < p0)
-	-- the camel's load counts only when the camel is near
+	-- v49: the camel's load counts wherever the camel is
 	ride:PivotTo(CFrame.new(tpos + Vector3.new(200, 3, 0)))
 	CG.addToCamel(ride, "Silk")
 	CG.addToCamel(ride, "FeedSack")
@@ -128,7 +128,7 @@ if trader then
 			camelRows += 1
 		end
 	end
-	check("a camel far away: its load is not for sale", camelRows == 0 and not st.camel and not TS.sell(fake, trader, "Camel", 1))
+	check("v49: a camel far away: its load is still for sale", camelRows == 2 and st.camel == true, camelRows)
 	ride:PivotTo(CFrame.new(tpos + Vector3.new(10, 3, -10)))
 	st = TS.state(fake, "MarketOasis", trader)
 	camelRows = 0
@@ -137,7 +137,7 @@ if trader then
 			camelRows += 1
 		end
 	end
-	check("the camel beside you: its load is listed", camelRows == 2 and st.camel and #st.buy == #Trade.BUY, camelRows)
+	check("the camel beside you: its load is listed too", camelRows == 2 and st.camel and #st.buy == #Trade.BUY, camelRows)
 	CG.add(fake, "Bag", "Dates")
 	local before = attrs.Silver
 	local okAll, total, n = TS.sellGoods(fake, trader)
@@ -154,6 +154,9 @@ if trader then
 	check("a barrel goes into your arms", okC and whereC == "Carry" and attrs.Carry == "WaterBarrel", whereC)
 	local okD, whereD = TS.buy(fake, trader, "WaterBarrel")
 	check("arms full: the barrel goes onto the camel beside you", okD and whereD == "Camel" and string.find(ride:GetAttribute("Cargo") or "", "WaterBarrel") ~= nil, whereD)
+	ride:PivotTo(CFrame.new(tpos + Vector3.new(300, 3, 0)))
+	local okE, whereE = TS.buy(fake, trader, "WaterBarrel")
+	check("v49: arms full, camel far away: what you buy still goes onto the camel", okE and whereE == "Camel", whereE)
 	check("the trader does not sell silk", not TS.buy(fake, trader, "Silk"))
 end
 

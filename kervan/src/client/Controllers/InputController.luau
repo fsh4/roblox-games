@@ -54,8 +54,26 @@ function InputController.wantRun()
 	return want and Config.isJourney()
 end
 
+-- shift is sprint here, so Roblox's shift lock moves to Ctrl: the PlayerModule's MouseLockController reads its
+-- keys from a BoundKeys StringValue and rebinds when it changes
+InputController.LOCK_KEYS = "LeftControl,RightControl"
+
+local function moveShiftLock(player)
+	task.spawn(function()
+		local ps = player:WaitForChild("PlayerScripts", 30)
+		local pm = ps and ps:WaitForChild("PlayerModule", 30)
+		local cm = pm and pm:WaitForChild("CameraModule", 30)
+		local mlc = cm and cm:WaitForChild("MouseLockController", 30)
+		local keys = mlc and mlc:WaitForChild("BoundKeys", 30)
+		if keys and keys:IsA("StringValue") then
+			keys.Value = InputController.LOCK_KEYS
+		end
+	end)
+end
+
 function InputController.start()
 	remotes = Net.client()
+	moveShiftLock(game:GetService("Players").LocalPlayer)
 	ContextActionService:BindAction("KervanRun", function(_, state)
 		if state == Enum.UserInputState.Begin then
 			flip()

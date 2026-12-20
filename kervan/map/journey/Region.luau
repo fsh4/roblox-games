@@ -316,70 +316,179 @@ function B.MarketOasis()
 	return k
 end
 
--- MILL OASIS: a wide oasis. A big pond with reeds feeds a stream to a two-storey mill with a turquoise
--- dome and a large wheel; a footbridge crosses the stream; date palm gardens, fodder haystacks and a
--- farmhouse lie behind; palms along the water.
+-- MILL OASIS (v49, after the norias of Hama): a stream runs from a spring pond past a stone weir to a great wooden
+-- noria. The wheel lifts the water in boxes on its rim and pours it into a stone aqueduct on tall arches that carries
+-- it to a cistern tower beside the domed mill. A village square with a well and the trader's stall lies across a
+-- footbridge, four houses round it, a dovecote tower and walled date gardens behind. Front -Z faces the road.
+local function noria(k, x, y, z, r)
+	local hub = CFrame.new(x, y, z) * CFrame.Angles(0, rad(90), 0)
+	local n = 16
+	local seg = 2 * r * math.sin(math.pi / n) * 1.08
+	k:raw("Cylinder", Vector3.new(4.4, 2.2, 2.2), hub, P.wood.d)
+	k:raw("Cylinder", Vector3.new(5.6, 1.1, 1.1), hub, P.stone.d)
+	for _, side in { -1.3, 1.3 } do
+		local plane = CFrame.new(x, y, z + side)
+		for i = 0, n - 1 do
+			local a = rad(i * 360 / n)
+			k:raw("Block", Vector3.new(seg, 0.7, 0.5), plane * CFrame.Angles(0, 0, a) * CFrame.new(0, r, 0), P.wood.m)
+		end
+		for i = 0, 5 do
+			k:raw("Block", Vector3.new(0.45, 2 * r, 0.45), plane * CFrame.Angles(0, 0, rad(i * 30)), P.wood.d)
+		end
+	end
+	for i = 0, n - 1 do
+		local a = rad(i * 360 / n + 180 / n)
+		local at = CFrame.new(x, y, z) * CFrame.Angles(0, 0, a)
+		k:raw("Block", Vector3.new(1.3, 1.1, 3.0), at * CFrame.new(0, r + 0.5, 0), if i % 2 == 0 then P.wood.l else P.wood.ml)
+	end
+end
+
+local function aqueduct(k, x, z0, z1, top)
+	local bay = 8
+	local n = math.floor((z1 - z0) / bay)
+	for i = 0, n do
+		local z = z0 + i * bay
+		k:chamfer(P.stone.md, 3.6, 1.2, 3.2, x, 0, z, 0.3)
+		k:block(P.stone.m, 3, top - 3, 2.4, x, (top - 3) / 2, z)
+		k:block(P.stone.ml, 3.3, 0.5, 2.7, x, top * 0.45, z)
+		if i < n then
+			local mid = z + bay / 2
+			k:block(P.stone.m, 3, 2.2, bay - 2.4, x, top - 1.9, mid)
+			for _, s in { -1, 1 } do
+				k:wedge(P.stone.m, 3, 1.6, 1.6, x, top - 3.8, mid + s * (bay / 2 - 2), if s < 0 then 180 else 0)
+			end
+		end
+	end
+	local len = n * bay
+	local mz = z0 + len / 2
+	k:block(P.stone.ml, 4, 0.8, len + 2.4, x, top - 0.4, mz)
+	for _, s in { -1, 1 } do
+		k:block(P.stone.l, 0.6, 1, len + 2.4, x + s * 1.7, top + 0.5, mz)
+	end
+	k:block(P.water, 2.6, 0.3, len + 2.4, x, top + 0.15, mz, 0, { smooth = true, name = "Water" })
+end
+
+local function dovecote(k, x, z)
+	k:cylV(P.stone.md, 1, 14, x, 0, z)
+	k:cylV(P.adobe.l, 15, 12, x, 1, z)
+	k:cylV(P.cream, 1.2, 12.6, x, 9, z)
+	k:cylV(P.adobe.ml, 1.4, 13, x, 16, z)
+	for ring = 0, 1 do
+		local y = 5 + ring * 4.4
+		for i = 0, 9 do
+			local a = rad(i * 36 + ring * 18)
+			k:block(P.ink, 0.9, 1.1, 0.3, x + sin(a) * 6.02, y, z + cos(a) * 6.02, math.deg(a))
+		end
+	end
+	for i = 0, 9 do
+		local a = rad(i * 36)
+		k:block(P.adobe.ml, 1.6, 1.6, 1.6, x + sin(a) * 5.8, 18.2, z + cos(a) * 5.8, math.deg(a))
+	end
+	k:ball(P.teal.m, 7, x, 17.4, z)
+	k:block(P.wood.d, 2.8, 4.6, 0.6, x, 3.3, z - 5.9)
+	k:block(P.adobe.ml, 3.6, 0.6, 0.8, x, 5.9, z - 6)
+end
+
 function B.MillOasis()
 	local k = Kit.prop("MillOasis")
 	local rng = Rng.new(3301)
-	O.waterGarden(k, -46, -10, 22, 14, 3310)
-	O.blob(k, O.GRASS, 8, -10, 40, 9, O.H.grass, 3311, { ring = 8 })
-	O.yard(k, 50, -10, 20, 18, 3312)
-	O.blob(k, O.DRY, -18, 72, 56, 30, O.H.dry, 3313)
-	-- the stream from the pond to the wheel, a footbridge over it
-	k:merge(J.canal(58, 5), 8.5, O.H.grass, -10, 90)
-	k:merge(J.bridge(8, 5), 6, O.H.grass, -10, 90)
-	O.path(k, { { 6, -114 }, { 6, -16 } }, 6)
-	O.path(k, { { 6, -4 }, { 6, 38 }, { -12, 46 } }, 5)
-	-- the mill: two storeys, a teal band and a dome
-	local mx, mz = 50, -10
-	local mill = Kit.prop("Mill")
-	Bd.shell(mill, { w = 18, d = 18, h = 13, wall = P.adobe.ml, band = P.teal.m, shutter = P.teal.m, door = 0, windows = 1 })
-	local top = Bd.PLINTH + 13 + 0.8
-	mill:octo(P.adobe.l, 3, 12, 0, top, 0)
-	mill:octo(P.teal.d, 0.8, 12.4, 0, top + 2.2, 0)
-	mill:ball(P.teal.m, 11, 0, top + 3, 0)
-	mill:cylV(P.brass.m, 1.8, 0.6, 0, top + 8.2, 0)
-	mill:ball(P.brass.l, 1.2, 0, top + 10.2, 0)
-	Bd.furnish(mill, 18, 18, Bd.PLINTH, rng, P.teal.m)
-	chest(mill, 0, 0.7, 4, 180)
-	k:merge(mill, mx, 0, mz, 180)
-	local hub = CFrame.new(mx - 11, 8, mz)
-	k:raw("Cylinder", Vector3.new(1.6, 15, 15), hub, P.wood.m)
-	k:raw("Cylinder", Vector3.new(1.8, 2.4, 2.4), hub, P.wood.d)
-	for i = 0, 9 do
-		local c = hub * CFrame.Angles(rad(i * 36), 0, 0)
-		k:raw("Block", Vector3.new(2.1, 0.6, 16), c, P.wood.d)
-		k:raw("Block", Vector3.new(2.4, 1.8, 0.4), c * CFrame.new(0, 0, -7.8), P.wood.l)
-	end
+	-- the stream: spring pond in the west, green banks, the canal east past the weir and the wheel
+	O.waterGarden(k, -78, 0, 17, 12, 3310)
+	O.blob(k, O.GRASS, 8, 0, 74, 13, O.H.grass, 3311, { ring = 7 })
+	k:merge(J.canal(132, 9), 6, O.H.grass, 0, 90)
+	k:block(P.stone.md, 1.8, 1.4, 12, 18, O.H.grass + 0.7, 0)
+	k:block(P.water, 1.2, 0.3, 9, 19.4, O.H.grass + 0.55, 0, 0, { smooth = true, name = "Water", tr = 0.3 })
+	-- the noria and its stone piers, the aqueduct from its top to the cistern tower by the mill
+	local wx, wr = 34, 11
+	noria(k, wx, wr + 0.4, 0, wr)
 	for _, s in { -1, 1 } do
-		k:block(P.stone.m, 1.2, 9, 1.2, mx - 11, 4.5, mz + s * 2)
+		k:block(P.stone.m, 2.6, wr + 2, 2.6, wx, (wr + 2) / 2, s * 4.2)
+		k:block(P.stone.ml, 3.2, 0.8, 3.2, wx, wr + 2.4, s * 4.2)
 	end
-	k:merge(C.sack(P.saffron.m), mx - 4, 0, mz - 12)
-	k:merge(C.sack(P.cream), mx - 2.4, 0, mz - 12.6)
-	k:merge(C.barrel(), mx + 6, 0, mz - 12)
-	-- a date palm garden behind the mill (no crop fields), haystacks of camel fodder by the barn
-	O.grove(k, -40, 66, 4, 9, 3320)
-	O.grove(k, 8, 70, 3, 7, 3321)
-	for _, p in { { 34, 40 }, { 42, 50 } } do
-		k:cylV(P.saffron.l, 2.6, 4, p[1], 0, p[2])
-		k:cylV(P.saffron.m, 1.2, 2.6, p[1], 2.6, p[2])
+	local top = 2 * wr + 1
+	k:block(P.stone.m, 6, top, 4, wx + 0.5, top / 2, 7.6)
+	k:block(P.stone.ml, 6.6, 0.8, 4.6, wx + 0.5, top + 0.4, 7.6)
+	k:block(P.wood.m, 3, 0.4, 3.4, wx, top - 0.2, 4.4)
+	aqueduct(k, wx + 0.5, 12, 68, top)
+	local cx, cz = wx + 0.5, 74
+	k:block(P.stone.m, 9, top + 2, 9, cx, (top + 2) / 2, cz)
+	k:block(P.teal.m, 9.4, 1, 9.4, cx, top - 2, cz)
+	k:block(P.stone.ml, 10, 0.8, 10, cx, top + 2.4, cz)
+	for _, a in { 0, 90, 180, 270 } do
+		local ar = rad(a)
+		k:block(P.stone.ml, 2, 1.6, 2, cx + sin(ar) * 4, top + 3.6, cz + cos(ar) * 4)
 	end
-	k:merge(J.wall(30, 2, 3340), -44, 0, 98)
-	k:merge(J.wall(24, 2, 3341), 2, 0, 98)
-	O.yard(k, -88, 44, 16, 14, 3351)
-	placeHouse(k, 1, 3350, -88, 44, -40, 44, true, { w = 18, d = 16 })
-	O.grove(k, 80, 46, 3, 6, 3360)
-	O.grove(k, -84, -34, 4, 8, 3370)
-	O.grove(k, -24, -40, 2, 5, 3371)
-	O.grove(k, -82, 12, 2, 5, 3372)
-	O.grove(k, 88, -16, 3, 7, 3373)
-	O.grove(k, 76, 88, 2, 5, 3374)
+	k:block(P.water, 7.4, 0.3, 7.4, cx, top + 2.9, cz, 0, { smooth = true, name = "Water" })
+	k:block(P.stone.ml, 1.2, 0.6, 5, cx + 5.4, 6, cz - 1, 0)
+	k:block(P.water, 0.8, 5.8, 0.8, cx + 6, 3, cz - 2.8, 0, { smooth = true, tr = 0.35 })
+	k:cylV(P.stone.md, 1, 6, cx + 6, 0, cz - 2.8)
+	-- the mill: two storeys with a teal band and a dome, grain sacks and millstones at its door
+	local mx, mz = 60, 76
+	local mill = Kit.prop("Mill")
+	Bd.shell(mill, { w = 20, d = 18, h = 13, wall = P.adobe.ml, band = P.teal.m, shutter = P.teal.m, door = 0, windows = 1 })
+	local roof = Bd.PLINTH + 13 + 0.8
+	mill:octo(P.adobe.l, 3, 12, 0, roof, 0)
+	mill:octo(P.teal.d, 0.8, 12.4, 0, roof + 2.2, 0)
+	mill:ball(P.teal.m, 11, 0, roof + 3, 0)
+	mill:cylV(P.brass.m, 1.8, 0.6, 0, roof + 8.2, 0)
+	mill:ball(P.brass.l, 1.2, 0, roof + 10.2, 0)
+	Bd.furnish(mill, 20, 18, Bd.PLINTH, rng, P.teal.m)
+	chest(mill, 0, 0.7, 4, 180)
+	k:merge(mill, mx, 0, mz, 0)
+	for i, at in { { mx - 8, mz - 13 }, { mx + 7, mz - 13 } } do
+		k:cylV(P.stone.l, 0.9, 4.2, at[1], 0, at[2])
+		k:cylV(P.stone.m, 0.5, 1, at[1], 0.9, at[2])
+		k:merge(C.sack(if i == 1 then P.saffron.m else P.cream), at[1] + 2.6, 0, at[2] - 1)
+	end
+	k:merge(C.barrel(), mx + 11, 0, mz - 8)
 	k:anchor("Loot", mx - 4, 0.6, mz - 14, 0, { Tier = 1 })
-	k:anchor("Loot", -14, 0.6, 38, 0, { Tier = 1 })
-	k:merge(J.well(), 22, 0, -56)
-	k:anchor("RestPoint", 6, 0.5, -56, 0, {})
-	k:anchor("TraderPoint", mx - 7, 0, mz - 16, 0, { Trader = "MillOasis" })
+	-- haystacks of camel fodder under a lean-to by the mill
+	for _, p in { { 82, 60 }, { 88, 70 }, { 80, 80 } } do
+		k:cylV(P.saffron.l, 2.8, 5, p[1], 0, p[2])
+		k:cylV(P.saffron.m, 1.4, 3.4, p[1], 2.8, p[2])
+		k:ball(P.saffron.l, 2.6, p[1], 4.3, p[2])
+	end
+	k:anchor("Loot", 84, 0.6, 66, 0, { Tier = 1 })
+	-- the way in: from the road over the footbridge to the square
+	O.path(k, { { 6, -114 }, { 6, -9 } }, 6)
+	k:merge(J.bridge(14, 6), 6, O.H.grass, 0, 90)
+	O.path(k, { { 6, 9 }, { -6, 26 }, { -22, 34 } }, 6)
+	O.path(k, { { -6, 26 }, { 26, 30 }, { 48, 64 } }, 4.5)
+	-- the square: paving, the well, the trader's stall facing the way in, benches and lamps
+	local qx, qz = -30, 48
+	k:cylV(P.stone.m, O.H.plaza, 34, qx, 0, qz)
+	k:cylV(P.stone.l, O.H.plaza + 0.02, 27, qx, 0, qz)
+	k:merge(J.well(), qx, O.H.plaza, qz + 4)
+	k:anchor("RestPoint", qx + 6, 0.5, qz + 4, 0, {})
+	stall(k, qx, qz - 11, 0, P.teal.m, P.cream, "fruit", true)
+	k:anchor("TraderPoint", qx, O.H.plaza, qz - 9.8, 0, { Trader = "MillOasis" })
+	stall(k, qx - 13, qz - 6, 30, P.saffron.m, P.cream, "pots", false)
+	O.lamp(k, qx + 12, qz - 10, C)
+	O.lamp(k, qx - 14, qz + 12, C)
+	k:merge(C.crate(31), qx + 10, O.H.plaza, qz + 6)
+	k:merge(C.sack(P.saffron.m), qx + 12, O.H.plaza, qz + 8)
+	k:anchor("Loot", qx + 11, O.H.plaza + 0.6, qz + 2, 0, { Tier = 1 })
+	trough(k, qx - 9, qz + 12, 90)
+	O.grove(k, qx + 14, qz + 16, 1, 2, 3390)
+	O.grove(k, qx - 16, qz - 2, 1, 2, 3391)
+	-- three houses round the square, each on a yard with a path to its door
+	local houses = { { -68, 40, 1, true }, { -62, 86, 1, false }, { -20, 92, 1, true } }
+	for i, h in houses do
+		O.yard(k, h[1], h[2], 16, 14, 3350 + i)
+		local door = placeHouse(k, h[3], 3360 + i, h[1], h[2], qx, qz, h[4], { w = 18, d = 16 })
+		O.path(k, { door, { qx + (door[1] - qx) * 0.45, qz + (door[2] - qz) * 0.45 } }, 4)
+	end
+	k:anchor("Loot", -52, 0.6, 62, 0, { Tier = 1 })
+	-- the dovecote across the stream, a walled date garden behind the mill
+	dovecote(k, 74, 26)
+	k:anchor("Loot", 74, 0.6, 18, 0, { Tier = 1 })
+	O.blob(k, O.GRASS, 74, 100, 24, 10, O.H.grass, 3370, { ring = 6 })
+	O.grove(k, 74, 100, 2, 8, 3371)
+	k:merge(J.wall(30, 2, 3374), 74, 0, 88)
+	-- palms along the water and round the pond
+	O.grove(k, -58, -20, 1, 4, 3380)
+	O.grove(k, 52, -18, 2, 6, 3382)
+	k:merge(J.well(), 26, 0, -48)
 	return k
 end
 
@@ -690,11 +799,49 @@ local function rock(v)
 	return J.rock(200 + v, 0.8 + v * 0.35)
 end
 
-local function saguaroArm(k, g, gl, s, y, out, up, d)
-	k:cylX(g, out, d * 0.9, s * (d / 2 + out / 2 - 0.2), y, 0, 0)
-	k:ball(g, d * 0.9, s * (d / 2 + out - 0.2), y, 0)
-	k:cylV(g, up, d * 0.9, s * (d / 2 + out - 0.2), y, 0)
-	k:ball(gl, d * 0.9, s * (d / 2 + out - 0.2), y + up, 0)
+-- v49 cacti, chunky LihFolk style: a thick trunk with darker ribs and cream spine dots, arms that elbow out and
+-- up, a flowering crown, and pebbles round the foot. Variant 3 is a prickly pear beside a barrel cactus.
+local function spines(k, x, y0, y1, z, step)
+	local y = y0
+	while y <= y1 do
+		k:block(P.cream, 0.16, 0.16, 0.16, x, y, z, 0, { nc = true })
+		y += step
+	end
+end
+
+local function ribbedTrunk(k, h, d, x, y, z)
+	local gl, gd = P.palm.l, P.palm.m
+	k:cylV(gl, h, d, x, y, z)
+	k:ball(gl, d, x, y + h, z)
+	for i = 0, 7 do
+		local a = rad(i * 45 + 22.5)
+		local rx, rz = sin(a) * d / 2, cos(a) * d / 2
+		k:block(gd, 0.22, h - 0.4, 0.22, x + rx, y + h / 2, z + rz, 0, { smooth = true, nc = true })
+		if i % 2 == 0 then
+			spines(k, x + sin(a) * (d / 2 + 0.1), y + 0.8, y + h - 0.6, z + cos(a) * (d / 2 + 0.1), 1.3)
+		end
+	end
+end
+
+local function saguaroArm(k, side, y, out, up, d)
+	local g, gl = P.palm.l, P.palm.l
+	local ad = d * 0.7
+	local x0 = side * (d / 2 + out / 2 - 0.1)
+	k:cylX(g, out, ad, x0, y, 0, 0)
+	local xe = side * (d / 2 + out - 0.1)
+	k:ball(g, ad * 1.05, xe, y, 0)
+	k:cylV(g, up, ad, xe, y, 0)
+	k:ball(gl, ad, xe, y + up, 0)
+	spines(k, xe + side * (ad / 2 + 0.08), y + 0.6, y + up - 0.3, 0, 1.1)
+	k:ball(P.madder.l, 0.42, xe, y + up + ad * 0.45, 0)
+end
+
+-- a few half-buried pebbles at the foot
+local function sandMound(k, r)
+	for i = 0, 3 do
+		local a = rad(i * 95 + 20)
+		k:ball(P.sand.d, 0.6 + (i % 2) * 0.3, sin(a) * r, 0.05, cos(a) * r)
+	end
 end
 
 local function cactus(v)
@@ -702,44 +849,47 @@ local function cactus(v)
 	local rng = Rng.new(600 + v)
 	local g, gl, gd = P.palm.m, P.palm.l, P.palm.d
 	if v == 3 then
-		-- prickly pear: flat paddles stacked at angles, pink fruit on the rims; a barrel cactus beside it
-		local pads = { { 0, 1.1, 0, 0, 0 }, { -0.9, 2.6, 0.1, 25, -30 }, { 0.9, 2.5, -0.1, -20, 30 }, { -1.6, 3.9, 0.2, 10, -50 }, { 0.3, 4.0, 0, -15, 10 }, { 1.7, 3.7, -0.2, 40, 55 } }
+		-- prickly pear: round paddles stacked at angles with spine dots and pink fruit; a barrel cactus beside it
+		sandMound(k, 3.2)
+		local pads = { { 0, 1.2, 0, 0, 0 }, { -1.0, 2.8, 0.1, 25, -30 }, { 1.0, 2.7, -0.1, -20, 30 }, { -1.7, 4.1, 0.2, 10, -50 }, { 0.3, 4.3, 0, -15, 10 }, { 1.8, 3.9, -0.2, 40, 55 } }
 		for i, pd in pads do
-			k:block(if i % 2 == 0 then gl else g, 1.8, 2.2, 0.45, pd[1], pd[2], pd[3], pd[4], { roll = pd[5], smooth = true })
+			local cf = Kit.cf(pd[1], pd[2], pd[3], pd[4], 0, pd[5]) * CFrame.Angles(0, rad(90), 0)
+			k:raw("Cylinder", Vector3.new(0.6, 2.3, 2.3), cf, if i % 2 == 0 then gl else g)
+			k:block(P.cream, 0.16, 0.16, 0.8, pd[1] + 0.4, pd[2] + 0.4, pd[3], pd[4], { nc = true })
+			k:block(P.cream, 0.16, 0.16, 0.8, pd[1] - 0.4, pd[2] - 0.3, pd[3], pd[4], { nc = true })
 		end
-		for _, f in { { -2.1, 4.9 }, { 0.3, 5.1 }, { 2.4, 4.6 } } do
-			k:ball(P.madder.l, 0.5, f[1], f[2], 0)
+		for _, f in { { -2.2, 5.2 }, { 0.3, 5.5 }, { 2.5, 4.9 } } do
+			k:ball(P.madder.l, 0.6, f[1], f[2], 0)
 		end
-		k:cylV(g, 1.6, 2.2, 3.4, 0, 1.4)
-		k:ball(g, 2.2, 3.4, 1.6, 1.4)
-		k:ball(P.saffron.l, 0.6, 3.4, 2.7, 1.4)
-		for i = 0, 7 do
-			local a = rad(i * 45)
-			k:block(gd, 0.12, 1.8, 0.12, 3.4 + sin(a) * 1.1, 1.1, 1.4 + cos(a) * 1.1, 0, { smooth = true })
+		-- barrel cactus: squat and ribbed, a ring of yellow flowers on top
+		k:cylV(g, 2.0, 2.6, 3.6, 0, 1.4)
+		k:ball(gl, 2.6, 3.6, 2.0, 1.4)
+		for i = 0, 9 do
+			local a = rad(i * 36)
+			k:block(gd, 0.16, 1.9, 0.16, 3.6 + sin(a) * 1.3, 1.1, 1.4 + cos(a) * 1.3, 0, { smooth = true, nc = true })
+			if i % 2 == 0 then
+				k:ball(P.saffron.l, 0.55, 3.6 + sin(a) * 0.6, 3.15, 1.4 + cos(a) * 0.6)
+			end
 		end
-		k:merge(J.rock(611, 0.6), -2.6, 0, 1.6)
+		k:merge(J.rock(611, 0.6), -2.8, 0, 1.8)
 		return k
 	end
-	-- saguaro: a round ribbed trunk, arms that bend up, a domed top with flowers
-	local h = if v == 1 then 9 else 13
-	local d = if v == 1 then 1.7 else 2.1
-	k:cylV(g, h, d, 0, 0, 0)
-	k:ball(gl, d, 0, h, 0)
-	for i = 0, 5 do
-		local a = rad(i * 60)
-		k:block(gd, 0.18, h - 0.6, 0.18, sin(a) * d / 2, h / 2 - 0.2, cos(a) * d / 2, 0, { smooth = true, nc = true })
-	end
-	saguaroArm(k, g, gl, 1, h * 0.42, 1.4, h * 0.3, d)
-	saguaroArm(k, g, gl, -1, h * (if v == 1 then 0.55 else 0.35), 1.2, h * 0.24, d)
+	-- saguaro: a thick ribbed trunk, two or three arms, a flowering crown
+	local h = if v == 1 then 8 else 11
+	local d = if v == 1 then 2.4 else 2.8
+	sandMound(k, d + 0.6)
+	ribbedTrunk(k, h, d, 0, 0, 0)
+	saguaroArm(k, 1, h * 0.42, 1.5, h * 0.28, d)
+	saguaroArm(k, -1, h * (if v == 1 then 0.58 else 0.36), 1.3, h * 0.22, d)
 	if v == 2 then
 		local f = Kit.prop("Arm")
-		saguaroArm(f, g, gl, 1, h * 0.6, 1.1, h * 0.18, d)
+		saguaroArm(f, 1, h * 0.62, 1.1, h * 0.17, d)
 		k:merge(f, 0, 0, 0, 90)
 	end
-	for _, o in { { 0.4, 0.3 }, { -0.4, 0.2 }, { 0, -0.45 } } do
-		k:ball(P.cream, 0.45, o[1], h + d * 0.4, o[2])
+	for _, o in { { 0.5, 0.3, P.cream }, { -0.5, 0.2, P.madder.l }, { 0, -0.55, P.saffron.l } } do
+		k:ball(o[3], 0.55, o[1], h + d * 0.4, o[2])
 	end
-	k:merge(J.rock(620 + v, 0.5), d + 1.2, 0, -1, rng:range(0, 90))
+	k:merge(J.rock(620 + v, 0.5), d + 1.4, 0, -1, rng:range(0, 90))
 	return k
 end
 

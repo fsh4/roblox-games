@@ -29,27 +29,29 @@ local people = {} -- player -> { Bag = {}, Carry = {}, held = 0, fresh = bool, h
 local taken = {} -- site index -> { [anchor index] = true }
 local siteLoose = {} -- site index -> { models }
 local promised = {} -- site index -> { item ids sure to be there (a camel ran low) }
+local tappedSites = {} -- site index -> true (a cactus tapped for water this run)
 local log = {} -- the newest lines last
 
 CargoService.camelItems = camelItems
 CargoService.people = people
 CargoService.log = log
+CargoService.tappedSites = tappedSites
 
 -- what lies where: site kind -> weighted list (an anchor stays empty with EMPTY chance)
 CargoService.LOOT = {
-	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5, Firewood = 2, Map = 0.6 },
-	Hamlet = { FeedSack = 3, DryGrass = 2, Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4, Firewood = 2.5, Tent = 0.4 },
-	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5, Map = 0.6 },
-	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3, Scimitar = 0.5, Ammo = 0.6 },
-	Wreck = { FeedSack = 2, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1, WaterBarrel = 1, Spice = 1, Silk = 0.5, Map = 0.7 },
-	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 2, Bandage = 1.5, Medicine = 1, Club = 0.8, Rope = 1, Torch = 1, Silk = 0.4, Ammo = 1, Map = 0.8 },
-	Shed = { FeedSack = 3, Shovel = 2, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1, Club = 1.5, Ammo = 0.5 },
-	WellOasis = { FeedSack = 3, Waterskin = 4, WaterBarrel = 1, Dates = 3, Honey = 1, Pottery = 1 },
-	MarketOasis = { FeedSack = 3, Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5 },
-	MillOasis = { WaterBarrel = 3, Waterskin = 3, FeedSack = 4, Honey = 1, DryGrass = 2 },
-	Watchtower = { Ammo = 2, Torch = 2, Rope = 2, Waterskin = 2, DriedMeat = 1.5, Firewood = 2, Club = 0.8, Flintlock = 0.15, Map = 1.5 },
-	Tomb = { Pottery = 2, SilverPlate = 1.5, Lapis = 1, Kilim = 1.5, Carpet = 1, CaravanSeal = 0.5, Decree = 0.3, Medicine = 1 },
-	NomadCamp = { FeedSack = 3, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 1.5, Carpet = 1, Tent = 0.8, Firewood = 2, Darbuka = 0.3, Map = 1.0 },
+	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 3, Dates = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5, Firewood = 2, Map = 0.6, Shovel = 0.6, Painting = 0.5, Binoculars = 0.35, CactusTap = 0.5 },
+	Hamlet = { FeedSack = 3, DryGrass = 2, Waterskin = 3, DriedMeat = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 2, Carpet = 1, SilverPlate = 1, Lapis = 0.4, Firewood = 2.5, Tent = 0.4, Shovel = 0.8, Painting = 0.6, Rope = 1 },
+	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5, Map = 0.6, Shovel = 0.4, CactusTap = 1 },
+	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3, Scimitar = 0.5, Ammo = 0.6, Painting = 0.5, Shovel = 0.5 },
+	Wreck = { FeedSack = 2, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1.5, WaterBarrel = 1, Spice = 1, Silk = 0.5, Map = 0.7, CactusTap = 0.6, Binoculars = 0.4 },
+	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 2, Bandage = 1.5, Medicine = 1, Club = 0.8, Rope = 1, Torch = 1, Silk = 0.4, Ammo = 1, Map = 0.8, Binoculars = 0.6, CactusTap = 0.6 },
+	Shed = { FeedSack = 3, Shovel = 2.5, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1, Club = 1.5, Ammo = 0.5, CactusTap = 1 },
+	WellOasis = { FeedSack = 3, Waterskin = 7, WaterBarrel = 3, Dates = 3, Honey = 1, Pottery = 1, CactusTap = 0.8 },
+	MarketOasis = { FeedSack = 3, Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5, Waterskin = 3, Painting = 0.8, Binoculars = 0.6 },
+	MillOasis = { WaterBarrel = 4, Waterskin = 5, FeedSack = 4, Honey = 1, DryGrass = 2, Shovel = 0.6 },
+	Watchtower = { Ammo = 2, Torch = 2, Rope = 2, Waterskin = 2, DriedMeat = 1.5, Firewood = 2, Club = 0.8, Flintlock = 0.15, Map = 1.5, Binoculars = 1.4 },
+	Tomb = { Pottery = 2, SilverPlate = 1.5, Lapis = 1, Kilim = 1.5, Carpet = 1, CaravanSeal = 0.5, Decree = 0.3, Medicine = 1, Painting = 0.9 },
+	NomadCamp = { FeedSack = 3, DryGrass = 2, Waterskin = 3, Cheese = 2, Dates = 2, Kilim = 2, Rope = 1.5, Carpet = 1, Tent = 0.8, Firewood = 2, Darbuka = 0.3, Map = 1.0, Shovel = 0.6, CactusTap = 1, Binoculars = 0.5 },
 	Stones = { Lapis = 1.5, SilverPlate = 1.5, Pottery = 2, OldSword = 0.4, CaravanSeal = 0.4, Ammo = 1 },
 	SandKing = { GoldCup = 3, Lapis = 2, Silk = 2, Decree = 1, Flintlock = 1 },
 	Snowman = { Medicine = 2, GoldCup = 1, Silk = 1, Honey = 2 },
@@ -57,8 +59,52 @@ CargoService.LOOT = {
 	Forage = { DryGrass = 3, Brushwood = 3 },
 }
 -- what a chest holds: the site's table plus a better chance at relics and trade goods
-CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1, Scimitar = 0.6, Flintlock = 0.3, Ammo = 1.2, Darbuka = 0.45 }
-CargoService.EMPTY = { House = 0.3, Hamlet = 0.3, Tent = 0.3, Ruin = 0.4, Wreck = 0.3, Fallen = 0.3, Shed = 0.3, Watchtower = 0.3, Tomb = 0.35, NomadCamp = 0.3, Stones = 0.4, SandKing = 0, Snowman = 0, Forage = 0.65 }
+CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1, Scimitar = 0.6, Flintlock = 0.3, Ammo = 1.2, Darbuka = 0.45, Painting = 0.7, Binoculars = 0.6 }
+CargoService.EMPTY = { House = 0.3, Hamlet = 0.3, Tent = 0.3, Ruin = 0.4, Wreck = 0.3, Fallen = 0.3, Shed = 0.3, Watchtower = 0.3, Tomb = 0.35, NomadCamp = 0.3, Stones = 0.4, SandKing = 0, Snowman = 0, Forage = 0.65, WellOasis = 0.05, MillOasis = 0.05, MarketOasis = 0.1 }
+-- v49 variety (Dead Rails: every run rolls its houses afresh, the rare things lie deeper down the track): a thing
+-- found often this run is less likely next time, and a tool nobody has found yet is sure to turn up past its share
+-- of the road (Shovel early). Rolls are kept per site, so a house that streams out and back in holds the same.
+CargoService.VARIETY = { each = 0.35, survival = 0.12 }
+CargoService.PITY = { Shovel = 0.1, Rope = 0.14, CactusTap = 0.18, Torch = 0.22, Bandage = 0.28, Binoculars = 0.34, Lockpick = 0.42, Painting = 0.5 }
+CargoService.PITY_KINDS = { House = true, Hamlet = true, Tent = true, Wreck = true, Shed = true, NomadCamp = true, Fallen = true, Watchtower = true, Ruin = true }
+local rolled = {} -- site index -> { [anchor] = item id or false }
+local seen = {} -- item id -> times rolled this run
+local rolledSeed = nil
+CargoService.rolled = rolled
+CargoService.seen = seen
+
+local function freshRun()
+	local seed = Workspace:GetAttribute("JourneySeed")
+	if seed ~= rolledSeed then
+		rolledSeed = seed
+		table.clear(rolled)
+		table.clear(seen)
+	end
+end
+
+-- the weights with the things already found this run made rarer
+function CargoService.varied(weights)
+	local out = {}
+	local v = CargoService.VARIETY
+	for id, w in weights do
+		local it = Items.BY_ID[id]
+		local k = if it and it.group == "Survival" then v.survival else v.each
+		out[id] = w / (1 + k * (seen[id] or 0))
+	end
+	return out
+end
+
+-- the tool overdue at this share of the road (not found yet), or nil
+function CargoService.overdue(f)
+	local best, bestAt = nil, math.huge
+	for id, at in CargoService.PITY do
+		if f >= at and (seen[id] or 0) == 0 and at < bestAt then
+			best, bestAt = id, at
+		end
+	end
+	return best
+end
+
 -- the first camp teaches the loop: these always lie there (v9: just three, the camel should not fill at the start)
 CargoService.CAMP = { "Waterskin", "Dates", "Carpet" }
 local FORAGE = { Bush = true }
@@ -483,7 +529,8 @@ function CargoService.addRounds(player, n)
 	return player:GetAttribute("Rounds")
 end
 
-function CargoService.give(player, id)
+-- opts.anyCamel: the camel takes it wherever it stands (a trader's sale); otherwise only a camel within 40 studs
+function CargoService.give(player, id, opts)
 	if id == "Ammo" then
 		CargoService.addRounds(player, Enemies.AMMO_POUCH)
 		return "Rounds"
@@ -494,7 +541,8 @@ function CargoService.give(player, id)
 	end
 	local model = CamelService and CamelService.ownedBy(player)
 	local root = hrp(player)
-	if model and root and model:FindFirstChild("Root") and flatDist(root.Position, model.Root.Position) < 40 and CargoService.addToCamel(model, id) then
+	local reach = model and root and model:FindFirstChild("Root") and (opts and opts.anyCamel or flatDist(root.Position, model.Root.Position) < 40)
+	if reach and CargoService.addToCamel(model, id) then
 		return "Camel"
 	end
 	if root then
@@ -826,6 +874,9 @@ function CargoService.promise(stat, pos, count)
 end
 
 function CargoService.fillSite(i, model, place)
+	if tappedSites[i] then
+		model:SetAttribute("Tapped", true)
+	end
 	if place.backdrop then
 		return
 	end
@@ -875,21 +926,44 @@ function CargoService.fillSite(i, model, place)
 	local paced = table_ and CargoService.paced(table_, f, party)
 	local placed = 0
 	local cap = if LANDMARK[kind] or kind == "Forage" then 99 else CargoService.maxThings(f) + math.floor((party - 1) / 2)
-	for k, pos in spots do
-		local id
-		if kind == "StartCamp" then
-			id = CargoService.CAMP[k]
-		else
-			local empty = (CargoService.EMPTY[kind] or 0.15) + (if LANDMARK[kind] or kind == "Forage" then 0 else CargoService.PACE.emptyEarly * (1 - f)) - 0.05 * (party - 1)
-			local roll = rng:NextNumber()
-			id = pick(rng, paced)
-			if roll < empty or placed >= cap then
-				id = nil
+	freshRun()
+	local memo = rolled[i]
+	if not memo then
+		memo = {}
+		for k in spots do
+			local id
+			if kind == "StartCamp" then
+				id = CargoService.CAMP[k]
+			else
+				local empty = (CargoService.EMPTY[kind] or 0.15) + (if LANDMARK[kind] or kind == "Forage" then 0 else CargoService.PACE.emptyEarly * (1 - f)) - 0.05 * (party - 1)
+				local roll = rng:NextNumber()
+				id = pick(rng, CargoService.varied(paced))
+				if roll < empty or placed >= cap then
+					id = nil
+				end
 			end
+			if id then
+				placed += 1
+				seen[id] = (seen[id] or 0) + 1
+			end
+			memo[k] = id or false
 		end
-		if id then
-			placed += 1
+		local due = CargoService.PITY_KINDS[kind] and #spots > 0 and CargoService.overdue(f)
+		if due then
+			local slot = 1
+			for k in spots do
+				if memo[k] == false then
+					slot = k
+					break
+				end
+			end
+			memo[slot] = due
+			seen[due] = (seen[due] or 0) + 1
 		end
+		rolled[i] = memo
+	end
+	for k, pos in spots do
+		local id = memo[k] or nil
 		if id and not done[k] then
 			local m = CargoService.spawnLoose(id, pos, { site = i, anchor = k, yaw = rng:NextNumber(0, math.pi * 2) })
 			table.insert(list, m)
@@ -1363,6 +1437,42 @@ function CargoService.yelps(player, root: BasePart)
 	return n
 end
 
+-- v49 the cactus tap: a cactus near you gives water once (you drink, your camel near you drinks, a waterskin fills)
+
+local function siteFolder(): Instance?
+	local j = Workspace:FindFirstChild("Journey")
+	return j and j:FindFirstChild("Sites")
+end
+
+function CargoService.tapCactus(player, root)
+	local cactus = Cargo.cactusNear(siteFolder(), root.Position)
+	if not cactus then
+		tell(player, "Stand by a cactus to tap it")
+		return false
+	end
+	cactus:SetAttribute("Tapped", true)
+	local index = cactus:GetAttribute("Index")
+	if type(index) == "number" then
+		tappedSites[index] = true
+	end
+	local t = Cargo.TAP
+	player:SetAttribute("Thirst", math.min(100, (player:GetAttribute("Thirst") or 100) + t.thirst))
+	local model = CamelService and CamelService.ownedBy(player)
+	local watered = false
+	if model and model:FindFirstChild("Root") and flatDist(root.Position, model.Root.Position) < t.camelNear then
+		CamelService.setNeeds(model, (model:GetAttribute("Feed") or 100) + t.camel)
+		watered = true
+	end
+	local where = CargoService.give(player, "Waterskin")
+	local skin = if where == "Ground" then "a waterskin lies at your feet" else "a waterskin is full"
+	tell(player, if watered then "Cactus water: you and your camel drank, " .. skin else "Cactus water: you drank, " .. skin)
+	CargoService.say(player.DisplayName .. " tapped a cactus for water")
+	if remotes and watered then
+		remotes.Cargo:FireClient(player, "fed", "Waterskin", "Water", t.camel)
+	end
+	return true
+end
+
 function CargoService.play(player, beat)
 	local p = person(player)
 	local id = CargoService.heldId(player)
@@ -1387,6 +1497,11 @@ function CargoService.play(player, beat)
 		beat = "dig"
 		if CargoService.onDig then
 			CargoService.onDig(player, root)
+		end
+	elseif id == "CactusTap" then
+		beat = "tap"
+		if not CargoService.tapCactus(player, root) then
+			return false
 		end
 	else
 		beat = "crack"

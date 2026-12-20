@@ -294,7 +294,29 @@ Cargo.PLAY = {
 	Whip = { word = "WHIP", gap = 0.85, plain = true },
 	Shovel = { word = "DIG", gap = 0.75, plain = true },
 	Map = { word = "MAP", gap = 0.3, plain = true, client = true },
+	Binoculars = { word = "LOOK", gap = 0.3, plain = true, client = true },
+	CactusTap = { word = "TAP", gap = 1.2, plain = true },
 }
+-- v49 the cactus tap: what one cactus gives (thirst for you, the camel's bar when it stands near) and how near to stand
+Cargo.TAP = { reach = 11, thirst = 35, camel = 40, camelNear = 35 }
+
+-- the nearest cactus not yet tapped, from the journey's site folder (roadside sites are named "NNN_Cactus")
+function Cargo.cactusNear(sites: Instance?, pos: Vector3): Model?
+	if not sites then
+		return nil
+	end
+	local best, bd = nil, Cargo.TAP.reach
+	for _, m in sites:GetChildren() do
+		if m:IsA("Model") and string.sub(m.Name, -7) == "_Cactus" and m:GetAttribute("Tapped") ~= true then
+			local at = m:GetPivot().Position
+			local d = math.sqrt((at.X - pos.X) ^ 2 + (at.Z - pos.Z) ^ 2)
+			if d < bd then
+				best, bd = m, d
+			end
+		end
+	end
+	return best
+end
 -- the darbuka beat pattern on repeated taps (doum in the middle of the head, tek on the rim); a pause starts it again
 Cargo.BEATS = { "doum", "tek", "tek", "doum", "tek", "doum", "tek", "tek" }
 Cargo.BEAT_RESET = 1.2

@@ -822,26 +822,44 @@ function EnemyService.spawnRiders(around: Vector3, day: boolean?, count: number?
 	return n
 end
 
--- v36 the siege at the city gate: a wave of raiders on foot (and riders) that fights by day too
-function EnemyService.siegeWave(around: Vector3, foot: number, mounted: boolean)
-	for _ = 1, foot do
+-- v36 the siege at the city gate (v49: counted waves). Raiders on foot and jackals come at the gate and fight by day;
+-- the last wave brings riders too. Returns the list the wave's raiders and jackals are added to as they spawn
+-- (GateService counts the living); every siege raider drops a weapon or shot and a pouch of shot besides.
+function EnemyService.siegeWave(around: Vector3, raiderCount: number, jackalCount: number, riderCount: number?)
+	local wave = {}
+	for _ = 1, raiderCount do
 		local at = spawnSpot(around)
 		if at then
 			task.spawn(function()
 				local _, rec = EnemyService.spawnRaider(at, { target = around, thief = false })
 				if rec then
 					rec.forced = true
+					rec.siege = true
 					rec.mode = "fight"
+					table.insert(wave, rec)
 				end
 			end)
 		end
 	end
-	if mounted then
-		EnemyService.spawnRiders(around, true)
+	local left = jackalCount
+	while left > 0 do
+		local n = math.min(left, 2)
+		local pack = EnemyService.spawnPack(around, n)
+		if pack then
+			pack.forced = true
+			for _, rec in pack.members do
+				table.insert(wave, rec)
+			end
+		end
+		left -= n
+	end
+	if riderCount and riderCount > 0 then
+		EnemyService.spawnRiders(around, true, riderCount)
 	end
 	if remotes then
 		remotes.Fight:FireAllClients("cue", nil, "raider")
 	end
+	return wave
 end
 
 -- the gate is open: every raider gives up and rides or runs off, the beasts slink away
@@ -1441,7 +1459,7 @@ function EnemyService.died(rec)
 		rec.model:SetAttribute("State", "Dead")
 	end
 	dismount(rec)
-	local drop = Enemies.pick(Enemies.DROPS[if rec.gun then "Gunman" else rec.kind], rng:NextNumber())
+	local drop = Enemies.pick(Enemies.DROPS[if rec.siege then "Siege" elseif rec.gun then "Gunman" else rec.kind], rng:NextNumber())
 	if CargoService then
 		local g = ground(pos) or pos
 		if rec.loot then
@@ -1450,6 +1468,9 @@ function EnemyService.died(rec)
 		end
 		if drop then
 			CargoService.spawnLoose(drop, g + Vector3.new(-1, 0, 0.5), { glow = true })
+		end
+		if rec.siege and drop ~= "Ammo" then
+			CargoService.spawnLoose("Ammo", g + Vector3.new(0.5, 0, -1.2), { glow = true })
 		end
 	end
 	local by = rec.lastBy

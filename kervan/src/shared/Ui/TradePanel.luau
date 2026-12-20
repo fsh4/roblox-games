@@ -202,11 +202,11 @@ function TradePanel.fill(refs, state, tab, name, icon, goodsTotal, sel)
 		end
 	end
 	refs.list.CanvasSize = UDim2.new(0, 0, 0, 6 + count * (P.ROW + P.GAP))
-	refs.empty.Text = if #entries > 0 then "" elseif tab == "sell" then (if state.goodsOnly then "He buys only trade goods and relics. Bring your camel close to sell its load." else "Nothing to sell. Bring your camel close to sell its load.") else "This trader has nothing left."
+	refs.empty.Text = if #entries > 0 then "" elseif tab == "sell" then (if state.goodsOnly then "He buys only trade goods and relics." else "Nothing to sell yet.") else "This trader has nothing left."
 	refs.all.Visible = tab == "sell"
 	refs.allLabel.Text = if (goodsTotal or 0) > 0 then "SELL ALL GOODS  " .. goodsTotal else "SELL ALL GOODS"
 	refs.all.BackgroundTransparency = if (goodsTotal or 0) > 0 then 0 else 0.45
-	refs.note.Text = if tab == "sell" then (if state.goodsOnly then "He pays more than the city for goods." elseif state.camel then "The city pays more. Sell here to be safe." else "Your camel is not here: only what you carry.") else "Tap a row to see what it does."
+	refs.note.Text = if tab == "sell" then (if state.goodsOnly then "He pays more than the city for goods." elseif state.camel then "The city pays more. Sell here to be safe." else "No camel: only what you carry.") else "Tap a row to see what it does."
 	TradePanel.detail(refs, shown[pick], state, name, icon)
 	return shown, pick
 end

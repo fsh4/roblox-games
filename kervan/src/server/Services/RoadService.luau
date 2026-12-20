@@ -350,9 +350,47 @@ function RoadService.step(dt)
 	needs(dt)
 end
 
+-- v49 night guide: a traveller with no firewood gets one bundle, once a run. On a camel it goes onto the camel,
+-- on foot into the bag (or at the feet when the bag is full). Returns where it went.
+local woodGiven = {}
+function RoadService.nightWood(player)
+	if woodGiven[player] or not Config.isJourney() or (RoadService.isDead and RoadService.isDead(player)) then
+		return nil
+	end
+	local CargoService = require(script.Parent.CargoService)
+	local CamelService = require(script.Parent.CamelService)
+	for _, kind in { "Bag", "Carry" } do
+		if table.find(CargoService.holderOf(player, kind) or {}, "Firewood") then
+			return nil
+		end
+	end
+	local camel = CamelService.ownedBy(player)
+	if camel and table.find(string.split(camel:GetAttribute("Cargo") or "", ","), "Firewood") then
+		return nil
+	end
+	woodGiven[player] = true
+	if camel and camel:GetAttribute("RiderId") == player.UserId and CargoService.addToCamel(camel, "Firewood") then
+		return "Camel"
+	end
+	return CargoService.give(player, "Firewood")
+end
+RoadService.woodGiven = woodGiven
+
 function RoadService.start()
 	remotes = Net.server()
 	remotes.Tutorial.OnServerEvent:Connect(function(player, action)
+		if action == "nightwood" then
+			RoadService.nightWood(player)
+			return
+		elseif action == "nightdone" then
+			if player:GetAttribute("NightGuideDone") ~= true then
+				DataService.change(player, function(d)
+					d.NightGuide = true
+				end)
+				player:SetAttribute("NightGuideDone", true)
+			end
+			return
+		end
 		if (action == "done" or action == "skip") and player:GetAttribute("TutorialDone") ~= true then
 			DataService.change(player, function(d)
 				d.Tutorial = true
@@ -367,6 +405,7 @@ function RoadService.start()
 		local d = DataService.get(player)
 		local done = d ~= nil and d.Tutorial == true
 		player:SetAttribute("TutorialDone", done)
+		player:SetAttribute("NightGuideDone", d ~= nil and d.NightGuide == true)
 		player:SetAttribute("DailyBonus", d ~= nil and (d.BonusDay or 0) < Progress.dayOf(os.time()))
 		if not done and Config.isJourney() then
 			-- a first journey starts a little thirsty, so the tutorial can teach drinking
@@ -380,6 +419,7 @@ function RoadService.start()
 		end
 	end
 	Players.PlayerRemoving:Connect(function(p)
+		woodGiven[p] = nil
 		sold[p] = nil
 		warned[p] = nil
 	end)

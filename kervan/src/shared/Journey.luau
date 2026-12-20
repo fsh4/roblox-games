@@ -148,15 +148,25 @@ Journey.END = { kind = "City", title = "BLUE DOME CITY", r = 70 }
 -- v36 the end (after Dead Rails' fort): the city gate is shut when the caravan arrives. Hold out against raider
 -- waves while the guards open it, then the city celebrates, sells what you brought, and everyone goes home
 Journey.SIEGE = {
-	time = 150, -- seconds until the gate is open
-	wave = { 18, 26 }, -- seconds between raider waves
-	foot = { 2, 6 }, -- raiders on foot in a wave: 1 + party, within this
-	riders = 3, -- every this many waves a band of riders comes too
-	creak = 14, -- the doors open this many degrees while the time runs
-	swing = 3, -- then swing wide in this many seconds
+	time = 210, -- the longest the gate can stay shut (waves that are not beaten still end)
+	waves = 4, -- beat them all and the gate opens
+	raiders = 3, -- raiders in the first wave, one more each wave after
+	jackals = 2, -- jackals in the first wave, one more each wave after
+	riders = 2, -- a band of riders joins the last wave
+	breather = 9, -- seconds between a beaten wave and the next
+	waveMax = 55, -- a wave not beaten in this long: the next comes anyway
+	creak = 22, -- degrees the doors give with each beaten wave
+	swing = 3.2, -- then swing wide in this many seconds
 	party = 22, -- seconds of fireworks before the summary
 	home = 70, -- everyone goes back to the Han this long after the gate opens
 }
+
+-- who comes in wave n (1-based)
+function Journey.siegeWave(n: number): (number, number, number)
+	local G = Journey.SIEGE
+	return G.raiders + (n - 1), G.jackals + (n - 1), if n >= G.waves then G.riders else 0
+end
+
 -- random buildings beside the road (loot places, a chest inside), kind -> { weight, radius, variants }
 Journey.BUILDINGS = {
 	{ "House", 30, 30, 3 },

@@ -221,7 +221,34 @@ for _, d in dummy:GetDescendants() do
 	end
 end
 check("a body goes limp: ball sockets for every limb joint", sockets >= 14 and live == 0, sockets .. " sockets, " .. live .. " motors left")
+local kept = LS.keepBody(dummy)
+local anchoredAll = kept ~= nil
+for _, d in (kept and kept:GetDescendants() or {}) do
+	if d:IsA("BasePart") and not d.Anchored then
+		anchoredAll = false
+	end
+end
+check("v49: a dead player who leaves keeps a body on the road", kept ~= nil and kept.Parent and kept.Parent.Name == "Bodies" and anchoredAll and kept:FindFirstChildOfClass("Humanoid") ~= nil)
+if kept then
+	kept:Destroy()
+end
 dummy:Destroy()
+-- a rider who dies comes off the saddle
+local rider = game:GetService("Players"):CreateHumanoidModelFromDescriptionAsync(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+local seat = Instance.new("Seat")
+seat.Anchored = true
+seat.CFrame = base * CFrame.new(-30, 4, 0)
+seat.Parent = Workspace
+rider:PivotTo(base * CFrame.new(-30, 6, 0))
+rider.Parent = Workspace
+seat:Sit(rider:FindFirstChildOfClass("Humanoid"))
+task.wait(0.2)
+local wasSeated = seat:FindFirstChild("SeatWeld") ~= nil
+LS.unseat(rider)
+task.wait(0.1)
+check("v49: a rider who dies falls off the camel (no seat weld left)", seat:FindFirstChild("SeatWeld") == nil, wasSeated)
+rider:Destroy()
+seat:Destroy()
 
 -- badges --------------------------------------------------------------------------------------------------------------
 local nB = 0

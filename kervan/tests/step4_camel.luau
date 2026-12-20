@@ -49,7 +49,7 @@ end
 check("trot lasts about 10 min", t >= 540 and t <= 660, string.format("%.0f s", t))
 st = { fatigue = 50, tired = false }
 Camel.stepFatigue(st, 10, "Walk")
-check("walking recovers slowly", st.fatigue < 50 and st.fatigue > 30, st.fatigue)
+check("v49: walking recovers in seconds, not minutes", st.fatigue < 35 and st.fatigue > 15, st.fatigue)
 
 -- follow rules
 check("lead: stops at the gap", Camel.followSpeed("lead", C.LEAD_GAP - 1, false) == 0)
