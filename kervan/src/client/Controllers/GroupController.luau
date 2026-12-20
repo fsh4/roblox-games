@@ -91,7 +91,7 @@ local function onResult(status: string)
 			say(Group.CLAIMED)
 		end
 		if status == "ok" then
-			SoundController.cue("oasis")
+			SoundController.play("coins", 0.6)
 			NotifyController.push("+" .. Group.REWARD .. " " .. Group.CURRENCY, "Thanks for joining the group", "silver", "silver")
 			optIn()
 		end
@@ -156,7 +156,7 @@ function GroupController.welcome(amount: number)
 	sg.Parent = player:WaitForChild("PlayerGui")
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local card = Welcome.build(sg, amount, touch)
-	SoundController.cue("oasis")
+	SoundController.play("coins", 0.6)
 	local shown = UDim2.new(0.5, 0, 0, if touch then 64 else 84)
 	card.Position = shown - UDim2.new(0, 0, 0, 30)
 	TweenService:Create(card, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = shown }):Play()

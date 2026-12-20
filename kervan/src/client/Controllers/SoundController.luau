@@ -202,7 +202,7 @@ end
 local cueSound: Sound? = nil
 function SoundController.cue(name: string)
 	local c = Sounds.CUES[name]
-	if not c or (cueSound and cueSound.Parent) then
+	if not c or (cueSound and cueSound.Parent) or workspace:GetAttribute("Mode") ~= "Journey" then
 		return
 	end
 	local s = make(c.id, 0, SoundService, "KervanMusic")
