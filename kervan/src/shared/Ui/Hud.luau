@@ -25,15 +25,14 @@ local ROWS = {
 	{ "Water", T.water, "water" },
 }
 
--- left column width in design units (currencies, tutorial tracker)
+-- left column width in design units (currencies)
 Hud.LEFT_W = 356
-Hud.TRACKER_Y = 60
 Hud.VITAL_W = 84
 Hud.VITAL_H = 30
 
 -- opts.touch: phone layout; opts.journey: journey HUD (vitals, RUN, CALL, USE, hotbar).
 -- v11 layout (Roblox conventions: corners clear for the thumbstick and jump, essentials only):
---   top left      silver and merit counters in one row, the tutorial tracker under them
+--   top left      silver and merit counters in one row (the tutorial tracker is at the top middle, TopBar)
 --   bottom centre the hotbar, the four vitals in one slim row on top of it, what you hold above that
 --   bottom right  phones: RUN / USE / CALL in an arc around the jump button; PC: USE
 function Hud.build(gui, opts)

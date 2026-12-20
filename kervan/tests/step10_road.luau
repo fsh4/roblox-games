@@ -229,12 +229,16 @@ check("v25: a notice is a fixed one-line pill: colour dot, title and detail", ok
 check("v25: a repeat counts up in the same pill", string.find(TopBar.noticeText("Thirsty", nil, 3), "x3", 1, true) ~= nil)
 local okS, stackBox = pcall(TopBar.stack, gui, 6, TopBar.noticeWidth(false))
 check("v22: notices stack at the top middle", okS and stackBox.AnchorPoint.X == 0.5 and stackBox.Position.X.Scale == 0.5 and stackBox.Size.X.Offset >= 360)
-local okO, obj = pcall(TopBar.tracker, gui, 16, Hud.TRACKER_Y)
+local okO, obj = pcall(TopBar.tracker, gui, true)
+local stepText = ""
 if okO then
-	TopBar.setTracker(obj, 2, 8, "Hold the Waterskin", "Press 1")
+	TopBar.setTracker(obj, 2, 5, "Load the Carpet", "Walk into its gold ring")
+	stepText = obj.step.Text
 	TopBar.trackerDone(obj)
 end
-check("the tutorial tracker builds under the counters and ticks", okO and obj.title.Text == "Hold the Waterskin" and obj.check.Visible and obj.step.Text == "DONE!" and Hud.TRACKER_Y >= 12 + 36 + 8)
+check("v48: the tutorial tracker sits at the top middle and ticks", okO and obj.card.AnchorPoint.X == 0.5 and obj.card.Position.X.Scale == 0.5 and obj.card.Position.Y.Offset <= 10 and stepText == "2/5" and obj.check.Visible and obj.title.Text == "Load the Carpet")
+local tw, th = TopBar.trackerSize(true)
+check("v48: on a phone the tracker is slim and fits a small screen", tw <= 320 and th <= 60 and tw == obj.card.Size.X.Offset)
 local hudOk, hud = pcall(Hud.build, gui, { touch = true, journey = true })
 if hudOk then
 	Hud.placeTouch(hud, -94, -86, 110)

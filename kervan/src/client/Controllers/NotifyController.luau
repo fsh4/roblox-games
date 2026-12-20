@@ -67,6 +67,14 @@ local function remove(entry)
 	end)
 end
 
+-- the notices start at this y (under the tutorial card while it is up)
+function NotifyController.setTop(y)
+	HudController.noticeAt = { y = y }
+	if box and box.Parent then
+		box.Position = UDim2.new(0.5, 0, 0, y)
+	end
+end
+
 -- push a notice. kind: info, good, warn, bad, item, water, silver, place, camel (the colour of the dot).
 -- The same title again while it is still up counts up ("x2") instead of stacking a second card.
 function NotifyController.push(title, text, kind, _icon, seconds)

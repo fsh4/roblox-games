@@ -205,7 +205,7 @@ end
 
 HudController.showHint = showHint
 
--- v10: the route bar and the settings button in the Roblox top bar row; notices and the tutorial under it
+-- v10: the route bar and the settings button in the Roblox top bar row; the tutorial and notices under it
 function HudController.topFrame()
 	local size = top and top.AbsoluteSize or Vector2.new(0, 0)
 	if size.X < 100 or size.Y < 20 then
@@ -241,7 +241,7 @@ function HudController.buildTop()
 	topRoot.BackgroundTransparency = 1
 	topRoot.Size = UDim2.fromScale(1, 1)
 	topRoot.Parent = notice
-	HudController.noticeAt = { y = 6 }
+	HudController.noticeAt = HudController.noticeAt or { y = 6 }
 	HudController.topRoot = topRoot
 	HudController.barRoot = barRoot
 	for _, fn in HudController.topListeners do
@@ -422,7 +422,7 @@ function HudController.start()
 end
 
 -- tutorial: a soft gold glow that breathes on the HUD button the current step is about
--- (slot1..slot4, use, camel, run, call). Stays until the step is done.
+-- (slot1..slot4, use, camel, load, run, call). Stays until the step is done.
 local pulses = {}
 local function pulseTarget(name)
 	if not refs then
@@ -438,7 +438,11 @@ local function pulseTarget(name)
 	elseif name == "camel" then
 		return refs.hotbar and refs.hotbar.camel
 	end
-	return refs[name]
+	local r = refs[name]
+	if type(r) == "table" then
+		return r.button
+	end
+	return r
 end
 
 function HudController.pulse(name, on)

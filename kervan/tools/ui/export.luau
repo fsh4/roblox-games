@@ -315,12 +315,12 @@ for _, sc in scenes do
 			nt.Name = "Notice"
 			nt.BackgroundTransparency = 1
 			nt.Size = UDim2.fromOffset(nw, nh)
-			local box = TopBar.stack(nt, 6, TopBar.noticeWidth(sc.touch))
+			local box = TopBar.stack(nt, if sc.tutorial then TopBar.TRACKER_Y + select(2, TopBar.trackerSize(sc.touch)) + 6 else 6, TopBar.noticeWidth(sc.touch))
 			if sc.tutorial then
 				TopBar.banner(box, { title = "Waterskin", text = "in your bag 1/4", kind = "item" }, 2, sc.touch)
 				TopBar.banner(box, { title = "Carpet", text = "heavy, in your arms", kind = "camel" }, 1, sc.touch)
-				local o = TopBar.tracker(root, 16, Hud.TRACKER_Y)
-				TopBar.setTracker(o, 5, 8, "Load it on your camel", 'Walk into the <font color="#FFCC40">gold ring</font>')
+				local o = TopBar.tracker(nt, sc.touch)
+				TopBar.setTracker(o, 2, 5, "Load the Carpet", if sc.touch then 'Walk to your camel, or <font color="#FFCC40">LOAD</font>' else 'Walk into your camel\'s <font color="#FFCC40">gold ring</font> or press <font color="#FFCC40">R</font>')
 			else
 				TopBar.banner(box, { title = "Dates loaded", text = "camel 5/12", kind = "camel" }, 3, sc.touch)
 				TopBar.banner(box, { title = "Fresh water", text = "water 64 to 100", kind = "water" }, 2, sc.touch)

@@ -10,7 +10,7 @@ local Center = E.Enum.TextXAlignment.Center
 --  * the settings button sits in Roblox's own top bar row (a TopbarSafeInsets ScreenGui is exactly the free
 --    part of it). v22: no route pill; the road itself has to tell the way.
 --  * notices: cards at the top middle under that row.
---  * the tutorial tracker is in the scaled HUD (TopBar.tracker), under the currencies at the left.
+--  * the tutorial tracker: a slim card at the top middle (TopBar.tracker); notices stack under it.
 local TopBar = {}
 
 TopBar.MAX_NOTICES = { touch = 2, pc = 2 }
@@ -116,49 +116,61 @@ function TopBar.announce(parent, y, title, sub, color)
 end
 
 -- tutorial tracker ----------------------------------------------------------------------------------------
--- In the scaled HUD (design units), under the currencies at the left, like a quest tracker:
---   TUTORIAL 3/8 ............. SKIP
---   Drink some water            (what)
---   Hold F                      (how, keys in gold)
---   ----------- progress
-TopBar.TRACKER_W = 340
-TopBar.TRACKER_H = 92
+-- v48: a slim card at the top middle, under the Roblox row (screen points, like the notices; they stack
+-- under it while it is up):
+--   (2/5)  Load the Carpet                    [X]
+--          Walk into its gold ring  or press R
+--   ===== progress
+TopBar.TRACKER = { touch = { w = 286, h = 52 }, pc = { w = 430, h = 62 } }
+TopBar.TRACKER_Y = 6
 
-function TopBar.tracker(parent, x, y)
+function TopBar.trackerSize(touch)
+	local s = if touch then TopBar.TRACKER.touch else TopBar.TRACKER.pc
+	return s.w, s.h
+end
+
+function TopBar.tracker(parent, touch, y)
 	local r = {}
-	local w, h = TopBar.TRACKER_W, TopBar.TRACKER_H
-	local card = W.glass(parent, "Tutorial", UDim2.new(0, x, 0, y), UDim2.new(0, w, 0, h), { corner = 12, z = 6, tr = 0.38 })
+	local w, h = TopBar.trackerSize(touch)
+	local chip = if touch then 30 else 36
+	local card = W.glass(parent, "Tutorial", UDim2.new(0.5, 0, 0, y or TopBar.TRACKER_Y), UDim2.new(0, w, 0, h), { anchor = V2(0.5, 0), corner = 12, z = 6, tr = 0.3 })
 	r.card = card
-	r.accent = W.box(card, "Accent", UDim2.new(0, 0, 0, 10), UDim2.new(0, 4, 1, -20), T.gold, { corner = 2, z = 8 })
-	r.step = W.text(card, "Step", UDim2.new(0, 16, 0, 7), UDim2.new(1, -90, 0, 20), "TUTORIAL  1/8", { font = T.title, size = 16, color = T.gold, z = 8, stroke = false })
-	local skip = W.box(card, "Skip", UDim2.new(1, -8, 0, 7), UDim2.new(0, 62, 0, 22), E.Color3.new(1, 1, 1), { anchor = V2(1, 0), corner = 11, z = 8, button = true, tr = 0.86 })
-	W.text(skip, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "SKIP", { font = T.title, size = 14, color = T.sub, alignX = Center, z = 9, stroke = false })
-	r.skip = skip
-	r.title = fit(W.text(card, "Goal", UDim2.new(0, 16, 0, 30), UDim2.new(1, -28, 0, 28), "", { font = T.title, size = 25, color = T.cream, z = 8, rich = true, stroke = false }), 14)
-	r.check = W.image(card, "Check", "check", UDim2.new(1, -12, 0, 32), UDim2.new(0, 26, 0, 26), { anchor = V2(1, 0), z = 9 })
+	local badge = W.box(card, "Badge", UDim2.new(0, 10, 0.5, -2), UDim2.new(0, chip, 0, chip), T.gold, { anchor = V2(0, 0.5), corner = chip // 2, z = 8 })
+	r.badge = badge
+	r.step = W.text(badge, "Step", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "1/5", { font = T.title, size = if touch then 13 else 15, color = T.ink, alignX = Center, z = 9, stroke = false })
+	r.check = W.image(badge, "Check", "check", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0.8, 0, 0.8, 0), { anchor = V2(0.5, 0.5), z = 10 })
 	r.check.Visible = false
-	r.how = fit(W.text(card, "How", UDim2.new(0, 16, 0, 59), UDim2.new(1, -28, 0, 22), "", { font = T.body, size = 19, color = T.sub, z = 8, rich = true, stroke = false }), 12)
-	local track = W.box(card, "Track", UDim2.new(0, 16, 1, -7), UDim2.new(1, -32, 0, 3), E.Color3.new(1, 1, 1), { corner = 2, z = 8, tr = 0.8 })
+	local left = 10 + chip + 10
+	local x = if touch then 30 else 34
+	local skip = W.box(card, "Skip", UDim2.new(1, -8, 0.5, -2), UDim2.new(0, x, 0, x), E.Color3.new(1, 1, 1), { anchor = V2(1, 0.5), corner = x // 2, z = 8, button = true, tr = 0.88 })
+	W.text(skip, "Label", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "X", { font = T.title, size = if touch then 14 else 16, color = T.sub, alignX = Center, z = 9, stroke = false })
+	r.skip = skip
+	local tw = -(left + x + 14)
+	local th, hh = if touch then 22 else 26, if touch then 17 else 20
+	local top = math.floor((h - 4 - th - hh) / 2)
+	r.title = fit(W.text(card, "Goal", UDim2.new(0, left, 0, top), UDim2.new(1, tw, 0, th), "", { font = T.title, size = if touch then 17 else 22, color = T.cream, z = 8, rich = true, stroke = false }), 12)
+	r.how = fit(W.text(card, "How", UDim2.new(0, left, 0, top + th), UDim2.new(1, tw, 0, hh), "", { font = T.body, size = if touch then 13 else 17, color = T.sub, z = 8, rich = true, stroke = false }), 10)
+	local track = W.box(card, "Track", UDim2.new(0, 12, 1, -5), UDim2.new(1, -24, 0, 3), E.Color3.new(1, 1, 1), { corner = 2, z = 8, tr = 0.8 })
 	r.fill = W.box(track, "Fill", UDim2.new(0, 0, 0, 0), UDim2.new(0, 0, 1, 0), T.gold, { corner = 2, z = 9 })
+	r.height = h
 	return r
 end
 
 function TopBar.setTracker(r, n, total, title, how)
-	r.step.Text = string.format("TUTORIAL  %d/%d", n, total)
-	r.step.TextColor3 = T.gold
-	r.accent.BackgroundColor3 = T.gold
+	r.step.Text = string.format("%d/%d", n, total)
+	r.step.Visible = true
+	r.badge.BackgroundColor3 = T.gold
 	r.check.Visible = false
 	r.title.Text = title
 	r.how.Text = how or ""
 	r.fill.Size = UDim2.new(math.clamp((n - 1) / total, 0, 1), 0, 1, 0)
 end
 
--- a step was done: green tick for a moment (the client then shows the next step)
+-- a step was done: a green tick for a moment (the client then shows the next step)
 function TopBar.trackerDone(r)
 	r.check.Visible = true
-	r.step.Text = "DONE!"
-	r.step.TextColor3 = T.green
-	r.accent.BackgroundColor3 = T.green
+	r.step.Visible = false
+	r.badge.BackgroundColor3 = T.green
 end
 
 return TopBar

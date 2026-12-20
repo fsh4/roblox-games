@@ -1,9 +1,9 @@
--- tutorial for a first journey (v26). Roblox's onboarding guide: teach only the essentials, reach the fun fast,
--- teach the rest when it comes up, end on a moment of joy with the next goals. Four steps (water, drink, ride,
--- gallop the first km); loading heavy things and the camel bags are taught as one-time tips the first time they
--- matter. A small quest tracker at the top left says what and how; the world shows where (chevron trail, gold
--- outline, tag with a bouncing arrow); the HUD button the step is about breathes gold. SKIP ends it; the profile
--- remembers. Finishing pays the Apprentice achievement.
+-- tutorial for a first journey (v48). Five short steps that teach by doing, nothing is locked: water,
+-- loading the camel, the camel's bags, riding, and what the night asks of you. Each step is done the moment
+-- the player does the thing (or, for the night, after a few seconds of reading), so a player who already
+-- knows just plays on. A slim card at the top middle says what and how; the world shows where (chevron trail,
+-- gold outline, tag with a bouncing arrow); the HUD button the step is about breathes gold. X ends it; the
+-- profile remembers. Finishing pays the Apprentice achievement.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,7 +16,6 @@ local Config = require(Shared.Config)
 local Cargo = require(Shared.Cargo)
 local Items = require(Shared.Items)
 local TopBar = require(Shared.Ui.TopBar)
-local Hud = require(Shared.Ui.Hud)
 local T = require(Shared.Ui.Theme)
 
 local HudController = require(script.Parent.HudController)
@@ -61,27 +60,38 @@ local function slotOf(id)
 	return table.find(bag(), id) or 1
 end
 
--- title: what to do; how: the key or button; target: an item id or "camel" (trail + tag); ui: the HUD button
+local function camelCargo()
+	local m = TutorialController.ownCamel()
+	return Cargo.decode(m and m:GetAttribute("Cargo"))
+end
+
+local function onCamel(id)
+	return table.find(camelCargo(), id) ~= nil
+end
+
+-- title: what to do; how: the key or button; target: an item id or "camel" (trail + tag), may change with
+-- what the player has; ui: the HUD button to glow; read: seconds of reading before an info step is done;
+-- passKm: a player already this far down the road has moved on, the step passes quietly (tips cover it)
 TutorialController.STEPS = {
 	{
-		title = "Pick up the Waterskin",
-		how = function()
-			return if touch() then "Walk up to it and tap its button" else "Walk up to it and press " .. k("E")
-		end,
-		target = "Waterskin",
-		done = function()
-			return table.find(bag(), "Waterskin") ~= nil
-		end,
-	},
-	{
 		title = "Drink some water",
+		passKm = 0.6,
 		how = function()
-			if (player:GetAttribute("Held") or 0) == 0 then
-				return if touch() then "Tap the Waterskin in your " .. k("hotbar") else "Press " .. k(tostring(slotOf("Waterskin"))) .. " to hold it"
+			if not table.find(bag(), "Waterskin") then
+				return if touch() then "Tap the Waterskin to take it" else "Walk to the Waterskin and press " .. k("E")
 			end
-			return if touch() then "Hold the " .. k("DRINK") .. " button" else "Hold " .. k("F")
+			if (player:GetAttribute("Held") or 0) == 0 then
+				return if touch() then "Tap it in your " .. k("hotbar") else "Press " .. k(tostring(slotOf("Waterskin"))) .. " to hold it"
+			end
+			return if touch() then "Hold " .. k("DRINK") else "Hold " .. k("F") .. " to drink"
+		end,
+		target = function()
+			return if table.find(bag(), "Waterskin") then nil else "Waterskin"
 		end,
 		ui = function()
+			if not table.find(bag(), "Waterskin") then
+				return nil
+			end
 			return if (player:GetAttribute("Held") or 0) == 0 then "slot" .. slotOf("Waterskin") else "use"
 		end,
 		done = function()
@@ -89,33 +99,80 @@ TutorialController.STEPS = {
 		end,
 	},
 	{
-		title = "Ride your camel",
+		title = "Load the Carpet",
+		passKm = 0.6,
 		how = function()
-			return if touch() then "Walk up and tap " .. k("RIDE") else "Walk up and press " .. k("E")
+			if #carry() == 0 then
+				return if touch() then "Too heavy for a bag: tap it" else "Too heavy for a bag: press " .. k("E") .. " to lift it"
+			end
+			return if touch() then "Walk to your camel, or " .. k("LOAD") else "Walk into your camel's " .. k("gold ring") .. " or press " .. k("R")
 		end,
-		target = "camel",
+		target = function()
+			if #carry() > 0 then
+				return "camel"
+			end
+			return if TutorialController.nearestItem("Carpet") then "Carpet" else nil
+		end,
+		ui = function()
+			return if #carry() > 0 and touch() then "load" else nil
+		end,
 		done = function()
-			return riding()
+			if onCamel("Carpet") or #camelCargo() > (base.cargo or 0) then
+				return true
+			end
+			-- someone else took it: nothing to load, move on
+			return #carry() == 0 and TutorialController.nearestItem("Carpet") == nil
 		end,
 	},
 	{
-		title = "Gallop down the Sand Road",
+		title = "Open your camel's bags",
+		passKm = 0.6,
 		how = function()
-			return if touch() then "Hold " .. k("RUN") .. " to gallop" else "Hold " .. k("SHIFT") .. " to gallop"
+			return if touch() then "Tap " .. k("CAMEL") .. " in your hotbar" else "Press " .. k("B") .. " or click " .. k("CAMEL") .. " in your hotbar"
 		end,
 		ui = function()
-			return if touch() then "run" else nil
+			return "camel"
+		end,
+		done = function()
+			return (player:GetAttribute("BagOpened") or 0) > (base.opened or 0)
+		end,
+	},
+	{
+		title = "Ride down the road",
+		how = function()
+			if not riding() then
+				return if touch() then "Tap " .. k("RIDE") .. " by your camel" else "Walk up to it and press " .. k("E")
+			end
+			return if touch() then "Hold " .. k("RUN") .. " to gallop" else "Hold " .. k("SHIFT") .. " to gallop, " .. k("SPACE") .. " gets off"
+		end,
+		target = function()
+			return if riding() then nil else "camel"
+		end,
+		ui = function()
+			return if riding() and touch() then "run" else nil
 		end,
 		done = function()
 			return (Workspace:GetAttribute("JourneyKm") or 0) >= 1
 		end,
 	},
+	{
+		title = "At night, light a fire",
+		how = function()
+			return if touch() then "Hold " .. k("Firewood") .. ", then " .. k("BURN") else "Hold " .. k("Firewood") .. ", then hold " .. k("F") .. "  ·  jackals fear fire"
+		end,
+		read = 9,
+		done = function()
+			return false
+		end,
+	},
 }
 
--- one-time tips on a first journey, the first time each thing matters
+-- one-time tips, the first time each thing matters. A player who skipped the tutorial still meets them;
+-- a player on the tutorial gets only the ones it does not teach.
 TutorialController.TIPS = {
 	{
 		id = "carry",
+		taught = true,
 		when = function()
 			return #carry() > 0
 		end,
@@ -125,6 +182,7 @@ TutorialController.TIPS = {
 	},
 	{
 		id = "bags",
+		taught = true,
 		when = function(st)
 			return st.hadCarry and #carry() == 0
 		end,
@@ -142,14 +200,14 @@ TutorialController.TIPS = {
 		end,
 	},
 }
-local tipState = { shown = {}, hadCarry = false }
+local tipState = { shown = {}, hadCarry = false, skipped = false }
 
 local function tips()
 	if #carry() > 0 then
 		tipState.hadCarry = true
 	end
 	for _, t in TutorialController.TIPS do
-		if not tipState.shown[t.id] and t.when(tipState) then
+		if not tipState.shown[t.id] and (not t.taught or tipState.skipped) and t.when(tipState) then
 			tipState.shown[t.id] = true
 			HudController.showHint(t.text(), 6)
 			return
@@ -172,7 +230,7 @@ local function clearGuide()
 	guide.tag, guide.glow, guide.target = nil, nil, nil
 end
 
-local function nearestItem(id)
+function TutorialController.nearestItem(id)
 	local folder = Workspace:FindFirstChild("Loose")
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	if not folder or not root then
@@ -190,7 +248,7 @@ local function nearestItem(id)
 	return best
 end
 
-local function ownCamel()
+function TutorialController.ownCamel()
 	local folder = Workspace:FindFirstChild("Camels")
 	if not folder then
 		return nil
@@ -308,12 +366,13 @@ local function aim(model, part, label)
 end
 
 local function follow(st)
-	if not st.target then
+	local target = if type(st.target) == "function" then st.target() else st.target
+	if not target then
 		clearGuide()
 		return
 	end
-	if st.target == "camel" then
-		local m = ownCamel()
+	if target == "camel" then
+		local m = TutorialController.ownCamel()
 		if m and not riding() then
 			guide.labelBase = nil
 			aim(m, m.Root, nil)
@@ -322,10 +381,10 @@ local function follow(st)
 		end
 		return
 	end
-	local m = nearestItem(st.target)
+	local m = TutorialController.nearestItem(target)
 	if m then
-		local it = Items.BY_ID[st.target]
-		guide.labelBase = it and it.name or st.target
+		local it = Items.BY_ID[target]
+		guide.labelBase = it and it.name or target
 		aim(m, m.PrimaryPart, guide.labelBase)
 	else
 		clearGuide()
@@ -362,7 +421,8 @@ local function buildCard(root)
 	if card and card.card then
 		card.card:Destroy()
 	end
-	card = TopBar.tracker(root, 16, Hud.TRACKER_Y)
+	card = TopBar.tracker(root, touch())
+	NotifyController.setTop(TopBar.TRACKER_Y + card.height + 6)
 	card.skip.Activated:Connect(function()
 		TutorialController.finish(true)
 	end)
@@ -376,6 +436,8 @@ local function begin(n)
 	step = n
 	base.thirst = player:GetAttribute("Thirst") or 100
 	base.opened = player:GetAttribute("BagOpened") or 0
+	base.cargo = #camelCargo()
+	base.t = os.clock()
 	clearGuide()
 	HudController.setTutorial(true)
 	if card and card.card.Parent then
@@ -385,8 +447,8 @@ local function begin(n)
 		sc.Scale = 1.05
 		sc.Parent = card.card
 		TweenService:Create(sc, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
-	elseif HudController.root then
-		buildCard(HudController.root)
+	elseif HudController.topRoot then
+		buildCard(HudController.topRoot)
 	end
 	local st = TutorialController.STEPS[step]
 	setPulse(st.ui and st.ui() or nil)
@@ -403,6 +465,8 @@ function TutorialController.finish(skipped)
 		card.card:Destroy()
 	end
 	card = nil
+	NotifyController.setTop(6)
+	tipState.skipped = tipState.skipped or skipped == true
 	HudController.setTutorial(false)
 	remotes.Tutorial:FireServer(if skipped then "skip" else "done")
 	if not skipped then
@@ -424,7 +488,7 @@ function TutorialController.start()
 		if player:GetAttribute("TutorialDone") ~= false then
 			return
 		end
-		table.insert(HudController.hudListeners, buildCard)
+		table.insert(HudController.topListeners, buildCard)
 		task.delay(2.5, function()
 			begin(1)
 		end)
