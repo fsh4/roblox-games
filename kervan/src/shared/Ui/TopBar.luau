@@ -49,6 +49,18 @@ function TopBar.gear(parent, f)
 	return b
 end
 
+-- v50: the lobby's group button, a round twin of the settings button just left of it, wearing the group's picture;
+-- a gold dot on it says the gift is still waiting
+function TopBar.groupButton(parent, f, icon: string)
+	local d = f.gear
+	local b = W.glass(parent, "GroupButton", UDim2.new(1, -(8 + d + 8), 0.5, 0), UDim2.new(0, d, 0, d), { anchor = V2(1, 0.5), corner = d, z = 5, button = true, tr = 0.4 })
+	local pic = W.image(b, "Icon", icon, UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0.8, 0, 0.8, 0), { anchor = V2(0.5, 0.5), z = 6 })
+	W.corner(pic, d)
+	local dot = W.box(b, "Badge", UDim2.new(1, -1, 0, 1), UDim2.new(0, 12, 0, 12), T.gold, { anchor = V2(1, 0), corner = 6, z = 8 })
+	W.stroke(dot, T.ink, 1.5, 0.1)
+	return b, dot
+end
+
 -- notices ---------------------------------------------------------------------------------------------------
 -- v22: cards stacked at the top middle under the Roblox row, newest on top. A coloured ring with the kind's
 -- icon, the title in bold and the detail under it; both wrap, so nothing is cut off.

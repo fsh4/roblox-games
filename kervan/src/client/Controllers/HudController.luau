@@ -10,6 +10,7 @@ local Needs = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Nee
 local Hud = require(Ui.Hud)
 local Progress = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Progress"))
 local TopBar = require(Ui.TopBar)
+local Group = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Group"))
 local ActionButton = require(Ui.ActionButton)
 local Scale = require(Ui.Scale)
 local T = require(Ui.Theme)
@@ -236,6 +237,9 @@ function HudController.buildTop()
 	barRoot.Parent = top
 	local f = HudController.topFrame()
 	refs.gear = TopBar.gear(barRoot, f)
+	if not journey() then
+		refs.group, refs.groupBadge = TopBar.groupButton(barRoot, f, Group.icon(150))
+	end
 	topRoot = Instance.new("Frame")
 	topRoot.Name = "Root"
 	topRoot.BackgroundTransparency = 1

@@ -34,6 +34,9 @@ function DataService.defaultProfile()
 		Supplies = {},
 		Tutorial = false,
 		NightGuide = false,
+		GroupReward = false,
+		GroupSeen = false,
+		WelcomeGift = false,
 		BonusDay = 0,
 		ReviveCredits = 0,
 		Receipts = {},
@@ -136,6 +139,8 @@ local function publish(player, data)
 	player:SetAttribute("Class", data.Class)
 	player:SetAttribute("CamelBreed", data.Camel)
 	player:SetAttribute("ReviveCredits", data.ReviveCredits)
+	player:SetAttribute("GroupClaimed", data.GroupReward == true)
+	player:SetAttribute("GroupSeen", data.GroupSeen == true)
 	for kind in Progress.KINDS do
 		local ids = {}
 		for id in data.Owned[kind] do

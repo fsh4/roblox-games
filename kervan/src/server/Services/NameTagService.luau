@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared.Progress)
+local Theme = require(Shared.Ui.Theme)
 
 local NameTagService = {}
 
@@ -18,6 +19,13 @@ NameTagService.COLORS = {
 	Healer = Color3.fromRGB(150, 204, 236),
 }
 
+-- the class's logo (the same sticker the shop shows)
+function NameTagService.icon(classId: any): string
+	local by: any = Progress.BY
+	local c: any = (type(classId) == "string" and by.Classes[classId]) or Progress.CLASSES[1]
+	return Theme.IMG[c.icon] or ""
+end
+
 -- what the tag says and its colour for a class id (unknown ids read as the first class)
 function NameTagService.label(classId: any): (string, Color3)
 	local by: any = Progress.BY
@@ -28,28 +36,64 @@ end
 function NameTagService.build(player: any): BillboardGui
 	local g = Instance.new("BillboardGui")
 	g.Name = "KervanClassTag"
-	g.Size = UDim2.new(0, 260, 0, 38)
-	g.StudsOffset = Vector3.new(0, 3.4, 0)
-	g.MaxDistance = 70
+	g.Size = UDim2.new(0, 300, 0, 70)
+	g.StudsOffset = Vector3.new(0, 3.1, 0)
+	g.MaxDistance = 80
 	g.LightInfluence = 0
 	g.AlwaysOnTop = false
+	g.ResetOnSpawn = false
+
 	local t = Instance.new("TextLabel")
 	t.Name = "Class"
-	t.BackgroundTransparency = 1
-	t.Size = UDim2.fromScale(1, 1)
+	t.AnchorPoint = Vector2.new(0.5, 0)
+	t.Position = UDim2.new(0.5, 0, 0, 0)
+	t.Size = UDim2.new(0, 0, 0, 32)
+	t.AutomaticSize = Enum.AutomaticSize.X
+	t.BackgroundColor3 = Color3.fromRGB(18, 13, 9)
+	t.BackgroundTransparency = 0.4
 	t.FontFace = NameTagService.FONT
-	t.TextScaled = true
+	t.TextSize = 25
 	t.TextStrokeTransparency = 1
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 38)
+	pad.PaddingRight = UDim.new(0, 14)
+	pad.Parent = t
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0, 16)
+	round.Parent = t
 	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 2
-	stroke.Color = Color3.fromRGB(34, 20, 12)
-	stroke.Transparency = 0.1
+	stroke.Name = "Rim"
+	stroke.Thickness = 1.5
+	stroke.Transparency = 0.35
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = t
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize = 32
-	limit.MinTextSize = 14
-	limit.Parent = t
+	local logo = Instance.new("ImageLabel")
+	logo.Name = "Logo"
+	logo.AnchorPoint = Vector2.new(0, 0.5)
+	logo.Position = UDim2.new(0, -32, 0.5, 0)
+	logo.Size = UDim2.new(0, 24, 0, 24)
+	logo.BackgroundTransparency = 1
+	logo.ScaleType = Enum.ScaleType.Fit
+	logo.Parent = t
 	t.Parent = g
+
+	local n = Instance.new("TextLabel")
+	n.Name = "Name"
+	n.AnchorPoint = Vector2.new(0.5, 0)
+	n.Position = UDim2.new(0.5, 0, 0, 36)
+	n.Size = UDim2.new(1, 0, 0, 30)
+	n.BackgroundTransparency = 1
+	n.FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold)
+	n.TextSize = 24
+	n.TextColor3 = Color3.fromRGB(255, 252, 245)
+	n.TextTruncate = Enum.TextTruncate.AtEnd
+	n.Text = if type(player) == "table" or typeof(player) == "Instance" then tostring((player :: any).DisplayName or "") else ""
+	local ns = Instance.new("UIStroke")
+	ns.Thickness = 2
+	ns.Color = Color3.fromRGB(18, 13, 9)
+	ns.Transparency = 0.1
+	ns.Parent = n
+	n.Parent = g
 	return g
 end
 
@@ -59,14 +103,33 @@ function NameTagService.paint(g: BillboardGui, classId: any, dead: boolean?)
 	if t then
 		t.Text = text
 		t.TextColor3 = color
+		local rim = t:FindFirstChild("Rim") :: UIStroke?
+		if rim then
+			rim.Color = color
+		end
+		local logo = t:FindFirstChild("Logo") :: ImageLabel?
+		if logo then
+			logo.Image = NameTagService.icon(classId)
+			logo.ImageColor3 = color
+		end
 	end
 	g.Enabled = dead ~= true
 end
 
 local function attach(player: Player, character: Model)
 	local head = character:WaitForChild("Head", 10)
-	if not head or not head:IsA("BasePart") or character.Parent == nil then
+	if not head or not head:IsA("BasePart") then
 		return
+	end
+	if character.Parent == nil then
+		character.AncestryChanged:Wait()
+		if character.Parent == nil then
+			return
+		end
+	end
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
 	local g = NameTagService.build(player)
 	g.Adornee = head
