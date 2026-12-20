@@ -39,10 +39,16 @@ check("Studio is", Admin.isAdmin(12345, 4358217520, true))
 check("a guest id 0 is never the creator", not Admin.isAdmin(0, 0, false))
 if game.CreatorType == Enum.CreatorType.Group then
 	check("a group game never takes the group id for a user", not AS.isAdmin({ UserId = game.CreatorId } :: any), game.CreatorId)
-	check("the owner stays admin after the move to a group", Admin.isAdmin(4358217520, 0, false))
+	check("a user id alone is no longer admin in a group game", not Admin.isAdmin(4358217520, 0, false))
 else
 	check("the live game's creator is an admin here", AS.isAdmin({ UserId = game.CreatorId } :: any) or game.CreatorId == 0, game.CreatorId)
 end
+
+check("the group owner rank is admin", Admin.groupAdmin(255, "Owner"))
+check("the Admin role is admin", Admin.groupAdmin(254, "Admin"))
+check("another rank 254 role is not", not Admin.groupAdmin(254, "Friends"))
+check("members and guests are not", not Admin.groupAdmin(1, "Member") and not Admin.groupAdmin(0, "Guest"))
+check("a failed lookup is not", not Admin.groupAdmin(nil, nil) and not Admin.groupAdmin(0, "Admin"))
 
 -- commands are cleaned ------------------------------------------------------------------------------------------------
 check("a known weather passes", Admin.check("weather", "Sandstorm") == "weather")

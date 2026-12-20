@@ -1,4 +1,4 @@
--- v30: the admin panel's server side. Only admins (Admin.isAdmin: the creator, Studio, Admin.USERS) are heard;
+-- v30: the admin panel's server side. Only admins (Admin.isAdmin / Admin.groupAdmin: Studio, the group owner, the group's Admin role) are heard;
 -- every command is checked by Admin.check before it touches the game. What the panel shows comes back on the Admin
 -- remote as one state table.
 local Players = game:GetService("Players")
@@ -24,15 +24,16 @@ local function svc(name: string): any
 	return require(script.Parent:FindFirstChild(name) :: ModuleScript)
 end
 
--- the owner of a user-owned game; for a group-owned game, the group's owner rank (looked up once, at join)
+-- the owner of a user-owned game; for a group-owned game, the group owner or an Admin role (looked up once, at join)
 local function decide(player: any): boolean
 	local userGame = game.CreatorType == Enum.CreatorType.User
 	if Admin.isAdmin(player.UserId, if userGame then game.CreatorId else 0, RunService:IsStudio()) then
 		return true
 	end
 	if not userGame and typeof(player) == "Instance" and player:IsA("Player") then
-		local ok, rank = pcall(player.GetRankInGroup, player, game.CreatorId)
-		return ok and rank >= Admin.GROUP_RANK
+		local okRank, rank = pcall(player.GetRankInGroup, player, game.CreatorId)
+		local okRole, role = pcall(player.GetRoleInGroup, player, game.CreatorId)
+		return okRank and Admin.groupAdmin(rank, if okRole then role else nil)
 	end
 	return false
 end

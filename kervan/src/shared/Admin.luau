@@ -2,8 +2,8 @@
 -- services, so tests and Lune can use it.
 local Admin = {}
 
--- extra admins by user id (the game's creator and Studio are always admins)
-Admin.USERS = { [4358217520] = true } :: { [number]: boolean }
+-- the game is group-owned: admins are the group's owner and the members holding one of these roles (Studio is always admin)
+Admin.ROLES = { Admin = true } :: { [string]: boolean }
 
 Admin.WEATHER = { "Clear", "Heat", "Sandstorm", "Storm", "Rain" }
 Admin.HOURS = { 6, 9, 12, 15, 18, 21, 0, 3 }
@@ -15,10 +15,10 @@ Admin.ENEMIES = { "Jackals", "Raider", "Gunman", "Rider", "Scorpion" }
 Admin.BOTS = { max = 6 }
 Admin.SPAWN_RANGE = { 14, 26 }
 Admin.COOLDOWN = 0.15
-Admin.GROUP_RANK = 255 -- in a group-owned game, the group's owner rank is admin
+Admin.GROUP_RANK = 255
 Admin.STRIKES = 3 -- a non-admin who fires the admin remote this often is kicked (the panel never shows for them)
 
--- creatorId is the owning user's id, or 0 when a group owns the game (the caller checks the group rank)
+-- creatorId is the owning user's id, or 0 when a group owns the game (then groupAdmin decides)
 function Admin.isAdmin(userId: number, creatorId: number, studio: boolean): boolean
 	if studio then
 		return true
@@ -26,10 +26,15 @@ function Admin.isAdmin(userId: number, creatorId: number, studio: boolean): bool
 	if type(userId) ~= "number" or userId <= 0 then
 		return false
 	end
-	if creatorId > 0 and userId == creatorId then
+	return creatorId > 0 and userId == creatorId
+end
+
+-- a member's rank and role name in the owning group
+function Admin.groupAdmin(rank: any, role: any): boolean
+	if type(rank) == "number" and rank >= Admin.GROUP_RANK then
 		return true
 	end
-	return Admin.USERS[userId] == true
+	return type(role) == "string" and Admin.ROLES[role] == true and type(rank) == "number" and rank > 0
 end
 
 -- a Roblox user name as typed in the panel: 3-20 letters, digits or one underscore inside; nil when it cannot be one
