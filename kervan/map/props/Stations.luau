@@ -377,6 +377,7 @@ S.tint = tint
 -- v44: a low three-step podium; on each step a small camel facing the courtyard, and on it the avatar of one of the
 -- three best travellers by merit (LeaderboardService seats them on the PodiumSeat anchors, small to match)
 S.PODIUM_CAMEL = 0.42
+S.PODIUM_SCALE = 1.6 -- the whole stand; LeaderboardService.SCALE sizes the riders to match
 function S.rankStone()
 	local k = Kit.prop("RankStone")
 	local s = S.PODIUM_CAMEL

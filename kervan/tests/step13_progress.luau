@@ -52,7 +52,7 @@ for kind, list in Progress.KINDS do
 	end
 end
 check("every class, breed and gear has a name, perks and a rank", everyKind)
-check("six classes, four breeds, three gear", #Progress.CLASSES == 6 and #Progress.CAMELS == 4 and #Progress.GEAR == 3)
+check("seven classes, four breeds, three gear", #Progress.CLASSES == 7 and #Progress.CAMELS == 4 and #Progress.GEAR == 3)
 local p0 = Progress.defaults()
 p0.Merit, p0.Silver = 0, 1000
 check("a new profile owns the Traveler and the Desert camel", p0.Owned.Classes.Traveler and p0.Owned.Camels.Desert and p0.Class == "Traveler")

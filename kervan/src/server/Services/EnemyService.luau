@@ -1553,7 +1553,7 @@ function EnemyService.attack(player, dir: Vector3, fist: boolean?, aimed: Instan
 		end
 		player:SetAttribute("Rounds", rounds - 1)
 	end
-	S.cool[player] = now + w.cooldown * 0.9
+	S.cool[player] = now + Enemies.cooldown(w, player:GetAttribute("ReloadMul")) * 0.9
 	local look = flat(dir)
 	if look.Magnitude < 1e-3 then
 		look = flat(root.CFrame.LookVector)

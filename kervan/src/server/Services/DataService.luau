@@ -37,6 +37,8 @@ function DataService.defaultProfile()
 		GroupReward = false,
 		GroupSeen = false,
 		WelcomeGift = false,
+		DailyDay = 0,
+		DailyCount = 0,
 		BonusDay = 0,
 		ReviveCredits = 0,
 		Receipts = {},

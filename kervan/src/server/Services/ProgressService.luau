@@ -147,6 +147,8 @@ function ProgressService.fitPlayer(player)
 	player:SetAttribute("BandageMul", lo.bandage)
 	player:SetAttribute("FreeRevive", lo.freeRevive)
 	player:SetAttribute("SellMul", lo.sell)
+	player:SetAttribute("ReloadMul", lo.reload)
+	player:SetAttribute("PouchBonus", lo.pouch)
 	local hum = typeof(player) == "Instance" and player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if hum and hum.Health > 0 then
 		local share = hum.Health / hum.MaxHealth
@@ -156,9 +158,36 @@ function ProgressService.fitPlayer(player)
 	return lo
 end
 
+-- UserId -> rounds a gun class still has in this caravan. Its gun drops where the player leaves, so coming back gives
+-- the rounds they left with and never a second gun.
+local gunKits: { [number]: number } = {}
+
+function ProgressService.leaveKit(player)
+	if gunKits[player.UserId] then
+		gunKits[player.UserId] = player:GetAttribute("Rounds") or 0
+	end
+end
+
+-- the class start items ride on the camel; a gun goes into the bag, ready to draw, with its rounds
+function ProgressService.startKit(player, model, lo)
+	local CargoService = require(script.Parent.CargoService)
+	if lo.rounds > 0 and gunKits[player.UserId] then
+		CargoService.addRounds(player, gunKits[player.UserId])
+		return
+	end
+	for _, id in lo.start do
+		if not (lo.rounds > 0 and id == "Flintlock" and CargoService.add(player, "Bag", id)) then
+			CargoService.addToCamel(model, id)
+		end
+	end
+	if lo.rounds > 0 then
+		gunKits[player.UserId] = lo.rounds
+		CargoService.addRounds(player, lo.rounds)
+	end
+end
+
 local function startJourney()
 	local CamelService = require(script.Parent.CamelService)
-	local CargoService = require(script.Parent.CargoService)
 	CamelService.fitFor = function(player)
 		local d = DataService.get(player)
 		return d and Progress.loadout(d).camel or nil
@@ -170,11 +199,10 @@ local function startJourney()
 		end
 		local lo = ProgressService.fitPlayer(player)
 		if lo then
-			for _, id in lo.start do
-				CargoService.addToCamel(model, id)
-			end
+			ProgressService.startKit(player, model, lo)
 		end
 	end
+	Players.PlayerRemoving:Connect(ProgressService.leaveKit)
 	DataService.Loaded:Connect(ProgressService.fitPlayer)
 	for _, p in Players:GetPlayers() do
 		if DataService.isLoaded(p) then

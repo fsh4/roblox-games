@@ -67,6 +67,12 @@ Progress.CLASSES = {
 		start = { "Map", "Spice" },
 		sell = 1.2,
 	},
+	{
+		id = "Marksman", name = "Marksman", price = 600, rank = 5, icon = "target",
+		perks = { "Starts with a Flintlock and 40 rounds", "Reloads 25% faster, ammo pouches hold 3 more rounds" },
+		start = { "Flintlock" },
+		rounds = 40, reload = 0.75, pouch = 3,
+	},
 }
 
 -- camel breeds (the camel you ride on the road) ----------------------------------------------------------------
@@ -216,6 +222,9 @@ function Progress.loadout(d)
 		bandage = cls.bandage or 1,
 		freeRevive = cls.freeRevive == true,
 		sell = cls.sell or 1,
+		rounds = cls.rounds or 0,
+		reload = cls.reload or 1,
+		pouch = cls.pouch or 0,
 		start = cls.start or {},
 		camel = camel,
 	}

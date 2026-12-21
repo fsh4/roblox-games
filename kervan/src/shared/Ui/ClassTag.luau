@@ -17,6 +17,7 @@ ClassTag.COLORS = {
 	Guard = Color3.fromRGB(226, 112, 92),
 	Healer = Color3.fromRGB(150, 204, 236),
 	Merchant = Color3.fromRGB(214, 176, 246),
+	Marksman = Color3.fromRGB(255, 158, 92),
 }
 
 -- the class's logo (the same sticker the shop shows)

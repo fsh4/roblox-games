@@ -545,10 +545,16 @@ function CargoService.addRounds(player, n)
 	return player:GetAttribute("Rounds")
 end
 
+-- a pouch of powder and shot; the Marksman gets a few more out of it. Returns what it gave and the new total.
+function CargoService.addPouch(player)
+	local n = Enemies.AMMO_POUCH + (player:GetAttribute("PouchBonus") or 0)
+	return n, CargoService.addRounds(player, n)
+end
+
 -- opts.anyCamel: the camel takes it wherever it stands (a trader's sale); otherwise only a camel within 40 studs
 function CargoService.give(player, id, opts)
 	if id == "Ammo" then
-		CargoService.addRounds(player, Enemies.AMMO_POUCH)
+		CargoService.addPouch(player)
 		return "Rounds"
 	end
 	local where = Cargo.onYou(id)
@@ -704,8 +710,8 @@ function CargoService.pickUp(player, m)
 		if remotes then
 			remotes.Cargo:FireAllClients("taken", spot, id)
 		end
-		local n = CargoService.addRounds(player, Enemies.AMMO_POUCH)
-		tell(player, string.format("+%d rounds (%d)", Enemies.AMMO_POUCH, n))
+		local got, n = CargoService.addPouch(player)
+		tell(player, string.format("+%d rounds (%d)", got, n))
 		if remotes and typeof(player) == "Instance" then
 			remotes.Cargo:FireClient(player, "got", id, "Rounds")
 		end

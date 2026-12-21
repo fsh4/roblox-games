@@ -61,6 +61,16 @@ function TopBar.groupButton(parent, f, icon: string)
 	return b, dot
 end
 
+-- v53: the daily gift, third in the row, with the same gold dot while today's gift waits
+function TopBar.dailyButton(parent, f)
+	local d = f.gear
+	local b = W.glass(parent, "DailyButton", UDim2.new(1, -(8 + 2 * (d + 8)), 0.5, 0), UDim2.new(0, d, 0, d), { anchor = V2(1, 0.5), corner = d, z = 5, button = true, tr = 0.4 })
+	W.image(b, "Icon", "gift", UDim2.new(0.5, 0, 0.5, 0), UDim2.new(0.66, 0, 0.66, 0), { anchor = V2(0.5, 0.5), z = 6 })
+	local dot = W.box(b, "Badge", UDim2.new(1, -1, 0, 1), UDim2.new(0, 12, 0, 12), T.gold, { anchor = V2(1, 0), corner = 6, z = 8 })
+	W.stroke(dot, T.ink, 1.5, 0.1)
+	return b, dot
+end
+
 -- notices ---------------------------------------------------------------------------------------------------
 -- v22: cards stacked at the top middle under the Roblox row, newest on top. A coloured ring with the kind's
 -- icon, the title in bold and the detail under it; both wrap, so nothing is cut off.

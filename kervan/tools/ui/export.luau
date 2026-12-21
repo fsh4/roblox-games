@@ -123,6 +123,8 @@ local scenes = {
 	{ name = "tablet_journey", vw = 1024, vh = 768, inset = 58, touch = true, journey = true },
 	{ name = "tablet_trade_buy", vw = 1024, vh = 768, inset = 58, touch = true, trade = "buy" },
 	{ name = "tablet_bag", vw = 1024, vh = 768, inset = 58, touch = true, journey = true, bag = true },
+	{ name = "pc_daily", vw = 1920, vh = 1080, inset = 0, touch = false, daily = 2, ready = true },
+	{ name = "phone_daily", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, daily = 5, ready = false },
 	{ name = "pc_classes", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = true, outfit = "Classes" },
 	{ name = "phone_camels", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false, shop = true, outfit = "Camels" },
 	{ name = "pc_settings", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, settings = "Sound" },
@@ -245,6 +247,14 @@ for _, sc in scenes do
 		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
 		continue
 	end
+	if sc.daily then
+		local DailyPanel = require("../../src/shared/Ui/DailyPanel")
+		scale = Scale.panel(gw, gh, sc.touch, DailyPanel.H, DailyPanel.W)
+		root.Size = UDim2.fromScale(1 / scale, 1 / scale)
+		DailyPanel.fill(DailyPanel.build(root), sc.daily, sc.ready, "5h 12m")
+		table.insert(out, { name = sc.name, vw = sc.vw, vh = sc.vh, inset = sc.inset, safeX = sc.safeX or 0, scale = scale, touch = sc.touch, root = node(root, gw, gh) })
+		continue
+	end
 	if sc.bag then
 		local BagPanel = require("../../src/shared/Ui/BagPanel")
 		scale = math.min(Scale.panel(gw, gh, sc.touch, BagPanel.H), (gw - 16) / BagPanel.W)
@@ -306,6 +316,10 @@ for _, sc in scenes do
 		top.Size = UDim2.fromOffset(areaW, areaH)
 		local f = TopBar.frame(areaW, areaH, sc.touch, robloxEnd, sc.vw)
 		TopBar.gear(top, f)
+		if not sc.journey then
+			TopBar.groupButton(top, f, "")
+			TopBar.dailyButton(top, f)
+		end
 		topNode = node(top, areaW, areaH)
 		topNode.x, topNode.y = robloxEnd, 0
 		-- under the row (CoreUISafeInsets, not scaled): notices top right, tutorial pill

@@ -16,6 +16,10 @@ Enemies.WEAPONS = {
 Enemies.AMMO_POUCH = 6
 Enemies.GUN_ROUNDS = 3
 Enemies.MAX_ROUNDS = 60
+-- seconds between two blows or shots; mul = the Marksman's quicker reload, guns only
+function Enemies.cooldown(w: Weapon, mul: number?): number
+	return if w.kind == "shot" then w.cooldown * (mul or 1) else w.cooldown
+end
 -- v22: bare hands when nothing in hand is a weapon. The PUNCH button shows when an enemy is this close; each
 -- punch costs stamina.
 Enemies.FIST = { kind = "melee", damage = 8, reach = 5.5, cooldown = 0.5, gear = 0, word = "PUNCH" } :: Weapon

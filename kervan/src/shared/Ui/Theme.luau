@@ -94,6 +94,8 @@ T.IMG = {
 	trophy = "rbxassetid://103556115772532",
 	skull = "rbxassetid://129023656760440",
 	fist = "rbxassetid://102295323995207",
+	target = "rbxassetid://85407346466392",
+	gift = "rbxassetid://130045271326226",
 	item_water = "rbxassetid://137924817919024",
 	item_feed = "rbxassetid://85763995655095",
 	item_rope = "rbxassetid://133892070189746",
@@ -114,7 +116,7 @@ T.FILE = {
 	merit = "flat/merit",
 	gear = "flat/gear",
 }
-for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "horn", "chev", "tent", "moon", "eye", "shield", "cross", "trophy", "skull" } do
+for _, k in { "check", "info", "warn", "camel", "pin", "arrow", "close", "bag", "horn", "chev", "tent", "moon", "eye", "shield", "cross", "trophy", "skull", "target", "gift" } do
 	T.FILE[k] = "flat/" .. k
 end
 T.FILE.fire = "flat/flame"

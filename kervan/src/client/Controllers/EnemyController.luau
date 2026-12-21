@@ -322,6 +322,10 @@ local function contactPoint(target: Model?): Vector3?
 	return r and r.Position
 end
 
+local function cooldownOf(w): number
+	return Enemies.cooldown(w, player:GetAttribute("ReloadMul") :: number?)
+end
+
 -- strike with what you hold; returns true when the blow went out
 function EnemyController.attack(id: string): boolean
 	local w = Enemies.WEAPONS[id]
@@ -347,7 +351,8 @@ function EnemyController.attack(id: string): boolean
 		dir = d
 		point = head.Position + d * 20
 	end
-	readyAt = now + w.cooldown
+	local wait = cooldownOf(w)
+	readyAt = now + wait
 	AimController.face(point :: Vector3)
 	local list = Enemies.COMBO[id] or { "bladeSlash1" }
 	if combo.id ~= id or now - combo.at > Enemies.COMBO_RESET then
@@ -379,7 +384,7 @@ function EnemyController.attack(id: string): boolean
 			end
 			task.delay(0.55, function()
 				if Enemies.WEAPONS[id] and player.Character == ch then
-					play("gunReload", 1.6 / math.max(0.6, w.cooldown - 0.9))
+					play("gunReload", 1.6 / math.max(0.6, wait - 0.9))
 				end
 			end)
 		elseif inReach then
@@ -508,7 +513,7 @@ function EnemyController.reload(id: string?): number
 	if not w then
 		return 0
 	end
-	return math.clamp((readyAt - os.clock()) / w.cooldown, 0, 1)
+	return math.clamp((readyAt - os.clock()) / cooldownOf(w), 0, 1)
 end
 
 function EnemyController.start()

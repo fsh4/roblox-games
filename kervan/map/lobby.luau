@@ -5,6 +5,7 @@ local Rng = require("./lib/Rng")
 local C = require("./props/Common")
 local A = require("./props/Arch")
 local S = require("./props/Stations")
+local Town = require("./props/Town")
 local ZFix = require("./lib/ZFix")
 
 local Instance, Vector3, CFrame, Enum = R.Instance, R.Vector3, R.CFrame, R.Enum
@@ -15,7 +16,11 @@ local CY = 0.3
 local WALL_H = 18
 local SPAWN_Z = 8
 local ZONE_Z = -36
-local ZONE_X = { -35, -17, 17, 35 }
+local ZONE_X = { -41, -20, 20, 41 }
+-- v53: the court grew from 112 x 116 to 152 x 140 studs
+local HALF_X = 76
+local BACK_Z = 80
+local FRONT_Z = -60
 
 local function folder(parent, name)
 	local f = Instance.new("Folder")
@@ -58,9 +63,9 @@ local function ground(root)
 	end
 	put(f, k, 0, 0, 0, 0)
 	local t = Kit.prop("PlazaFloor")
-	for i = 0, 13 do
-		for j = 0, 13 do
-			local x = -56 + 8 * (i + 0.5)
+	for i = 0, 18 do
+		for j = 0, 16 do
+			local x = -HALF_X + 8 * (i + 0.5)
 			local z = -58 + 8 * (j + 0.5)
 			local platform = z > -46 and z < -26
 			local axis = math.abs(x) < 8 and z > -26 and z < SPAWN_Z
@@ -74,28 +79,29 @@ local function ground(root)
 		end
 	end
 	for _, z in { -46.2, -25.8 } do
-		t:block(P.teal.m, 108, 0.1, 0.6, 0, CY + 0.05, z, 0, { smooth = true })
+		t:block(P.teal.m, HALF_X * 2 - 4, 0.1, 0.6, 0, CY + 0.05, z, 0, { smooth = true })
 	end
 	put(f, t, 0, 0, 0, 0)
 end
 
 local function walls(root)
 	local f = folder(root, "Walls")
-	put(f, A.wall(36, WALL_H, 4, 1, { both = true }), -38, 0, -60, 0)
-	put(f, A.wall(36, WALL_H, 4, 2, { both = true }), 38, 0, -60, 0)
-	put(f, A.wall(112, WALL_H, 4, 3, { both = true }), 0, 0, 56, 180)
-	put(f, A.wall(116, WALL_H, 4, 4, { both = true }), 56, 0, -2, 270)
-	put(f, A.wall(116, WALL_H, 4, 5, { both = true }), -56, 0, -2, 90)
+	local side, mid = BACK_Z - FRONT_Z, (BACK_Z + FRONT_Z) / 2
+	put(f, A.wall(HALF_X - 20, WALL_H, 4, 1, { both = true }), -(HALF_X + 20) / 2, 0, FRONT_Z, 0)
+	put(f, A.wall(HALF_X - 20, WALL_H, 4, 2, { both = true }), (HALF_X + 20) / 2, 0, FRONT_Z, 0)
+	put(f, A.wall(HALF_X * 2, WALL_H, 4, 3, { both = true }), 0, 0, BACK_Z, 180)
+	put(f, A.wall(side, WALL_H, 4, 4, { both = true }), HALF_X, 0, mid, 270)
+	put(f, A.wall(side, WALL_H, 4, 5, { both = true }), -HALF_X, 0, mid, 90)
 	for _, sx in { -1, 1 } do
-		for _, z in { -60, 56 } do
-			put(f, A.tower(12, 26), sx * 56, 0, z, 0)
+		for _, z in { FRONT_Z, BACK_Z } do
+			put(f, A.tower(14, 30), sx * HALF_X, 0, z, 0)
 		end
-		put(f, A.tower(8, 22), sx * 58, 0, 8, 0)
+		put(f, A.tower(9, 25), sx * (HALF_X + 2), 0, mid, 0)
 	end
-	put(f, A.arcade(4, 12, 16, 12), -42, 0, 14, 270, 1, "WestArcade")
-	put(f, A.arcade(4, 12, 16, 12), 42, 0, 14, 90, 1, "EastArcade")
+	put(f, A.arcade(6, 12, 16, 12), -(HALF_X - 14), 0, 20, 270, 1, "WestArcade")
+	put(f, A.arcade(6, 12, 16, 12), HALF_X - 14, 0, 20, 90, 1, "EastArcade")
 	for _, sx in { -1, 1 } do
-		put(f, A.fountainWall(), sx * 24, 0, 53, 0, 1, "Fountain")
+		put(f, A.fountainWall(), sx * 36, 0, BACK_Z - 3, 0, 1, "Fountain")
 	end
 	invisibleWall(f, "GateBarrier", -10, -63, 10, -62)
 end
@@ -113,14 +119,8 @@ local function zones(root)
 		local c = cols[i]
 		put(f, S.caravanZone(i, c[1], c[2], c[3]), x, CY, ZONE_Z, 180, 1, "Zone" .. i)
 	end
-	for _, sx in { -1, 1 } do
-		local k = Kit.prop("Planter")
-		k:chamfer(P.stone.m, 5, 1.4, 5, 0, 0, 0, 0.4)
-		k:block(P.teal.m, 5.05, 0.3, 5.05, 0, 0.9, 0)
-		k:block(P.palm.d, 4.2, 0.2, 4.2, 0, 1.45, 0, 0, { smooth = true })
-		k:merge(C.palm(17, sx > 0 and 4 or 9), 0, 1.4, 0)
-		put(f, k, sx * 48, CY, -51, 0)
-	end
+	put(f, Town.grandPalm(9, 1.55, P.madder.l), -64, CY, -49, 0)
+	put(f, Town.grandPalm(4, 1.55, P.saffron.l), 64, CY, -49, 0)
 end
 
 local function plaza(root)
@@ -155,35 +155,38 @@ local function plaza(root)
 		m:block(P.brass.l, 0.6, 0.6, 0.6, math.sin(a) * 5.6, 0.54, -math.cos(a) * 5.6, 45 + i * 45)
 	end
 	put(f, m, 0, CY, SPAWN_Z, 0)
-	put(f, S.rankStone(), 0, CY, 45, 0, 1, "Leaderboard")
+	put(f, S.rankStone(), 0, CY, 66, 0, S.PODIUM_SCALE, "Leaderboard")
+	put(f, S.pool(10), 0, CY, 38, 0, 1, "Pool")
+	for i, p in { { -33, -13, 2, 1.75, P.saffron.l }, { 33, -13, 6, 1.65, P.madder.l }, { -26, 36, 5, 1.55, P.plum.l }, { 26, 36, 3, 1.8, P.saffron.l } } do
+		put(f, Town.grandPalm(p[3], p[4], p[5]), p[1], CY, p[2], 0)
+	end
+	put(f, Town.grove(21, P.madder.l), -60, CY, 66, 0)
+	put(f, Town.grove(31, P.plum.l), 60, CY, 66, 0)
 	for _, sx in { -1, 1 } do
-		local k = Kit.prop("Planter")
-		k:chamfer(P.stone.m, 5, 1.4, 5, 0, 0, 0, 0.4)
-		k:block(P.teal.m, 5.05, 0.3, 5.05, 0, 0.9, 0)
-		k:block(P.palm.d, 4.2, 0.2, 4.2, 0, 1.45, 0, 0, { smooth = true })
-		k:merge(C.palm(15, sx > 0 and 2 or 6), 0, 1.4, 0)
-		put(f, k, sx * 17, CY, 24, 0)
-		put(f, C.lampPost(8), sx * 11, CY, 12, 0)
+		put(f, C.lampPost(8), sx * 14, CY, 23, 0)
+		put(f, C.lampPost(8), sx * 20.5, CY, -16, 0)
+		put(f, C.lampPost(8), sx * 26, CY, 60, 0)
 	end
 end
 
 -- the lobby is a hub: walk to a caravan zone to start, buy in the shop, see the leaderboard. Nothing else.
 local function sides(root)
 	local f = folder(root, "Sides")
-	put(f, S.shop(), 36, CY, 14, 90, 1, "Shop")
+	put(f, S.shop(), 52, CY, -6, 90, 1, "Shop")
 	local k = Kit.prop("RestingCaravan")
 	k:merge(C.carpet(P.madder.m, P.saffron.m, P.cobalt.m, 14, 10), 0, 0, 0)
 	k:merge(C.crate(), -5, 0, -6.5, 10)
 	k:merge(C.crate(), -2.6, 0, -6.6, -5)
 	k:merge(C.sack(P.saffron.m), 0, 0, -6.8, 20)
 	k:merge(C.barrel(), 2.4, 0, -6.6)
-	put(f, k, -34, CY, 14, 270, 1, "RestingCaravan")
+	put(f, k, -48, CY, 14, 270, 1, "RestingCaravan")
+	put(f, Town.canopy(24, 17, 12, P.madder.m, P.cream), -48, CY, 14, 90, 1, "Canopy")
 	-- live camels (CamelService, animated on every client): two resting on the carpet, two that wander and
 	-- come over to look at players. Anchors in world space; yaw 270 faces +X (into the courtyard).
 	local spots = Kit.prop("CamelSpots")
-	spots:anchor("LobbyCamel", -34, CY, 10.5, 270, { Mode = "Rest", Kind = "Pack" })
-	spots:anchor("LobbyCamel", -33.5, CY, 17.5, 260, { Mode = "Rest", Kind = "Ride" })
-	spots:anchor("LobbyCamel", -22, CY, -10, 300, { Mode = "Wander", Kind = "Ride" })
+	spots:anchor("LobbyCamel", -48, CY, 10.5, 270, { Mode = "Rest", Kind = "Pack" })
+	spots:anchor("LobbyCamel", -47.5, CY, 17.5, 260, { Mode = "Rest", Kind = "Ride" })
+	spots:anchor("LobbyCamel", -26, CY, 10, 300, { Mode = "Wander", Kind = "Ride" })
 	put(f, spots, 0, 0, 0, 0)
 end
 
@@ -209,8 +212,8 @@ local function outside(root)
 		end
 	end
 	for _, sx in { -1, 1 } do
-		put(f, C.palm(16, sx > 0 and 11 or 12), sx * 26, 0, -72, 0)
-		put(f, C.palm(14, sx > 0 and 13 or 14), sx * 34, 0, -84, 0)
+		put(f, C.palm(16, sx > 0 and 11 or 12), sx * 28, 0, -76, 0, 1.7)
+		put(f, C.palm(14, sx > 0 and 13 or 14), sx * 40, 0, -90, 0, 1.4)
 	end
 end
 
@@ -260,6 +263,7 @@ function Lobby.build(parent)
 	plaza(root)
 	sides(root)
 	outside(root)
+	Town.skyline(put, folder(root, "Town"))
 	horizon(root)
 	local all = {}
 	for _, d in root:GetDescendants() do

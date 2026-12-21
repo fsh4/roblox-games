@@ -239,6 +239,7 @@ function HudController.buildTop()
 	refs.gear = TopBar.gear(barRoot, f)
 	if not journey() then
 		refs.group, refs.groupBadge = TopBar.groupButton(barRoot, f, Group.icon(150))
+		refs.daily, refs.dailyBadge = TopBar.dailyButton(barRoot, f)
 	end
 	topRoot = Instance.new("Frame")
 	topRoot.Name = "Root"

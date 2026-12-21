@@ -154,6 +154,18 @@ const ICONS = {
     <path d="M94 62 L 98 112 M128 46 L 132 108 M166 46 L 166 110" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>
     <path d="M56 130 C 70 116 116 116 150 130 C 160 136 158 154 146 156 L 96 156" fill="url(#g)" ${o}/>
     ${shine('M72 82 C 76 70 86 68 90 76 C 86 84 80 92 76 98 C 70 96 70 88 72 82 Z')}`,
+  target: `<defs>${grad('g', '#ff7a5c', '#c4321f')}</defs>
+    <circle cx="128" cy="128" r="84" fill="none" stroke="${INK}" stroke-width="52"/>
+    <circle cx="128" cy="128" r="84" fill="none" stroke="url(#g)" stroke-width="24"/>
+    <path d="M128 32 L 128 84 M128 172 L 128 224 M32 128 L 84 128 M172 128 L 224 128" stroke="${INK}" stroke-width="44" stroke-linecap="round"/>
+    <path d="M128 32 L 128 84 M128 172 L 128 224 M32 128 L 84 128 M172 128 L 224 128" stroke="#fff6e6" stroke-width="18" stroke-linecap="round"/>
+    <circle cx="128" cy="128" r="16" fill="#ffd24a" ${o}/>`,
+  gift: `<defs>${grad('g', '#ff6b5e', '#b92a20')}</defs>
+    <rect x="42" y="112" width="172" height="118" rx="14" fill="url(#g)" ${o}/>
+    <rect x="28" y="78" width="200" height="50" rx="12" fill="#e2493c" ${o}/>
+    <rect x="110" y="78" width="36" height="152" fill="#ffd24a"/>
+    <path d="M128 76 C 96 76 62 64 66 40 C 70 18 108 22 128 72 C 148 22 186 18 190 40 C 194 64 160 76 128 76 Z" fill="#ffd24a" ${o}/>
+    ${shine('M42 90 L 100 90 L 100 100 L 42 100 Z')}`,
   chev: `<path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="${INK}" stroke-width="58" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
     <path d="M44 52 L 120 128 L 44 204 M136 52 L 212 128 L 136 204" fill="none" stroke="#ffffff" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>`,
 };

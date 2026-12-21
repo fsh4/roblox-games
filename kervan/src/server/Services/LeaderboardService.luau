@@ -13,7 +13,7 @@ local LeaderboardService = {}
 
 LeaderboardService.STORE = "KervanMerit"
 LeaderboardService.REFRESH = 90
-LeaderboardService.SCALE = 0.5
+LeaderboardService.SCALE = 0.8 -- half a traveller on a stand built 1.6 times larger (map/props/Stations.luau)
 LeaderboardService.TAG = "PodiumRider"
 local COLORS = { Color3.fromRGB(255, 208, 74), Color3.fromRGB(222, 228, 236), Color3.fromRGB(226, 146, 88) }
 

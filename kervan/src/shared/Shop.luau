@@ -57,6 +57,7 @@ Shop.ITEM_LINES = {
 	Guard = "A Guard! Strong as a wall, and the cold hardly touches you.",
 	Healer = "The Healer carries bandages and brings friends back from the sand.",
 	Merchant = "Ah, a Merchant! Careful, this one could sell sand to the desert.",
+	Marksman = "The Marksman! One shot, one jackal. Forty rounds, so do not waste them on vultures.",
 }
 
 function Shop.line(kind: string): string

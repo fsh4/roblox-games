@@ -35,6 +35,13 @@ ClassLook.CLASSES = {
 		BackAccessory = { 9545593282 }, -- travelling merchant's pack
 		pose = "wave",
 	},
+	Marksman = {
+		HatAccessory = { 7540806865 }, -- black keffiyeh turban
+		NeckAccessory = { 8087425127 }, -- desert shemagh
+		FrontAccessory = { 9666940675 }, -- cartridge bandolier
+		gear = 17237675, -- the Flintlock
+		pose = "point",
+	},
 }
 
 ClassLook.SLOTS = { "HatAccessory", "FaceAccessory", "BackAccessory", "FrontAccessory", "WaistAccessory", "NeckAccessory" }
