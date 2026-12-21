@@ -50,7 +50,7 @@ local function rich(t)
 	return r / all
 end
 local early, late = CG.paced(CG.LOOT.House, 0.02), CG.paced(CG.LOOT.House, 0.95)
-check("near the camp houses hold mostly survival things, far off mostly goods", rich(early) < 0.25 and rich(late) > 0.4, string.format("%.2f -> %.2f", rich(early), rich(late)))
+check("near the camp houses hold mostly survival things, far off more goods (v51 more food: >0.33)", rich(early) < 0.25 and rich(late) > 0.33, string.format("%.2f -> %.2f", rich(early), rich(late)))
 check("a house near the camp holds at most one thing, far off up to four", CG.maxThings(0) == 1 and CG.maxThings(1) == 4)
 local cE, cL = 0, 0
 for k = 1, 1000 do

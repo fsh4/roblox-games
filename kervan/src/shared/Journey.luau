@@ -169,8 +169,8 @@ end
 
 -- random buildings beside the road (loot places, a chest inside), kind -> { weight, radius, variants }
 Journey.BUILDINGS = {
-	{ "House", 30, 30, 3 },
-	{ "Hamlet", 12, 30, 2 },
+	{ "House", 38, 30, 3 },
+	{ "Hamlet", 16, 30, 2 },
 	{ "Ruin", 16, 16, 2 },
 	{ "Tent", 12, 14, 3 },
 	{ "Wreck", 14, 7, 2 },
@@ -286,7 +286,7 @@ function Journey.plan(sp, seed)
 		add({ kind = "Milestone", s = km * Journey.KM, lat = 11.5, r = 1.5, tier = 0, face = "road", km = km, layer = "small" })
 	end
 
-	-- Dead Rails spacing: a building every 650-1750 studs, sparser further on, either side, set back from the road (its wall 40-85 out)
+	-- v51: a building every 420-1140 studs (was 650-1750: players found too few houses and too little food), sparser further on, either side, set back from the road (its wall 40-85 out)
 	local s = 140 + r() * 60
 	local used = {}
 	while s < len - 120 do
@@ -306,7 +306,7 @@ function Journey.plan(sp, seed)
 			local p = add({ kind = kind, variant = 1 + floor(r() * e[4]), s = s, lat = lat, r = rr, tier = 1, face = "road", layer = "solid" })
 			table.insert(plan.buildings, p)
 		end
-		s += 650 + 450 * (s / len) + r() * 650
+		s += 420 + 300 * (s / len) + r() * 420
 	end
 
 	-- roadside props in small clumps

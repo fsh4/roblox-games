@@ -532,6 +532,11 @@ end
 
 info(string.format("took %.1f s", os.clock() - t0))
 CS.manual = false
+-- v51 food -------------------------------------------------------------------------------------------------------------
+check("v51: houses hold food more often", CG.LOOT.House.DriedMeat >= 5 and CG.LOOT.House.Dates >= 4 and CG.EMPTY.House <= 0.2)
+check("v51: a memo with food is seen as fed", CG.hasFood({ "Kilim", "Dates" }) and not CG.hasFood({ "Kilim", false }))
+check("v51: homes always hold something to eat", CG.FOOD_KINDS.House and CG.FOOD_KINDS.Tent and CG.FOOD_KINDS.Hamlet and CG.FOOD.DriedMeat ~= nil)
+
 for _, r in results do
 	print(r)
 end
