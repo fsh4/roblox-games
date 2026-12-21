@@ -15,7 +15,7 @@ local BODY = {
 }
 local f = roblox.Instance.new("Folder")
 local x = 0
-for _, id in { "Traveler", "Cameleer", "Scout", "Guard", "Healer" } do
+for _, id in { "Traveler", "Cameleer", "Scout", "Guard", "Healer", "Merchant" } do
 	local base = CF(x, 0, 0) * roblox.CFrame.Angles(0, math.pi, 0)
 	local parts = {}
 	for name, b in BODY do

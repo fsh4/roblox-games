@@ -61,6 +61,12 @@ Progress.CLASSES = {
 		start = { "Bandage", "Bandage" },
 		freeRevive = true, bandage = 2,
 	},
+	{
+		id = "Merchant", name = "Merchant", price = 350, rank = 5, icon = "silver",
+		perks = { "Sells everything for 20% more silver", "Starts with a Map and a Spice Pouch to trade" },
+		start = { "Map", "Spice" },
+		sell = 1.2,
+	},
 }
 
 -- camel breeds (the camel you ride on the road) ----------------------------------------------------------------
@@ -209,6 +215,7 @@ function Progress.loadout(d)
 		chill = cls.chill or 1,
 		bandage = cls.bandage or 1,
 		freeRevive = cls.freeRevive == true,
+		sell = cls.sell or 1,
 		start = cls.start or {},
 		camel = camel,
 	}

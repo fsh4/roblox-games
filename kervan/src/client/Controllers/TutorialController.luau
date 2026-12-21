@@ -167,54 +167,6 @@ TutorialController.STEPS = {
 	},
 }
 
--- one-time tips, the first time each thing matters. A player who skipped the tutorial still meets them;
--- a player on the tutorial gets only the ones it does not teach.
-TutorialController.TIPS = {
-	{
-		id = "carry",
-		taught = true,
-		when = function()
-			return #carry() > 0
-		end,
-		text = function()
-			return "Heavy things ride on your camel: walk into its gold ring to load them"
-		end,
-	},
-	{
-		id = "bags",
-		taught = true,
-		when = function(st)
-			return st.hadCarry and #carry() == 0
-		end,
-		text = function()
-			return if touch() then "Loaded! Tap CAMEL in your hotbar to see its bags" else "Loaded! Press B to see your camel's bags"
-		end,
-	},
-	{
-		id = "thirst",
-		when = function()
-			return (player:GetAttribute("Thirst") or 100) < 30
-		end,
-		text = function()
-			return if touch() then "Thirsty: hold your Waterskin and DRINK, refill at wells" else "Thirsty: hold your Waterskin and press F, refill at wells"
-		end,
-	},
-}
-local tipState = { shown = {}, hadCarry = false, skipped = false }
-
-local function tips()
-	if #carry() > 0 then
-		tipState.hadCarry = true
-	end
-	for _, t in TutorialController.TIPS do
-		if not tipState.shown[t.id] and (not t.taught or tipState.skipped) and t.when(tipState) then
-			tipState.shown[t.id] = true
-			HudController.showHint(t.text(), 6)
-			return
-		end
-	end
-end
-
 -- world guide ----------------------------------------------------------------------------------------------
 
 local function clearGuide()
@@ -471,7 +423,7 @@ function TutorialController.finish(skipped)
 	end
 	card = nil
 	NotifyController.setTop(6)
-	tipState.skipped = tipState.skipped or skipped == true
+	player:SetAttribute("TutorialSkipped", skipped == true)
 	HudController.setTutorial(false)
 	remotes.Tutorial:FireServer(if skipped then "skip" else "done")
 	if not skipped then
@@ -508,9 +460,6 @@ function TutorialController.start()
 				return
 			end
 			acc = 0
-			if step > 0 then
-				tips()
-			end
 			if finished or step == 0 or busy then
 				return
 			end

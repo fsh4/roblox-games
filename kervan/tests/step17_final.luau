@@ -18,7 +18,7 @@ local Progress = require(Shared.Progress)
 local Sounds = require(Shared.Sounds)
 local CaravanPanel = require(Shared.Ui.CaravanPanel)
 local Services = ServerScriptService.Server.Services
-local NT = require(Services.NameTagService)
+local NT = require(ReplicatedStorage.Shared.Ui.ClassTag)
 
 -- class tag -----------------------------------------------------------------------------------------------------------
 for _, c in Progress.CLASSES do
@@ -34,7 +34,7 @@ NT.paint(g, "Guard", false)
 check("painted with the class", g.Enabled and label.Text == "GUARD" and label.TextColor3 == NT.COLORS.Guard)
 NT.paint(g, "Guard", true)
 check("hidden while the body lies dead", not g.Enabled)
-check("the tag service is started at boot", Services:FindFirstChild("NameTagService") ~= nil)
+check("the plates are made on the client, off the head", game:GetService("StarterPlayer"):FindFirstChild("ClassTagController", true) ~= nil)
 
 -- lobby camels --------------------------------------------------------------------------------------------------------
 local lobby = Workspace:FindFirstChild("Lobby")

@@ -149,11 +149,22 @@ function Props.class(id: string, s: number)
 		add("LowerTorso", V(0.06, 0.2, 0.6), CF(-1.27, -0.2, 0), red)
 		add("UpperTorso", V(0.18, 2.6, 0.12), CF(0, 0, -0.56) * A(0, 0, 0.75), rgb(110, 76, 46))
 		add("RightHand", V(0.5, 0.62, 0.62), CF(0, -0.25, -0.25), rgb(246, 244, 236), FAB, CYL)
+	elseif id == "Merchant" then
+		local plum = rgb(112, 58, 132)
+		wrap(rgb(238, 224, 190), plum)
+		add("Head", V(0.4, 0.4, 0.3), CF(0, 0.62, -0.8), rgb(196, 40, 52), METAL, BALL)
+		add("Head", V(0.12, 0.56, 0.56), CF(0, 0.62, -0.78) * ALONG_Z, GOLD, METAL, CYL)
+		add("UpperTorso", V(1.7, 1.5, 0.8), CF(0, 0, 0.9), rgb(140, 92, 54), FAB)
+		add("UpperTorso", V(2.6, 0.7, 0.7), CF(0, 0.95, 0.95), plum, FAB, CYL)
+		add("UpperTorso", V(2.7, 0.3, 0.3), CF(0, 0.95, 0.95), GOLD, FAB, CYL)
+		add("LowerTorso", V(0.8, 0.8, 0.8), CF(0.95, -0.2, -0.1), rgb(170, 118, 62), FAB, BALL)
+		add("LowerTorso", V(0.24, 0.36, 0.36), CF(0.95, 0.24, -0.1) * UP, GOLD, METAL, CYL)
+		add("RightHand", V(0.14, 0.7, 0.7), CF(0, -0.15, -0.5) * ALONG_Z, GOLD, METAL, CYL)
 	end
 	return out
 end
 
 -- what each class does when it comes onto the turntable (Yusuf's R15 emotes)
-Props.POSE = { Traveler = "wave", Cameleer = "point", Scout = "point", Guard = "cheer", Healer = "cheer" }
+Props.POSE = { Traveler = "wave", Cameleer = "point", Scout = "point", Guard = "cheer", Healer = "cheer", Merchant = "wave" }
 
 return Props

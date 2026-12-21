@@ -292,7 +292,7 @@ end
 check("no rotated-square (diamond) shapes left in the HUD", diamonds == 0, diamonds)
 gui:Destroy()
 local client = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("Client")
-for _, name in { "HudController", "NotifyController", "TutorialController", "NightGuideController", "CamelGuide", "CargoController", "SettingsController", "PoseController", "BirdController" } do
+for _, name in { "HudController", "NotifyController", "TutorialController", "NightGuideController", "CamelGuide", "CargoController", "SettingsController", "PoseController", "BirdController", "ClassTagController", "TipsController", "SoundController", "BinocularsController" } do
 	local ok, err = pcall(require, client.Controllers[name])
 	check("client module compiles: " .. name, ok, err)
 end

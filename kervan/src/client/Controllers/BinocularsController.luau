@@ -1,5 +1,6 @@
 -- v49 the binoculars: hold them and tap LOOK (PlayController.opens.Binoculars) to look far: the camera narrows to a
 -- close view with a dark round edge. Tap again, or let them leave your hand, and the view comes back.
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -83,6 +84,10 @@ function BinocularsController.set(on: boolean)
 	end
 	local img = overlay()
 	shape(img)
+	local blur = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
+	if blur then
+		blur.Enabled = not on
+	end
 	local info = TweenInfo.new(BinocularsController.TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	if on then
 		baseFov = cam.FieldOfView

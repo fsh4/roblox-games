@@ -146,6 +146,7 @@ function ProgressService.fitPlayer(player)
 	player:SetAttribute("ChillMul", lo.chill)
 	player:SetAttribute("BandageMul", lo.bandage)
 	player:SetAttribute("FreeRevive", lo.freeRevive)
+	player:SetAttribute("SellMul", lo.sell)
 	local hum = typeof(player) == "Instance" and player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if hum and hum.Health > 0 then
 		local share = hum.Health / hum.MaxHealth

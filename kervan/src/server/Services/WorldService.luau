@@ -6,6 +6,10 @@ local Workspace = game:GetService("Workspace")
 
 local WorldService = {}
 
+-- v52 distance: the first CLEAR studs stay crisp, past them the air fades things softly, and from 340 studs a light
+-- lens blur joins in. FarIntensity stays under 0.22: the engine jumps to a much stronger blur there.
+WorldService.CLEAR = 150
+
 local function lockBlockout(root)
 	for _, inst in root:GetDescendants() do
 		if inst:IsA("BasePart") then
@@ -39,8 +43,9 @@ function WorldService.journeyLight()
 	Lighting.ShadowSoftness = 0.25
 	Lighting.EnvironmentDiffuseScale = 0.4
 	local atmo = effect("Atmosphere", "Atmosphere")
-	atmo.Density = 0.24
-	atmo.Offset = 0.05
+	atmo.Density = 0.3
+	atmo.Offset = 0.12
+	atmo.StartDistance = WorldService.CLEAR
 	atmo.Haze = 0.5
 	atmo.Glare = 0.05
 	atmo.Color = Color3.fromRGB(255, 222, 186)
@@ -62,9 +67,9 @@ function WorldService.journeyLight()
 	bloom.Size = 18
 	Lighting.ExposureCompensation = -0.15
 	local dof = effect("DepthOfFieldEffect", "DepthOfField")
-	dof.FarIntensity = 0.12
-	dof.FocusDistance = 160
-	dof.InFocusRadius = 140
+	dof.FarIntensity = 0.21
+	dof.FocusDistance = 170
+	dof.InFocusRadius = 170
 	dof.NearIntensity = 0
 	local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
 	if not clouds then

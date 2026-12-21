@@ -62,7 +62,7 @@ function TradeService.state(player, place, trader)
 		local list = CargoService.holderOf(player, kind)
 		for i, id in list or {} do
 			if Trade.takes(id, place) then
-				table.insert(out.sell, { from = kind, index = i, id = id, price = Trade.sellPrice(id, place, sold[id]) })
+				table.insert(out.sell, { from = kind, index = i, id = id, price = Trade.sellPrice(id, place, sold[id], player:GetAttribute("SellMul")) })
 			end
 		end
 	end
@@ -104,7 +104,7 @@ function TradeService.sell(player, trader, from, index)
 		return false, "item"
 	end
 	soldAt[place] = soldAt[place] or {}
-	local price = Trade.sellPrice(id, place, soldAt[place][id])
+	local price = Trade.sellPrice(id, place, soldAt[place][id], player:GetAttribute("SellMul"))
 	if CargoService.takeAt(player, from, index) ~= id then
 		return false, "item"
 	end

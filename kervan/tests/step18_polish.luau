@@ -17,7 +17,7 @@ local TopBar = require(Shared.Ui.TopBar)
 local DeathPanel = require(Shared.Ui.DeathPanel)
 local SummaryPanel = require(Shared.Ui.SummaryPanel)
 local Services = ServerScriptService.Server.Services
-local NT = require(Services.NameTagService)
+local NT = require(ReplicatedStorage.Shared.Ui.ClassTag)
 local RoadService = require(Services.RoadService)
 
 local g = NT.build({})

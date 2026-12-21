@@ -19,6 +19,7 @@ local DataService = require(script.Parent.DataService)
 local JourneyService = require(script.Parent.JourneyService)
 local CargoService = require(script.Parent.CargoService)
 local Metrics = require(script.Parent.Metrics)
+local WorldService = require(script.Parent.WorldService)
 
 local RoadService = {}
 
@@ -182,7 +183,7 @@ local KEYS = {
 }
 
 -- weather on top of the hour (WeatherService): k = brightness factor, the rest pulled toward these at full strength
-local BASE_DENSITY = 0.24
+local BASE_DENSITY = 0.3
 local WEATHER_LOOK = {
 	Heat = { cover = 0.12, b = 1.12, tint = Color3.fromRGB(255, 232, 196), sat = 0.26, con = 0.2, atmo = Color3.fromRGB(255, 226, 180), decay = Color3.fromRGB(240, 170, 100), haze = 1.8, density = 0.36 },
 	Sandstorm = { cover = 0.7, b = 0.62, tint = Color3.fromRGB(255, 214, 160), sat = -0.12, con = 0.05, atmo = Color3.fromRGB(214, 168, 108), decay = Color3.fromRGB(178, 118, 66), haze = 4, density = 0.8 },
@@ -254,6 +255,7 @@ function RoadService.light(h)
 	if atmo then
 		local base = lerp(A.dens or BASE_DENSITY, B.dens or BASE_DENSITY, t)
 		atmo.Density = lerp(base, if wk then wk.density else base, lv)
+		atmo.StartDistance = WorldService.CLEAR * (1 - (if wk then lv else 0))
 	end
 	local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds")
 	if clouds then

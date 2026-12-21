@@ -1,39 +1,39 @@
 --!strict
--- The class over each head (as Dead Rails shows its classes): a calligraphic name in the class's colour, set on the
--- server so everybody sees it (the owner too, like Dead Rails), hidden while the body lies dead.
-local Players = game:GetService("Players")
+-- The class plate over a head: the class with its small logo, the player's name under it. Built and painted here,
+-- put over every player on each client by ClassTagController.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Progress = require(Shared.Progress)
 local Theme = require(Shared.Ui.Theme)
 
-local NameTagService = {}
+local ClassTag = {}
 
-NameTagService.FONT = Font.new("rbxasset://fonts/families/Fondamento.json", Enum.FontWeight.Bold)
-NameTagService.COLORS = {
+ClassTag.FONT = Font.new("rbxasset://fonts/families/Fondamento.json", Enum.FontWeight.Bold)
+ClassTag.COLORS = {
 	Traveler = Color3.fromRGB(238, 222, 190),
 	Cameleer = Color3.fromRGB(240, 186, 92),
 	Scout = Color3.fromRGB(150, 214, 140),
 	Guard = Color3.fromRGB(226, 112, 92),
 	Healer = Color3.fromRGB(150, 204, 236),
+	Merchant = Color3.fromRGB(214, 176, 246),
 }
 
 -- the class's logo (the same sticker the shop shows)
-function NameTagService.icon(classId: any): string
+function ClassTag.icon(classId: any): string
 	local by: any = Progress.BY
 	local c: any = (type(classId) == "string" and by.Classes[classId]) or Progress.CLASSES[1]
 	return Theme.IMG[c.icon] or ""
 end
 
 -- what the tag says and its colour for a class id (unknown ids read as the first class)
-function NameTagService.label(classId: any): (string, Color3)
+function ClassTag.label(classId: any): (string, Color3)
 	local by: any = Progress.BY
 	local c: any = (type(classId) == "string" and by.Classes[classId]) or Progress.CLASSES[1]
-	return string.upper(c.name), NameTagService.COLORS[c.id] or NameTagService.COLORS.Traveler
+	return string.upper(c.name), ClassTag.COLORS[c.id] or ClassTag.COLORS.Traveler
 end
 
-function NameTagService.build(player: any): BillboardGui
+function ClassTag.build(player: any): BillboardGui
 	local g = Instance.new("BillboardGui")
 	g.Name = "KervanClassTag"
 	g.Size = UDim2.new(0, 300, 0, 70)
@@ -51,7 +51,7 @@ function NameTagService.build(player: any): BillboardGui
 	t.AutomaticSize = Enum.AutomaticSize.X
 	t.BackgroundColor3 = Color3.fromRGB(18, 13, 9)
 	t.BackgroundTransparency = 0.4
-	t.FontFace = NameTagService.FONT
+	t.FontFace = ClassTag.FONT
 	t.TextSize = 25
 	t.TextStrokeTransparency = 1
 	local pad = Instance.new("UIPadding")
@@ -97,8 +97,8 @@ function NameTagService.build(player: any): BillboardGui
 	return g
 end
 
-function NameTagService.paint(g: BillboardGui, classId: any, dead: boolean?)
-	local text, color = NameTagService.label(classId)
+function ClassTag.paint(g: BillboardGui, classId: any, dead: boolean?)
+	local text, color = ClassTag.label(classId)
 	local t = g:FindFirstChild("Class") :: TextLabel?
 	if t then
 		t.Text = text
@@ -109,58 +109,10 @@ function NameTagService.paint(g: BillboardGui, classId: any, dead: boolean?)
 		end
 		local logo = t:FindFirstChild("Logo") :: ImageLabel?
 		if logo then
-			logo.Image = NameTagService.icon(classId)
-			logo.ImageColor3 = color
+			logo.Image = ClassTag.icon(classId)
 		end
 	end
 	g.Enabled = dead ~= true
 end
 
-local function attach(player: Player, character: Model)
-	local head = character:WaitForChild("Head", 10)
-	if not head or not head:IsA("BasePart") then
-		return
-	end
-	if character.Parent == nil then
-		character.AncestryChanged:Wait()
-		if character.Parent == nil then
-			return
-		end
-	end
-	local hum = character:FindFirstChildOfClass("Humanoid")
-	if hum then
-		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	end
-	local g = NameTagService.build(player)
-	g.Adornee = head
-	NameTagService.paint(g, player:GetAttribute("Class"), player:GetAttribute("Dead") == true)
-	g.Parent = head
-	local function repaint()
-		if g.Parent then
-			NameTagService.paint(g, player:GetAttribute("Class"), player:GetAttribute("Dead") == true)
-		end
-	end
-	local a = player:GetAttributeChangedSignal("Class"):Connect(repaint)
-	local b = player:GetAttributeChangedSignal("Dead"):Connect(repaint)
-	g.Destroying:Connect(function()
-		a:Disconnect()
-		b:Disconnect()
-	end)
-end
-
-function NameTagService.start()
-	local function added(player: Player)
-		player.CharacterAdded:Connect(function(c)
-			attach(player, c)
-		end)
-		if player.Character then
-			task.spawn(attach, player, player.Character)
-		end
-	end
-	Players.PlayerAdded:Connect(added)
-	for _, p in Players:GetPlayers() do
-		added(p)
-	end
-end
-
-return NameTagService
+return ClassTag

@@ -39,19 +39,19 @@ CargoService.tappedSites = tappedSites
 
 -- what lies where: site kind -> weighted list (an anchor stays empty with EMPTY chance)
 CargoService.LOOT = {
-	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 5, Dates = 4, Cheese = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5, Firewood = 2, Map = 0.6, Shovel = 0.6, Painting = 0.5, Binoculars = 0.35, CactusTap = 0.5 },
-	Hamlet = { FeedSack = 3, DryGrass = 2, Waterskin = 3, DriedMeat = 4, Dates = 3, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 3, Carpet = 1, SilverPlate = 1, Lapis = 0.4, Firewood = 2.5, Tent = 0.4, Shovel = 0.8, Painting = 0.6, Rope = 1 },
-	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 3, Dates = 4, DriedMeat = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5, Map = 0.6, Shovel = 0.4, CactusTap = 1 },
-	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3, Scimitar = 0.5, Ammo = 0.6, Painting = 0.5, Shovel = 0.5 },
-	Wreck = { FeedSack = 2, Dates = 1.5, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1.5, WaterBarrel = 1, Spice = 1, Silk = 0.5, Map = 0.7, CactusTap = 0.6, Binoculars = 0.4 },
-	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 3, Dates = 1.5, Bandage = 1.5, Medicine = 1, Club = 0.8, Rope = 1, Torch = 1, Silk = 0.4, Ammo = 1, Map = 0.8, Binoculars = 0.6, CactusTap = 0.6 },
-	Shed = { FeedSack = 3, Dates = 1, Shovel = 2.5, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1, Club = 1.5, Ammo = 0.5, CactusTap = 1 },
+	House = { FeedSack = 3, DryGrass = 2, Waterskin = 4, DriedMeat = 5, Dates = 4, Cheese = 2, Kilim = 2, CopperPot = 2, Pottery = 2, Cover = 2, Needle = 2, Torch = 2, Bandage = 1, Carpet = 1, SilverPlate = 0.5, Firewood = 2, Map = 0.6, Shovel = 0.6, Painting = 0.5, Binoculars = 0.35, CactusTap = 0.5, Club = 0.8, Scimitar = 0.3 },
+	Hamlet = { FeedSack = 3, DryGrass = 2, Waterskin = 3, DriedMeat = 4, Dates = 3, Kilim = 2, CopperPot = 2, Pottery = 2, Cheese = 3, Carpet = 1, SilverPlate = 1, Lapis = 0.4, Firewood = 2.5, Tent = 0.4, Shovel = 0.8, Painting = 0.6, Rope = 1, Club = 0.8, Scimitar = 0.35 },
+	Tent = { FeedSack = 2, DryGrass = 2, Waterskin = 3, Cheese = 3, Dates = 4, DriedMeat = 2, Kilim = 2, Rope = 2, Cover = 2, Carpet = 1, Tent = 1.2, Firewood = 1.5, Map = 0.6, Shovel = 0.4, CactusTap = 1, Club = 0.8, Scimitar = 0.25 },
+	Ruin = { Pottery = 3, Brushwood = 3, SilverPlate = 1, Lockpick = 1, Lapis = 0.6, OldSword = 0.3, CaravanSeal = 0.3, Scimitar = 1, Ammo = 0.8, Painting = 0.5, Shovel = 0.5 },
+	Wreck = { FeedSack = 2, Dates = 1.5, Salt = 3, Firewood = 3, Rope = 2, Shovel = 1.5, WaterBarrel = 1, Spice = 1, Silk = 0.5, Map = 0.7, CactusTap = 0.6, Binoculars = 0.4, Club = 1, Scimitar = 0.4, Ammo = 0.5 },
+	Fallen = { FeedSack = 2, Waterskin = 2, DriedMeat = 3, Dates = 1.5, Bandage = 1.5, Medicine = 1, Club = 1.4, Rope = 1, Torch = 1, Silk = 0.4, Ammo = 1, Map = 0.8, Binoculars = 0.6, CactusTap = 0.6, Scimitar = 0.7 },
+	Shed = { FeedSack = 3, Dates = 1, Shovel = 2.5, Rope = 2, Firewood = 3, DryGrass = 2, Torch = 1, Club = 2.2, Ammo = 0.5, CactusTap = 1 },
 	WellOasis = { FeedSack = 3, Waterskin = 7, WaterBarrel = 3, Dates = 4, DriedMeat = 1.5, Honey = 1, Pottery = 1, CactusTap = 0.8 },
 	MarketOasis = { FeedSack = 3, Dates = 2, DriedMeat = 2, Cheese = 1, Spice = 3, Salt = 2, Silk = 2, Carpet = 2, Kilim = 2, Pottery = 2, CopperPot = 1, Rope = 1, Torch = 1, Bandage = 1, Medicine = 1, Lapis = 0.5, Waterskin = 3, Painting = 0.8, Binoculars = 0.6 },
 	MillOasis = { WaterBarrel = 4, Waterskin = 5, FeedSack = 4, Dates = 3, Cheese = 2, Honey = 1.5, DryGrass = 2, Shovel = 0.6 },
-	Watchtower = { Ammo = 2, Torch = 2, Rope = 2, Waterskin = 2, DriedMeat = 2.5, Firewood = 2, Club = 0.8, Flintlock = 0.15, Map = 1.5, Binoculars = 1.4 },
+	Watchtower = { Ammo = 2, Torch = 2, Rope = 2, Waterskin = 2, DriedMeat = 2.5, Firewood = 2, Club = 1.2, Flintlock = 0.45, Map = 1.5, Binoculars = 1.4, Scimitar = 0.8 },
 	Tomb = { Pottery = 2, SilverPlate = 1.5, Lapis = 1, Kilim = 1.5, Carpet = 1, CaravanSeal = 0.5, Decree = 0.3, Medicine = 1, Painting = 0.9 },
-	NomadCamp = { FeedSack = 3, DryGrass = 2, Waterskin = 3, Cheese = 3, Dates = 3, DriedMeat = 2, Kilim = 2, Rope = 1.5, Carpet = 1, Tent = 0.8, Firewood = 2, Darbuka = 0.3, Map = 1.0, Shovel = 0.6, CactusTap = 1, Binoculars = 0.5 },
+	NomadCamp = { FeedSack = 3, DryGrass = 2, Waterskin = 3, Cheese = 3, Dates = 3, DriedMeat = 2, Kilim = 2, Rope = 1.5, Carpet = 1, Tent = 0.8, Firewood = 2, Darbuka = 0.3, Map = 1.0, Shovel = 0.6, CactusTap = 1, Binoculars = 0.5, Club = 0.8, Scimitar = 0.4 },
 	Stones = { Lapis = 1.5, SilverPlate = 1.5, Pottery = 2, OldSword = 0.4, CaravanSeal = 0.4, Ammo = 1 },
 	SandKing = { GoldCup = 3, Lapis = 2, Silk = 2, Decree = 1, Flintlock = 1 },
 	Snowman = { Medicine = 2, GoldCup = 1, Silk = 1, Honey = 2 },
@@ -59,13 +59,15 @@ CargoService.LOOT = {
 	Forage = { DryGrass = 3, Brushwood = 3 },
 }
 -- what a chest holds: the site's table plus a better chance at relics and trade goods
-CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1, Scimitar = 0.6, Flintlock = 0.3, Ammo = 1.2, Darbuka = 0.45, Painting = 0.7, Binoculars = 0.6 }
+CargoService.CHEST = { Lapis = 1, SilverPlate = 1.5, Spice = 2, Silk = 1.5, GoldCup = 0.35, Decree = 0.2, OldSword = 0.3, CaravanSeal = 0.3, Medicine = 1, Scimitar = 1, Flintlock = 0.5, Ammo = 1.6, Darbuka = 0.45, Painting = 0.7, Binoculars = 0.6 }
 CargoService.EMPTY = { House = 0.2, Hamlet = 0.2, Tent = 0.22, Ruin = 0.4, Wreck = 0.3, Fallen = 0.3, Shed = 0.3, Watchtower = 0.3, Tomb = 0.35, NomadCamp = 0.3, Stones = 0.4, SandKing = 0, Snowman = 0, Forage = 0.65, WellOasis = 0.05, MillOasis = 0.05, MarketOasis = 0.1 }
 -- v49 variety (Dead Rails: every run rolls its houses afresh, the rare things lie deeper down the track): a thing
 -- found often this run is less likely next time, and a tool nobody has found yet is sure to turn up past its share
 -- of the road (Shovel early). Rolls are kept per site, so a house that streams out and back in holds the same.
 CargoService.VARIETY = { each = 0.35, survival = 0.12 }
 CargoService.PITY = { Shovel = 0.1, Rope = 0.14, CactusTap = 0.18, Torch = 0.22, Bandage = 0.28, Binoculars = 0.34, Lockpick = 0.42, Painting = 0.5 }
+-- v52 weapons keep their own list, so a caravan is armed early: a club by km 2-3, a blade by km 10, a gun by km 21
+CargoService.WEAPON_PITY = { Club = 0.04, Scimitar = 0.16, Flintlock = 0.35, Ammo = 0.36 }
 CargoService.PITY_KINDS = { House = true, Hamlet = true, Tent = true, Wreck = true, Shed = true, NomadCamp = true, Fallen = true, Watchtower = true, Ruin = true }
 local rolled = {} -- site index -> { [anchor] = item id or false }
 local seen = {} -- item id -> times rolled this run
@@ -108,10 +110,10 @@ function CargoService.varied(weights)
 	return out
 end
 
--- the tool overdue at this share of the road (not found yet), or nil
-function CargoService.overdue(f)
+-- the tool (or weapon, from its own list) overdue at this share of the road and not found yet, or nil
+function CargoService.overdue(f, list)
 	local best, bestAt = nil, math.huge
-	for id, at in CargoService.PITY do
+	for id, at in list or CargoService.PITY do
 		if f >= at and (seen[id] or 0) == 0 and at < bestAt then
 			best, bestAt = id, at
 		end
@@ -590,6 +592,7 @@ end
 -- sell everything a player brought (their camel, bag and arms): returns silver, how many things, the best one
 function CargoService.sellAll(player, rng)
 	local total, n, best, bestV = 0, 0, nil, -1
+	local mul = player:GetAttribute("SellMul") or 1
 	local p = person(player)
 	local lists = { p.Bag, p.Carry }
 	local model = CamelService and CamelService.ownedBy(player)
@@ -599,7 +602,7 @@ function CargoService.sellAll(player, rng)
 	end
 	for _, list in lists do
 		for _, id in list do
-			local v = CargoService.price(id, rng)
+			local v = math.floor(CargoService.price(id, rng) * mul + 0.5)
 			total += v
 			n += 1
 			if v > bestV then
@@ -962,31 +965,44 @@ function CargoService.fillSite(i, model, place)
 			end
 			memo[k] = id or false
 		end
-		local due = CargoService.PITY_KINDS[kind] and #spots > 0 and CargoService.overdue(f)
-		if due then
-			local slot = 1
-			for k in spots do
-				if memo[k] == false then
-					slot = k
-					break
-				end
-			end
-			memo[slot] = due
-			seen[due] = (seen[due] or 0) + 1
-		end
-		if CargoService.FOOD_KINDS[kind] and #spots > 0 and not CargoService.hasFood(memo) then
+		-- what a building is sure to hold: food in a home first, then an overdue tool, then an overdue weapon; each
+		-- takes an empty anchor if there is one, else an ordinary thing's, never another sure one's
+		local sure = {}
+		local function ensure(id)
 			local slot = nil
 			for k in spots do
 				if memo[k] == false then
 					slot = k
 					break
+				elseif not sure[k] then
+					slot = slot or k
 				end
 			end
-			slot = slot or #spots
-			if memo[slot] ~= due or #spots == 1 then
-				local food = pick(rng, CargoService.FOOD)
-				memo[slot] = food
-				seen[food] = (seen[food] or 0) + 1
+			if slot then
+				memo[slot] = id
+				sure[slot] = true
+				seen[id] = (seen[id] or 0) + 1
+			end
+		end
+		if CargoService.FOOD_KINDS[kind] then
+			local has = nil
+			for k, id in memo do
+				if not has and id and CargoService.hasFood({ id }) then
+					has = k
+				end
+			end
+			if has then
+				sure[has] = true
+			else
+				ensure(pick(rng, CargoService.FOOD))
+			end
+		end
+		if CargoService.PITY_KINDS[kind] then
+			for _, kit in { CargoService.PITY, CargoService.WEAPON_PITY } do
+				local due = CargoService.overdue(f, kit)
+				if due then
+					ensure(due)
+				end
 			end
 		end
 		rolled[i] = memo

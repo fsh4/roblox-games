@@ -88,15 +88,23 @@ check("a small well is the same mesh scaled down", m ~= nil and math.abs(size.Y 
 check("a second call does not add a second mesh", PMS.place(a) == nil and #a:GetChildren() == 1)
 folder:Destroy()
 
--- v26 audio mix
+-- audio mix: judged by the level that reaches the ear, the recording's own mean level (measured, dB) plus its Volume.
+-- The Volume alone says nothing: these recordings are up to 30 dB apart.
 local Sounds = require(ReplicatedStorage.Shared.Sounds)
-local loudDay = 0
-for _, a in Sounds.JOURNEY_AMBIENCE do
-	if a.day then
-		loudDay = math.max(loudDay, a.volume)
+local MEAN_DB = { [9114057128] = -47.3, [9113286969] = -41.3, [9114228832] = -24.6, [9113732233] = -23.6 }
+local function loudest(set, key)
+	local top = -math.huge
+	for _, a in set do
+		if a[key] and MEAN_DB[a.id] then
+			top = math.max(top, MEAN_DB[a.id] + 20 * math.log10(a.volume))
+		end
 	end
+	return top
 end
-check("the day wind sits under the game", loudDay <= 0.45, loudDay)
+local loudDay, loudNight = loudest(Sounds.JOURNEY_AMBIENCE, "day"), loudest(Sounds.JOURNEY_AMBIENCE, "night")
+check("the day wind sits under the game", loudDay > -60 and loudDay <= -40, loudDay)
+check("so does the night wind", loudNight > -60 and loudNight <= -40, loudNight)
+check("the old groaning wind would fail this", loudest({ { id = 9114228832, volume = 0.24, day = true } }, "day") > -40)
 check("riding sounds are quiet", Sounds.RIDE.air.volume <= 0.25 and Sounds.RIDE.bells.volume <= 0.2)
 check("music comes in moments on the road", Sounds.CUES.dawn ~= nil and Sounds.CUES.oasis ~= nil and Sounds.CUES.dawn.hold > 0)
 check("camel feet are soft sand thuds, not landing slams", table.find(Sounds.SFX.hoof, 103471868855002) == nil and table.find(Sounds.SFX.hoof, 89882857189910) == nil)

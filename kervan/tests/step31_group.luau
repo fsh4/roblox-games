@@ -20,7 +20,7 @@ local Panel = require(Shared.Ui.GroupPanel)
 local TopBar = require(Shared.Ui.TopBar)
 local Services = ServerScriptService.Server.Services
 local DataService = require(Services.DataService)
-local NT = require(Services.NameTagService)
+local NT = require(ReplicatedStorage.Shared.Ui.ClassTag)
 
 -- rules -----------------------------------------------------------------------------------------------------------
 check("the gift is 250 Silver for the Saz Games group", Group.REWARD == 250 and Group.ID == 273225384)

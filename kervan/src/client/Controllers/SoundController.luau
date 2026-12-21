@@ -3,11 +3,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Sounds = require(Shared.Sounds)
+local SoundTrim = require(Shared.SoundTrim)
 
 local SoundController = {}
 
@@ -39,6 +41,41 @@ local function make(id, volume, parent, grp, looped)
 	return s
 end
 
+-- a looped layer (ambience, weather, riding) with its equalizer, if it has one
+local function layer(a, volume, grp)
+	local s = make(a.id, volume, SoundService, grp, true)
+	if a.low then
+		local eq = Instance.new("EqualizerSoundEffect")
+		eq.LowGain, eq.MidGain, eq.HighGain = a.low, a.mid, a.high
+		eq.Parent = s
+	end
+	return s
+end
+
+-- a one-shot at its measured level, past the silence at the head of the recording
+local function shot(id, volume, parent)
+	local trim = SoundTrim[id]
+	local s = make(id, volume * (if trim then trim[1] else 1), parent, "KervanSfx")
+	if trim then
+		s.TimePosition = trim[2]
+	end
+	return s
+end
+
+-- a one-shot ends by itself; a long recording fades out instead of being cut
+local function retire(s, after)
+	s.Ended:Once(function()
+		s:Destroy()
+	end)
+	task.delay(after, function()
+		if s.Parent then
+			TweenService:Create(s, TweenInfo.new(1.2), { Volume = 0 }):Play()
+			task.wait(1.3)
+			s:Destroy()
+		end
+	end)
+end
+
 -- a one-shot 2D effect
 function SoundController.play(name: string, volume: number?, pitch: number?)
 	local id = Sounds.SFX[name]
@@ -48,17 +85,22 @@ function SoundController.play(name: string, volume: number?, pitch: number?)
 	if not id then
 		return
 	end
-	local s = make(id, volume or 0.6, SoundService, "KervanSfx")
+	local s = shot(id, volume or 0.6, SoundService)
 	s.PlaybackSpeed = pitch or 1
-	s.PlayOnRemove = false
 	s:Play()
-	s.Ended:Once(function()
+	retire(s, 9)
+end
+
+-- a gust that rises and dies away
+function SoundController.swell(name: string, volume: number)
+	local s = make(Sounds.SFX[name], 0, SoundService, "KervanSfx")
+	s.TimePosition = math.random() * 18
+	s:Play()
+	TweenService:Create(s, TweenInfo.new(3, Enum.EasingStyle.Sine), { Volume = volume }):Play()
+	task.delay(5 + math.random() * 3, function()
+		TweenService:Create(s, TweenInfo.new(4, Enum.EasingStyle.Sine), { Volume = 0 }):Play()
+		task.wait(4.1)
 		s:Destroy()
-	end)
-	task.delay(10, function()
-		if s.Parent then
-			s:Destroy()
-		end
 	end)
 end
 
@@ -71,22 +113,20 @@ function SoundController.playAt(part: BasePart, name: string, volume: number?, f
 	if not id or not part then
 		return
 	end
-	local s = make(id, volume or 0.7, part, "KervanSfx")
+	local s = shot(id, volume or 0.7, part)
 	s.RollOffMode = Enum.RollOffMode.InverseTapered
 	s.RollOffMinDistance = 8
 	s.RollOffMaxDistance = far or 70
 	s.PlaybackSpeed = (pitch or 1) * (0.9 + math.random() * 0.2)
 	s:Play()
-	task.delay(8, function()
-		s:Destroy()
-	end)
+	retire(s, 6.5)
 end
 
 -- a looped bed that can be faded (weather, ambience)
 function SoundController.bed(list: { any }, grp: string?): { Sound }
 	local out = {}
 	for _, a in list do
-		local s = make(a.id, 0, SoundService, grp or "KervanSfx", true)
+		local s = layer(a, 0, grp or "KervanSfx")
 		s:SetAttribute("Full", a.volume)
 		s:Play()
 		table.insert(out, s)
@@ -208,11 +248,10 @@ function SoundController.cue(name: string)
 	local s = make(c.id, 0, SoundService, "KervanMusic")
 	cueSound = s
 	s:Play()
-	local TS = game:GetService("TweenService")
-	TS:Create(s, TweenInfo.new(4), { Volume = c.volume }):Play()
+	TweenService:Create(s, TweenInfo.new(4), { Volume = c.volume }):Play()
 	task.delay(c.hold, function()
 		if s.Parent then
-			TS:Create(s, TweenInfo.new(8), { Volume = 0 }):Play()
+			TweenService:Create(s, TweenInfo.new(8), { Volume = 0 }):Play()
 			task.wait(8.5)
 			s:Destroy()
 		end
@@ -241,9 +280,14 @@ function SoundController.start()
 			table.insert(if a.night then night elseif a.dusk then dusk else day, a)
 		end
 		local dayBed, duskBed, nightBed = SoundController.bed(day), SoundController.bed(dusk), SoundController.bed(night)
+		local lastHour = game:GetService("Lighting").ClockTime
 		game:GetService("RunService").Heartbeat:Connect(function(dt)
 			local n = nightness()
 			local t = game:GetService("Lighting").ClockTime
+			if lastHour < Sounds.DUSK_HOUR and t >= Sounds.DUSK_HOUR and t - lastHour < 1 then
+				SoundController.cue("dusk")
+			end
+			lastHour = t
 			local dd = math.min(math.abs(t - 6), math.abs(t - 18.4))
 			local duskK = math.clamp(1 - dd / 1.6, 0, 1)
 			local calm = 1 - (Workspace:GetAttribute("StormLevel") or 0) * 0.85
@@ -253,7 +297,7 @@ function SoundController.start()
 		end)
 		local ride = {}
 		for key, a in Sounds.RIDE do
-			local snd = make(a.id, 0, SoundService, "KervanSfx", true)
+			local snd = layer(a, 0, "KervanSfx")
 			snd.TimePosition = math.random() * 5
 			snd:Play()
 			ride[key] = { sound = snd, volume = a.volume }
@@ -285,7 +329,11 @@ function SoundController.start()
 				if (Workspace:GetAttribute("StormLevel") or 0) < 0.3 then
 					local list = if nightness() > 0.5 then Sounds.ACCENTS.night else Sounds.ACCENTS.day
 					local a = list[math.random(1, #list)]
-					SoundController.play(a.name, a.volume, 0.9 + math.random() * 0.2)
+					if a.swell then
+						SoundController.swell(a.name, a.volume)
+					else
+						SoundController.play(a.name, a.volume, 0.9 + math.random() * 0.2)
+					end
 				end
 			end
 		end)
@@ -297,7 +345,7 @@ function SoundController.start()
 	end
 	hooves()
 	for _, a in Sounds.AMBIENCE do
-		make(a.id, a.volume, SoundService, "KervanSfx", true):Play()
+		layer(a, a.volume, "KervanSfx"):Play()
 	end
 	task.spawn(playlist)
 	-- a lobby camel grunts now and then (each client picks its own moments)

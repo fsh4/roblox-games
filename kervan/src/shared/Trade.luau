@@ -75,12 +75,13 @@ function Trade.takes(id: string, place: string): boolean
 	return p ~= nil and Items.BY_ID[id] ~= nil and (not p.goodsOnly or Trade.isGoods(id))
 end
 
-function Trade.sellPrice(id: string, place: string, sold: number?): number
+-- mul: the seller's own bargaining (the Merchant class)
+function Trade.sellPrice(id: string, place: string, sold: number?, mul: number?): number
 	local p: any = Trade.PLACES[place]
 	if not p or not Items.BY_ID[id] or not Trade.takes(id, place) then
 		return 0
 	end
-	local v = Trade.base(id) * p.pays * Trade.GLUT ^ (sold or 0)
+	local v = Trade.base(id) * p.pays * Trade.GLUT ^ (sold or 0) * (mul or 1)
 	return math.max(Trade.MIN_PRICE, math.floor(v + 0.5))
 end
 

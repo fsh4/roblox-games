@@ -6,41 +6,45 @@ Sounds.MUSIC = {
 	{ id = 9039803588, volume = 0.32 }, -- APM "Camel Bells"
 }
 Sounds.AMBIENCE = {
-	{ id = 9114057128, volume = 0.22 }, -- desert wind, light gusts
+	{ id = 9114057128, volume = 0.8, low = -4, mid = -5, high = -8 }, -- desert wind, light gusts
 	{ id = 9112841064, volume = 0.08 }, -- outdoor crowd murmur
 }
--- v26 mix: the day bed sits under the game (wind was the loudest thing on screen), birds a little more present
+-- v52 mix, set from the measured level of each recording: air, birds and crickets around -42 dB, under everything
+-- else. The old constant bed (9114228832, a choral "keening groan") was 20 dB over the real wind and is gone.
+-- low / mid / high: an equalizer on that layer, in dB.
 Sounds.JOURNEY_AMBIENCE = {
-	{ id = 9114057128, volume = 0.42, day = true }, -- desert wind, light whistling gusts
-	{ id = 9114228832, volume = 0.24, day = true }, -- low constant wind under it
-	{ id = 9113286969, volume = 0.12, day = true }, -- blustery low howl
-	{ id = 9112750044, volume = 0.14, day = true }, -- a few quiet birds far off
+	{ id = 9114057128, volume = 1.3, day = true, low = -4, mid = -5, high = -8 }, -- desert wind, its whistle softened
+	{ id = 9113286969, volume = 0.8, day = true, low = -3, mid = 0, high = -4 }, -- soft breathing gusts under it
+	{ id = 9112750044, volume = 0.9, day = true, low = -24, mid = 0, high = 0 }, -- a few quiet birds far off
 	{ id = 9125485532, volume = 0.55, dusk = true }, -- desert dusk: crickets start, last birds
-	{ id = 9112764040, volume = 0.6, night = true }, -- crickets in a canyon
-	{ id = 9112764023, volume = 0.3, night = true }, -- more crickets, further off
-	{ id = 9113732233, volume = 0.35, night = true }, -- cold empty gusts
-	{ id = 9113287001, volume = 0.22, night = true }, -- low howl
+	{ id = 9112764040, volume = 1.8, night = true, low = -20, mid = 0, high = -2 }, -- crickets in a canyon
+	{ id = 9112764023, volume = 0.9, night = true, low = -20, mid = 0, high = -4 }, -- more crickets, further off
+	{ id = 9113732233, volume = 0.13, night = true, low = -4, mid = -3, high = -8 }, -- cold empty gusts
+	{ id = 9113287001, volume = 0.4, night = true }, -- low howl
 }
 -- on the move: rushing air, the camel's harness bells and the creak of the ropes (rise with the camel's speed)
 Sounds.RIDE = {
-	air = { id = 9125742262, volume = 0.2 },
+	air = { id = 9125742262, volume = 0.13, low = 0, mid = -3, high = -6 },
 	bells = { id = 9114826222, volume = 0.16 },
 	ropes = { id = 9118714210, volume = 0.16 },
 }
--- music on the road comes in moments (Dead Rails / Dusty Trip keep the open road quiet): the first morning, each
--- dawn after a night, an oasis and the city; then it fades and the desert takes over again
+-- music on the road comes in moments, the open road between them stays quiet: each morning a flute, each evening a
+-- duduk, an oasis and the city; then it fades and the desert takes over again
 Sounds.CUES = {
-	dawn = { id = 9039803588, volume = 0.26, hold = 75 }, -- APM "Camel Bells"
+	dawn = { id = 1837405071, volume = 0.2, hold = 88 }, -- APM "Sahara Ney": airy pads, a nay flute, light drums
+	dusk = { id = 9038242554, volume = 0.36, hold = 92 }, -- APM "Armenia Still on my Mind": a lone, sparse duduk
 	oasis = { id = 9039803588, volume = 0.22, hold = 60 }, -- APM "Camel Bells"
 }
+-- the evening music starts at this hour, before the night warning and its howl
+Sounds.DUSK_HOUR = 17.6
 -- now and then, far off (2D, quiet): a strong gust by day, a coyote at night
 Sounds.ACCENTS = {
-	day = { { name = "gust", volume = 0.45 } },
-	night = { { name = "gust", volume = 0.3 }, { name = "coyote", volume = 0.28 } },
+	day = { { name = "gust", volume = 0.26, swell = true } },
+	night = { { name = "gust", volume = 0.18, swell = true }, { name = "coyote", volume = 0.28 } },
 }
 -- weather beds (looped, faded in by the WeatherController)
 Sounds.WEATHER = {
-	storm = { { id = 140722422545813, volume = 0.95 }, { id = 9114228832, volume = 0.18 } },
+	storm = { { id = 140722422545813, volume = 0.6 }, { id = 9113732233, volume = 0.3 } },
 	rain = { { id = 9112853287, volume = 0.4 } },
 	rumble = { { id = 9120018411, volume = 0.35 } },
 }
@@ -55,7 +59,7 @@ Sounds.SFX = {
 	thud = { 9118767941, 9118768256, 9118768193, 9118768199 },
 	grab = { 9113248672, 9113482967 },
 	sandstep = { 9118768545, 9118768535, 9118768537, 9118768193, 9118768199 },
-	land = { 103471868855002, 92120733658304 },
+	land = { 9114127217, 9118768545 },
 	-- camels walk on soft pads: muffled sand thuds, not horse clops
 	hoof = { 9118768545, 9118768535, 9118768537, 9114128232, 9114127217 },
 	gulp = { 9114172109, 9114171855, 9114171960 },
@@ -65,7 +69,7 @@ Sounds.SFX = {
 	chew = 9113138343,
 	rustle = { 9113837941, 9113837381 },
 	screech = { 9118066001, 9118066302, 9118066003 },
-	gust = { 9113732197, 9114574159 },
+	gust = 9113732197,
 	coyote = { 9113951123 },
 	strike = { 9116282791, 9116282544, 9116282875 },
 	ignite = { 9114446277, 9114446852 },

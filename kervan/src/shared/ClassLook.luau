@@ -30,6 +30,11 @@ ClassLook.CLASSES = {
 		FrontAccessory = { 12652369926 }, -- medic bag
 		pose = "cheer",
 	},
+	Merchant = {
+		HatAccessory = { 9548228915 }, -- cream turban with a jewel
+		BackAccessory = { 9545593282 }, -- travelling merchant's pack
+		pose = "wave",
+	},
 }
 
 ClassLook.SLOTS = { "HatAccessory", "FaceAccessory", "BackAccessory", "FrontAccessory", "WaistAccessory", "NeckAccessory" }
