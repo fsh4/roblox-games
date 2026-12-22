@@ -22,3 +22,9 @@ Durum: onay bekliyor, Roblox'a yuklenmedi, reklamlar duraklatilmis.
 - Degisen: deve oyundaki deveye yaklastirildi (goz, burun, mavi yular, diz, ayak, ortu ve puskuller), sandik ve hali duzeldi, dusen acik sandik ve altinlar eklendi.
 - Durum: Roblox'a yuklenmedi, onay bekliyor. 3D set (A2, B2, C2) begenilmedi, kullanilmayacak.
 - Dikkat: oyunda devede tek koltuk var, resimde iki kisi biniyor.
+
+## E_you_gallop_A / B (2026-12-22)
+
+- D begenildi ama deve yana donuktu ve kosuyor gibi durmuyordu. Yeni poz: deve ekrana dogru dortnala, toz ve tas ucusuyor.
+- A onerilen secenek (yuz tam onden, oyundaki deveye daha yakin). B'de bas ayiya benziyor.
+- Durum: secim ve yukleme onayi bekliyor. D'nin yerine gecer.
