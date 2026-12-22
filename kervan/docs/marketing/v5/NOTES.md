@@ -15,3 +15,10 @@ Durum: onay bekliyor, Roblox'a yuklenmedi.
 B2, C2 ve A2 yapay zeka resmi degil: oyunun kendi deve, sandik, esya, ates ve cakal modelleri Blender'da render edildi (`tools/thumbs/`).
 Uretim: `lune run tools/thumbs/export.luau <kit.json>`, `node tools/thumbs/faces.js <kit klasoru>`, `render.py storm` ciktisi koyulastirilip `kit/storm.png` olur, sonra `render.py tower|stubborn|night`.
 Durum: onay bekliyor, Roblox'a yuklenmedi, reklamlar duraklatilmis.
+
+## D_you_chase_1920.png (2026-12-22)
+
+- Temel: oyun sahibinin kendi hazirladigi "YOU" kovalamaca resmi. Canva ile duzenlendi.
+- Degisen: deve oyundaki deveye yaklastirildi (goz, burun, mavi yular, diz, ayak, ortu ve puskuller), sandik ve hali duzeldi, dusen acik sandik ve altinlar eklendi.
+- Durum: Roblox'a yuklenmedi, onay bekliyor. 3D set (A2, B2, C2) begenilmedi, kullanilmayacak.
+- Dikkat: oyunda devede tek koltuk var, resimde iki kisi biniyor.

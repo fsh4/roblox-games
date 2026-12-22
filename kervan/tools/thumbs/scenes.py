@@ -107,4 +107,16 @@ def night():
     camera((0.7, 3.6, -25), (0.7, 5.6, 0), 32.5)
 
 
-SCENES = {'tower': tower, 'storm': storm, 'stubborn': stubborn, 'night': night}
+def camelref(front):
+    sky((90, 170, 230), (225, 235, 240), 0.9, hor=0.0, span=0.5)
+    light('SUN', 4.2, (255, 244, 226), (-14, 20, -22), size=2)
+    ground(SAND)
+    cam = T(0, 0, 0) @ R(0, 48 if front else 88, 0)
+    put('CamelRun', cam)
+    back = cam @ cframe(KIT['CamelRun_body']) @ T(0, 7.55, 0.5)
+    chest(back @ T(1.75, 0, 1.2) @ R(0, -90, 0))
+    chest(back @ T(-1.75, 0, 1.2) @ R(0, 90, 0))
+    camera((0, 3.2 if front else 5, -26), (0, 6.0, 0), 28)
+
+
+SCENES = {'camelfront': lambda: camelref(True), 'camelside': lambda: camelref(False), 'tower': tower, 'storm': storm, 'stubborn': stubborn, 'night': night}
