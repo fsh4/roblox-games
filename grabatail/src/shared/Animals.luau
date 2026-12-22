@@ -1,0 +1,84 @@
+--!strict
+export type Info = {
+	Name: string,
+	Show: string,
+	World: string,
+	Speed: number,
+	Patience: number,
+	Pull: number,
+	Bonus: number,
+	Rope: number,
+	Gait: string,
+	Sway: number?,
+	Hop: number?,
+	Smash: boolean?,
+	Fly: number?,
+	Drift: number?,
+	Coins: boolean?,
+	Rare: boolean?,
+	Tail: { string },
+	Line: string,
+	Pitch: number?,
+	Voice: string,
+}
+
+local function a(name: string, show: string, world: string, speed: number, patience: number, pull: number, bonus: number, rope: number, gait: string, voice: string, tail: { string }, line: string, extra: { [string]: any }?): Info
+	local info: any = { Name = name, Show = show, World = world, Speed = speed, Patience = patience, Pull = pull, Bonus = bonus, Rope = rope, Gait = gait, Voice = voice, Tail = tail, Line = line }
+	for key, value in extra or {} do
+		info[key] = value
+	end
+	return info
+end
+
+local list: { Info } = {
+	a("Chicken", "Chicken", "Meadow", 50, 9, 0.8, 1, 6, "Biped", "Cluck", { "f4f4f8", "ff5f5f" }, "Flaps a lot. Goes nowhere.", { Hop = 2.6 }),
+	a("Pig", "Pig", "Meadow", 53, 10, 0.95, 1, 6, "Trot", "Oink", { "ff9db5", "f27f9d" }, "Zigzags for no reason.", { Sway = 7 }),
+	a("Sheep", "Sheep", "Meadow", 51, 11, 0.9, 1, 6, "Bounce", "Baa", { "fff8ec", "e8dcc8" }, "Basically a trampoline.", { Hop = 1.6 }),
+	a("Goat", "Goat", "Meadow", 57, 8, 1.1, 2, 6, "Gallop", "Goat", { "e9e2d6", "8a6a4c" }, "Breaks everything in its way.", { Smash = true }),
+	a("Cow", "Cow", "Meadow", 50, 14, 1.0, 2, 7, "Trot", "Moo", { "fdf6ec", "3b3440" }, "Takes a long time to get mad."),
+	a("Ostrich", "Ostrich", "Savanna", 72, 7, 1.0, 3, 6, "Biped", "Honk", { "f4f0f0", "3c3644" }, "Fast legs, short temper."),
+	a("Zebra", "Zebra", "Savanna", 66, 9, 1.0, 3, 7, "Gallop", "Neigh", { "f7f4ee", "2c2834" }, "Runs in curves.", { Sway = 6 }),
+	a("Giraffe", "Giraffe", "Savanna", 60, 12, 1.1, 4, 9, "Lope", "Honk", { "f2b84b", "6b4030" }, "Very long. Very calm.", { Sway = 4 }),
+	a("Lion", "Lion", "Savanna", 70, 7, 1.25, 5, 7, "Gallop", "Roar", { "f0b04a", "8a4a26" }, "Do not pull too hard."),
+	a("Rhino", "Rhino", "Savanna", 62, 10, 1.2, 5, 7, "Trot", "Grunt", { "9aa3b2", "6c7486" }, "A tank with a tail.", { Smash = true }),
+	a("Elephant", "Elephant", "Savanna", 56, 15, 1.3, 6, 9, "Lope", "Trumpet", { "93a7c4", "5d6f8c" }, "Nothing stops it.", { Smash = true }),
+	a("Capybara", "Capybara", "Jungle", 58, 999, 0.75, 6, 6, "Trot", "Squeak", { "b07a4c", "8a5a36" }, "Never gets mad. Ever."),
+	a("Crocodile", "Crocodile", "Jungle", 64, 8, 1.3, 7, 8, "Crawl", "Growl", { "5fae5a", "3f7f46" }, "The tail fights back.", { Sway = 9 }),
+	a("Gorilla", "Gorilla", "Jungle", 66, 9, 1.25, 8, 7, "Bounce", "Grunt", { "4b4a5c", "7c7b90" }, "Yes, this one has a tail.", { Smash = true, Hop = 1.8 }),
+	a("Tiger", "Tiger", "Jungle", 78, 7, 1.3, 9, 7, "Gallop", "Roar", { "ff9a3c", "2f2830" }, "One long jump after another.", { Hop = 2.2 }),
+	a("Penguin", "Penguin", "Snow", 64, 11, 0.85, 9, 6, "Slide", "Honk", { "2f3650", "f6f8ff" }, "Slides on its belly.", { Drift = 0.45 }),
+	a("ArcticFox", "Arctic Fox", "Snow", 80, 8, 0.95, 10, 6, "Gallop", "Yip", { "ffffff", "cfe4f7" }, "Small, quick, fluffy.", { Sway = 5 }),
+	a("Moose", "Moose", "Snow", 70, 10, 1.25, 11, 8, "Lope", "Moo", { "7a5238", "e9d6b8" }, "Antlers first.", { Smash = true }),
+	a("PolarBear", "Polar Bear", "Snow", 68, 9, 1.35, 12, 8, "Gallop", "Growl", { "ffffff", "dfe9f5" }, "Looks soft. Is not."),
+	a("Mammoth", "Mammoth", "Snow", 60, 15, 1.45, 14, 10, "Lope", "Trumpet", { "8a5434", "6a3d26" }, "The road moves for it.", { Smash = true }),
+	a("Raptor", "Raptor", "Dino", 88, 7, 1.2, 15, 7, "Biped", "Screech", { "4fb7a4", "ff8a3c" }, "Faster than your plan.", { Hop = 1.4 }),
+	a("Triceratops", "Triceratops", "Dino", 68, 12, 1.4, 17, 9, "Trot", "Grunt", { "e0843f", "8a4a30" }, "Three horns, no brakes.", { Smash = true }),
+	a("TRex", "T-Rex", "Dino", 78, 7, 1.6, 20, 11, "Biped", "Roar", { "6fae4e", "3f6f3c" }, "Tiny arms. It cannot reach you.", { Smash = true }),
+	a("Dragon", "Dragon", "Dino", 84, 9, 1.5, 25, 11, "Fly", "Roar", { "e04a4a", "ffb03a" }, "It flies. You fly too.", { Fly = 10 }),
+	a("Unicorn", "Unicorn", "Any", 82, 14, 0.7, 40, 7, "Gallop", "Neigh", { "ff8fd0", "8fd8ff" }, "One in three hundred.", { Coins = true, Rare = true }),
+}
+
+local Animals = { List = list, ByName = {} :: { [string]: Info }, Index = {} :: { [string]: number } }
+for index, info in list do
+	Animals.ByName[info.Name] = info
+	Animals.Index[info.Name] = index
+end
+
+Animals.Variants = {
+	{ Id = "N", Suffix = "", Name = "", Power = 1, Coins = 1, Odds = 0, Color = "ffffff" },
+	{ Id = "G", Suffix = "_G", Name = "Golden", Power = 2, Coins = 5, Odds = 1 / 22, Color = "ffcf2e" },
+	{ Id = "D", Suffix = "_D", Name = "Diamond", Power = 4, Coins = 15, Odds = 1 / 110, Color = "6fdcff" },
+	{ Id = "R", Suffix = "_R", Name = "Rainbow", Power = 8, Coins = 50, Odds = 1 / 550, Color = "ff7fe0" },
+}
+
+function Animals.title(name: string, variant: number): string
+	local info = Animals.ByName[name]
+	local kind = Animals.Variants[variant]
+	return if variant > 1 then kind.Name .. " " .. info.Show else info.Show
+end
+
+function Animals.bonus(name: string, variant: number): number
+	return Animals.ByName[name].Bonus * Animals.Variants[variant].Power
+end
+
+return Animals

@@ -1,0 +1,71 @@
+{
+  "name": "GrabATail",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": { "$path": "src/shared" },
+      "Models": { "$path": "assets/models" },
+      "Net": {
+        "$className": "Folder",
+        "Act": { "$className": "RemoteEvent" },
+        "Tell": { "$className": "RemoteEvent" },
+        "State": { "$className": "UnreliableRemoteEvent" }
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "Server": { "$path": "src/server" }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$properties": {
+        "CameraMaxZoomDistance": 45,
+        "CameraMinZoomDistance": 6,
+        "CharacterWalkSpeed": 22,
+        "CharacterJumpHeight": 8,
+        "CharacterUseJumpPower": false,
+        "EnableMouseLockOption": false,
+        "AutoJumpEnabled": true,
+        "UserEmotesEnabled": true
+      },
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "Client": { "$path": "src/client" }
+      }
+    },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "$properties": { "ScreenOrientation": "LandscapeSensor", "ShowDevelopmentGui": true }
+    },
+    "Players": {
+      "$className": "Players",
+      "$properties": { "CharacterAutoLoads": false, "RespawnTime": 1 }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": { "StreamingEnabled": false, "Gravity": 120, "FallenPartsDestroyHeight": -200 },
+      "Hub": { "$path": "build/hub.rbxm" }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "ShadowMap",
+        "LightingStyle": "Soft",
+        "GlobalShadows": true,
+        "Ambient": [0.72, 0.75, 0.8],
+        "OutdoorAmbient": [0.55, 0.59, 0.68],
+        "Brightness": 2.6,
+        "ClockTime": 14.2,
+        "GeographicLatitude": 38,
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.2,
+        "ShadowSoftness": 0.25
+      },
+      "Air": { "$className": "Atmosphere", "$properties": { "Density": 0.27, "Offset": 0.6, "Color": [0.75, 0.9, 1], "Decay": [0.5, 0.75, 1], "Glare": 0.1, "Haze": 1.2 } },
+      "Tone": { "$className": "ColorCorrectionEffect", "$properties": { "Contrast": 0.05, "Saturation": 0.14 } },
+      "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.35, "Size": 24, "Threshold": 1.6 } }
+    },
+    "SoundService": { "$className": "SoundService", "$properties": { "RespectFilteringEnabled": true } }
+  }
+}

@@ -56,7 +56,11 @@ def run_luau(script, version=None, timeout_s=240):
     if version:
         path += f"/versions/{version}"
     url = f"{BASE}/cloud/v2/{path}/luau-execution-session-tasks"
-    status, task = request("POST", url, {"script": script, "timeout": f"{timeout_s}s"})
+    for wait in (15, 30, 45, 60, 60, 0):
+        status, task = request("POST", url, {"script": script, "timeout": f"{timeout_s}s"})
+        if status != 429 or not wait:
+            break
+        time.sleep(wait)
     if status != 200:
         sys.exit(f"luau task failed {status}: {task}")
     task_path = task["path"]

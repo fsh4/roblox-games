@@ -1,0 +1,587 @@
+--!strict
+local Animals = require(script.Parent.Animals)
+local Config = require(script.Parent.Config)
+local Gloves = require(script.Parent.Gloves)
+local Grip = require(script.Parent.Grip)
+local Herd = require(script.Parent.Herd)
+local Rigs = require(script.Parent.Data.AnimalRigs) :: { [string]: any }
+local Road = require(script.Parent.Road)
+local Util = require(script.Parent.Util)
+local Worlds = require(script.Parent.Worlds)
+
+export type Mount = {
+	K: number,
+	Name: string,
+	Variant: number,
+	Info: Animals.Info,
+	S: number,
+	U: number,
+	V: number,
+	VU: number,
+	Y: number,
+	Age: number,
+	Mad: boolean,
+	Warned: boolean,
+	Close: number,
+	Lane: number,
+	Beat: number,
+	Rear: number,
+	Front: number,
+	Tall: number,
+	Hop: number,
+	Free: boolean?,
+	Rescue: boolean?,
+}
+
+export type Options = {
+	Road: Road.Road,
+	Seed: number,
+	Start: number,
+	Name: string,
+	Variant: number,
+	Max: number,
+	Glove: string,
+	Luck: Herd.Luck,
+	Tails: { [string]: number },
+}
+
+local Sim = {}
+Sim.__index = Sim
+
+local WAKE, BOLT = 0.95, 1.5
+local RAMP, RISE = 58, 13
+
+function Sim.mount(k: number, name: string, variant: number, s: number, u: number): Mount
+	local info = Animals.ByName[name]
+	local rig = Rigs[name]
+	local body = rig.parts.Body
+	return {
+		K = k, Name = name, Variant = variant, Info = info, S = s, U = u, V = 0, VU = 0, Y = 0, Age = 0, Mad = false, Warned = false, Close = 12, Lane = u, Beat = k * 1.7,
+		Rear = rig.marks.TailPivot.Z, Front = body.size.Z / 2 + 2, Tall = body.pivot.Y + body.centre.Y + body.size.Y / 2, Hop = 0,
+	}
+end
+
+function Sim.new(o: Options)
+	local mount = Sim.mount(0, o.Name, o.Variant, o.Start, 0)
+	local self = setmetatable({
+		Road = o.Road,
+		Seed = o.Seed,
+		Luck = o.Luck,
+		Tails = table.clone(o.Tails),
+		Glove = Gloves.ByName[o.Glove],
+		Start = o.Start,
+		Max = o.Max,
+		Grip = o.Max,
+		Phase = "Wake",
+		T = 0,
+		Clock = 0,
+		Mount = mount :: Mount?,
+		Last = mount,
+		S = o.Start - mount.Rear - 3.2,
+		U = 0,
+		VS = 0,
+		VU = 0,
+		Y = 0,
+		VY = 0,
+		Rope = 3.2,
+		Herd = {} :: { Mount },
+		K = 0,
+		Edge = o.Start + 34,
+		LastLane = 0,
+		Flow = mount.Info.Speed,
+		Combo = 0,
+		Coins = 0,
+		Count = 0,
+		Leaps = 0,
+		Perfects = 0,
+		New = 0,
+		Hitch = {} :: { number },
+		Longest = 0,
+		Taken = {} :: { [number]: boolean },
+		Ramp = nil :: number?,
+		Top = o.Start,
+		World = Worlds.at(o.Start),
+		Rng = Random.new(o.Seed),
+		Events = {} :: { any },
+		LeapT = 0,
+		LeapV = 0,
+		LeapY = 0,
+		LeapHigh = 0,
+		Lock = nil :: Mount?,
+		Ring = o.Start,
+		Rescuer = nil :: Mount?,
+		Pull = 0,
+		Chances = 0,
+		Misses = 0,
+		Bonks = 0,
+		Saves = 0,
+	}, Sim)
+	self:fill()
+	return self
+end
+
+export type Sim = typeof(Sim.new({} :: any))
+
+function Sim.emit(self: Sim, kind: string, a: any?, b: any?, c: any?)
+	table.insert(self.Events, { kind, a, b, c })
+end
+
+function Sim.fill(self: Sim)
+	while self.Edge < self.S + 230 do
+		self.K += 1
+		local rng = Random.new(self.Seed + self.K * 71)
+		self.Edge += rng:NextNumber(24, 38)
+		local lane = rng:NextNumber(-13, 13)
+		if math.abs(lane - self.LastLane) < 5 then
+			lane = if self.LastLane > 0 then self.LastLane - 8 else self.LastLane + 8
+		end
+		if self.K == 1 and self.Luck.First then
+			lane = 0
+		end
+		self.LastLane = lane
+		local name, variant = Herd.pick(self.Seed, self.K, Worlds.at(self.Edge), self.Luck)
+		local mount = Sim.mount(self.K, name, variant, self.Edge, lane)
+		mount.Close = rng:NextNumber(9, 14)
+		mount.V = if self.Phase == "Wake" then 0 else self.Flow - mount.Close
+		table.insert(self.Herd, mount)
+	end
+end
+
+function Sim.multiplier(self: Sim): number
+	return math.min(1 + self.Combo * Config.Combo.Step, Config.Combo.Max)
+end
+
+function Sim.pay(self: Sim, amount: number, why: string)
+	local gain = amount * self:multiplier() * (1 + 0.1 * #self.Hitch) * Worlds.List[self.World].Coin
+	self.Coins += gain
+	self:emit("Coins", gain, why)
+end
+
+function Sim.heal(self: Sim, part: number)
+	self.Grip = math.min(self.Max, self.Grip + self.Max * part)
+end
+
+function Sim.reach(self: Sim, mount: Mount): number
+	return mount.Rear + self.Rope + mount.Front + Config.Leap.Ahead
+end
+
+function Sim.airtime(self: Sim): number
+	return Config.Leap.Time / math.sqrt(Worlds.List[self.World].Gravity)
+end
+
+function Sim.aim(self: Sim)
+	local mount = self.Mount
+	if self.Phase == "Leap" then
+		self.Ring = self.S + self.LeapV * (1 - self.LeapT) * self:airtime()
+	elseif mount then
+		local span = self:airtime()
+		local reach = self:reach(mount)
+		self.Ring = self.S + reach + 11.5 * span
+		local best, found = math.huge, nil
+		for _, other in self.Herd do
+			if not other.Free then
+				local miss = math.abs((other.S - other.Rear) + (other.V - mount.V) * span - (self.S + reach))
+				local side = math.abs(other.U - self.U)
+				if miss < Config.Leap.AlongReach + self.Glove.Reach - 1 and side < 13 and miss + side * 0.4 < best then
+					best, found = miss + side * 0.4, other
+				end
+			end
+		end
+		self.Lock = found
+	end
+end
+
+function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
+	local index = table.find(self.Herd, mount)
+	if index then
+		table.remove(self.Herd, index)
+	end
+	mount.Age, mount.Mad, mount.Warned, mount.Rescue = 0, false, false, nil
+	mount.V = math.max(mount.V, self.VS * 0.7)
+	self.Mount = mount
+	self.Last = mount
+	self.Phase = "Drag"
+	self.T = 0
+	self.Rope = 3
+	self.Lock = nil
+	self.Rescuer = nil
+	self.Ramp = nil
+	local perfect = how == "Land" and miss < Config.Leap.Perfect + self.Glove.Reach * 0.3
+	local species = self.Tails[mount.Name] == nil
+	local fresh = not Grip.owns(self.Tails, mount.Name, mount.Variant)
+	if fresh then
+		self.Tails[mount.Name] = bit32.bor(self.Tails[mount.Name] or 0, bit32.lshift(1, mount.Variant - 1))
+		self.New += 1
+		self:heal(if species or mount.Variant > 1 then 1 else Config.Grip.Perfect)
+	elseif how == "Land" then
+		self:heal(if perfect then Config.Grip.Perfect else Config.Grip.Land)
+	else
+		self.Saves += 1
+		self:heal(0.1)
+	end
+	if how == "Land" then
+		self.Combo += 1
+		self.Leaps += 1
+		if perfect then
+			self.Perfects += 1
+		end
+		self:pay((if perfect then 8 else 3) * Animals.Variants[mount.Variant].Coins, if perfect then "Perfect" else "Land")
+	end
+	self:emit("Grab", mount, how, { Perfect = perfect, New = fresh })
+end
+
+function Sim.tap(self: Sim): boolean
+	if self.Phase == "Drag" then
+		local mount = self.Mount :: Mount
+		if self.T < 0.3 then
+			return false
+		end
+		self:aim()
+		local span = self:airtime()
+		self.Phase = "Leap"
+		self.LeapT = 0
+		self.LeapV = mount.V + self:reach(mount) / span
+		self.LeapY = self.Y
+		self.LeapHigh = 9 + mount.Tall * 0.75
+		self.T = 0
+		self.Mount = nil
+		mount.Free = true
+		mount.Close = 16
+		table.insert(self.Herd, mount)
+		self:emit("Leap", mount)
+		return true
+	elseif self.Phase == "Tumble" then
+		local best, found = math.huge, nil
+		for _, other in self.Herd do
+			if not other.Free then
+				local along = math.abs(other.S - other.Rear - self.S)
+				local side = math.abs(other.U - self.U)
+				if along < Config.Tumble.Reach + self.Glove.Reach and side < Config.Tumble.Reach and along + side < best then
+					best, found = along + side, other
+				end
+			end
+		end
+		if found then
+			self:grab(found, "Scramble", best)
+			return true
+		end
+		self:emit("Swipe")
+	end
+	return false
+end
+
+function Sim.tumble(self: Sim, why: string)
+	self.Phase = "Tumble"
+	self.T = 0
+	self.Mount = nil
+	self.Combo = 0
+	self.VY = 26
+	self.Ramp = nil
+	self.VS = math.min(self.VS, 70)
+	self.Misses += 1
+	self.Grip -= self.Max * Config.Grip.Miss
+	self:emit("Tumble", why)
+	if self.Grip <= 0 then
+		self.Grip = 0
+	end
+	self:rescue()
+end
+
+function Sim.rescue(self: Sim)
+	self.K += 1
+	local rng = Random.new(self.Seed + self.K * 71)
+	local name, variant = Herd.pick(self.Seed, self.K, self.World, self.Luck)
+	local mount = Sim.mount(self.K, name, variant, self.S - 52, math.clamp(self.U + rng:NextNumber(-7, 7), -14, 14))
+	mount.V = self.VS + 42
+	mount.Rescue = true
+	mount.Lane = mount.U
+	self.Rescuer = mount
+	table.insert(self.Herd, mount)
+end
+
+function Sim.over(self: Sim, why: string)
+	self.Phase = "Over"
+	self.T = 0
+	self.Mount = nil
+	self:emit("Over", why)
+end
+
+function Sim.revive(self: Sim)
+	self.Chances += 1
+	self.Grip = self.Max * 0.7
+	self.Phase = "Tumble"
+	self.T = 0
+	self.VS = 34
+	self.VY = 22
+	self:rescue()
+	self:emit("Revive")
+end
+
+function Sim.bonk(self: Sim, item: Road.Item)
+	self.Grip -= self.Max * Config.Grip.Bonk * self.Glove.Soft
+	self.VY = 24
+	self.Bonks += 1
+	local lost = table.remove(self.Hitch)
+	self:emit("Bonk", item, lost)
+end
+
+function Sim.lift(self: Sim, s: number): number
+	local ramp = self.Ramp
+	if not ramp then
+		return 0
+	end
+	local t = (s - ramp) / RAMP
+	return if t > 0 and t < 1 then RISE * 4 * t * (1 - t) else 0
+end
+
+function Sim.touch(self: Sim, before: number, mountBefore: number?)
+	local mount = self.Mount
+	local first = math.floor((math.min(before, self.S) - 6) / Road.Length)
+	local last = math.floor(((if mount then mount.S else self.S) + 30) / Road.Length)
+	for index = math.max(first, 0), last do
+		for _, item in self.Road:items(index) do
+			if not self.Taken[item.Key] then
+				if item.Kind == "Coin" or item.Kind == "Honey" or item.Kind == "Hitch" then
+					local wide = if item.Kind == "Coin" then 4.6 else 5.6
+					local near = item.S > before - 3 and item.S <= self.S + 3 and math.abs(item.U - self.U) < wide and math.abs(item.Y - self.Y) < 7
+					local front = mount and mountBefore and item.Kind ~= "Hitch" and item.S > mountBefore - 3 and item.S <= mount.S + 3 and math.abs(item.U - mount.U) < wide and math.abs(item.Y - mount.Y) < 7
+					if (near or front) and self.Phase ~= "Leap" then
+						self.Taken[item.Key] = true
+						if item.Kind == "Coin" then
+							self.Count += 1
+							self:pay(1, "Coin")
+							self:emit("Take", item)
+						elseif item.Kind == "Honey" then
+							self:heal(Config.Grip.Honey)
+							self:emit("Take", item)
+						elseif mount and #self.Hitch < 24 then
+							table.insert(self.Hitch, item.Who :: number)
+							self.Longest = math.max(self.Longest, #self.Hitch)
+							self:pay(5, "Hitch")
+							self:emit("Take", item)
+						end
+					end
+				elseif item.Kind == "Ramp" then
+					if mount and mountBefore and item.S > mountBefore and item.S <= mount.S and math.abs(item.U - mount.U) < item.Half then
+						self.Ramp = item.S
+						self:emit("Ramp", item)
+					end
+				elseif item.Kind == "Rock" then
+					if mount and mountBefore and item.S > mountBefore + 8 and item.S <= mount.S + 8 and math.abs(item.U - mount.U) < item.Half + 1.5 and mount.Y < 5 then
+						if mount.Info.Smash then
+							self.Taken[item.Key] = true
+							self:pay(2, "Smash")
+							self:emit("Smash", item)
+						else
+							mount.Hop = 1
+						end
+					end
+					if not self.Taken[item.Key] and item.S > before and item.S <= self.S + 1 and math.abs(item.U - self.U) < item.Half + 0.8 and self.Y < 4.5 and (self.Phase == "Drag" or self.Phase == "Tumble") then
+						self.Taken[item.Key] = true
+						self:bonk(item)
+					end
+				end
+			end
+		end
+	end
+end
+
+function Sim.herd(self: Sim, dt: number)
+	local mount = self.Mount
+	local flow = if mount then mount.V else self.Flow
+	if self.Phase == "Leap" then
+		flow = self.Flow
+	end
+	self.Flow = Util.approach(self.Flow, flow, 2.5, dt)
+	for index = #self.Herd, 1, -1 do
+		local other = self.Herd[index]
+		if other.Rescue then
+			local want = if self.Phase == "Tumble" then self.VS + (if other.S - other.Rear < self.S - 10 then 48 elseif other.S - other.Rear < self.S + 9 then 9 else 40) else self.Flow
+			other.V = Util.approach(other.V, want, 9, dt)
+			other.Lane = Util.approach(other.Lane, math.clamp(self.U, other.Lane - 8, other.Lane + 8), 1.2, dt)
+		elseif self.Phase == "Wake" then
+			other.V = 0
+		else
+			local want = if self.Phase == "Over" then other.Info.Speed else math.max(self.Flow - other.Close, 18)
+			other.V = Util.approach(other.V, want, 3, dt)
+		end
+		other.Beat += dt
+		other.S += other.V * dt
+		local before = other.U
+		other.U = Util.approach(other.U, other.Lane + math.sin(other.Beat * 1.3) * 1.2, 3, dt)
+		other.VU = (other.U - before) / math.max(dt, 1e-3)
+		other.Y = if other.Info.Fly then Util.approach(other.Y, 7 + math.sin(other.Beat * 3), 3, dt) else 0
+		if other.S < self.S - (if self.Phase == "Tumble" then 120 else 70) then
+			table.remove(self.Herd, index)
+			self:emit("Gone", other)
+		end
+	end
+	self:fill()
+end
+
+function Sim.step(self: Sim, dt: number, steer: number)
+	self.Clock += dt
+	local phase = self.Phase
+	if phase == "Leap" then
+		dt *= Config.Leap.Slow
+	end
+	self.T += dt
+	local before = self.S
+	local mount = self.Mount
+	if phase == "Wake" then
+		local m = mount :: Mount
+		if self.T >= WAKE then
+			if m.V == 0 then
+				self:emit("Bolt", m)
+			end
+			m.V = Util.toward(m.V, m.Info.Speed, 85 * dt)
+			m.S += m.V * dt
+		end
+		local hold = m.S - m.Rear - self.S
+		self.Rope = hold
+		if self.T >= BOLT then
+			self.Phase = "Drag"
+			self.T = 0
+			self.VS = m.V
+			self:emit("Yank", m)
+		end
+	elseif phase == "Drag" then
+		local m = mount :: Mount
+		local info = m.Info
+		m.Age += dt
+		if not m.Warned and m.Age > info.Patience * 0.7 then
+			m.Warned = true
+			self:emit("Warn", m)
+		end
+		if not m.Mad and m.Age > info.Patience then
+			m.Mad = true
+			self:emit("Mad", m)
+		end
+		m.V = Util.toward(m.V, info.Speed * (if m.Mad then 1.12 else 1), 42 * dt)
+		local agile = 27 * (if info.Drift then 0.95 else 1)
+		m.VU = Util.approach(m.VU, steer * agile, if info.Drift then 3.2 else 9, dt)
+		m.Beat += dt
+		local sway = (info.Sway or 0) * math.sin(m.Beat * 2.6) + (if m.Mad then 9 * math.sin(m.Beat * 5.2) else 0)
+		local from = m.S
+		m.U = math.clamp(m.U + (m.VU + sway) * dt, -Config.Half, Config.Half)
+		m.S += m.V * dt
+		self.Rope = Util.approach(self.Rope, info.Rope + m.V * 0.022, 5, dt)
+		self.S = math.max(self.S, m.S - m.Rear - self.Rope)
+		self.VS = (self.S - before) / math.max(dt, 1e-3)
+		self.U, self.VU = Util.spring(self.U, self.VU, m.U, 34, 6.4, dt)
+		self.U = math.clamp(self.U, -Config.Half - 3, Config.Half + 3)
+		if m.Hop > 0 then
+			m.Hop = math.max(0, m.Hop - dt * 2.4)
+		end
+		local lift = self:lift(m.S)
+		local fly = if info.Fly then Util.approach(m.Y, info.Fly + math.sin(m.Beat * 3) * 1.4, 2.2, dt) else 0
+		m.Y = math.max(lift, fly) + math.sin(m.Hop * math.pi) * 5
+		local ground = math.max(self:lift(self.S), if info.Fly then math.max(0, m.Y - 4.5) else 0)
+		self.VY -= 95 * dt
+		self.Y += self.VY * dt
+		if self.Y <= ground then
+			self.Y = ground
+			self.VY = if self.VY < -14 then -self.VY * 0.35 else 0
+		end
+		if self.Ramp and self.S > self.Ramp + RAMP then
+			self.Ramp = nil
+			self:emit("Thump")
+		end
+		if info.Coins then
+			self.Pull += dt
+			if self.Pull > 0.25 then
+				self.Pull = 0
+				self:pay(1, "Trail")
+			end
+		end
+		self:touch(before, from)
+		if self.Phase == "Drag" then
+			self.Grip -= Grip.drain(self.S, m.Name, self.Glove.Id, #self.Hitch, self.Clock) * (if m.Mad then 2.8 else 1) * (if self.Y > 6 then 0.5 else 1) * dt
+			if self.Grip <= 0 then
+				self.Grip = 0
+				m.Free = true
+				table.insert(self.Herd, m)
+				self:over("Grip")
+			end
+		end
+	elseif phase == "Leap" then
+		local span = self:airtime()
+		self.LeapT += dt / span
+		local t = math.min(self.LeapT, 1)
+		self.VS = self.LeapV
+		self.S += self.LeapV * dt
+		self.VU = Util.approach(self.VU, steer * Config.Leap.Steer, 8, dt)
+		self.U = math.clamp(self.U + self.VU * dt, -Config.Half - 2, Config.Half + 2)
+		self.Y = self.LeapY * (1 - t) + self.LeapHigh * 4 * t * (1 - t)
+		local best, found = math.huge, nil
+		for _, other in self.Herd do
+			if not other.Free then
+				local along = (other.S - other.Rear) + other.V * (1 - t) * span - (self.S + self.LeapV * (1 - t) * span)
+				local side = other.U - self.U
+				local far = math.sqrt(along * along + side * side)
+				if math.abs(along) < Config.Leap.AlongReach + self.Glove.Reach and far < best then
+					best, found = far, other
+				end
+			end
+		end
+		self.Lock = found
+		if found and t > 0.35 then
+			local side = found.U - self.U
+			if math.abs(side) < Config.Leap.SideReach * 1.5 then
+				self.U += math.clamp(side, -9 * dt, 9 * dt)
+			end
+			self.S += math.clamp(found.S - found.Rear - self.S, -10 * dt, 10 * dt) * (if t > 0.7 then 1 else 0)
+		end
+		if t >= 1 then
+			if found and math.abs(found.U - self.U) < Config.Leap.SideReach + self.Glove.Reach then
+				self.Y = 0
+				self:grab(found, "Land", best)
+			else
+				self.Y = 0
+				self:tumble("Miss")
+			end
+		end
+	elseif phase == "Tumble" then
+		self.VS = Util.approach(self.VS, 12, 0.85, dt)
+		self.S += self.VS * dt
+		self.VU = Util.approach(self.VU, steer * 12, 4, dt)
+		self.U = math.clamp(self.U + self.VU * dt, -Config.Half, Config.Half)
+		self.VY -= 95 * dt
+		self.Y += self.VY * dt
+		if self.Y <= 0 then
+			self.Y = 0
+			self.VY = if self.VY < -8 then -self.VY * 0.55 else 0
+		end
+		self:touch(before, nil)
+		self.Lock = nil
+		for _, other in self.Herd do
+			if not other.Free and math.abs(other.S - other.Rear - self.S) < Config.Tumble.Reach + self.Glove.Reach and math.abs(other.U - self.U) < Config.Tumble.Reach then
+				self.Lock = other
+			end
+		end
+		local limit = Config.Tumble.Time
+		if self.Phase == "Tumble" and (self.T > limit or self.Grip <= 0 and self.T > 0.5) then
+			self:over(if self.Grip <= 0 then "Grip" else "Miss")
+		end
+	elseif phase == "Over" then
+		self.VS = Util.approach(self.VS, 0, 2.2, dt)
+		self.S += self.VS * dt
+		self.VY -= 95 * dt
+		self.Y = math.max(0, self.Y + self.VY * dt)
+		if self.Y == 0 then
+			self.VY = if self.VY < -10 then -self.VY * 0.4 else 0
+		end
+	end
+	if self.Phase ~= "Leap" then
+		self:aim()
+	end
+	self:herd(dt)
+	self.Top = math.max(self.Top, self.S)
+	local world = Worlds.at(self.S)
+	if world > self.World then
+		self.World = world
+		self:emit("World", world)
+	end
+end
+
+return Sim
