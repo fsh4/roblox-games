@@ -1,6 +1,6 @@
 --!strict
 -- The class plate over a head: the class with its small logo, the player's name under it. Built and painted here,
--- put over every player on each client by ClassTagController.
+-- put over every player on each client by ClassTagController. On the journey only the name is shown, small.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -34,7 +34,7 @@ function ClassTag.label(classId: any): (string, Color3)
 	return string.upper(c.name), ClassTag.COLORS[c.id] or ClassTag.COLORS.Traveler
 end
 
-function ClassTag.build(player: any): BillboardGui
+function ClassTag.build(player: any, nameOnly: boolean?): BillboardGui
 	local g = Instance.new("BillboardGui")
 	g.Name = "KervanClassTag"
 	g.Size = UDim2.new(0, 300, 0, 70)
@@ -95,6 +95,15 @@ function ClassTag.build(player: any): BillboardGui
 	ns.Transparency = 0.1
 	ns.Parent = n
 	n.Parent = g
+	if nameOnly then
+		t:Destroy()
+		g.Size = UDim2.new(0, 160, 0, 20)
+		g.StudsOffset = Vector3.new(0, 2.2, 0)
+		n.Position = UDim2.new(0.5, 0, 0, 0)
+		n.Size = UDim2.new(1, 0, 1, 0)
+		n.TextSize = 15
+		ns.Thickness = 1.5
+	end
 	return g
 end
 

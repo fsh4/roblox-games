@@ -59,6 +59,22 @@ do
 	rig:Destroy()
 	CT.refresh(who, parent, false)
 	check("no character, no plate", parent:FindFirstChild("KervanClassTag") == nil)
+	local mode = Workspace:GetAttribute("Mode")
+	Workspace:SetAttribute("Mode", "Journey")
+	local walker = Players:CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+	walker.Parent = Workspace
+	who.Character = walker
+	CT.refresh(who, parent, false)
+	local small = parent:FindFirstChild("KervanClassTag")
+	check("on the journey the plate is only a small name", small and small:FindFirstChild("Class") == nil and small:FindFirstChild("Name").Text == "Farx" and small:FindFirstChild("Name").TextSize <= 16)
+	attrs.Class = "Guard"
+	CT.refresh(who, parent, true)
+	check("it still hides in a scene", small and not small.Enabled)
+	CT.refresh(who, parent, false)
+	check("and comes back", small and small.Enabled)
+	Workspace:SetAttribute("Mode", mode)
+	walker:Destroy()
+	CT.refresh(who, parent, false)
 	parent:Destroy()
 end
 
@@ -160,7 +176,8 @@ do
 		end
 	end
 	check("the groaning wind is gone", not groan)
-	check("morning and evening have their own music", Sounds.CUES.dawn.id ~= Sounds.CUES.dusk.id and Sounds.CUES.dawn.id ~= Sounds.MUSIC[1].id)
+	check("no music at the start of a run or in the morning", Sounds.CUES.dawn == nil)
+	check("road music stays quiet", Sounds.CUES.dusk.volume <= 0.2 and Sounds.CUES.oasis.volume <= 0.15)
 	check("evening music starts before the night", Sounds.DUSK_HOUR < 19 and Sounds.DUSK_HOUR > 15)
 end
 

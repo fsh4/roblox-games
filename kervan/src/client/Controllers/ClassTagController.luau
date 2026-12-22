@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local ClassTag = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Ui"):WaitForChild("ClassTag"))
 
 local ClassTagController = {}
@@ -33,7 +34,7 @@ function ClassTagController.refresh(player: Player, parent: Instance, hidden: bo
 	local p = plates[player]
 	if not p or p.gui.Parent ~= parent then
 		drop(player)
-		local gui = ClassTag.build(player)
+		local gui = ClassTag.build(player, Config.isJourney())
 		gui.Parent = parent
 		p = { gui = gui, class = false, dead = false }
 		plates[player] = p

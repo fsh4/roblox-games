@@ -106,7 +106,7 @@ check("the day wind sits under the game", loudDay > -60 and loudDay <= -40, loud
 check("so does the night wind", loudNight > -60 and loudNight <= -40, loudNight)
 check("the old groaning wind would fail this", loudest({ { id = 9114228832, volume = 0.24, day = true } }, "day") > -40)
 check("riding sounds are quiet", Sounds.RIDE.air.volume <= 0.25 and Sounds.RIDE.bells.volume <= 0.2)
-check("music comes in moments on the road", Sounds.CUES.dawn ~= nil and Sounds.CUES.oasis ~= nil and Sounds.CUES.dawn.hold > 0)
+check("music comes in moments on the road", Sounds.CUES.dusk ~= nil and Sounds.CUES.oasis ~= nil and Sounds.CUES.dusk.hold > 0)
 check("camel feet are soft sand thuds, not landing slams", table.find(Sounds.SFX.hoof, 103471868855002) == nil and table.find(Sounds.SFX.hoof, 89882857189910) == nil)
 
 -- v26 retention: a first level-up comes fast, daily and party bonuses

@@ -28,12 +28,11 @@ Sounds.RIDE = {
 	bells = { id = 9114826222, volume = 0.16 },
 	ropes = { id = 9118714210, volume = 0.16 },
 }
--- music on the road comes in moments, the open road between them stays quiet: each morning a flute, each evening a
--- duduk, an oasis and the city; then it fades and the desert takes over again
+-- music on the road comes in moments and stays under the game: each evening a duduk, an oasis and the city. The start
+-- of a run and the mornings have none, only the desert (owner's call: the flute there was loud and out of place)
 Sounds.CUES = {
-	dawn = { id = 1837405071, volume = 0.2, hold = 88 }, -- APM "Sahara Ney": airy pads, a nay flute, light drums
-	dusk = { id = 9038242554, volume = 0.36, hold = 92 }, -- APM "Armenia Still on my Mind": a lone, sparse duduk
-	oasis = { id = 9039803588, volume = 0.22, hold = 60 }, -- APM "Camel Bells"
+	dusk = { id = 9038242554, volume = 0.18, hold = 92 }, -- APM "Armenia Still on my Mind": a lone, sparse duduk
+	oasis = { id = 9039803588, volume = 0.13, hold = 60 }, -- APM "Camel Bells"
 }
 -- the evening music starts at this hour, before the night warning and its howl
 Sounds.DUSK_HOUR = 17.6
