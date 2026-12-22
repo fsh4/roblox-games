@@ -90,6 +90,7 @@ Universe 10778249829, place 118501891249879 (tek place: lobi + yolculuk, yolculu
 | v53 | Yeni class Marksman (600 gumus, rank 5): Flintlock + 40 mermi ile baslar, %25 hizli doldurur, mermi kesesi 9 verir; geri girince ikinci silah yok. Gunluk hediye (7 gun, kacirinca sifirlanmaz, acilista popup yok, ust barda hediye butonu). Lobi 112x116 -> 152x140, palmiyeler surlardan yuksek, arkada sehir silueti, orta havuz, golgelik, buyuk kursu. Test: step33 | tamam |
 | v54 | Lobi duzeltmeleri: karavanlarin onundeki palmiyeler kalkti, develer golgelik kumasinin ustune cikmiyor (kumas raycast disi), tezgah (47, 10) noktasina geldi, cesme bastan yapildi (yuvarlak su, 22 akan su huzmesi, isik oyunu, damla, halka, kisik ses). Test: step34 | tamam |
 | v55 | Yolculuk girisindeki ve sabahki ney muzigi kaldirildi, aksam ve vaha muzigi kisildi. Yolculukta kafa ustunde sadece kucuk isim, sinif yazisi yok (lobide ayni). Test: step32 | tamam |
+| v56 | Yolculuk girisi ve sabahlar icin cok kisik, vurussuz yeni muzik (APM Desert Sunrise, 0.1; eski neyden yaklasik 9 dB kisik). Test: step32 | testler suruyor, canliya alinmadi |
 | 9 | Duraklar ve evler: kuyu, kerpic ev, avlulu ev, degirmen, oba, coban kulubesi; arama, sandik, kilit, tuzak, nadirlik, kotu sans korumasi | |
 | 10 | Hirsizlar: yankesici, saksagan, gece sizani; uyari, iz, hirsiz ini, odul fisi | Adalet testi (T3) |
 | 11 | Kervansaray (satis, kayit, yol oylamasi) + Bolge 2 Kum Tepeleri + kum firtinasi + atli yagmaci + gomulu kervan | |

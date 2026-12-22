@@ -338,6 +338,9 @@ function SoundController.start()
 			end
 		end)
 		hooves()
+		task.delay(6, function()
+			SoundController.cue("dawn")
+		end)
 		return
 	end
 	hooves()
