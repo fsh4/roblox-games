@@ -1,6 +1,6 @@
 """Builds every GLB of the game and uploads the changed ones: python build.py build|upload [filter]
 Asset ids live in assets/ids.json (content hash -> id), rigs in src/shared/Data/*.luau"""
-import colorsys
+import copy
 import hashlib
 import importlib
 import json
@@ -39,15 +39,22 @@ def diamond(C, P, name):
     return ramp(lum(C), [(0, "1f5fa8"), (.25, "2c93d8"), (.5, "4fc6f2"), (.75, "a4ecff"), (1, "f2feff")])
 
 
-def rainbow(C, P, name):
-    q = P.reshape(-1, 4, 3).mean(1)
-    h = np.repeat(np.floor((q[:, 2] * .075 + q[:, 1] * .045) * 12) / 12 % 1, 4)
-    L = lum(C)
-    out = np.array([colorsys.hsv_to_rgb(a, .74, 1) for a in h]) * 255
-    return out * (.62 + .43 * L)[:, None]
+def rainbow(p, brick):
+    """bricks get their hue before meshing, so the stripes stay clean on merged faces"""
+    v = p.v - 1
+    ch = np.stack([(v >> sh) & 255 for sh in (16, 8, 0)], -1).astype(float)
+    L = np.clip(ch @ np.array([.299, .587, .114]) / 255, 0, 1)
+    L = np.round(L * 6) / 6
+    h = np.floor((p.Z * .075 + p.Y * .045) * brick * 12) / 12 % 1
+    s, k = .86 - .34 * L, .84 + .16 * L
+    f = lambda n: k - k * s * np.clip(np.minimum((n + h * 6) % 6, 4 - (n + h * 6) % 6), 0, 1)
+    r, g, b = (np.round(np.clip(f(n), 0, 1) * 255).astype(np.int32) for n in (5, 3, 1))
+    out = copy.copy(p)
+    out.v = np.where(p.v > 0, ((r << 16) | (g << 8) | b) + 1, 0)
+    return out
 
 
-VARIANTS = dict(G=gold, D=diamond, R=rainbow)
+VARIANTS = dict(G=gold, D=diamond)
 
 
 def animals():
@@ -62,15 +69,20 @@ def build_animal(args):
     fn = importlib.import_module(f"animals{k}").ALL[name]
     m = fn()
     base = m.mesh()
+    rig = m.rig(base)
     groups = list(base)
     for tag, f in VARIANTS.items():
         for g in base:
             if g["name"].startswith("Eyes"):
                 continue
             groups.append(dict(g, name=f"{g['name']}_{tag}", C=f(g["C"], g["P"], g["name"])))
+    m.parts = {k: (p if k.startswith("Eyes") else rainbow(p, m.brick)) for k, p in m.parts.items()}
+    for g in m.mesh():
+        if not g["name"].startswith("Eyes"):
+            groups.append(dict(g, name=g["name"] + "_R"))
     path = f"{TMP}/A_{name}.glb"
     vox.write_glb(path, groups)
-    return "A_" + name, m.rig(base)
+    return "A_" + name, rig
 
 
 def lua(v, ind=0):

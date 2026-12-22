@@ -97,7 +97,7 @@ local function dress(chunk: Chunk, count: number, at: CFrame?): number
 end
 
 local function move(chunk: Chunk, at: CFrame?)
-	local frames: { CFrame } = table.create(#chunk.Parts)
+	local frames = {} :: { CFrame }
 	for index, offset in chunk.Offsets do
 		frames[index] = if at then at * offset else far
 	end

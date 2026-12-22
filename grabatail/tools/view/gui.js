@@ -88,7 +88,7 @@ export function layout(host, node, w, h) {
     else if (flat) { x = cur; y = list.va === 'Center' ? (ih - sh) / 2 : list.va === 'Bottom' ? ih - sh : 0; cur += sw + list.gap[0]; }
     else if (list) { y = cur; x = list.ha === 'Center' ? (iw - sw) / 2 : list.ha === 'Right' ? iw - sw : 0; cur += sh + list.gap[1]; }
     else { x = k.p[0] * iw + k.p[1] - k.a[0] * sw; y = k.p[2] * ih + k.p[3] - k.a[1] * sh; }
-    x += pad[0]; y += pad[1];
+    x += pad[0]; y += pad[1] - (node.cv || 0);
     const e = document.createElement('div');
     const sc = k.k2.filter(q => q.c === 'UIScale').reduce((a, q) => a * q.scale, 1);
     let st = `position:absolute;box-sizing:border-box;left:${x}px;top:${y}px;width:${sw}px;height:${sh}px;z-index:${k.z};`;

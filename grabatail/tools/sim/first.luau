@@ -1,6 +1,8 @@
+local process = require("@lune/process")
 local World = require("./world")
 local Engine = World.Engine
-World.load("build/game.rbxl")
+local phone = process.args[1] == "phone"
+World.load("build/game.rbxl", if phone then { 844, 390 } else nil, phone)
 World.boot()
 World.run(0.3)
 local p1 = World.join(1, "Farx")
@@ -13,7 +15,11 @@ local function say(tag)
 end
 say("hub")
 World.snapshot("hub", p1)
-World.key(c1, "E", true)
+if phone then
+	World.button(c1, "Tails.Ask.AskButton")
+else
+	World.key(c1, "E", true)
+end
 World.run(0.5)
 say("grab")
 World.snapshot("wake", p1)
@@ -30,11 +36,18 @@ say("ride")
 World.snapshot("ride", p1)
 close("c2", 7, 4, 1)
 close("c3", 1.5, 6, 8)
-World.key(c1, "Space", true)
+if phone then
+	local finger = {}
+	World.touch(c1, "InputBegan", finger, 420, 200)
+	World.run(0.05)
+	World.touch(c1, "InputEnded", finger, 420, 200)
+else
+	World.key(c1, "Space", true)
+end
 World.run(0.6)
 World.snapshot("leap", p1)
 World.run(3)
 say("after leap")
 World.snapshot("after", p1)
 close("c4", -7, 3, -4)
-World.write("build/first.json")
+World.write(if phone then "build/mfirst.json" else "build/first.json")

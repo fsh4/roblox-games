@@ -164,7 +164,7 @@ function Hud.live(sim: any)
 	flash = math.max(0, flash - 0.05)
 	local beat = if low then 0.5 + math.sin(clock * 11) * 0.5 else 0
 	barIcon.Rotation = if low then math.sin(clock * 40) * 9 else math.sin(clock * 5) * 3
-	hurt.BackgroundTransparency = 1 - math.max(flash * 0.4, beat * 0.13)
+	hurt.BackgroundTransparency = 1 - math.max(flash * 0.2, beat * 0.1)
 	local ok = sim.Lock ~= nil and (sim.Phase == "Drag" or sim.Phase == "Tumble")
 	if ok ~= leapOk then
 		leapOk = ok

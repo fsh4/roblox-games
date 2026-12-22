@@ -9,6 +9,7 @@ local Audio = { Music = true, Effects = true }
 local volume: { [string]: number } = {
 	Grab = 0.5, Yank = 0.5, Leap = 0.42, Land = 0.5, Perfect = 0.4, Coin = 0.22, Honey = 0.4, Bonk = 0.5, Smash = 0.45, Tumble = 0.45, Splat = 0.5, New = 0.42, Click = 0.3, World = 0.4, Hitch = 0.4,
 	Warn = 0.3, Mad = 0.35, Buy = 0.45, Gallop = 0.22, Slide = 0.14, Cannon = 0.45, Count = 0.2, Record = 0.45,
+	Roar = 0.28, Trumpet = 0.28, Growl = 0.3, Neigh = 0.3, Squeak = 0.3, Screech = 0.3, Baa = 0.34, Goat = 0.34,
 }
 local group = Instance.new("SoundGroup")
 group.Name = "Effects"

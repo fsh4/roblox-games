@@ -253,10 +253,10 @@ local function choose()
 	if not Menu.free() or Run.State ~= "Hub" then
 		return
 	end
-	local best, pick = 23, nil
+	local best, pick = 38, nil
 	for _, pad in pads do
 		if pad.Beast then
-			local far = near(pad.At.Position) + (if pad.World == 1 then 0 else 6)
+			local far = near(pad.At.Position) + (if pad.World == 1 then 0 else 21)
 			if far < best then
 				best, pick = far, pad
 			end
@@ -325,7 +325,7 @@ end
 
 function Hub.start()
 	build()
-	Run.Sleeper = function(index)
+	Run.Sleeper = function(index: number)
 		local pad = pads[index]
 		local beast = pad.Beast
 		pad.Beast = nil
@@ -364,7 +364,7 @@ function Hub.start()
 			if Run.State == "Hub" then
 				local id = Others.best()
 				local player = if id then Players:GetPlayerByUserId(id) else nil
-				label.Text = if player then player.DisplayName .. " is at " .. Util.comma(math.max(0, Others.Views[id :: number].S)) .. " m" else "Nobody is riding right now"
+				label.Text = if player then player.DisplayName .. " is at " .. Util.comma(math.max(0, (Others.Views[id :: number] :: any).S)) .. " m" else "Nobody is riding right now"
 			end
 		end
 	end)

@@ -112,7 +112,7 @@ function Others.start()
 		end
 		local r = row(id)
 		local now = os.clock()
-		table.insert(r.List, { T = now, D = data })
+		table.insert(r.List, { T = now, D = data } :: Sample)
 		if #r.List > 12 then
 			table.remove(r.List, 1)
 		end

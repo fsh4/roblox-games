@@ -260,6 +260,20 @@ function World.module(context, path)
 	return value
 end
 
+function World.within(context, fn)
+	local before = Engine.Context
+	Engine.Context = context
+	local value = fn()
+	Engine.Context = before
+	return value
+end
+
+function World.server(name)
+	return World.within(World.serverContext, function()
+		return Engine.require(game:GetService("ServerScriptService").Server[name])
+	end)
+end
+
 function World.leave(player)
 	Engine.Context = World.serverContext
 	Engine.signal(game:GetService("Players"), "PlayerRemoving"):Fire(player)
@@ -305,7 +319,7 @@ end
 
 function World.touch(context, kind, input, x, y)
 	input.UserInputType = roblox.Enum.UserInputType.Touch
-	input.KeyCode = roblox.Enum.KeyCode.Unknown
+	input.KeyCode = "Unknown"
 	input.Position = Vector3.new(x, y, 0)
 	fire(context, kind, input)
 end
@@ -348,6 +362,9 @@ local function dumpGui(item)
 		out.t = item.BackgroundTransparency
 		out.clip = item.ClipsDescendants
 		out.auto = item.AutomaticSize.Name
+	end
+	if class == "ScrollingFrame" then
+		out.cv = item.CanvasPosition.Y
 	end
 	if class == "TextLabel" or class == "TextButton" then
 		out.x = item.Text

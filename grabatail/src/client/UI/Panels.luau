@@ -55,14 +55,13 @@ heading("COINS", 5)
 local coinGrid = grid(6, 260, 190)
 
 local function robux(price: number): string
-	return "R$ " .. price
+	return utf8.char(0xE002) .. price
 end
 
 local function fillShop(profile: any)
 	clear(gloveGrid)
 	clear(passGrid)
 	clear(coinGrid)
-	local owned = Gloves.Index[profile.Glove] or 1
 	for index, glove in Gloves.List do
 		local has = profile.Gloves[glove.Id] == true
 		local on = profile.Glove == glove.Id
@@ -88,12 +87,11 @@ local function fillShop(profile: any)
 			end
 		end)
 	end
-	local _ = owned
 	for index, pass in Products.Passes do
 		local has = profile.Passes[pass.Key]
 		local card = Kit.card(passGrid, if has then Color3.fromHex("dff7bf") else Color3.fromHex("fff0c2"), 22, 4, { LayoutOrder = index })
 		Kit.icon(card, "Pass" .. pass.Key, 92, UDim2.fromOffset(54, 56))
-		Kit.text(card, { Text = pass.Name, Size = 28, Line = 3.5, Color = Kit.Yellow, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(104, 16), Box = UDim2.new(1, -110, 0, 32) })
+		Kit.text(card, { Text = pass.Name, Size = 26, Line = 3.5, Color = Kit.Yellow, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(104, 16), Box = UDim2.new(1, -110, 0, 32) })
 		Kit.text(card, { Text = pass.Line, Size = 18, Font = Kit.Body, Color = INK, Wrap = true, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(104, 48), Box = UDim2.new(1, -116, 0, 78) }).TextYAlignment = Enum.TextYAlignment.Top
 		Kit.button(card, { W = 230, H = 56, Lip = 7, Radius = 16, Color = if has then Kit.Grey else Kit.Lime, Text = if has then "OWNED" else robux(pass.Price), TextSize = 26, At = UDim2.new(0.5, 0, 1, -10), Anchor = Vector2.new(0.5, 1) }, function()
 			if not has and pass.Id > 0 then
@@ -125,8 +123,6 @@ local bookList = Kit.scroll(book.Body, { Name = "List", Position = UDim2.fromOff
 Kit.new("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = bookList })
 Kit.new("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 16), PaddingBottom = UDim.new(0, 14), Parent = bookList })
 
-type Cell = { Card: Frame, Icon: ImageLabel, Name: TextLabel, Dots: { Frame }, Mark: ImageLabel, Info: any }
-local cells: { Cell } = {}
 local slots: { [string]: { ImageLabel } } = {}
 
 local function buildBook()
@@ -156,12 +152,11 @@ local function buildBook()
 					local spot = Kit.new("TextButton", { Text = "", AutoButtonColor = false, BackgroundColor3 = Util.hex(if variant == 1 then "e8e2f4" else kind.Color):Lerp(Kit.White, if variant == 1 then 0 else 0.62), Position = UDim2.fromOffset(x, 7), Size = UDim2.fromOffset(134, 94), ZIndex = 4, Parent = card })
 					Kit.round(spot, 16)
 					local image = Kit.icon(spot, Icons.animal(info.Name, variant), 104, UDim2.new(0.5, 0, 0.5, -4), nil, 5)
-					local bonus = Kit.text(spot, { Text = "+" .. string.format("%.4g", Animals.bonus(info.Name, variant) / 4) .. "%", Size = 20, Line = 3, X = Enum.TextXAlignment.Right, At = UDim2.new(0, 0, 1, -26), Box = UDim2.new(1, -8, 0, 24), Z = 7, Name = "Bonus" })
+					Kit.text(spot, { Text = "+" .. string.format("%.4g", Animals.bonus(info.Name, variant) / 4) .. "%", Size = 20, Line = 3, X = Enum.TextXAlignment.Right, At = UDim2.new(0, 0, 1, -26), Box = UDim2.new(1, -8, 0, 24), Z = 7, Name = "Bonus" })
 					local check = Kit.icon(spot, "Check", 36, UDim2.new(0, 18, 0, 18), nil, 8)
 					check.Name = "On"
 					check.Visible = false
 					slots[info.Name][variant] = image
-					local _ = bonus
 					spot.Activated:Connect(function()
 						local profile = Store.Profile
 						if profile and Grip.owns(profile.Tails, info.Name, variant) then
@@ -231,8 +226,8 @@ do
 	close.Visible = false
 end
 local rFar = Kit.text(result.Body, { Text = "", Size = 84, Line = 6, Color = Kit.Yellow, Box = UDim2.new(1, 0, 0, 84) })
-local rBest = Kit.text(result.Body, { Text = "", Size = 24, Font = Kit.Body, Color = INK, At = UDim2.fromOffset(0, 84), Box = UDim2.new(1, 0, 0, 28) })
-local rRow = Kit.new("Frame", { Size = UDim2.new(1, 0, 0, 74), Position = UDim2.fromOffset(0, 118), ZIndex = 4, Parent = result.Body })
+local rBest = Kit.text(result.Body, { Text = "", Size = 24, Font = Kit.Body, Color = INK, At = UDim2.fromOffset(0, 88), Box = UDim2.new(1, 0, 0, 28) })
+local rRow = Kit.new("Frame", { Size = UDim2.new(1, 0, 0, 74), Position = UDim2.fromOffset(0, 122), ZIndex = 4, Parent = result.Body })
 Kit.new("UIListLayout", { Padding = UDim.new(0, 18), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = rRow })
 local function stat(icon: string, order: number): TextLabel
 	local card = Kit.card(rRow, Kit.White, 22, 4, { Size = UDim2.fromOffset(300, 70), LayoutOrder = order })
@@ -240,24 +235,24 @@ local function stat(icon: string, order: number): TextLabel
 	return Kit.text(card, { Text = "", Size = 34, Line = 4, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(88, 0), Box = UDim2.new(1, -92, 1, 0) })
 end
 local rCoins, rGrip = stat("Coin", 1), stat("Grip", 2)
-local rTails = Kit.new("Frame", { Size = UDim2.new(1, 0, 0, 92), Position = UDim2.fromOffset(0, 202), ZIndex = 4, Parent = result.Body })
+local rTails = Kit.new("Frame", { Size = UDim2.new(1, 0, 0, 92), Position = UDim2.fromOffset(0, 206), ZIndex = 4, Parent = result.Body })
 Kit.new("UIListLayout", { Padding = UDim.new(0, 4), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Parent = rTails })
 local rGoal = Kit.text(result.Body, { Text = "", Size = 24, Font = Kit.Body, Color = INK, At = UDim2.new(0, 0, 1, -118), Box = UDim2.new(1, 0, 0, 26) })
 local lastWorld = 1
-local again = Kit.button(result.Body, { W = 380, H = 88, Color = Kit.Lime, Text = "AGAIN", TextSize = 44, At = UDim2.new(0.5, 50, 1, 0), Anchor = Vector2.new(0.5, 1), Icon = "Again", IconSize = 66, IconAt = UDim2.fromScale(0.15, 0.5), Name = "Again" }, function()
+local again = Kit.button(result.Body, { W = 380, H = 88, Color = Kit.Lime, Text = "AGAIN", TextSize = 44, At = UDim2.fromScale(0.5, 1), Anchor = Vector2.new(0.5, 1), Icon = "Again", IconSize = 66, IconAt = UDim2.fromScale(0.15, 0.5), Name = "Again" }, function()
 	result.Close()
 	if Panels.Again then
 		Panels.Again(lastWorld)
 	end
 end)
 result.First = again.Root
-Kit.button(result.Body, { W = 100, H = 88, Color = Kit.Blue, At = UDim2.new(0, 60, 1, 0), Anchor = Vector2.new(0, 1), Icon = "Home", IconSize = 74, Name = "Home" }, function()
+Kit.button(result.Body, { W = 100, H = 88, Color = Kit.Blue, At = UDim2.new(0, 40, 1, 0), Anchor = Vector2.new(0, 1), Icon = "Home", IconSize = 74, Name = "Home" }, function()
 	result.Close()
 	if Panels.Home then
 		Panels.Home()
 	end
 end)
-local upgrade = Kit.button(result.Body, { W = 100, H = 88, Color = Kit.Yellow, At = UDim2.new(1, -8, 1, 0), Anchor = Vector2.new(1, 1), Icon = "Shop", IconSize = 74, Name = "Upgrade" }, function()
+local upgrade = Kit.button(result.Body, { W = 100, H = 88, Color = Kit.Yellow, At = UDim2.new(1, -40, 1, 0), Anchor = Vector2.new(1, 1), Icon = "Shop", IconSize = 74, Name = "Upgrade" }, function()
 	local profile = Store.Profile
 	shop.OnClose = function()
 		shop.OnClose = nil
