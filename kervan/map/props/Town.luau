@@ -54,7 +54,8 @@ function Town.grove(seed, bloom)
 	return k
 end
 
--- striped shade on four posts, sagging in the middle, lanterns under it
+-- striped shade on four posts, sagging in the middle, lanterns under it. The cloth is out of every raycast: camels find
+-- their ground with one from above and used to stand on it.
 function Town.canopy(w, d, h, colA, colB)
 	local k = Kit.prop("Canopy")
 	for _, sx in { -1, 1 } do
@@ -76,7 +77,7 @@ function Town.canopy(w, d, h, colA, colB)
 		end
 		local y0, y1 = sag(x0), sag(x1)
 		local len = math.sqrt(sw * sw + (y1 - y0) ^ 2)
-		k:block(i % 2 == 0 and colA or colB, len + 0.06, 0.22, d + 1.6, (x0 + x1) / 2, (y0 + y1) / 2, 0, 0, { roll = math.deg(math.atan2(y1 - y0, sw)), smooth = true })
+		k:block(i % 2 == 0 and colA or colB, len + 0.06, 0.22, d + 1.6, (x0 + x1) / 2, (y0 + y1) / 2, 0, 0, { roll = math.deg(math.atan2(y1 - y0, sw)), smooth = true, nc = true })
 	end
 	for _, sx in { -1, 1 } do
 		k:merge(C.lantern(0.9, 1), sx * w * 0.25, h - 4.2, 0)

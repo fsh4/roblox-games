@@ -317,9 +317,9 @@ function A.fountainWall()
 		end
 	end
 	k:block(P.brass.m, 0.4, 0.4, 1.2, 0, 3.0, 0)
-	k:block(P.water, 0.3, 1.3, 0.3, 0, 2.2, -0.5, 0, { tr = 0.35, nc = true, smooth = true })
+	k:block(P.water, 0.3, 1.3, 0.3, 0, 2.2, -0.5, 0, { tr = 0.35, nc = true, smooth = true, name = "SpoutStream" })
 	k:chamfer(P.stone.m, 6, 1.4, 2.6, 0, 0, -1.8, 0.3)
-	k:block(P.water, 5, 0.2, 1.6, 0, 1.25, -1.8, 0, { tr = 0.3, smooth = true })
+	k:block(P.water, 5, 0.2, 1.6, 0, 1.35, -1.8, 0, { tr = 0.3, nc = true, smooth = true, name = "SpoutWater" })
 	k:merge(C.parapet(8, 1.6, false), 0, 10, 0)
 	k:anchor("DrinkSpot", 0, 1, -3.5, 0, { Interact = "Drink" })
 	return k

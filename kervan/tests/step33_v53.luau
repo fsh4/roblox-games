@@ -120,7 +120,7 @@ if lobby then
 			palmLow = math.min(palmLow, cf.Y + size.Y / 2)
 		end
 	end
-	check("palms stand over the walls", palms == 4 and palmLow > wallTop, string.format("%.1f over %.1f", palmLow, wallTop))
+	check("palms stand over the walls", palms == 2 and palmLow > wallTop, string.format("%.1f over %.1f", palmLow, wallTop))
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local west = Workspace:Raycast(Vector3.new(0, 9, 0), Vector3.new(-200, 0, 0), params)
@@ -147,6 +147,16 @@ if lobby then
 	end
 	local clear = Workspace:Raycast(Vector3.new(spawn.X, 5, spawn.Z), Vector3.new(station.Position.X, 5, station.Position.Z) - Vector3.new(spawn.X, 5, spawn.Z), params)
 	check("a straight walk from the spawn to the shop", clear == nil, clear and clear.Instance:GetFullName())
+	local trees = {}
+	for _, m in lobby:GetDescendants() do
+		if m.Name == "GrandPalm" and m:IsA("Model") then
+			local at = m:GetBoundingBox().Position
+			if at.Z < spawn.Z and at.Z > -44 then
+				table.insert(trees, tostring(at))
+			end
+		end
+	end
+	check("no palm stands between the spawn and the caravans", #trees == 0, table.concat(trees, "; "))
 	check("the shop is under 4 s away", (station.Position - spawn).Magnitude / 16 < 4, (station.Position - spawn).Magnitude)
 	local over = OverlapParams.new()
 	local block = 0

@@ -156,8 +156,9 @@ local function plaza(root)
 	end
 	put(f, m, 0, CY, SPAWN_Z, 0)
 	put(f, S.rankStone(), 0, CY, 66, 0, S.PODIUM_SCALE, "Leaderboard")
-	put(f, S.pool(10), 0, CY, 38, 0, 1, "Pool")
-	for i, p in { { -33, -13, 2, 1.75, P.saffron.l }, { 33, -13, 6, 1.65, P.madder.l }, { -26, 36, 5, 1.55, P.plum.l }, { 26, 36, 3, 1.8, P.saffron.l } } do
+	put(f, S.fountain(), 0, CY, 38, 0, 1, "CourtFountain")
+	-- no palms between the spawn and the caravans: the four signs stay in full view
+	for _, p in { { -26, 36, 5, 1.55, P.plum.l }, { 26, 36, 3, 1.8, P.saffron.l } } do
 		put(f, Town.grandPalm(p[3], p[4], p[5]), p[1], CY, p[2], 0)
 	end
 	put(f, Town.grove(21, P.madder.l), -60, CY, 66, 0)
@@ -172,7 +173,7 @@ end
 -- the lobby is a hub: walk to a caravan zone to start, buy in the shop, see the leaderboard. Nothing else.
 local function sides(root)
 	local f = folder(root, "Sides")
-	put(f, S.shop(), 52, CY, -6, 90, 1, "Shop")
+	put(f, S.shop(), 47, CY, 10, 90, 1, "Shop")
 	local k = Kit.prop("RestingCaravan")
 	k:merge(C.carpet(P.madder.m, P.saffron.m, P.cobalt.m, 14, 10), 0, 0, 0)
 	k:merge(C.crate(), -5, 0, -6.5, 10)

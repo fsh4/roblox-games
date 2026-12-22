@@ -5,6 +5,8 @@ local C = require("./Common")
 
 local Color3 = R.Color3
 
+local F = require("../../src/shared/Fountain")
+
 local S = {}
 
 local function signBoard(k, text, x, y, z, w, yaw)
@@ -407,44 +409,62 @@ function S.carpetPost(idx)
 	return k
 end
 
-function S.pool(r)
-	r = r or 13
-	local k = Kit.prop("Pool")
-	local seg = 2 * r * math.tan(math.rad(22.5))
+-- a ring of eight straight stones; r = the middle of the stone
+local function ring(k, col, r, t, h, y0, o)
+	local seg = 2 * (r + t / 2) * math.tan(math.rad(22.5))
 	for i = 0, 7 do
 		local a = i * 45
-		local ca, sa = math.cos(math.rad(a)), math.sin(math.rad(a))
-		k:chamfer(P.stone.l, seg + 1.3, 1.8, 2.4, ca * r, 0, sa * r, 0.4, 90 - a)
-		k:block(P.teal.m, seg + 1.35, 0.4, 2.45, ca * r, 0.9, sa * r, 90 - a)
+		-- every other stone a hair taller, so the tops that meet in the corners never share a plane
+		k:block(col, seg, h + (i % 2) * 0.03, t, math.cos(math.rad(a)) * r, y0 + h / 2, math.sin(math.rad(a)) * r, 90 - a, o)
 	end
-	local inner = r - 1.2
-	local n = math.floor(inner * 2 / 3)
-	for i = 0, n - 1 do
-		for j = 0, n - 1 do
-			local x = -inner + 3 * (i + 0.5)
-			local z = -inner + 3 * (j + 0.5)
-			if math.abs(x) + math.abs(z) < inner * 1.35 and math.abs(x) < inner - 0.5 and math.abs(z) < inner - 0.5 then
-				local c = (i + j) % 2 == 0 and P.teal.m or P.cobalt.m
-				k:block(c, 3, 0.3, 3, x, 0.15, z, 0, { smooth = true })
-				if (i + j) % 2 == 0 then
-					k:block(P.white, 1.2, 0.32, 1.2, x, 0.16, z, 45, { smooth = true })
-				end
-			end
+end
+
+-- the courtyard fountain: a stepped pool, two carved bowls, a brass nozzle. Sizes from Shared.Fountain; the client
+-- (FountainController) adds the moving water on the "FountainCore" anchor.
+function S.fountain()
+	local k = Kit.prop("Fountain")
+	local R = F.RIM_R
+	local flat = { smooth = true }
+	k:octo(P.stone.m, 0.4, 2 * (R + 2.4), 0, 0, 0)
+	ring(k, P.stone.l, R, 2.0, 1.7, 0.4)
+	ring(k, P.teal.m, R + 0.06, 2.0, 0.36, 1.0, flat)
+	ring(k, P.stone.l, R, 2.5, 0.4, 2.1)
+	-- the tiled bed under the water
+	k:octo(P.cobalt.m, 0.2, 2 * (R - 0.9), 0, 0.42, 0)
+	k:octo(P.teal.m, 0.1, 13, 0, 0.62, 0)
+	k:octo(P.cobalt.d, 0.1, 9, 0, 0.72, 0)
+	for i = 0, 7 do
+		local a = math.rad(i * 45 + 22.5)
+		k:block(P.white, 0.9, 0.12, 0.9, math.cos(a) * 7.5, 0.64, math.sin(a) * 7.5, 45 - math.deg(a), flat)
+	end
+	local wet = { tr = 0.32, nc = true, name = "FountainWater" }
+	local function disc(w)
+		k:cylV(P.water, 0.12, w.r * 2, 0, w.y - 0.12, 0, wet)
+	end
+	disc(F.POOL)
+	-- foot, stem and the two bowls, each widening upward
+	k:octo(P.stone.m, 1.5, 4.6, 0, 0.4, 0)
+	k:octo(P.teal.m, 0.35, 4.8, 0, 1.95, 0)
+	k:octo(P.stone.l, 0.5, 3.4, 0, 2.3, 0)
+	k:octo(P.stone.l, 1.5, 1.7, 0, 2.8, 0)
+	local function bowl(w, t, h, steps)
+		local top = w.y - h * 0.45
+		for i, f in steps do
+			local sh = h * 0.72
+			k:octo(i % 2 == 0 and P.stone.m or P.stone.l, sh + 0.12, 2 * w.rim * f, 0, top - (#steps - i + 1) * sh, 0)
 		end
+		k:octo(P.teal.d, 0.08, 2 * w.rim, 0, top, 0)
+		ring(k, P.stone.l, w.rim, t, h, top - 0.02, flat)
+		ring(k, P.teal.m, w.rim + 0.05, t, h * 0.3, top + h * 0.2, flat)
+		disc(w)
 	end
-	k:raw("Block", R.Vector3.new(inner * 2.05, 0.3, inner * 2.05), Kit.cf(0, 1.15, 0, 0), P.water, { tr = 0.3, nc = true, smooth = true, name = "Water" })
-	k:octo(P.stone.m, 1.6, 6, 0, 0.3, 0)
-	k:octo(P.teal.m, 0.4, 6.2, 0, 1.6, 0)
-	k:octo(P.stone.l, 3.2, 1.6, 0, 1.9, 0)
-	k:octo(P.stone.l, 0.6, 5.2, 0, 5.1, 0)
-	k:octo(P.teal.m, 0.4, 5.4, 0, 5.6, 0)
-	k:octo(P.stone.l, 1.6, 1.0, 0, 6.0, 0)
-	k:octo(P.stone.l, 0.4, 2.8, 0, 7.6, 0)
-	k:ball(P.brass.l, 0.9, 0, 8.4, 0)
-	for i = 0, 3 do
-		local a = math.rad(i * 90 + 45)
-		k:block(P.water, 0.3, 4.6, 0.3, math.cos(a) * 2.4, 3.2, math.sin(a) * 2.4, 0, { tr = 0.4, nc = true, smooth = true })
-	end
+	bowl(F.LOWER, 0.6, 0.75, { 0.45, 0.72, 0.95 })
+	k:octo(P.stone.l, 2.1, 1.2, 0, F.LOWER.y - 0.2, 0)
+	bowl(F.UPPER, 0.42, 0.55, { 0.5, 0.85 })
+	k:octo(P.stone.l, 0.9, 0.7, 0, F.UPPER.y - 0.2, 0)
+	k:cylV(P.brass.m, 0.3, 0.9, 0, F.NOZZLE - 0.8, 0)
+	k:cylV(P.brass.l, 0.5, 0.45, 0, F.NOZZLE - 0.5, 0)
+	k:anchor("FountainCore", 0, 0, 0, 0, {})
 	return k
 end
 

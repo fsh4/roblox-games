@@ -16,7 +16,7 @@ return {
 	{ name = "story", prop = S.storyFire(), w = 16, h = 10 },
 	{ name = "rank", prop = S.rankStone(), w = 32, h = 18 },
 	{ name = "post", prop = S.carpetPost(1), w = 5, h = 9 },
-	{ name = "pool", prop = S.pool(13), w = 30, h = 10 },
+	{ name = "fountain", prop = S.fountain(), w = 30, h = 10 },
 	{ name = "pen", prop = S.camelPen(), w = 28, h = 12 },
 	{ name = "usta", prop = S.ustaSpot(), w = 10, h = 9 },
 }

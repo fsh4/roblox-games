@@ -67,6 +67,7 @@ Sounds.SFX = {
 	splash = "rbxasset://sounds/impact_water.mp3",
 	wade = "rbxasset://sounds/action_swim.mp3",
 	chew = 9113138343,
+	fountain = 9120557577,
 	rustle = { 9113837941, 9113837381 },
 	screech = { 9118066001, 9118066302, 9118066003 },
 	gust = 9113732197,
