@@ -113,6 +113,9 @@ local scenes = {
 	{ name = "pc_journey", vw = 1920, vh = 1080, inset = 58, touch = false, journey = true },
 	{ name = "phone_lobby", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = false },
 	{ name = "phone_journey", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = true },
+	{ name = "phone_road", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = true, stand = "road" },
+	{ name = "phone_rope", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = true, stand = "rope" },
+	{ name = "phone_fight", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = true, stand = "fight" },
 	{ name = "phone_tutorial", vw = 800, vh = 360, inset = 54, safeX = 44, touch = true, journey = true, tutorial = true },
 	{ name = "pc_tutorial", vw = 1920, vh = 1080, inset = 58, touch = false, journey = true, tutorial = true },
 	{ name = "pc_shop", vw = 1920, vh = 1080, inset = 0, touch = false, journey = false, shop = true },
@@ -283,23 +286,29 @@ for _, sc in scenes do
 	end
 	if sc.journey and not sc.tutorial then
 		if hud.punch then
-			hud.punch.button.Visible = true
+			hud.punch.button.Visible = sc.stand == "fight"
 		end
 		if hud.camelWound then
 			hud.camelWound.Parent.Visible = true
 			hud.camelWound.Size = UDim2.new(0.45, 0, 1, 0)
 		end
 		if hud.load then
-			hud.load.button.Visible = true
-			hud.load.word.Text = "TREAT"
+			hud.load.button.Visible = sc.stand == nil
+			hud.load.word.Text = "GIVE"
 		end
 		if hud.line then
-			hud.line.button.Visible = true
+			hud.line.button.Visible = sc.stand == "rope"
 		end
 	end
 	if hud.run then
 		-- same fallback as HudController: Roblox's small-screen jump button, 70 pt, centre 60 / 55 pt in from the corner
 		Hud.placeTouch(hud, -60 / scale, -55 / scale, 70 / scale)
+		Hud.camelButton(hud, if sc.stand == "road" then "call" elseif sc.stand == "fight" then nil else "ride")
+		if sc.stand == "fight" or sc.stand == "rope" then
+			hud.use.button.Visible = false
+			hud.hotbar.action.Visible = false
+		end
+		Hud.placePunch(hud)
 	end
 	if sc.tutorial then
 		hud.hint.Visible = false

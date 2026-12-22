@@ -288,6 +288,13 @@ function HudController.setRiding(on)
 	end
 end
 
+-- on the back of a friend's camel: they drive, you only need to know how to get off
+function HudController.setGuest(on)
+	if refs and on then
+		showHint(if isTouch() then Hud.TOUCH_GUEST_HINT else Hud.GUEST_HINT, 6)
+	end
+end
+
 function HudController.setTouchScale(s)
 	touchScale = s
 	HudController.build()

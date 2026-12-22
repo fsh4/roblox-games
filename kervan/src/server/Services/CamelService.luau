@@ -84,6 +84,7 @@ local function prompt(root, name, action, short, key, at, range)
 	p.Name = name
 	p.ActionText = action
 	p.KeyboardKeyCode = key
+	p.GamepadKeyCode = if key == Enum.KeyCode.H then Enum.KeyCode.DPadRight else Enum.KeyCode.ButtonX
 	p.HoldDuration = 0.25
 	p.MaxActivationDistance = range
 	p.RequiresLineOfSight = false
@@ -114,7 +115,7 @@ function CamelService.lead(st, player)
 	st.whistle = nil
 	st.model:SetAttribute("LeaderId", player.UserId)
 	st.leadPrompt.ActionText = "Let go"
-	st.leadPrompt:SetAttribute("Short", "DROP")
+	st.leadPrompt:SetAttribute("Short", "LET GO")
 end
 
 -- kneel (if standing), then run fn, then rise
@@ -185,12 +186,97 @@ function CamelService.mount(st, player)
 	return true
 end
 
+-- a friend climbs on behind the rider: onto a waiting camel after it kneels, onto a ridden one while it stands
+-- or walks slowly. They only sit there: the owner drives, and the camel obeys the owner's call as before.
+function CamelService.mountGuest(st, player)
+	local root, hum = hrp(player)
+	local seat = st.model:FindFirstChild("Pillion")
+	if not root or not seat or seat.Occupant or st.guestPending or st.busy or st.ambient or st.drive or not st.owner or st.owner == player or hum.Sit then
+		return false
+	end
+	if (root.Position - st.model.Root.Position).Magnitude > 16 then
+		return false
+	end
+	if st.model:GetAttribute("Down") then
+		notify(player, "bad", "Camel too weak to ride", "it needs food first")
+		return false
+	end
+	if st.rider and flat(st.model.Root.AssemblyLinearVelocity).Magnitude > C.WALK * 0.5 then
+		notify(player, "warn", "Too fast to climb on", "ask them to stop")
+		return false
+	end
+	st.guestPending = player
+	local function sit()
+		local r2, h2 = hrp(player)
+		if r2 and seat.Parent and not seat.Occupant and (r2.Position - st.model.Root.Position).Magnitude < 18 then
+			st.guestAllowed = player
+			seat:Sit(h2)
+		end
+		st.guestPending = nil
+	end
+	if st.rider then
+		sit()
+	else
+		couchThen(st, sit)
+	end
+	return true
+end
+
+-- one press of RIDE by any camel: your own takes you on the saddle, a friend's on the seat behind
+function CamelService.board(player, model)
+	local st = model and camels[model]
+	if not st then
+		return false
+	end
+	if st.owner == player then
+		return CamelService.mount(st, player)
+	end
+	return CamelService.mountGuest(st, player)
+end
+
+-- take someone off a seat they may not use. Deferred: Seat:Sit marks them seated again after the Occupant event.
+local function putOff(seat, hum)
+	task.defer(function()
+		if seat.Occupant == hum then
+			local w = seat:FindFirstChild("SeatWeld")
+			if w then
+				w:Destroy()
+			end
+			hum.Sit = false
+		end
+	end)
+end
+
+local function onGuestChanged(st)
+	local seat = st.model.Pillion
+	local hum = seat.Occupant
+	local player = hum and Players:GetPlayerFromCharacter(hum.Parent)
+	if hum and (not player or st.guestAllowed ~= player) then
+		putOff(seat, hum)
+		return
+	end
+	if not hum then
+		st.guestAllowed = nil
+	end
+	local was = st.guest
+	st.guest = player
+	st.model:SetAttribute("GuestId", if player then player.UserId else 0)
+	-- a second body in the assembly must not take the camel's physics away from its rider
+	local root = st.model.Root
+	if root:IsDescendantOf(Workspace) then
+		pcall(root.SetNetworkOwner, root, st.rider)
+	end
+	if player or was then
+		PlayerService.markTeleport(player or was, 2)
+	end
+end
+
 local function onSeatChanged(st)
 	local hum = st.model.Saddle.Occupant
 	local player = hum and Players:GetPlayerFromCharacter(hum.Parent)
 	local root = st.model.Root
 	if hum and player ~= st.owner then
-		hum.Sit = false -- only the owner rides (E1)
+		putOff(st.model.Saddle, hum) -- only the owner rides (E1)
 		return
 	end
 	if player then
@@ -248,6 +334,7 @@ function CamelService.spawn(kind, cf, owner, opts)
 		CamelService.setNeeds(model, 100)
 	end
 	model:SetAttribute("RiderId", 0)
+	model:SetAttribute("GuestId", 0)
 	model:SetAttribute("LeaderId", 0)
 	nextId += 1
 	model:SetAttribute("CamelId", nextId)
@@ -272,16 +359,18 @@ function CamelService.spawn(kind, cf, owner, opts)
 	model.Root:SetNetworkOwner(nil)
 	if st.ambient then
 		model:SetAttribute("Ambient", true)
-		local seat = model:FindFirstChild("Saddle")
-		if seat then
-			seat.Disabled = true
+		for _, seatName in { "Saddle", "Pillion" } do
+			local seat = model:FindFirstChild(seatName)
+			if seat then
+				seat.Disabled = true
+			end
 		end
 		if st.ambient.wander then
 			setGait(st, "Idle")
 		end
 		return st
 	end
-	st.leadPrompt = prompt(model.Root, "LeadPrompt", "Lead", "LEAD", Enum.KeyCode.F, C.LEAD_POINT, 6.5)
+	st.leadPrompt = prompt(model.Root, "LeadPrompt", "Lead", "LEAD", Enum.KeyCode.H, C.LEAD_POINT, 6.5)
 	st.leadPrompt.ObjectText = name
 	st.leadPrompt.Triggered:Connect(function(player)
 		if st.leader == player then
@@ -304,10 +393,13 @@ function CamelService.spawn(kind, cf, owner, opts)
 		st.ridePrompt.ObjectText = name
 		st.ridePrompt:SetAttribute("OwnerOnly", owner and owner.UserId or 0)
 		st.ridePrompt.Triggered:Connect(function(player)
-			CamelService.mount(st, player)
+			CamelService.board(player, model)
 		end)
 		model.Saddle:GetPropertyChangedSignal("Occupant"):Connect(function()
 			onSeatChanged(st)
+		end)
+		model.Pillion:GetPropertyChangedSignal("Occupant"):Connect(function()
+			onGuestChanged(st)
 		end)
 	end
 	return st
@@ -341,6 +433,10 @@ function CamelService.despawn(model)
 	camels[model] = nil
 	if CamelService.beforeDespawn then
 		pcall(CamelService.beforeDespawn, model)
+	end
+	local pillion = model:FindFirstChild("Pillion")
+	if pillion and pillion.Occupant then
+		pillion.Occupant.Sit = false
 	end
 	model:Destroy()
 end

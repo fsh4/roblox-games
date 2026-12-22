@@ -44,18 +44,20 @@ function ActionButton.build(parent, pos, d, touch)
 	return r
 end
 
--- LOAD: shows while you stand by your camel holding something; tap (or R) puts it on the camel
-function ActionButton.buildLoad(parent, pos, d, touch, key: string?, name: string?)
+-- GIVE / LOAD (tap or R): GIVE hands the camel what it needs (food, water, medicine, a bell, a padlock),
+-- LOAD puts the heavy thing in your arms on its back. The line under the word says who it is for.
+function ActionButton.buildLoad(parent, pos, d, touch)
 	local r = {}
-	local b = W.box(parent, name or "LoadButton", pos, UDim2.new(0, d, 0, d), T.gold, { anchor = V2(0.5, 0.5), corner = d, z = 7, button = true })
+	local b = W.box(parent, "LoadButton", pos, UDim2.new(0, d, 0, d), T.gold, { anchor = V2(0.5, 0.5), corner = d, z = 7, button = true })
 	W.gradient(b, T.gold:Lerp(E.Color3.new(1, 1, 1), 0.2), T.gold:Lerp(T.ink, 0.25), 90)
 	W.stroke(b, T.cream, 2.5, 0.2)
 	r.icon = W.image(b, "Icon", "camel", UDim2.new(0.5, 0, 0.34, 0), UDim2.new(0, math.floor(d * 0.4), 0, math.floor(d * 0.4)), { anchor = V2(0.5, 0.5), z = 10 })
-	r.word = W.text(b, "Label", UDim2.new(0, 0, 0.72, 0), UDim2.new(1, 0, 0, math.floor(d * 0.24)), "LOAD", { anchor = V2(0, 0.5), font = T.title, size = math.floor(d * 0.22), alignX = Center, z = 10, strokeThick = 1.5 })
+	r.word = W.text(b, "Label", UDim2.new(0, 0, 0.64, 0), UDim2.new(1, 0, 0, math.floor(d * 0.24)), "LOAD", { anchor = V2(0, 0.5), font = T.title, size = math.floor(d * 0.22), alignX = Center, z = 10, strokeThick = 1.5 })
+	r.sub = W.text(b, "Sub", UDim2.new(0, 0, 0.82, 0), UDim2.new(1, 0, 0, math.floor(d * 0.14)), "TO CAMEL", { anchor = V2(0, 0.5), font = T.num, size = math.floor(d * 0.12), color = T.cream, alignX = Center, z = 10, stroke = false })
 	if not touch then
 		local cap = W.box(b, "Key", UDim2.new(0.5, 0, 0, -2), UDim2.new(0, 26, 0, 24), T.cream, { anchor = V2(0.5, 0.5), corner = 6, z = 11 })
 		W.stroke(cap, T.ink, 1.5, 0.3)
-		W.text(cap, "K", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), key or "R", { font = T.num, size = 16, color = T.ink, alignX = Center, z = 12, stroke = false })
+		W.text(cap, "K", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "R", { font = T.num, size = 16, color = T.ink, alignX = Center, z = 12, stroke = false })
 	end
 	r.button = b
 	b.Visible = false

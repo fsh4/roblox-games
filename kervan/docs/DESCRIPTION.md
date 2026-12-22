@@ -31,4 +31,4 @@ PROGRESS
 Solo or up to 4 players. PC, phone and tablet.
 
 PC CONTROLS
-WASD move / steer - Shift sprint - E interact - Q call camel - T camel run - R load on camel - F use - G drop - B bag - 1-3 slots - V punch - Click attack
+WASD move / steer - Shift sprint - E interact - Q call camel - R give to camel or load it - H lead and tie camels - F use - G drop - B bag - 1-3 slots - V punch - Click attack

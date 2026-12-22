@@ -62,6 +62,16 @@ end
 
 local boards = {}
 
+-- what the pill says instead of YOUR CAMEL when it needs you
+function CamelGuide.need(model): string?
+	if (model:GetAttribute("Wound") or 0) >= 30 then
+		return "HURT"
+	elseif (model:GetAttribute("Feed") or 100) < 45 then
+		return "HUNGRY"
+	end
+	return nil
+end
+
 -- the loading ring and the line to it ------------------------------------------------------------------------
 local ring, disc, beam, a0, a1
 local function ringParts()
@@ -218,8 +228,10 @@ function CamelGuide.start()
 						tag.Text = if not inside then "BRING IT HERE" elseif carrying then "LOADING..." else "IN REACH"
 						tag.TextColor3 = if inside then Color3.fromRGB(143, 229, 138) else T.gold
 					else
-						tag.Text = if dist > 20 then string.format("YOUR CAMEL  %d m", math.floor(dist * 0.28 + 0.5)) else "YOUR CAMEL"
-						tag.TextColor3 = T.gold
+						local need = CamelGuide.need(m)
+						local word = if need then need else "YOUR CAMEL"
+						tag.Text = if dist > 20 then string.format("%s  %d m", word, math.floor(dist * 0.28 + 0.5)) else word
+						tag.TextColor3 = if need then T.food else T.gold
 					end
 				end
 				if r then

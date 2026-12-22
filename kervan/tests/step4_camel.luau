@@ -66,7 +66,7 @@ for _, kind in { "Ride", "Pack" } do
 			parts += 1
 		end
 	end
-	check(kind .. ": server model is light", parts == (kind == "Ride" and 2 or 1), parts)
+	check(kind .. ": server model is light", parts == (kind == "Ride" and 3 or 1), parts)
 	check(kind .. ": saddle seat " .. (kind == "Ride" and "present" or "absent"), (m:FindFirstChild("Saddle") ~= nil) == (kind == "Ride"))
 	-- client look
 	local ok, look = pcall(Camel.visual, kind)

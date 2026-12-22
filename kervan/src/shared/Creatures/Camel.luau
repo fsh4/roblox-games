@@ -64,24 +64,28 @@ function Camel.build(kind: string, name: string?)
 	ao.MaxTorque = 1e8
 	ao.CFrame = CFrame.identity
 	ao.Parent = root
-	if kind == "Ride" then
+	local function addSeat(seatName: string, at: Vector3)
 		local seat = Instance.new("Seat")
-		seat.Name = "Saddle"
+		seat.Name = seatName
 		seat.Size = Vector3.new(2, 0.2, 2)
 		seat.Transparency = 1
 		seat.CanCollide = false
-		seat.CanTouch = false -- only CamelService seats a rider (after the camel kneels)
+		seat.CanTouch = false -- only CamelService seats riders (after the camel kneels)
 		seat.Massless = true
-		seat.CFrame = CFrame.new(C.SEAT + Vector3.new(0, 0.1, 0))
+		seat.CFrame = CFrame.new(at + Vector3.new(0, 0.1, 0))
 		seat:SetAttribute("CamelSeat", true)
 		local w = Instance.new("Weld")
-		w.Name = "SaddleWeld"
+		w.Name = seatName .. "Weld"
 		w.Part0 = root
 		w.Part1 = seat
 		w.C0 = root.CFrame:Inverse() * seat.CFrame
 		w:SetAttribute("Base", w.C0)
 		w.Parent = seat
 		seat.Parent = model
+	end
+	if kind == "Ride" then
+		addSeat("Saddle", C.SEAT)
+		addSeat("Pillion", C.PILLION)
 	end
 	return model
 end

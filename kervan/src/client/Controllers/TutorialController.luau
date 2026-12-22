@@ -53,7 +53,7 @@ end
 local function riding()
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	local seat = hum and hum.SeatPart
-	return seat ~= nil and seat.Name == "Saddle"
+	return seat ~= nil and seat:GetAttribute("CamelSeat") == true
 end
 
 local function slotOf(id)
@@ -143,13 +143,13 @@ TutorialController.STEPS = {
 			if not riding() then
 				return if touch() then "Tap " .. k("RIDE") .. " by your camel" else "Walk up to it and press " .. k("E")
 			end
-			return if touch() then "Hold " .. k("RUN") .. " to gallop" else "Hold " .. k("SHIFT") .. " to gallop, " .. k("SPACE") .. " gets off"
+			return if touch() then "Tap " .. k("RUN") .. " to gallop" else "Press " .. k("SHIFT") .. " to gallop, " .. k("SPACE") .. " gets off"
 		end,
 		target = function()
 			return if riding() then nil else "camel"
 		end,
 		ui = function()
-			return if riding() and touch() then "run" else nil
+			return if not touch() then nil elseif riding() then "run" else "call"
 		end,
 		done = function()
 			return (Workspace:GetAttribute("JourneyKm") or 0) >= 1
@@ -158,7 +158,7 @@ TutorialController.STEPS = {
 	{
 		title = "At night, light a fire",
 		how = function()
-			return if touch() then "Hold " .. k("Firewood") .. ", then " .. k("BURN") else "Hold " .. k("Firewood") .. ", then hold " .. k("F") .. "  ·  jackals fear fire"
+			return if touch() then "Hold " .. k("Firewood") .. ", then " .. k("FIRE") else "Hold " .. k("Firewood") .. ", then hold " .. k("F") .. "  ·  jackals fear fire"
 		end,
 		read = 9,
 		done = function()

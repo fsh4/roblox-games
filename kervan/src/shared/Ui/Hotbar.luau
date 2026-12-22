@@ -66,7 +66,7 @@ function Hotbar.build(parent, touch, bottom)
 	local name = W.glass(row, "NameTag", UDim2.new(0, 0, 0, 0), UDim2.new(0, 160, 1, 0), { corner = Hotbar.ROW / 2, z = 6, tr = 0.35 })
 	refs.name = W.text(name, "Label", UDim2.new(0, 8, 0, 0), UDim2.new(1, -16, 1, 0), "", { font = T.label, size = 17, color = T.gold, alignX = E.Enum.TextXAlignment.Center, z = 8, stroke = false, rich = true })
 	refs.nameTag = name
-	local drop, dropText = pill(row, "DropButton", if touch then 78 else 96, T.madder, if touch then "DROP" else "DROP  G", 7)
+	local drop, dropText = pill(row, "DropButton", if touch then 66 else 96, T.madder, if touch then "DROP" else "DROP  G", 7)
 	refs.drop, refs.dropText = drop, dropText
 	refs.action = row
 	row.Visible = false

@@ -96,6 +96,7 @@ Universe 10778249829, place 118501891249879 (tek place: lobi + yolculuk, yolculu
 | v59 | Oyun sahibinin YOU kovalamaca thumbnaili: deve oyundaki deveye benzetildi, sandiklar duzeldi, 1920x1080; 3D set iptal; yukleme onayi bekliyor | tamam |
 | v60 | YOU thumbnaili: deve ekrana dogru dortnala kosuyor, iki secenek (A oneriliyor); secim ve yukleme onayi bekliyor | tamam |
 | v61 | Reklam: YOU gallop (A) mevcut kampanyada yayinda, gunluk 2,85 $, 27 Aralik'a kadar; KM 60 ve FASTER kapali; eski rapor etiketleri duzeltildi | tamam |
+| v62 | Sade butonlar: telefonda tek deve butonu (duyma mesafesinde CALL, yaninda RIDE), FEED/WATER/TREAT/LOCK/HANG yerine GIVE, ikinci LOAD butonu kalkti, PUNCH bos elde ana butonun yerinde. Ip: LEAD sadece yakinda baska deve varken, yerde yesil halka, TIE ON sadece cekerken veya binerken, CUT ROPE sadece kendi devenin arkasinda, ip tusu H. Arkadas icin arka koltuk ve minder. Deve ac veya yarali ise ustunde HUNGRY / HURT. Tutorial yazilari butonla ayni (FIRE, Tap RUN). T tris tusu kalkti. Yeni test: step35_buttons | tamam |
 | 9 | Duraklar ve evler: kuyu, kerpic ev, avlulu ev, degirmen, oba, coban kulubesi; arama, sandik, kilit, tuzak, nadirlik, kotu sans korumasi | |
 | 10 | Hirsizlar: yankesici, saksagan, gece sizani; uyari, iz, hirsiz ini, odul fisi | Adalet testi (T3) |
 | 11 | Kervansaray (satis, kayit, yol oylamasi) + Bolge 2 Kum Tepeleri + kum firtinasi + atli yagmaci + gomulu kervan | |

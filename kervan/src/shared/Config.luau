@@ -60,9 +60,14 @@ Config.CAMEL = {
 	SPEED_SLACK = 5,
 	COLLIDER = Vector3.new(3.2, 6.4, 7.2),
 	SEAT = Vector3.new(0, 8.8, 0.2), -- model space: origin between the feet, front = -Z
+	PILLION = Vector3.new(0, 8.1, 2.5), -- model space: a friend's seat behind the rider
 	LEAD_RING = Vector3.new(0, 7.57, -6.18),
 	LINE_BACK = Vector3.new(0, 5.2, 3.5), -- model space: where the rope of the camel behind is tied
 	LEAD_POINT = Vector3.new(0, 1.5, -6.5), -- Root space: Lead prompt in front of the head
+	CALL_NEAR = 16, -- the CALL button shows from here out to where the camel can still hear you
+	RIDE_NEAR = 11, -- the RIDE button shows this close to a camel
+	LEAD_FOR_LINE = 60, -- Lead shows on your camel only while another traveller's camel is this close
+	LINE_MARK = 40, -- leading: the free place behind a line this close is marked on the sand
 	RIDE_POINT = Vector3.new(0, 1.5, 1), -- Root space: Ride prompt at the saddle
 }
 

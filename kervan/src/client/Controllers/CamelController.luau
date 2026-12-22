@@ -1,6 +1,7 @@
 -- Camels on the client: builds and animates every camel's look, moves riders with the body (RiderSync),
 -- drives the camel you ride (the server hands you its physics), shows each prompt only in its zone
--- (Lead in front of the head, Ride beside or behind, nothing while riding) and whistles (Q / CALL button).
+-- (Lead in front of the head, Ride beside or behind, nothing while riding) and whistles (Q). Phones have one
+-- camel button instead of the Ride prompt: RIDE beside a camel, CALL while yours is off but can hear you.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
@@ -13,14 +14,17 @@ local Config = require(Shared.Config)
 local Net = require(Shared.Net)
 local Progress = require(Shared.Progress)
 local Camel = require(Shared.Creatures.Camel)
+local CamelUse = require(Shared.Creatures.CamelUse)
 local RigAnimator = require(Shared.Creatures.RigAnimator)
 local Players_ = Players
 local HudController = require(script.Parent.HudController)
 local InputController = require(script.Parent.InputController)
+local LineController = require(script.Parent.LineController)
 local RiderSync = require(script.Parent.RiderSync)
 local SoundController = require(script.Parent.SoundController)
 local Dust = require(script.Parent.Dust)
 local Props = require(Shared.ShowroomProps)
+local Hud = require(Shared.Ui.Hud)
 
 local C = Config.CAMEL
 local player = Players.LocalPlayer
@@ -30,13 +34,13 @@ local anims = {} -- server model -> { anim, look, clip, variant, idleT, nextVar,
 local looks -- local folder for the camels' looks (never replicated)
 local remotes
 local controls
-local trot = false
 local drive = { speed = 0, yaw = nil }
 local hopAt = 0
 local ledgeRay = RaycastParams.new()
 ledgeRay.CollisionGroup = "Camels"
 ledgeRay.RespectCanCollide = true
-local riding = nil
+local riding = nil -- the camel you drive
+local guestOn = nil -- the friend's camel you sit on the back of
 local toldTired = false
 local toldLine = false
 
@@ -117,9 +121,11 @@ end
 local function untrack(model)
 	local rec = anims[model]
 	anims[model] = nil
-	local seat = model:FindFirstChild("Saddle")
-	if seat then
-		RiderSync.clear(seat)
+	for _, seatName in { "Saddle", "Pillion" } do
+		local seat = model:FindFirstChild(seatName)
+		if seat then
+			RiderSync.clear(seat)
+		end
 	end
 	if rec then
 		if rec.rope then
@@ -219,9 +225,12 @@ local function mountedCamel()
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 	local seat = hum and hum.SeatPart
 	if seat and seat:GetAttribute("CamelSeat") then
-		return seat.Parent, hum
+		if seat.Name == "Pillion" then
+			return nil, seat.Parent
+		end
+		return seat.Parent, nil
 	end
-	return nil
+	return nil, nil
 end
 
 -- keyboard riding is "tank" style like a horse in most Roblox games: W / S forward and back, A / D turn,
@@ -248,7 +257,7 @@ local function stepDrive(model, dt)
 	local want = 0
 	local dir
 	local steering = false
-	local full = if InputController.wantRun() then C.GALLOP elseif trot then C.TROT else C.WALK
+	local full = if InputController.wantRun() then C.GALLOP else C.WALK
 	if tired then
 		full = C.WALK
 	end
@@ -339,6 +348,34 @@ local function setOn(p, on)
 	end
 end
 
+local function onPhone()
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
+-- the rope prompt: hidden from a newcomer still in the tutorial and while TIE ON is the thing to press
+function CamelController.leadFits(model): boolean
+	local held = model:GetAttribute("LeaderId") == player.UserId
+	if (held and LineController.mode() == "tie") or (not held and HudController.tutorialActive) then
+		return false
+	end
+	local owner = Players:GetPlayerByUserId(model:GetAttribute("OwnerId") or 0)
+	local ch = owner and owner.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local at = ch and ch:FindFirstChild("HumanoidRootPart")
+	return CamelUse.leadFits(model, player.UserId, if at and hum and hum.Health > 0 then at.Position else nil)
+end
+
+function CamelController.buttonMode(): (string?, Instance?)
+	local ch = player.Character
+	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+	local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+	local folder = Workspace:FindFirstChild("Camels")
+	if not hrp or not hum or hum.Health <= 0 or hum.Sit or riding or guestOn or not folder then
+		return nil, nil
+	end
+	return CamelUse.button(folder, player:GetAttribute("CamelName"), player.UserId, hrp.Position)
+end
+
 -- Lead lives in front of the head, Ride beside or behind; a dead band between them keeps the two apart
 local function updatePrompts(model, root, rec)
 	-- v32: looked up once; ambient, pack and raider camels have none (indexing a missing one froze every camel)
@@ -357,14 +394,14 @@ local function updatePrompts(model, root, rec)
 		local p = root.CFrame:PointToObjectSpace(hrp.Position)
 		x, z = p.X, p.Z
 	end
-	local free = riding == nil and hrp ~= nil
+	local free = riding == nil and guestOn == nil and hrp ~= nil
 	local inFront = z < -C.COLLIDER.Z * 0.5 - 0.4 and math.abs(x) < 4.5
 	local atSide = z > -C.COLLIDER.Z * 0.5 + 0.6
 	if lead then
-		setOn(lead, free and inFront and lead:GetAttribute("Off") ~= true)
+		setOn(lead, free and inFront and lead:GetAttribute("Off") ~= true and CamelController.leadFits(model))
 	end
 	if ride then
-		setOn(ride, free and atSide and ride:GetAttribute("Off") ~= true and ride:GetAttribute("OwnerOnly") == player.UserId)
+		setOn(ride, free and atSide and not onPhone() and CamelUse.canBoard(model, player.UserId))
 	end
 end
 
@@ -447,6 +484,37 @@ local function kickDust(model, rec, root, speed, dt)
 	d.emit.Rate = 10 + 34 * k
 end
 
+-- a folded blanket under a friend on the back, so they never sit on thin air when the camel carries nothing
+local CUSHION = {
+	{ Vector3.new(2.1, 0.9, 1.9), Vector3.new(0, 7.55, 2.5), Color3.fromRGB(47, 63, 120) },
+	{ Vector3.new(2.16, 0.3, 1.96), Vector3.new(0, 7.55, 2.5), Color3.fromRGB(224, 168, 58) },
+}
+local function cushion(rec, on: boolean)
+	if on == (rec.cushion ~= nil) then
+		return
+	end
+	if not on then
+		for _, p in rec.cushion do
+			rec.look:Detach(p)
+			p:Destroy()
+		end
+		rec.cushion = nil
+		return
+	end
+	rec.cushion = {}
+	for _, c in CUSHION do
+		local p = Instance.new("Part")
+		p.Name = "Cushion"
+		p.Anchored = true
+		p.CanCollide, p.CanQuery, p.CanTouch = false, false, false
+		p.Material = Enum.Material.Fabric
+		p.Size, p.Color = c[1], c[3]
+		p.Parent = rec.look.Model
+		rec.look:Attach("body", p, CFrame.new(c[2]))
+		table.insert(rec.cushion, p)
+	end
+end
+
 local function animate(model, rec, dt, mine)
 	local root = model:FindFirstChild("Root")
 	if not root then
@@ -513,6 +581,11 @@ local function animate(model, rec, dt, mine)
 	if seat then
 		RiderSync.set(seat, rec.look:Delta("body", C.SEAT))
 	end
+	local pillion = model:FindFirstChild("Pillion")
+	if pillion then
+		RiderSync.set(pillion, rec.look:Delta("body", C.PILLION))
+		cushion(rec, (model:GetAttribute("GuestId") or 0) ~= 0)
+	end
 	updateRope(model, rec)
 end
 
@@ -569,24 +642,34 @@ function CamelController.start()
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.Q, Enum.KeyCode.ButtonY)
-	ContextActionService:BindAction("KervanTrot", function(_, state)
-		if state == Enum.UserInputState.Begin and riding then
-			trot = not trot
-			HudController.showHint(trot and "Trot on" or "Trot off", 1.2)
-		end
-		return Enum.ContextActionResult.Pass
-	end, false, Enum.KeyCode.T, Enum.KeyCode.ButtonX)
-
 	local function bindCall()
 		local b = HudController.refs and HudController.refs.call
 		if b and not b:GetAttribute("Bound") then
 			b:SetAttribute("Bound", true)
 			b.Activated:Connect(function()
-				callCamel()
+				local mode, model = CamelController.buttonMode()
+				if mode == "ride" then
+					remotes.Katar:FireServer("ride", model)
+					SoundController.play("click", 0.5, 1.1)
+				elseif mode == "call" then
+					callCamel()
+				end
 			end)
 		end
 	end
 	bindCall()
+	local buttonT = 0
+	RunService.Heartbeat:Connect(function(dt)
+		buttonT += dt
+		if buttonT < 0.12 then
+			return
+		end
+		buttonT = 0
+		local refs = HudController.refs
+		if refs and refs.call then
+			Hud.camelButton(refs, (CamelController.buttonMode()))
+		end
+	end)
 	HudController.gui.DescendantAdded:Connect(function(d)
 		if d.Name == "CallButton" then
 			task.defer(bindCall)
@@ -607,14 +690,21 @@ function CamelController.start()
 	end)
 
 	RunService.PreRender:Connect(function(dt)
-		local mount = mountedCamel()
+		local mount, guest = mountedCamel()
 		if mount ~= riding then
 			if riding and not mount then
 				CamelController.stepOff(riding)
 			end
 			riding = mount
-			drive.speed, drive.yaw, trot = 0, nil, false
+			drive.speed, drive.yaw = 0, nil
 			HudController.setRiding(mount ~= nil)
+		end
+		if guest ~= guestOn then
+			if guestOn and not guest then
+				CamelController.stepOff(guestOn)
+			end
+			guestOn = guest
+			HudController.setGuest(guest ~= nil)
 		end
 		if riding then
 			stepDrive(riding, dt)

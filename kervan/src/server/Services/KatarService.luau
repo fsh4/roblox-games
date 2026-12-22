@@ -350,6 +350,8 @@ function KatarService.start()
 			KatarService.untieOwn(player)
 		elseif action == "cut" then
 			KatarService.cut(player)
+		elseif action == "ride" and typeof(target) == "Instance" and target:IsA("Model") then
+			CamelService.board(player, target)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)

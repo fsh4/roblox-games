@@ -86,7 +86,7 @@ TipsController.TIPS = {
 			return m ~= nil and ((m:GetAttribute("Feed") or 100) < 45 or (m:GetAttribute("Water") or 100) < 45)
 		end,
 		text = function()
-			return if touch() then "Your camel needs feed or water: hold it next to your camel and tap FEED" else "Your camel needs feed or water: hold it next to your camel and press R"
+			return if touch() then "Your camel needs feed or water: hold it next to your camel and tap GIVE" else "Your camel needs feed or water: hold it next to your camel and press R"
 		end,
 	},
 	{

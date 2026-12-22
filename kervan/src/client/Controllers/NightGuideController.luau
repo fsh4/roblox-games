@@ -47,7 +47,7 @@ end
 local function riding()
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	local seat = hum and hum.SeatPart
-	return seat ~= nil and seat.Name == "Saddle"
+	return seat ~= nil and seat:GetAttribute("CamelSeat") == true
 end
 
 local function onCamel()
@@ -113,7 +113,7 @@ NightGuideController.STEPS = {
 			if not held() then
 				return if touch() then "Tap the Firewood in your " .. k("hotbar") else "Press " .. k(tostring(inBag() or 1)) .. " to hold the Firewood"
 			end
-			return if touch() then "Hold " .. k("BURN") .. " where you stand" else "Hold " .. k("F") .. " where you stand"
+			return if touch() then "Hold " .. k("FIRE") .. " where you stand" else "Hold " .. k("F") .. " where you stand"
 		end,
 		ui = function()
 			if held() then

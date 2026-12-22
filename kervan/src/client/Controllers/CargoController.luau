@@ -18,8 +18,8 @@ local Cargo = require(Shared.Cargo)
 local Camp = require(Shared.Camp)
 local BagPanel = require(Shared.Ui.BagPanel)
 local Hotbar = require(Shared.Ui.Hotbar)
+local Hud = require(Shared.Ui.Hud)
 local Scale = require(Shared.Ui.Scale)
-local T = require(Shared.Ui.Theme)
 local HudController = require(script.Parent.HudController)
 local CamelController = require(script.Parent.CamelController)
 local SoundController = require(script.Parent.SoundController)
@@ -353,6 +353,8 @@ local function useBegin()
 		toldUsing = true
 		player:SetAttribute("UsingLocal", id and Cargo.USE[id] and Cargo.USE[id].verb or "")
 		remotes.Cargo:FireServer("using", true)
+	elseif EnemyController.canPunch(id) then
+		EnemyController.punch()
 	end
 end
 
@@ -370,9 +372,14 @@ local function useEnd()
 	end
 end
 
--- LOAD / FEED / WATER by your camel: what you hold feeds it if it is hungry for it, else goes on its back; holding
+-- LOAD / GIVE by your camel: what you hold feeds it if it is hungry for it, else goes on its back; holding
 -- nothing, a hungry or thirsty camel eats from its own bags
+-- a camel this full gets food and water loaded on its back, not given
+local GIVE_BELOW = 80
 local function needs(camel, stat)
+	if stat == "Feed" and (camel:GetAttribute("Feed") or 100) >= GIVE_BELOW then
+		return false
+	end
 	return Cargo.camelWants(camel:GetAttribute("Feed") :: number?, camel:GetAttribute("Wound") :: number?, stat, camel)
 end
 
@@ -460,23 +467,6 @@ local function loadable()
 	return nil
 end
 
--- v22: when the main button feeds the camel with what you hold, a second LOAD button puts it on its back instead
-local function altLoadable()
-	local action, from, i, _, friend = loadable()
-	if action == "feed" and from ~= "Camel" and not friend then
-		return from, i
-	end
-	return nil
-end
-
-local function loadAlt()
-	local from, i = altLoadable()
-	if from then
-		remotes.Cargo:FireServer("move", from, i, "Camel")
-		SoundController.play("click", 0.4, 1.1)
-	end
-end
-
 local function loadHeld()
 	local action, from, i, _, friend = loadable()
 	if action == "feed" then
@@ -496,19 +486,12 @@ local function wireLoad()
 		l.button:SetAttribute("Bound", true)
 		l.button.Activated:Connect(loadHeld)
 	end
-	local action, _, _, label = loadable()
-	l.button.Visible = action ~= nil
-	if label and l.word.Text ~= label then
+	local action, from = loadable()
+	local full = #state().bag >= Cargo.HOLDERS.Bag.slots
+	l.button.Visible = action == "feed" or (action == "move" and (from == "Carry" or full))
+	local label = if action == "feed" then "GIVE" else "LOAD"
+	if l.word.Text ~= label then
 		l.word.Text = label
-	end
-	local alt = HudController.refs.loadAlt
-	if alt then
-		if not alt.button:GetAttribute("Bound") then
-			alt.button:SetAttribute("Bound", true)
-			alt.button.Activated:Connect(loadAlt)
-			alt.icon.Image = T.IMG.bag
-		end
-		alt.button.Visible = altLoadable() ~= nil
 	end
 end
 
@@ -867,13 +850,6 @@ function CargoController.start()
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.R, Enum.KeyCode.ButtonL1)
-	ContextActionService:BindAction("KervanLoadAlt", function(_, inputState)
-		if inputState == Enum.UserInputState.Begin and altLoadable() then
-			loadAlt()
-			return Enum.ContextActionResult.Sink
-		end
-		return Enum.ContextActionResult.Pass
-	end, false, Enum.KeyCode.E, Enum.KeyCode.DPadLeft)
 	ContextActionService:BindAction("KervanPunch", function(_, inputState)
 		if inputState == Enum.UserInputState.Begin and EnemyController.canPunch(heldNow()) then
 			EnemyController.punch()
@@ -920,6 +896,7 @@ function CargoController.start()
 				end)
 			end
 			EnemyController.punchButton(punch, armed)
+			Hud.placePunch(refsNow)
 		end
 		if using > 0 then
 			if not canUse() then

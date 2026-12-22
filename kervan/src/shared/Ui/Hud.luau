@@ -12,11 +12,13 @@ local Hud = {}
 -- design units (the HUD root is scaled by Ui/Scale)
 Hud.MOUNT_HINT = 'Walk to <font color="#FFCC40">YOUR CAMEL</font> and press <font color="#FFCC40">E</font> to ride'
 Hud.TOUCH_MOUNT_HINT = 'Walk to <font color="#FFCC40">YOUR CAMEL</font> and tap <font color="#FFCC40">RIDE</font>'
-Hud.DEFAULT_HINT = 'Hold <font color="#FFCC40">SHIFT</font> to sprint'
-Hud.TOUCH_HINT = 'Hold <font color="#FFCC40">RUN</font> to sprint'
-Hud.RIDE_HINT = 'Hold <font color="#FFCC40">SHIFT</font> to gallop  ·  <font color="#FFCC40">T</font> trot  ·  <font color="#FFCC40">SPACE</font> get off'
-Hud.TOUCH_RIDE_HINT = 'Hold <font color="#FFCC40">RUN</font> to gallop  ·  <font color="#FFCC40">JUMP</font> get off'
-Hud.LOBBY_RIDE_HINT = '<font color="#FFCC40">T</font> trot  ·  <font color="#FFCC40">SPACE</font> get off'
+Hud.DEFAULT_HINT = 'Press <font color="#FFCC40">SHIFT</font> to sprint'
+Hud.TOUCH_HINT = 'Tap <font color="#FFCC40">RUN</font> to sprint'
+Hud.RIDE_HINT = 'Press <font color="#FFCC40">SHIFT</font> to gallop  ·  <font color="#FFCC40">SPACE</font> get off'
+Hud.TOUCH_RIDE_HINT = 'Tap <font color="#FFCC40">RUN</font> to gallop  ·  <font color="#FFCC40">JUMP</font> get off'
+Hud.LOBBY_RIDE_HINT = '<font color="#FFCC40">SPACE</font> get off'
+Hud.GUEST_HINT = 'Your friend drives  ·  <font color="#FFCC40">SPACE</font> get off'
+Hud.TOUCH_GUEST_HINT = 'Your friend drives  ·  <font color="#FFCC40">JUMP</font> get off'
 Hud.TOUCH_LOBBY_RIDE_HINT = 'Tap <font color="#FFCC40">JUMP</font> to get off'
 
 local ROWS = {
@@ -34,7 +36,7 @@ Hud.VITAL_H = 30
 -- v11 layout (Roblox conventions: corners clear for the thumbstick and jump, essentials only):
 --   top left      silver and merit counters in one row (the tutorial tracker is at the top middle, TopBar)
 --   bottom centre the hotbar, the four vitals in one slim row on top of it, what you hold above that
---   bottom right  phones: RUN / USE / CALL in an arc around the jump button; PC: USE
+--   bottom right  phones: RUN / USE / camel (CALL, RIDE) in an arc around the jump button; PC: USE
 function Hud.build(gui, opts)
 	opts = opts or {}
 	local refs = { bars = {} }
@@ -73,15 +75,19 @@ function Hud.build(gui, opts)
 		refs.call = call
 		refs.use = ActionButton.build(gui, UDim2.new(1, -250, 1, -250), 110, true)
 		refs.load = ActionButton.buildLoad(gui, UDim2.new(1, -370, 1, -250), 90, true)
-		refs.loadAlt = ActionButton.buildLoad(gui, UDim2.new(1, -470, 1, -250), 72, true, nil, "LoadAltButton")
 		refs.punch = ActionButton.buildPunch(gui, UDim2.new(1, -420, 1, -130), 96, true)
 		refs.line = ActionButton.buildLine(gui, UDim2.new(1, -120, 1, -420), 76, true)
 	elseif opts.journey then
 		refs.use = ActionButton.build(gui, UDim2.new(1, -96, 1, -110), 104, false)
 		refs.load = ActionButton.buildLoad(gui, UDim2.new(1, -96, 1, -240), 86, false)
-		refs.loadAlt = ActionButton.buildLoad(gui, UDim2.new(1, -200, 1, -240), 72, false, "E", "LoadAltButton")
 		refs.punch = ActionButton.buildPunch(gui, UDim2.new(1, -214, 1, -110), 92, false)
 		refs.line = ActionButton.buildLine(gui, UDim2.new(1, -96, 1, -350), 78, false)
+	end
+	if refs.punch then
+		refs.punchAway = refs.punch.button.Position
+	end
+	if refs.call then
+		refs.call.Visible = false
 	end
 
 	if opts.journey then
@@ -136,9 +142,9 @@ function Hud.placeTouch(refs, jx, jy, jd)
 		end
 	end
 	put(refs.run, 180, jd * 0.86)
-	put(refs.call, 90, jd * 0.74)
+	put(refs.call, 90, jd * 0.86)
 	refs.runLabel.TextSize = math.floor(jd * 0.24)
-	refs.callLabel.TextSize = math.floor(jd * 0.15)
+	refs.callLabel.TextSize = math.floor(jd * 0.19)
 	refs.callLabel.Size = UDim2.new(1, 0, 0, math.floor(jd * 0.2))
 	if refs.use then
 		put(refs.use.button, 135, jd * 0.92)
@@ -146,7 +152,8 @@ function Hud.placeTouch(refs, jx, jy, jd)
 	if refs.punch then
 		local a = math.rad(160)
 		local d = jd * 0.86
-		refs.punch.button.Position = UDim2.new(1, jx + math.cos(a) * R * 2.05, 1, jy - math.sin(a) * R * 2.05)
+		refs.punchAway = UDim2.new(1, jx + math.cos(a) * R * 2.05, 1, jy - math.sin(a) * R * 2.05)
+		refs.punch.button.Position = refs.punchAway
 		refs.punch.button.Size = UDim2.new(0, d, 0, d)
 	end
 	if refs.line then
@@ -159,13 +166,28 @@ function Hud.placeTouch(refs, jx, jy, jd)
 		local d = jd * 0.8
 		refs.load.button.Position = UDim2.new(1, jx + math.cos(a) * R * 2.05, 1, jy - math.sin(a) * R * 2.05)
 		refs.load.button.Size = UDim2.new(0, d, 0, d)
-		if refs.loadAlt then
-			local d2 = jd * 0.64
-			local p = refs.load.button.Position
-			refs.loadAlt.button.Position = UDim2.new(1, p.X.Offset - (d + d2) / 2 - 10, 1, p.Y.Offset)
-			refs.loadAlt.button.Size = UDim2.new(0, d2, 0, d2)
-		end
 	end
+end
+
+-- the phone's camel button: "ride" (gold) beside a camel, "call" (glass) while yours is off, nil hides it
+function Hud.camelButton(refs, mode: string?)
+	if refs.callMode == mode and refs.call.Visible == (mode ~= nil) then
+		return
+	end
+	refs.callMode = mode
+	refs.call.Visible = mode ~= nil
+	if mode then
+		local ride = mode == "ride"
+		refs.callLabel.Text = if ride then "RIDE" else "CALL"
+		refs.call.BackgroundColor3 = if ride then T.gold:Lerp(T.ink, 0.15) else T.glass
+		refs.call.BackgroundTransparency = if ride then 0.05 else 0.45
+	end
+end
+
+-- the fist takes the main button's place while the hands hold nothing to use, else it sits beside it
+function Hud.placePunch(refs)
+	local main = refs.use and not refs.use.button.Visible
+	refs.punch.button.Position = if main then refs.use.button.Position else refs.punchAway
 end
 
 -- D3/D4 journey route stops
