@@ -92,6 +92,7 @@ Universe 10778249829, place 118501891249879 (tek place: lobi + yolculuk, yolculu
 | v55 | Yolculuk girisindeki ve sabahki ney muzigi kaldirildi, aksam ve vaha muzigi kisildi. Yolculukta kafa ustunde sadece kucuk isim, sinif yazisi yok (lobide ayni). Test: step32 | tamam |
 | v56 | Yolculuk girisi ve sabahlar icin cok kisik, vurussuz yeni muzik (APM Desert Sunrise, 0.1; eski neyden yaklasik 9 dB kisik). Test: step32 | tamam |
 | v57 | Gece: duduk yerine kisik Night Sky Ambient (Hyacinth); dusman yaklasinca nefes sesi ve Eerie Presence silindi, kalp atisi 0.75 -> 0.14, ugultu 0.45 -> 0.2. Test: step21, step32 | tamam |
+| v58 | Yeni thumbnail seti: kule, inatci deve, gece kampi oyunun kendi modellerinden Blender renderi (tools/thumbs), onay bekliyor | tamam |
 | 9 | Duraklar ve evler: kuyu, kerpic ev, avlulu ev, degirmen, oba, coban kulubesi; arama, sandik, kilit, tuzak, nadirlik, kotu sans korumasi | |
 | 10 | Hirsizlar: yankesici, saksagan, gece sizani; uyari, iz, hirsiz ini, odul fisi | Adalet testi (T3) |
 | 11 | Kervansaray (satis, kayit, yol oylamasi) + Bolge 2 Kum Tepeleri + kum firtinasi + atli yagmaci + gomulu kervan | |
