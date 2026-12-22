@@ -1,0 +1,245 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Road = require(Shared.Road)
+local Util = require(Shared.Util)
+local Beast = require(script.Parent.Beast)
+local Buddy = require(script.Parent.Buddy)
+local Pose = require(script.Parent.Pose)
+local Rope = require(script.Parent.Rope)
+
+export type View = {
+	S: number,
+	U: number,
+	Y: number,
+	VS: number,
+	VU: number,
+	Phase: string,
+	T: number,
+	LeapT: number,
+	Mount: { S: number, U: number, Y: number, V: number, VU: number, Mad: boolean, Name: string, Variant: number, Hot: number }?,
+	Hitch: { number },
+}
+
+local Rider = {}
+Rider.__index = Rider
+
+function Rider.new(parent: Instance)
+	return setmetatable({
+		Parent = parent,
+		Rope = Rope.new(parent),
+		Beast = nil :: Beast.Beast?,
+		Buddies = {} :: { Buddy.Buddy },
+		Loose = {} :: { { Buddy: Buddy.Buddy, At: Vector3, V: Vector3, T: number } },
+		Trail = {} :: { Vector3 },
+		Lay = 0,
+		Spin = 0,
+		Clock = math.random() * 5,
+		Root = CFrame.new(),
+		Pose = Pose.brace(0),
+		Guests = {} :: { { Set: (CFrame, Pose.Pose) -> () } },
+		Last = "",
+		Hands = Vector3.zero,
+		Feet = CFrame.new(),
+	}, Rider)
+end
+
+export type Rider = typeof(Rider.new(workspace))
+
+function Rider.mount(self: Rider, beast: Beast.Beast?)
+	local old = self.Beast
+	if old and old ~= beast then
+		old:hold(false)
+	end
+	self.Beast = beast
+	if beast then
+		beast:hold(true)
+		self.Rope:dress(beast.Name, beast.Variant)
+	end
+end
+
+function Rider.crew(self: Rider, list: { number }, throw: boolean)
+	while #self.Buddies < #list do
+		table.insert(self.Buddies, Buddy.new(list[#self.Buddies + 1], self.Parent))
+	end
+	while #self.Buddies > #list do
+		local buddy = table.remove(self.Buddies) :: Buddy.Buddy
+		if throw then
+			table.insert(self.Loose, { Buddy = buddy, At = buddy.Core.Position, V = Vector3.new(math.random(-18, 18), 44, -20), T = 0 })
+		else
+			buddy:free()
+		end
+	end
+end
+
+local function trailAt(trail: { Vector3 }, far: number): (Vector3, Vector3)
+	local left = far
+	for index = 1, #trail - 1 do
+		local a, b = trail[index], trail[index + 1]
+		local gap = (a - b).Magnitude
+		if gap >= left and gap > 0 then
+			return a:Lerp(b, left / gap), (a - b).Unit
+		end
+		left -= gap
+	end
+	local last = trail[#trail] or Vector3.zero
+	return last + Vector3.new(0, 0, left), Vector3.new(0, 0, -1)
+end
+
+function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
+	self.Clock += dt
+	local t = self.Clock
+	local phase = view.Phase
+	local mount = view.Mount
+	local beast = self.Beast
+	if mount and beast then
+		local ground = road:frame(mount.S, mount.U, mount.Y)
+		beast:face(if phase == "Wake" then (if view.T < 0.22 then "Sleep" else "Wake") elseif mount.Mad then "Mad" else "Run")
+		if phase == "Wake" then
+			local k = view.T
+			beast.Jump = if k > 0.22 and k < 0.62 then math.sin((k - 0.22) / 0.4 * math.pi) * 2.4 else 0
+			beast.Pitch = if k > 0.62 and mount.V == 0 then -0.16 else 0
+		else
+			beast.Jump, beast.Pitch = 0, 0
+		end
+		beast:pose(ground, mount.V, mount.VU, mount.Y, dt)
+	end
+	if self.Last ~= phase then
+		if phase == "Leap" then
+			self.Spin = 0
+		end
+		self.Last = phase
+	end
+	self.Lay = Util.approach(self.Lay, if phase == "Wake" then 0 else 1, 11, dt)
+	local base = road:point(view.S, view.U, view.Y)
+	local root: CFrame
+	local pose: Pose.Pose
+	if phase == "Wake" and self.Lay < 0.2 then
+		local shake = if view.T > 0.5 then math.sin(t * 60) * 0.05 else 0
+		root = CFrame.lookAlong(base + Vector3.new(shake, 3, 2.1), Vector3.new(0, 0, -1)) * CFrame.Angles(0.12 + view.T * 0.1, 0, 0)
+		pose = Pose.brace(t)
+	elseif (phase == "Drag" or phase == "Wake") and mount and beast then
+		local force = math.clamp(view.VS / 70, 0, 1)
+		local tail = beast.Tail.Position
+		local lift = math.clamp((tail.Y - base.Y) * 0.2, 0, 2.6)
+		local flap = if mount.Mad then 1.6 + math.sin(t * 13) * 1.5 else math.abs(math.sin(t * 10.5)) * 0.35 * force
+		local hands = base + Vector3.new(0, 0.95 + lift + flap, 0)
+		local goal = Vector3.new(tail.X, hands.Y, tail.Z)
+		local ahead = goal - hands
+		if ahead.Magnitude < 0.5 then
+			ahead = Vector3.new(0, 0, -1)
+		end
+		local facing = CFrame.lookAlong(hands, ahead.Unit)
+		local climb = math.asin(math.clamp((lift + flap * (if mount.Mad then -0.5 else 0.4)) / 4.4, -0.5, 0.8))
+		local lay = -math.pi / 2 + climb
+		root = facing * CFrame.Angles(lay * self.Lay, 0, 0) * CFrame.Angles(0, math.sin(t * 8) * 0.16 * force - view.VU * 0.012, 0) * CFrame.new(0, -2.15, 0)
+		pose = Pose.hang(t, force)
+	elseif phase == "Leap" then
+		local k = math.clamp(view.LeapT, 0, 1)
+		local ease = k * k * (3 - 2 * k)
+		root = CFrame.lookAlong(base + Vector3.new(0, 1.4, 0), Vector3.new(math.clamp(view.VU / 60, -0.5, 0.5), 0, -1)) * CFrame.Angles(-math.pi / 2 - ease * math.pi * 2, 0, 0)
+		pose = Pose.leap(k)
+	elseif phase == "Tumble" then
+		self.Spin += dt * math.clamp(view.VS / 4.2, 5, 16)
+		root = CFrame.new(base + Vector3.new(0, 1.5, 0)) * CFrame.Angles(-self.Spin, math.sin(t * 3) * 0.4, 0)
+		pose = Pose.flail(t)
+	else
+		if view.T < 0.75 or view.VS > 14 then
+			self.Spin += dt * math.clamp(view.VS / 6, 0, 10)
+			root = CFrame.new(base + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, self.Spin * 0.4, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+			pose = Pose.splat()
+		else
+			root = CFrame.new(base + Vector3.new(0, 1.15, 0)) * CFrame.Angles(0, math.pi + 0.3, 0) * CFrame.Angles(math.sin(t * 2.4) * 0.05, 0, math.sin(t * 1.9) * 0.09)
+			pose = Pose.sit(t)
+		end
+	end
+	self.Root, self.Pose = root, pose
+	local hands = (root * CFrame.new(0, 2.15, 0)).Position
+	self.Hands = hands
+	if mount and beast and (phase == "Drag" or phase == "Wake") then
+		if phase == "Wake" and self.Lay < 0.2 then
+			hands = (root * CFrame.new(0, 0.5, -1.5)).Position
+		end
+		local far = (beast.Tail.Position - hands).Magnitude
+		self.Rope:draw(beast.Tail.Position, hands, math.clamp(1.6 - far * 0.09 + (if mount.Mad then 0.8 else 0), 0.15, 1.6), dt)
+	else
+		self.Rope:hide()
+	end
+	local trail = self.Trail
+	local first = trail[1]
+	local foot = (root * CFrame.new(0, -2.6, 0)).Position
+	if not first or (first - foot).Magnitude > 1.2 then
+		if first and (first - foot).Magnitude > 60 then
+			table.clear(trail)
+		end
+		table.insert(trail, 1, foot)
+		if #trail > 130 then
+			trail[#trail] = nil
+		end
+	end
+	local far = 0
+	local index = 0
+	local flat = phase == "Drag" or phase == "Wake" or phase == "Leap"
+	local function follow(set: (CFrame, Pose.Pose) -> ())
+		index += 1
+		far += 2.4
+		local at, dir = trailAt(trail, far)
+		far += 2.6
+		local wag = math.sin(t * 7 - index * 0.9) * math.min(0.35 + index * 0.14, 1.5)
+		local y = road:point(-at.Z, 0).Y
+		local hop = math.abs(math.sin(t * 9 - index * 1.1)) * 0.5
+		local height = math.max(at.Y, y + 0.8) + hop
+		local cf = CFrame.lookAlong(Vector3.new(at.X + wag, height, at.Z), Vector3.new(dir.X, 0, math.min(dir.Z, -0.2)).Unit)
+		if flat then
+			set(cf * CFrame.Angles(-math.pi / 2 + 0.06, 0, math.sin(t * 6 - index) * 0.12), Pose.hang(t + index * 0.37, 0.8))
+		elseif phase == "Tumble" then
+			set(cf * CFrame.new(0, 1, 0) * CFrame.Angles(-t * 9 - index, 0, 0), Pose.flail(t + index))
+		else
+			set(cf * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, math.pi + index, 0), Pose.sit(t + index))
+		end
+	end
+	for _, guest in self.Guests do
+		follow(guest.Set)
+	end
+	for _, buddy in self.Buddies do
+		follow(function(cf, p)
+			buddy:pose(cf, p)
+		end)
+	end
+	for i = #self.Loose, 1, -1 do
+		local loose = self.Loose[i]
+		loose.T += dt
+		loose.V -= Vector3.new(0, 90 * dt, 0)
+		loose.At += loose.V * dt
+		if loose.At.Y < 1 then
+			loose.At = Vector3.new(loose.At.X, 1, loose.At.Z)
+			loose.V = Vector3.new(loose.V.X * 0.7, math.abs(loose.V.Y) * 0.45, loose.V.Z * 0.7)
+		end
+		loose.Buddy:pose(CFrame.new(loose.At) * CFrame.Angles(-loose.T * 9, loose.T * 2, 0), Pose.flail(t + i))
+		if loose.T > 2 then
+			loose.Buddy:free()
+			table.remove(self.Loose, i)
+		end
+	end
+end
+
+function Rider.free(self: Rider, keep: boolean?)
+	if self.Beast and not keep then
+		self.Beast:free()
+	end
+	self.Beast = nil
+	for _, part in self.Rope.Parts do
+		part:Destroy()
+	end
+	for _, buddy in self.Buddies do
+		buddy:free()
+	end
+	for _, loose in self.Loose do
+		loose.Buddy:free()
+	end
+	table.clear(self.Buddies)
+	table.clear(self.Loose)
+end
+
+return Rider

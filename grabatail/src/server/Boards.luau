@@ -1,0 +1,91 @@
+--!strict
+local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Grip = require(Shared.Grip)
+local Data = require(script.Parent.Data)
+local Tell = require(script.Parent.Tell)
+
+local Boards = {}
+local latest: { [string]: { any } } = {}
+local names: { [number]: string } = {}
+
+local function store(key: string): OrderedDataStore?
+	local ok, result = pcall(function()
+		return DataStoreService:GetOrderedDataStore(Config.SaveKey .. "_" .. key)
+	end)
+	return if ok then result else nil
+end
+
+local function nameOf(id: number): string
+	if names[id] then
+		return names[id]
+	end
+	local player = Players:GetPlayerByUserId(id)
+	if player then
+		names[id] = player.DisplayName
+		return player.DisplayName
+	end
+	local ok, name = pcall(function()
+		return Players:GetNameFromUserIdAsync(id)
+	end)
+	names[id] = if ok then name else "Player"
+	return names[id]
+end
+
+local function push(player: Player)
+	local profile = Data.get(player)
+	if not profile or not Data.live(player) or player.UserId <= 0 then
+		return
+	end
+	local rows: { [string]: number } = { Best = profile.Best, Tails = (Grip.count(profile.Tails)) }
+	for key, value in rows do
+		local s = store(key)
+		if s and value > 0 then
+			pcall(function()
+				s:SetAsync(tostring(player.UserId), math.floor(value))
+			end)
+		end
+	end
+end
+
+local function read()
+	for _, key in { "Best", "Tails" } do
+		local s = store(key)
+		if s then
+			local ok, pages = pcall(function()
+				return s:GetSortedAsync(false, 10)
+			end)
+			if ok then
+				local rows = {}
+				for rank, entry in pages:GetCurrentPage() do
+					rows[rank] = { nameOf(tonumber(entry.key) or 0), entry.value, tonumber(entry.key) }
+				end
+				latest[key] = rows
+			end
+		end
+	end
+	Tell.all("Boards", latest)
+end
+
+function Boards.start()
+	table.insert(Data.Leaving, push)
+	Tell.on("Boards", function(player)
+		Tell.to(player, "Boards", latest)
+	end)
+	task.spawn(function()
+		while true do
+			read()
+			task.wait(75)
+			for _, player in Players:GetPlayers() do
+				push(player)
+				task.wait(0.5)
+			end
+		end
+	end)
+end
+
+return Boards

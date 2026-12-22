@@ -1,0 +1,69 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Util = require(Shared.Util)
+local Fx = require(script.Parent.Fx)
+
+local Camera = {}
+local eye = Vector3.zero
+local aim = Vector3.zero
+local fov = 70
+local fresh = true
+local clock = 0
+local roll = 0
+
+export type Shot = { Eye: Vector3, Aim: Vector3, Fov: number, Rate: number, Roll: number? }
+
+function Camera.cut()
+	fresh = true
+end
+
+function Camera.hold()
+	local camera = Workspace.CurrentCamera :: Camera
+	camera.CameraType = Enum.CameraType.Scriptable
+end
+
+function Camera.release(subject: Humanoid?)
+	local camera = Workspace.CurrentCamera :: Camera
+	camera.CameraType = Enum.CameraType.Custom
+	camera.FieldOfView = 70
+	if subject then
+		camera.CameraSubject = subject
+	end
+	fresh = true
+end
+
+function Camera.step(shot: Shot, dt: number, travel: Vector3)
+	local camera = Workspace.CurrentCamera :: Camera
+	clock += dt
+	if camera.CameraType ~= Enum.CameraType.Scriptable then
+		camera.CameraType = Enum.CameraType.Scriptable
+	end
+	if fresh then
+		eye, aim, fov, fresh = shot.Eye, shot.Aim, shot.Fov, false
+	else
+		eye += travel
+		aim += travel
+		local k = 1 - math.exp(-shot.Rate * dt)
+		eye += (shot.Eye - eye) * k
+		aim += (shot.Aim - aim) * math.min(1, k * 1.35)
+		fov = Util.approach(fov, shot.Fov, 5, dt)
+	end
+	roll = Util.approach(roll, shot.Roll or 0, 6, dt)
+	local s = Fx.Shake * Fx.Shake
+	local jolt = Vector3.new(math.noise(clock * 24, 1), math.noise(clock * 24, 7), 0) * s * 3.2
+	camera.CFrame = CFrame.lookAt(eye + jolt, aim + jolt * 0.4) * CFrame.Angles(0, 0, roll + math.noise(clock * 20, 3) * s * 0.09)
+	camera.FieldOfView = fov
+	camera.Focus = CFrame.new(aim)
+end
+
+function Camera.start(from: CFrame)
+	eye = from.Position
+	aim = from.Position + from.LookVector * 30
+	fov = (Workspace.CurrentCamera :: Camera).FieldOfView
+	fresh = false
+end
+
+return Camera

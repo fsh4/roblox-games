@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { drawGui, drawBoards, loadImages, tint } from '/gui.js';
 import { GLTFLoader } from '/three/examples/jsm/loaders/GLTFLoader.js';
 
 const scenes = await (await fetch('/scene.json')).json();
 const loader = new GLTFLoader();
 const cache = {};
 async function glb(url) {
-  if (!cache[url]) cache[url] = loader.loadAsync('/file/' + url).then(g => {
+  if (!cache[url]) cache[url] = loader.loadAsync(url[0] === '/' ? '/file/' + url : '/glb/' + url + '.glb').then(g => {
     const map = {};
     g.scene.updateMatrixWorld(true);
     g.scene.traverse(o => { if (o.isMesh) { o.geometry.rotateY(Math.PI); o.geometry.computeBoundingBox(); map[o.name] = o; } });
@@ -38,14 +39,29 @@ function mat(color, alpha, map, vc, neon) {
   }
   return mats[k];
 }
+function mood(s) {
+  const l = s.light;
+  s.sky = l.haze; s.amb = 2.0; s.ambTop = l.outdoor; s.ambBottom = l.ambient; s.sunPower = l.bright * .72;
+  const a = (l.clock - 6) / 12 * Math.PI, night = l.clock < 5.5 || l.clock > 18.5;
+  s.sunDir = night ? [.4, .8, .3] : [Math.cos(a) * .9 + .25, Math.max(.35, Math.sin(a)), .45];
+  s.fogColor = l.haze; s.fog = [40, Math.max(420, 1500 - l.density * 2600)];
+  s.focus = [s.cam.cf[0] - s.cam.cf[5] * 40, 0, s.cam.cf[2] - s.cam.cf[11] * 40]; s.shadow = 80;
+  s.w = Math.round(s.w); s.h = Math.round(s.h);
+}
 window.render = async (i) => {
   const s = scenes[i];
+  if (s.light) mood(s);
+  const pics = [];
+  const seek = n => { if (Array.isArray(n)) n.forEach(seek); else if (n && typeof n === 'object') { if (typeof n.img === 'string') pics.push(n.img); if (n.k2) seek(n.k2); } };
+  [s.screens, s.boards, s.plates, s.puffs, s.decals].forEach(seek);
+  await loadImages(pics);
   const W = s.w || 1280, H = s.h || 720;
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setSize(W, H);
   const scene = new THREE.Scene();
   const sky = new THREE.Color(s.sky || '#9fdcf7');
   if (!s.clear) scene.background = sky;
+  document.documentElement.style.background = document.body.style.background = s.clear ? 'transparent' : '';
   if (s.fog) scene.fog = new THREE.Fog(new THREE.Color(s.fogColor || s.sky || '#9fdcf7'), s.fog[0], s.fog[1]);
   const amb = new THREE.HemisphereLight(new THREE.Color(s.ambTop || '#ffffff'), new THREE.Color(s.ambBottom || '#b9a98f'), s.amb || 2.3);
   scene.add(amb);
@@ -85,6 +101,19 @@ window.render = async (i) => {
     m.castShadow = p.sh !== false && (p.a || 0) < .3 && p.m !== 'Neon'; m.receiveShadow = true;
     scene.add(m);
   }
+  const asList = v => Array.isArray(v) ? v : [];
+  for (const d of asList(s.decals)) {
+    const src = tint(d.img, null, d.k); if (!src) continue;
+    const t = await new THREE.TextureLoader().loadAsync(src); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(d.s[0], d.s[1]).rotateX(-Math.PI / 2).translate(0, .3, 0), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 1 - d.a, depthWrite: false }));
+    m.matrixAutoUpdate = false; m.matrix.copy(matrix(d.cf)); scene.add(m);
+  }
+  for (const p of asList(s.puffs)) {
+    const src = tint(p.img, null, p.k); if (!src) continue;
+    const t = await new THREE.TextureLoader().loadAsync(src); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: p.a, depthWrite: false, rotation: p.r }));
+    m.position.set(...p.at); m.scale.set(p.s, p.s, 1); scene.add(m);
+  }
   const cam = new THREE.PerspectiveCamera(s.cam.fov || 50, W / H, .1, 6000);
   if (s.cam.ortho) {
     const o = s.cam.ortho; const oc = new THREE.OrthographicCamera(-o * W / H, o * W / H, o, -o, .1, 4000);
@@ -94,8 +123,12 @@ window.render = async (i) => {
     else { cam.position.set(...s.cam.p); cam.lookAt(...s.cam.t); }
     renderer.render(scene, cam);
   }
-  document.getElementById('gui').innerHTML = s.gui || '';
+  const root = document.getElementById('gui');
+  root.innerHTML = s.gui || '';
   await document.fonts.ready;
+  await Promise.all([document.fonts.load('20px Fredoka'), document.fonts.load('20px Builder')]);
+  if (s.cam.cf) drawBoards(root, asList(s.boards), asList(s.plates), s.cam.cf, s.cam.fov, W, H);
+  if (s.screens) drawGui(root, asList(s.screens), W, H);
   return tris;
 };
 window.ready = scenes.length;

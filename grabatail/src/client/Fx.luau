@@ -1,0 +1,144 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Util = require(Shared.Util)
+local Assets = require(script.Parent.Assets)
+local Mover = require(script.Parent.Mover)
+
+local Fx = { Shake = 0, Kick = 0 }
+
+local holder = Instance.new("Part")
+holder.Name = "Fx"
+holder.Anchored = true
+holder.CanCollide, holder.CanTouch, holder.CanQuery, holder.CastShadow = false, false, false, false
+holder.Transparency = 1
+holder.Size = Vector3.one
+holder.CFrame = CFrame.new(0, 0, 0)
+holder.Parent = Workspace
+
+type Spec = { Image: string, Size: { number }, Life: { number }, Speed: { number }, Spread: number, Fall: number, Drag: number?, Spin: number?, Light: number?, Color: string?, Up: boolean? }
+
+local specs: { [string]: Spec } = {
+	Dust = { Image = "Puff", Size = { 1.6, 4.2 }, Life = { 0.45, 0.85 }, Speed = { 6, 16 }, Spread = 55, Fall = -6, Drag = 3, Spin = 90, Color = "e9cf9a" },
+	Ring = { Image = "Puff", Size = { 2, 5 }, Life = { 0.35, 0.6 }, Speed = { 18, 26 }, Spread = 180, Fall = 0, Drag = 4, Spin = 60, Color = "ffffff" },
+	Star = { Image = "Star", Size = { 1.7, 0.2 }, Life = { 0.5, 0.9 }, Speed = { 14, 30 }, Spread = 180, Fall = -30, Drag = 2, Spin = 200, Light = 0.4, Color = "ffd84a" },
+	Coin = { Image = "Star", Size = { 1.1, 0.1 }, Life = { 0.25, 0.45 }, Speed = { 8, 18 }, Spread = 180, Fall = -10, Spin = 200, Light = 0.5, Color = "ffe27a" },
+	Heart = { Image = "Heart", Size = { 1.5, 0.4 }, Life = { 0.7, 1.1 }, Speed = { 8, 14 }, Spread = 60, Fall = 4, Drag = 2, Spin = 20, Color = "ffffff" },
+	Steam = { Image = "Puff", Size = { 0.8, 2.6 }, Life = { 0.3, 0.55 }, Speed = { 12, 20 }, Spread = 35, Fall = 8, Drag = 3, Spin = 60, Color = "ffffff" },
+	Sleep = { Image = "Zed", Size = { 0.7, 1.9 }, Life = { 1.8, 2.4 }, Speed = { 2, 3 }, Spread = 12, Fall = 0.6, Spin = 0, Color = "ffffff" },
+	Dizzy = { Image = "Star", Size = { 0.9, 0.7 }, Life = { 0.8, 1.2 }, Speed = { 3, 5 }, Spread = 50, Fall = -3, Spin = 200, Light = 0.3, Color = "ffe27a" },
+	Glow = { Image = "Star", Size = { 0.9, 0.1 }, Life = { 0.6, 1.1 }, Speed = { 1, 4 }, Spread = 180, Fall = 2, Spin = 120, Light = 0.7, Color = "ffffff" },
+}
+
+type Emitter = { Spot: Attachment, Dust: ParticleEmitter }
+local pools: { [string]: { Emitter } } = {}
+local turn: { [string]: number } = {}
+
+local function emitter(name: string): Emitter
+	local spec = specs[name]
+	local spot = Instance.new("Attachment")
+	spot.Parent = holder
+	local dust = Instance.new("ParticleEmitter")
+	dust.Enabled = false
+	dust.Rate = 0
+	dust.Texture = Assets.Images[spec.Image] or "rbxasset://textures/particles/smoke_main.dds"
+	dust.Lifetime = NumberRange.new(spec.Life[1], spec.Life[2])
+	dust.Speed = NumberRange.new(spec.Speed[1], spec.Speed[2])
+	dust.SpreadAngle = Vector2.new(spec.Spread, spec.Spread)
+	dust.Acceleration = Vector3.new(0, spec.Fall, 0)
+	dust.Drag = spec.Drag or 0
+	dust.Rotation = NumberRange.new(-20, 20)
+	dust.RotSpeed = NumberRange.new(-(spec.Spin or 0), spec.Spin or 0)
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, spec.Size[1] * 0.4), NumberSequenceKeypoint.new(0.15, spec.Size[1]), NumberSequenceKeypoint.new(1, spec.Size[2]) })
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	dust.LightEmission = spec.Light or 0
+	dust.LightInfluence = if spec.Light then 0 else 0.6
+	dust.Color = ColorSequence.new(Util.hex(spec.Color or "ffffff"))
+	dust.EmissionDirection = Enum.NormalId.Top
+	dust.Parent = spot
+	return { Spot = spot, Dust = dust }
+end
+
+function Fx.burst(name: string, at: Vector3, count: number, color: string?)
+	local pool = pools[name]
+	if not pool then
+		pool = {}
+		pools[name] = pool
+		for index = 1, 3 do
+			pool[index] = emitter(name)
+		end
+	end
+	local index = (turn[name] or 0) % #pool + 1
+	turn[name] = index
+	local item = pool[index]
+	item.Spot.WorldPosition = at
+	if color then
+		item.Dust.Color = ColorSequence.new(Util.hex(color))
+	end
+	item.Dust:Emit(count)
+end
+
+type Chip = { Part: BasePart, At: Vector3, V: Vector3, Spin: Vector3, Rot: CFrame, Life: number }
+local chips: { Chip } = {}
+local spare: { BasePart } = {}
+local away = CFrame.new(0, -4000, 0)
+
+function Fx.debris(at: Vector3, colors: { string }, count: number, push: Vector3)
+	for index = 1, count do
+		if #chips > 60 then
+			return
+		end
+		local part = table.remove(spare)
+		if not part then
+			local made = Instance.new("Part")
+			made.Anchored = true
+			made.CanCollide, made.CanTouch, made.CanQuery, made.CastShadow = false, false, false, false
+			made.Material = Enum.Material.Plastic
+			made.TopSurface = Enum.SurfaceType.Studs
+			made.Parent = holder
+			part = made
+		end
+		local item = part :: BasePart
+		local size = math.random(7, 15) / 10
+		item.Size = Vector3.new(size, size * 0.8, size)
+		item.Color = Util.hex(colors[(index - 1) % #colors + 1])
+		table.insert(chips, {
+			Part = item,
+			At = at + Vector3.new(math.random(-20, 20) / 10, math.random(5, 30) / 10, math.random(-10, 10) / 10),
+			V = push + Vector3.new(math.random(-26, 26), math.random(22, 52), math.random(-18, 18)),
+			Spin = Vector3.new(math.random(-9, 9), math.random(-9, 9), math.random(-9, 9)),
+			Rot = CFrame.new(),
+			Life = 1.4,
+		})
+	end
+end
+
+function Fx.shake(amount: number)
+	Fx.Shake = math.max(Fx.Shake, amount)
+end
+
+function Fx.step(dt: number)
+	Fx.Shake = math.max(0, Fx.Shake - dt * 3.2)
+	for index = #chips, 1, -1 do
+		local chip = chips[index]
+		chip.Life -= dt
+		if chip.Life <= 0 then
+			Mover.put(chip.Part, away)
+			table.insert(spare, chip.Part)
+			table.remove(chips, index)
+		else
+			chip.V -= Vector3.new(0, 110 * dt, 0)
+			chip.At += chip.V * dt
+			if chip.At.Y < 0.5 and chip.V.Y < 0 then
+				chip.At = Vector3.new(chip.At.X, 0.5, chip.At.Z)
+				chip.V = Vector3.new(chip.V.X * 0.6, -chip.V.Y * 0.4, chip.V.Z * 0.6)
+			end
+			chip.Rot *= CFrame.Angles(chip.Spin.X * dt, chip.Spin.Y * dt, chip.Spin.Z * dt)
+			Mover.put(chip.Part, CFrame.new(chip.At) * chip.Rot)
+		end
+	end
+end
+
+return Fx

@@ -1,0 +1,562 @@
+local roblox = require("@lune/roblox")
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+local Engine = require("./engine")
+local Instance, CFrame, Vector3, Color3 = Engine.Instance, roblox.CFrame, roblox.Vector3, roblox.Color3
+
+local World = { Clients = {}, Engine = Engine }
+local game
+local meshes = {}
+
+function World.load(path, view, touch)
+	game = roblox.deserializePlace(fs.readFile(path))
+	Engine.game = game
+	local workspace = game:GetService("Workspace")
+	local camera = workspace:FindFirstChild("Camera")
+	if not camera then
+		camera = Instance.new("Camera")
+		camera.Name = "Camera"
+		camera.Parent = workspace
+	end
+	camera.CFrame = CFrame.new(0, 12, 74)
+	camera.FieldOfView = 70
+	camera.ViewportSize = roblox.Vector2.new(view and view[1] or 1280, view and view[2] or 720)
+	workspace.CurrentCamera = camera
+	game.JobId = "job-1"
+	local input = game:GetService("UserInputService")
+	input.TouchEnabled, input.KeyboardEnabled, input.MouseEnabled, input.GamepadEnabled = touch == true, not touch, not touch, false
+	World.game = game
+	Engine.Physics = World.physics
+	for _, folder in game:GetService("ReplicatedStorage").Models:GetChildren() do
+		for _, part in folder:GetChildren() do
+			if part.ClassName == "MeshPart" then
+				meshes[part.MeshId] = { folder.Name, part.Name }
+			end
+		end
+	end
+	local assets = game:GetService("StarterPlayer").StarterPlayerScripts.Client.Assets
+	local list = {}
+	if fs.isDir("assets/images") then
+		for _, name in fs.readDir("assets/images") do
+			local key = string.match(name, "^(.+)%.png$")
+			if key then
+				table.insert(list, `["{key}"] = "file:{key}"`)
+			end
+		end
+	end
+	assets.Source = "return { Images = {" .. table.concat(list, ",") .. "}, Sounds = setmetatable({}, { __index = function(_, k) return k end }) }"
+	return game
+end
+
+local function part(parent, name, size, cf, color)
+	local item = Instance.new("Part")
+	item.Name = name
+	item.Size = size
+	item.CFrame = cf
+	item.Color = color
+	item.Parent = parent
+	return item
+end
+local function motor(parent, name, a, b, c0, c1)
+	local item = Instance.new("Motor6D")
+	item.Name = name
+	item.Part0, item.Part1, item.C0, item.C1 = a, b, c0, c1
+	item.Parent = parent
+end
+
+local looks = {
+	{ "f3c79a", "2f8fe8", "2b4c7e", "7a3f1c" },
+	{ "c58c5a", "ff5e6c", "40394a", "1b1a22" },
+	{ "ffd9b3", "7fd84f", "8a5a36", "ffc93c" },
+	{ "8d5a3a", "9a63f2", "2b2a33", "40222b" },
+}
+local made = 0
+
+function Engine.Body()
+	made += 1
+	local look = looks[(made - 1) % #looks + 1]
+	local skin, shirt, pants, hair = Color3.fromHex(look[1]), Color3.fromHex(look[2]), Color3.fromHex(look[3]), Color3.fromHex(look[4])
+	local model = Instance.new("Model")
+	model.Name = "Body"
+	local at = CFrame.new(0, 3, 0)
+	local root = part(model, "HumanoidRootPart", Vector3.new(2, 2, 1), at, skin)
+	root.Transparency = 1
+	model.PrimaryPart = root
+	local humanoid = Instance.new("Humanoid")
+	humanoid.Health = 100
+	humanoid.MaxHealth = 100
+	humanoid.PlatformStand = false
+	humanoid.MoveDirection = Vector3.zero
+	humanoid.RigType = roblox.Enum.HumanoidRigType.R6
+	Instance.new("Animator").Parent = humanoid
+	local torso = part(model, "Torso", Vector3.new(2, 2, 1), at, shirt)
+	local head = part(model, "Head", Vector3.new(1.25, 1.2, 1.2), at, skin)
+	local flip = CFrame.new(0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0)
+	motor(root, "RootJoint", root, torso, flip, flip)
+	motor(torso, "Neck", torso, head, CFrame.new(0, 1, 0) * flip.Rotation, CFrame.new(0, -0.5, 0) * flip.Rotation)
+	local quarter = math.pi / 2
+	local right, left = CFrame.Angles(0, quarter, 0), CFrame.Angles(0, -quarter, 0)
+	local ra = part(model, "Right Arm", Vector3.new(1, 2, 1), at, skin)
+	local la = part(model, "Left Arm", Vector3.new(1, 2, 1), at, skin)
+	local rl = part(model, "Right Leg", Vector3.new(1, 2, 1), at, pants)
+	local ll = part(model, "Left Leg", Vector3.new(1, 2, 1), at, pants)
+	motor(torso, "Right Shoulder", torso, ra, CFrame.new(1, 0.5, 0) * right, CFrame.new(-0.5, 0.5, 0) * right)
+	motor(torso, "Left Shoulder", torso, la, CFrame.new(-1, 0.5, 0) * left, CFrame.new(0.5, 0.5, 0) * left)
+	motor(torso, "Right Hip", torso, rl, CFrame.new(1, -1, 0) * right, CFrame.new(0.5, 1, 0) * right)
+	motor(torso, "Left Hip", torso, ll, CFrame.new(-1, -1, 0) * left, CFrame.new(-0.5, 1, 0) * left)
+	local function deco(size, offset, color)
+		local item = part(model, "Hair", size, head.CFrame * offset, color)
+		Engine.data(item).offset = offset
+		Engine.data(item).host = head
+	end
+	deco(Vector3.new(1.4, 0.45, 1.4), CFrame.new(0, 0.62, 0.02), hair)
+	deco(Vector3.new(1.4, 0.9, 0.35), CFrame.new(0, 0.3, 0.58), hair)
+	deco(Vector3.new(0.34, 0.9, 0.3), CFrame.new(-0.62, 0.35, -0.55), hair)
+	deco(Vector3.new(0.34, 0.7, 0.3), CFrame.new(0.62, 0.4, -0.55), hair)
+	deco(Vector3.new(0.16, 0.26, 0.06), CFrame.new(-0.22, 0.02, -0.61), Color3.fromHex("1b1a22"))
+	deco(Vector3.new(0.16, 0.26, 0.06), CFrame.new(0.22, 0.02, -0.61), Color3.fromHex("1b1a22"))
+	deco(Vector3.new(0.4, 0.09, 0.06), CFrame.new(0, -0.24, -0.61), Color3.fromHex("1b1a22"))
+	humanoid.Parent = model
+	return model
+end
+
+local function flex(model)
+	local cache = Engine.data(model)
+	if not cache.motors then
+		cache.motors = {}
+		for _, item in model:GetDescendants() do
+			if item.ClassName == "Motor6D" then
+				table.insert(cache.motors, item)
+			end
+		end
+	end
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local done = { [root] = true }
+	for _ = 1, 3 do
+		for _, item in cache.motors do
+			local a, b = item.Part0, item.Part1
+			if done[a] and not done[b] then
+				b.CFrame = a.CFrame * item.C0 * item.Transform * item.C1:Inverse()
+				done[b] = true
+			end
+		end
+	end
+	for _, item in model:GetDescendants() do
+		if item.Name == "Hair" then
+			item.CFrame = Engine.data(item).host.CFrame * Engine.data(item).offset
+		elseif item.ClassName == "Weld" then
+			item.Part1.CFrame = item.Part0.CFrame * item.C0
+		end
+	end
+end
+
+function World.settle()
+	for _, player in game:GetService("Players"):GetPlayers() do
+		if player.Character and player.Character.Parent then
+			flex(player.Character)
+		end
+	end
+end
+
+function World.physics(dt)
+	for _, player in game:GetService("Players"):GetPlayers() do
+		local model = player.Character
+		if model and model.Parent then
+			local root = model:FindFirstChild("HumanoidRootPart")
+			local humanoid = model:FindFirstChildOfClass("Humanoid")
+			local info = Engine.data(humanoid)
+			if root and not root.Anchored then
+				local v = info.v or Vector3.zero
+				if info.goal then
+					local flat = (info.goal - root.CFrame.Position) * Vector3.new(1, 0, 1)
+					if flat.Magnitude < 0.8 then
+						info.goal = nil
+						v = Vector3.new(0, v.Y, 0)
+					else
+						local dir = flat.Unit * humanoid.WalkSpeed
+						v = Vector3.new(dir.X, v.Y, dir.Z)
+						root.CFrame = CFrame.lookAt(root.CFrame.Position, root.CFrame.Position + flat.Unit)
+					end
+				else
+					v = Vector3.new(0, v.Y, 0)
+				end
+				v += Vector3.new(0, -120 * dt, 0)
+				local position = root.CFrame.Position + v * dt
+				local floor = World.floor(position) + 3
+				if position.Y < floor then
+					position = Vector3.new(position.X, floor, position.Z)
+					v = Vector3.new(v.X, 0, v.Z)
+				end
+				root.CFrame = CFrame.new(position) * root.CFrame.Rotation
+				info.v = v
+				humanoid.MoveDirection = if info.goal then (v * Vector3.new(1, 0, 1)).Unit else Vector3.zero
+				root.AssemblyLinearVelocity = v
+			end
+			flex(model)
+		end
+	end
+end
+
+function World.floor(position)
+	local folder = game:GetService("Workspace"):FindFirstChild("Walk")
+	local best = -200
+	for _, item in folder:GetChildren() do
+		local at, size = item.CFrame.Position, item.Size
+		if item.Name ~= "Front" and math.abs(position.X - at.X) < size.X / 2 and math.abs(position.Z - at.Z) < size.Z / 2 then
+			local top = at.Y + size.Y / 2
+			if top < position.Y + 1 and top > best then
+				best = top
+			end
+		end
+	end
+	return best
+end
+
+function World.boot()
+	Engine.Context = { side = "server", key = "server" }
+	World.serverContext = Engine.Context
+	Engine.in_(World.serverContext, function()
+		Engine.run(game:GetService("ServerScriptService").Server.Main)
+	end)
+end
+
+function World.join(id, name)
+	local players = game:GetService("Players")
+	local player = Instance.new("Player")
+	player.Name = name
+	player.DisplayName = name
+	player.UserId = id
+	Instance.new("PlayerGui").Parent = player
+	Instance.new("PlayerScripts").Parent = player
+	player.Parent = players
+	Engine.Context = World.serverContext
+	Engine.signal(players, "PlayerAdded"):Fire(player)
+	return player
+end
+
+function World.client(player)
+	local copy = game:GetService("StarterPlayer").StarterPlayerScripts.Client:Clone()
+	copy.Parent = player:FindFirstChildOfClass("PlayerScripts")
+	local context = { side = "client", key = "client" .. player.UserId, player = player, folder = copy }
+	World.Clients[player] = context
+	Engine.in_(context, function()
+		Engine.run(copy.Main)
+	end)
+	return context
+end
+
+function World.module(context, path)
+	local item = context.folder
+	for _, name in string.split(path, ".") do
+		item = item[name]
+	end
+	local before = Engine.Context
+	Engine.Context = context
+	local value = Engine.require(item)
+	Engine.Context = before
+	return value
+end
+
+function World.leave(player)
+	Engine.Context = World.serverContext
+	Engine.signal(game:GetService("Players"), "PlayerRemoving"):Fire(player)
+	if player.Character then
+		player.Character.Parent = nil
+	end
+	player.Parent = nil
+end
+
+function World.run(seconds, rate, each)
+	local dt = 1 / (rate or 30)
+	local stop = Engine.Time + seconds
+	while Engine.Time < stop - 1e-6 do
+		Engine.step(dt)
+		if each and each() == false then
+			break
+		end
+	end
+end
+
+local function fire(context, kind, input)
+	local service = game:GetService("UserInputService")
+	for _, item in table.clone(Engine.signal(service, kind).list) do
+		if item.ctx == context then
+			Engine.in_(context, function()
+				item.fn(input, false)
+			end)
+		end
+	end
+end
+
+function World.key(context, name, on)
+	local code = roblox.Enum.KeyCode[name]
+	fire(context, if on then "InputBegan" else "InputEnded", { UserInputType = roblox.Enum.UserInputType.Keyboard, KeyCode = code, Position = Vector3.zero })
+	for _, action in Engine.Actions do
+		if action.ctx == context and table.find(action.keys, code) then
+			Engine.in_(context, function()
+				action.fn(action.id, roblox.Enum.UserInputState[if on then "Begin" else "End"], nil)
+			end)
+		end
+	end
+end
+
+function World.touch(context, kind, input, x, y)
+	input.UserInputType = roblox.Enum.UserInputType.Touch
+	input.KeyCode = roblox.Enum.KeyCode.Unknown
+	input.Position = Vector3.new(x, y, 0)
+	fire(context, kind, input)
+end
+
+function World.button(context, path)
+	local item = context.player:FindFirstChildOfClass("PlayerGui")
+	for _, name in string.split(path, ".") do
+		item = item[name]
+	end
+	for _, row in table.clone(Engine.signal(item, "Activated").list) do
+		if row.ctx == context then
+			Engine.in_(context, row.fn)
+		end
+	end
+end
+
+local function color(c)
+	return { c.R, c.G, c.B }
+end
+
+local function dumpGui(item)
+	local class = item.ClassName
+	if class == "BillboardGui" then
+		return nil
+	end
+	local out = { c = class, n = item.Name }
+	local kids = {}
+	if item:IsA("GuiObject") then
+		if not item.Visible then
+			return nil
+		end
+		local p, s, a = item.Position, item.Size, item.AnchorPoint
+		out.p = { p.X.Scale, p.X.Offset, p.Y.Scale, p.Y.Offset }
+		out.s = { s.X.Scale, s.X.Offset, s.Y.Scale, s.Y.Offset }
+		out.a = { a.X, a.Y }
+		out.z = item.ZIndex
+		out.r = item.Rotation
+		out.o = item.LayoutOrder
+		out.b = color(item.BackgroundColor3)
+		out.t = item.BackgroundTransparency
+		out.clip = item.ClipsDescendants
+		out.auto = item.AutomaticSize.Name
+	end
+	if class == "TextLabel" or class == "TextButton" then
+		out.x = item.Text
+		out.f = item.TextSize
+		out.tc = color(item.TextColor3)
+		out.tt = item.TextTransparency
+		out.xa = item.TextXAlignment.Name
+		out.ya = item.TextYAlignment.Name
+		out.w = item.TextWrapped
+		out.sc = item.TextScaled
+		local ok, font = pcall(function()
+			return item.Font.Name
+		end)
+		out.font = if ok then font else ""
+	elseif class == "ImageLabel" then
+		local o, z = item.ImageRectOffset, item.ImageRectSize
+		out.img = item.Image
+		out.rect = { o.X, o.Y, z.X, z.Y }
+		out.ic = color(item.ImageColor3)
+		out.it = item.ImageTransparency
+		out.tile = if item.ScaleType.Name == "Tile" then { item.TileSize.X.Offset, item.TileSize.Y.Offset } else nil
+	elseif class == "UIStroke" then
+		out.th, out.k, out.t, out.m = item.Thickness, color(item.Color), item.Transparency, item.ApplyStrokeMode.Name
+	elseif class == "UICorner" then
+		out.rad = { item.CornerRadius.Scale, item.CornerRadius.Offset }
+	elseif class == "UIScale" then
+		out.scale = item.Scale
+	elseif class == "UIGridLayout" then
+		out.cell = { item.CellSize.X.Offset, item.CellSize.Y.Offset }
+		out.gap = { item.CellPadding.X.Offset, item.CellPadding.Y.Offset }
+		out.ha = item.HorizontalAlignment.Name
+	elseif class == "UIListLayout" then
+		out.dir = item.FillDirection.Name
+		out.gap = { item.Padding.Offset, item.Padding.Offset }
+		out.ha, out.va = item.HorizontalAlignment.Name, item.VerticalAlignment.Name
+	elseif class == "UIPadding" then
+		out.pad = { item.PaddingLeft.Offset, item.PaddingTop.Offset, item.PaddingRight.Offset, item.PaddingBottom.Offset }
+	elseif class == "ScreenGui" then
+		out.order = item.DisplayOrder
+	end
+	for _, child in item:GetChildren() do
+		local dumped = dumpGui(child)
+		if dumped then
+			table.insert(kids, dumped)
+		end
+	end
+	out.k2 = kids
+	return out
+end
+World.gui = dumpGui
+
+local function parts(roots, focus, range)
+	local items, simple = {}, {}
+	local function visit(item)
+		if item:IsA("BasePart") and item.Transparency < 0.98 and item.ClassName ~= "Terrain" then
+			local size, cf = item.Size, item.CFrame
+			local far = (cf.Position - focus).Magnitude - size.Magnitude / 2
+			if cf.Position.Y > -1000 and far < range then
+				if item.ClassName == "MeshPart" then
+					local row = meshes[item.MeshId]
+					if row then
+						table.insert(items, { glb = row[1], node = row[2], cf = { cf:GetComponents() }, size = { size.X, size.Y, size.Z }, alpha = 1 - math.max(item.Transparency, 0), shadow = item.CastShadow })
+					end
+				else
+					local shape = "box"
+					if item.ClassName == "WedgePart" then
+						shape = "wedge"
+					elseif item.ClassName == "Part" then
+						local s = item.Shape.Name
+						shape = if s == "Ball" then "ball" elseif s == "Cylinder" then "cyl" else "box"
+					end
+					table.insert(simple, { t = shape, s = { size.X, size.Y, size.Z }, c = { cf:GetComponents() }, k = color(item.Color), a = math.max(item.Transparency, 0), m = item.Material.Name, sh = item.CastShadow })
+				end
+			end
+		end
+		for _, child in item:GetChildren() do
+			visit(child)
+		end
+	end
+	for _, item in roots do
+		visit(item)
+	end
+	return items, simple
+end
+
+function World.pieces(folder)
+	local items, simple = parts({ folder }, Vector3.zero, 900)
+	local lo, hi = Vector3.new(1e4, 1e4, 1e4), Vector3.new(-1e4, -1e4, -1e4)
+	for _, item in folder:GetDescendants() do
+		if item:IsA("BasePart") and item.Transparency < 0.98 and item.CFrame.Position.Magnitude < 100 then
+			local half = item.Size / 2
+			local at = item.CFrame.Position
+			lo = Vector3.new(math.min(lo.X, at.X - half.X), math.min(lo.Y, at.Y - half.Y), math.min(lo.Z, at.Z - half.Z))
+			hi = Vector3.new(math.max(hi.X, at.X + half.X), math.max(hi.Y, at.Y + half.Y), math.max(hi.Z, at.Z + half.Z))
+		end
+	end
+	return items, simple, { lo.X, lo.Y, lo.Z }, { hi.X, hi.Y, hi.Z }
+end
+
+function World.snapshot(name, player, options)
+	options = options or {}
+	World.settle()
+	local workspace = game:GetService("Workspace")
+	local lighting = game:GetService("Lighting")
+	local camera = workspace:FindFirstChild("Camera")
+	if player and camera.CameraType.Name ~= "Scriptable" and player.Character then
+		local at = player.Character.HumanoidRootPart.CFrame.Position + Vector3.new(0, 1.5, 0)
+		camera.CFrame = CFrame.lookAt(at + (options.orbit or Vector3.new(0, 4.4, 12)), at)
+	end
+	local cf = options.cf or camera.CFrame
+	local boards, plates, decals = {}, {}, {}
+	for _, item in workspace:GetDescendants() do
+		if item.ClassName == "BillboardGui" and item.Enabled then
+			local at = item.Parent.CFrame.Position + item.StudsOffset + item.StudsOffsetWorldSpace
+			local kids = {}
+			for _, label in item:GetChildren() do
+				local dumped = dumpGui(label)
+				if dumped then
+					table.insert(kids, dumped)
+				end
+			end
+			table.insert(boards, { at = { at.X, at.Y, at.Z }, w = item.Size.X.Scale, h = item.Size.Y.Scale, k2 = kids, far = item.MaxDistance })
+		elseif item.ClassName == "SurfaceGui" then
+			local host = item.Parent
+			local x, y, z = host.Size.X / 2, host.Size.Y / 2, host.Size.Z / 2
+			local spots = {}
+			for _, corner in { Vector3.new(x, y, -z), Vector3.new(-x, y, -z), Vector3.new(-x, -y, -z), Vector3.new(x, -y, -z) } do
+				local p = host.CFrame * corner
+				table.insert(spots, { p.X, p.Y, p.Z })
+			end
+			local kids = {}
+			for _, label in item:GetChildren() do
+				local dumped = dumpGui(label)
+				if dumped then
+					table.insert(kids, dumped)
+				end
+			end
+			table.insert(plates, { q = spots, w = item.CanvasSize.X, h = item.CanvasSize.Y, k2 = kids })
+		elseif item.ClassName == "Decal" and item.Parent:IsA("BasePart") and string.sub(item.Texture, 1, 5) == "file:" and item.Parent.CFrame.Position.Y > -500 then
+			local host = item.Parent
+			table.insert(decals, { cf = { host.CFrame:GetComponents() }, s = { host.Size.X, host.Size.Z }, img = item.Texture, k = color(item.Color3), a = item.Transparency })
+		end
+	end
+	local screens = {}
+	if player and not options.bare then
+		for _, item in player:FindFirstChildOfClass("PlayerGui"):GetChildren() do
+			local dumped = dumpGui(item)
+			if dumped then
+				table.insert(screens, dumped)
+			end
+		end
+	end
+	local puffs = {}
+	for _, row in Engine.Bursts do
+		local age = Engine.Time - row.t
+		if age < 0.8 then
+			local item = row.item
+			for index = 1, math.min(row.n, 16) do
+				local rng = Engine.Random.new(math.floor(row.t * 1000) + index * 97)
+				local life = item.Lifetime.Min + (item.Lifetime.Max - item.Lifetime.Min) * rng:NextNumber()
+				if age < life then
+					local dir = rng:NextUnitVector()
+					if item.SpreadAngle.X < 100 then
+						dir = (Vector3.new(0, 1, 0) + dir * item.SpreadAngle.X / 90).Unit
+					end
+					local speed = item.Speed.Min + (item.Speed.Max - item.Speed.Min) * rng:NextNumber()
+					local at = row.at + dir * speed * (1 - math.exp(-age * math.max(item.Drag, 0.01))) / math.max(item.Drag, 0.01) + item.Acceleration * age * age / 2
+					local x = age / life
+					local keys = item.Size.Keypoints
+					local size = keys[#keys].Value
+					for k = 1, #keys - 1 do
+						if x >= keys[k].Time and x <= keys[k + 1].Time then
+							size = keys[k].Value + (keys[k + 1].Value - keys[k].Value) * (x - keys[k].Time) / (keys[k + 1].Time - keys[k].Time)
+						end
+					end
+					table.insert(puffs, { at = { at.X, at.Y, at.Z }, s = size, img = item.Texture, k = color(item.Color.Keypoints[1].Value), a = 1 - math.clamp((x - 0.6) / 0.4, 0, 1) * 0.9, r = rng:NextNumber() * 6 })
+				end
+			end
+		end
+	end
+	local roots = {}
+	for _, item in workspace:GetChildren() do
+		if item.Name ~= "Walk" then
+			table.insert(roots, item)
+		end
+	end
+	local items, simple = parts(roots, cf.Position, options.range or 900)
+	local air, tone = lighting.Air, lighting.Tone
+	local function hex(c)
+		return "#" .. c:ToHex()
+	end
+	World.Shots = World.Shots or {}
+	table.insert(World.Shots, {
+		name = name, w = camera.ViewportSize.X, h = camera.ViewportSize.Y,
+		cam = { cf = { cf:GetComponents() }, fov = options.fov or camera.FieldOfView, t = { cf.Position.X, 0, cf.Position.Z - 60 } },
+		items = items, parts = simple, boards = boards, plates = plates, decals = decals, puffs = puffs, screens = screens,
+		light = { clock = lighting.ClockTime, ambient = hex(lighting.Ambient), outdoor = hex(lighting.OutdoorAmbient), bright = lighting.Brightness, haze = hex(air.Color), density = air.Density, tint = hex(tone.TintColor), sat = tone.Saturation },
+	})
+end
+
+function World.write(path)
+	fs.writeFile(path, serde.encode("json", World.Shots or {}))
+end
+
+function World.problems()
+	for _, text in Engine.Log do
+		print("  !! x" .. tostring(Engine.Errors[text]), string.sub(text, 1, 700))
+	end
+	return #Engine.Log
+end
+
+return World

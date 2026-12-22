@@ -145,17 +145,17 @@ local events = {
 	Players = { "PlayerAdded", "PlayerRemoving" },
 	Player = { "CharacterAdded" },
 	Humanoid = { "Died" },
-	RunService = { "Heartbeat", "PreSimulation", "RenderStepped", "Stepped" },
+	RunService = { "Heartbeat", "PreSimulation", "PreRender", "RenderStepped", "Stepped" },
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	UnreliableRemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	BindableEvent = { "Event" },
 	UserInputService = { "InputBegan", "InputChanged", "InputEnded", "WindowFocusReleased", "LastInputTypeChanged" },
-	GuiObject = { "MouseEnter", "MouseLeave", "InputBegan" },
+	GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputEnded" },
 	GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" },
-	MarketplaceService = { "PromptGamePassPurchaseFinished" },
+	MarketplaceService = { "PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished" },
 	DataModel = { "Loaded" },
 	BasePart = { "Touched" },
-	Instance = { "DescendantAdded" },
+	Instance = { "DescendantAdded", "AncestryChanged" },
 }
 for class, list in events do
 	for _, name in list do
@@ -223,6 +223,56 @@ method("DataModel", "IsLoaded", function()
 end)
 method("DataModel", "BindToClose", function(inst, fn)
 	Engine.CloseHandler = fn
+end)
+stored("GuiService", "TouchControlsEnabled", true)
+stored("GuiService", "SelectedObject", nil)
+stored("Attachment", "WorldPosition", Vector3.zero)
+method("Humanoid", "GetState", function()
+	return roblox.Enum.HumanoidStateType.Running
+end)
+method("Humanoid", "SetStateEnabled", function() end)
+method("Animator", "LoadAnimation", function()
+	local on = false
+	return {
+		GetAttribute = function()
+			return on
+		end,
+		Play = function()
+			on = true
+		end,
+		Stop = function()
+			on = false
+		end,
+		AdjustSpeed = function() end,
+	}
+end)
+Engine.Bursts = {}
+method("ParticleEmitter", "Emit", function(inst, count)
+	local spot = inst.Parent
+	table.insert(Engine.Bursts, { t = Engine.Time, n = count, at = spot.WorldPosition, item = inst })
+end)
+Engine.Actions = {}
+for _, name in { "BindAction", "BindActionAtPriority" } do
+	method("ContextActionService", name, function(_, id, fn, _touch, ...)
+		local keys = { ... }
+		if name == "BindActionAtPriority" then
+			table.remove(keys, 1)
+		end
+		Engine.Actions[Engine.Context.key .. id] = { fn = fn, keys = keys, ctx = Engine.Context, id = id }
+	end)
+end
+method("ContextActionService", "UnbindAction", function(_, id)
+	Engine.Actions[Engine.Context.key .. id] = nil
+end)
+method("StarterGui", "SetCoreGuiEnabled", function() end)
+method("Player", "Kick", function(inst, why)
+	Engine.Kicked = why
+end)
+method("Players", "GetHumanoidDescriptionFromUserIdAsync", function()
+	return Instance.new("HumanoidDescription")
+end)
+method("Players", "CreateHumanoidModelFromDescriptionAsync", function()
+	return Engine.Body()
 end)
 method("RunService", "IsServer", function()
 	return Engine.Context.side == "server"
@@ -566,7 +616,7 @@ local InstanceShim = {
 Engine.Instance = InstanceShim
 Engine.Random = RandomShim
 
-local names = { "root", "other", "torso", "part", "Root", "Mark", "Anchor", "Portal", "SignBoard" }
+local names = { "root" }
 local function adapt(source)
 	for _, name in names do
 		source = string.gsub(source, "(%f[%w_]" .. name .. ")%.Position%f[^%w_]", "%1.CFrame.Position")
@@ -645,6 +695,18 @@ function Engine.attributes()
 	end
 end
 
+local seen = setmetatable({}, { __mode = "k" })
+function Engine.characters()
+	for _, player in Engine.game:GetService("Players"):GetPlayers() do
+		if player.Character ~= seen[player] then
+			seen[player] = player.Character
+			if player.Character then
+				signal(player, "CharacterAdded"):Fire(player.Character)
+			end
+		end
+	end
+end
+
 function Engine.step(dt)
 	Engine.Time += dt
 	local queue = Engine.Queue
@@ -687,6 +749,8 @@ function Engine.step(dt)
 	end
 	signal(run, "Heartbeat"):Fire(dt)
 	stepTweens()
+	Engine.characters()
+	signal(run, "PreRender"):Fire(dt)
 	local list = deferred
 	deferred = {}
 	for _, item in list do

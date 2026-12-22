@@ -1,0 +1,91 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
+local Util = require(Shared.Util)
+local Mover = require(script.Parent.Mover)
+
+local Rope = {}
+Rope.__index = Rope
+local COUNT = 9
+local away = CFrame.new(0, -4000, 0)
+
+function Rope.new(parent: Instance)
+	local parts = {}
+	for index = 1, COUNT do
+		local part = Instance.new("Part")
+		part.Anchored = true
+		part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+		part.Massless = true
+		part.Material = Enum.Material.Plastic
+		part.TopSurface = Enum.SurfaceType.Studs
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Size = Vector3.new(1, 1, 1)
+		part.CFrame = away
+		part.Parent = parent
+		parts[index] = part
+	end
+	return setmetatable({ Parts = parts, Long = 0, Thick = 1, Shown = false, Wave = 0 }, Rope)
+end
+
+export type Rope = typeof(Rope.new(workspace))
+
+function Rope.dress(self: Rope, name: string, variant: number)
+	local info = Animals.ByName[name]
+	local a, b = Util.hex(info.Tail[1]), Util.hex(info.Tail[2])
+	if variant == 2 then
+		a, b = Util.hex("ffd23c"), Util.hex("f0a51e")
+	elseif variant == 3 then
+		a, b = Util.hex("8fe8ff"), Util.hex("4fb6ee")
+	end
+	for index, part in self.Parts do
+		if variant == 4 then
+			part.Color = Color3.fromHSV((index - 1) / COUNT, 0.62, 1)
+		else
+			part.Color = if index % 2 == 1 then a else b
+		end
+	end
+	self.Thick = math.clamp(0.62 + info.Rope * 0.05, 0.85, 1.25)
+	self.Long = 0
+end
+
+function Rope.draw(self: Rope, from: Vector3, to: Vector3, sag: number, dt: number)
+	self.Wave += dt * 14
+	local gap = to - from
+	local far = gap.Magnitude
+	local long = far / COUNT + 0.3
+	if math.abs(long - self.Long) > 0.12 then
+		self.Long = long
+		for index, part in self.Parts do
+			local w = self.Thick * (1.12 - index * 0.045)
+			part.Size = Vector3.new(w, w, long)
+		end
+	end
+	local side = if far > 0.1 then gap.Unit:Cross(Vector3.yAxis) else Vector3.xAxis
+	local function at(t: number): Vector3
+		local bow = 4 * t * (1 - t)
+		return from + gap * t + Vector3.new(0, -sag * bow, 0) + side * (math.sin(self.Wave - t * 7) * 0.24 * bow)
+	end
+	local before = at(0)
+	for index, part in self.Parts do
+		local after = at(index / COUNT)
+		local mid = (before + after) / 2
+		if (after - before).Magnitude > 0.01 then
+			Mover.put(part, CFrame.lookAt(mid, after))
+		end
+		before = after
+	end
+	self.Shown = true
+end
+
+function Rope.hide(self: Rope)
+	if self.Shown then
+		self.Shown = false
+		for _, part in self.Parts do
+			Mover.put(part, away)
+		end
+	end
+end
+
+return Rope

@@ -49,9 +49,10 @@ def items(m, path, x=0, z=0, yaw=0, mood="EyesOpen", scale=1):
 
 
 def shoot(scenes, out):
-    f = TMP + "/scene.json"
+    f = f"{TMP}/scene{os.getpid()}.json"
     json.dump(scenes, open(f, "w"))
     subprocess.run(["node", HERE + "/../view/shoot.js", f, out], check=True)
+    os.remove(f)
 
 
 GROUND = dict(t="box", s=[400, 2, 400], c=[0, -1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], k=[.42, .74, .32])

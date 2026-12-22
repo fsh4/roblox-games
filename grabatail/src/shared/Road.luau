@@ -133,7 +133,7 @@ function Road.items(self: Road, index: number): { Item }
 			add(list, index, "Hitch", s, lane(rng), 0, 0, nil, rng:NextInteger(1, 12))
 		end
 	end
-	table.sort(list, function(a, b)
+	table.sort(list, function(a: Item, b: Item)
 		return a.S < b.S
 	end)
 	return list

@@ -1,0 +1,205 @@
+--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
+local Road = require(Shared.Road)
+local Avatar = require(script.Parent.Avatar)
+local Beast = require(script.Parent.Beast)
+local Net = require(script.Parent.Net)
+local Rider = require(script.Parent.Rider)
+
+local Others = {}
+local PHASES = { "Wake", "Drag", "Leap", "Tumble", "Over" }
+Others.Phases = PHASES
+
+type Sample = { T: number, D: { number } }
+type Row = { Rider: Rider.Rider, List: { Sample }, Shift: number?, Name: string, Variant: number, Home: CFrame?, Shown: { number } }
+local rows: { [number]: Row } = {}
+Others.Guests = {} :: { [number]: { number } }
+Others.Mine = nil :: Rider.Rider?
+Others.Views = {} :: { [number]: Rider.View }
+
+local folder = Instance.new("Folder")
+folder.Name = "Riders"
+folder.Parent = Workspace
+
+local function row(id: number): Row
+	local found: any = rows[id]
+	if not found then
+		local player = Players:GetPlayerByUserId(id)
+		local character = player and player.Character
+		found = { Rider = Rider.new(folder), List = {}, Name = "", Variant = 0, Home = if character then character:GetPivot() else nil, Shown = {} }
+		rows[id] = found
+	end
+	return found
+end
+
+local function guest(id: number): { Set: (CFrame, any) -> () }
+	return {
+		Set = function(cf, pose)
+			local player = Players:GetPlayerByUserId(id)
+			local character = player and player.Character
+			if character then
+				Avatar.set(character, cf, pose)
+			end
+		end,
+	}
+end
+
+local function crowd(lead: number)
+	local list = {}
+	for _, id in Others.Guests[lead] or {} do
+		table.insert(list, guest(id))
+	end
+	if rows[lead] then
+		rows[lead].Rider.Guests = list
+	end
+	if lead == Players.LocalPlayer.UserId and Others.Mine then
+		Others.Mine.Guests = list
+	end
+end
+Others.crowd = crowd
+
+local function stop(id: number)
+	local r = rows[id]
+	local player = Players:GetPlayerByUserId(id)
+	if r then
+		rows[id] = nil
+		Others.Views[id] = nil
+		r.Rider:free()
+		if player and player.Character then
+			Avatar.clear(player.Character)
+			if r.Home then
+				player.Character:PivotTo(r.Home)
+			end
+		end
+	end
+	Others.Guests[id] = nil
+	for lead, list in Others.Guests do
+		local index = table.find(list, id)
+		if index then
+			table.remove(list, index)
+			crowd(lead)
+			if player and player.Character and player ~= Players.LocalPlayer then
+				Avatar.clear(player.Character)
+			end
+		end
+	end
+end
+
+function Others.start()
+	Net.on("Go", function(id)
+		row(id)
+	end)
+	Net.on("Stop", stop)
+	Net.on("Join", function(id, lead)
+		local list = Others.Guests[lead] or {}
+		Others.Guests[lead] = list
+		if not table.find(list, id) then
+			table.insert(list, id)
+		end
+		crowd(lead)
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		stop(player.UserId)
+	end)
+	Net.Remote = function(id, data)
+		if id == Players.LocalPlayer.UserId or type(data) ~= "table" then
+			return
+		end
+		local r = row(id)
+		local now = os.clock()
+		table.insert(r.List, { T = now, D = data })
+		if #r.List > 12 then
+			table.remove(r.List, 1)
+		end
+		if #r.Rider.Guests ~= #(Others.Guests[id] or {}) then
+			crowd(id)
+		end
+	end
+end
+
+function Others.step(road: Road.Road, focus: number, dt: number)
+	local now = os.clock() - 0.16
+	for id, r in rows do
+		local list = r.List
+		local a: any, b: any = nil, nil
+		for index = 1, #list - 1 do
+			if list[index].T <= now and list[index + 1].T > now then
+				a, b = list[index], list[index + 1]
+			end
+		end
+		if not a or not b then
+			a = list[#list] :: any
+			b = a
+		end
+		if a and b then
+			local k = if b.T > a.T then math.clamp((now - a.T) / (b.T - a.T), 0, 1) else 0
+			local x, y = a.D, b.D
+			local function mix(i: number): number
+				return x[i] + (y[i] - x[i]) * k
+			end
+			local phase = PHASES[y[4]] or "Drag"
+			local info = Animals.List[y[5]]
+			local variant = y[6]
+			local s = mix(1)
+			if #list == 1 or now > list[#list].T then
+				s += math.min(now - list[#list].T, 0.4) * (if #list > 1 then (y[1] - list[#list - 1].D[1]) / math.max(b.T - list[#list - 1].T, 0.05) else 0)
+			end
+			local speed = if b.T > a.T then (y[1] - x[1]) / (b.T - a.T) else 50
+			local near = math.abs(s - focus) < 700
+			local mount = nil
+			if near and info and (phase == "Wake" or phase == "Drag") then
+				if r.Name ~= info.Name or r.Variant ~= variant or not r.Rider.Beast then
+					local old = r.Rider.Beast
+					r.Rider:mount(Beast.new(info.Name, variant, folder))
+					if old then
+						old:free()
+					end
+					r.Name, r.Variant = info.Name, variant
+				end
+				local ms = if x[5] == y[5] and x[4] == y[4] then mix(7) else y[7]
+				mount = { S = ms + (s - mix(1)), U = mix(8), Y = mix(9), V = speed, VU = 0, Mad = y[10] > 0, Name = info.Name, Variant = variant, Hot = 0 }
+			elseif r.Rider.Beast then
+				local old = r.Rider.Beast
+				r.Rider:mount(nil)
+				old:free()
+				r.Name = ""
+			end
+			local hitch = {}
+			for index = 1, if near then y[12] else 0 do
+				hitch[index] = (id + index * 5) % 12 + 1
+			end
+			r.Rider:crew(hitch, true)
+			local view: Rider.View = { S = s, U = mix(2), Y = mix(3), VS = speed, VU = 0, Phase = phase, T = 1, LeapT = if x[11] <= y[11] then mix(11) else y[11], Mount = mount, Hitch = hitch }
+			Others.Views[id] = view
+			if near or Others.Guests[id] then
+				r.Rider:step(road, view, dt)
+				local player = Players:GetPlayerByUserId(id)
+				if player and player.Character then
+					Avatar.set(player.Character, r.Rider.Root, r.Rider.Pose)
+				end
+			end
+		end
+	end
+end
+
+function Others.rider(id: number): Rider.Rider?
+	local r = rows[id]
+	return if r then r.Rider else nil
+end
+
+function Others.best(): number?
+	local best, found = -math.huge, nil
+	for id, view in Others.Views do
+		if view.Phase ~= "Over" and view.S > best then
+			best, found = view.S, id
+		end
+	end
+	return found
+end
+
+return Others

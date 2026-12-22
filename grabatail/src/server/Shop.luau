@@ -1,0 +1,199 @@
+--!strict
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
+local Gloves = require(Shared.Gloves)
+local Grip = require(Shared.Grip)
+local Products = require(Shared.Products)
+local Data = require(script.Parent.Data)
+local Runs = require(script.Parent.Runs)
+local Tell = require(script.Parent.Tell)
+local Track = require(script.Parent.Track)
+
+local Shop = {}
+
+local DAILY = { 150, 300, 500, 800, 1200, 1800, 3000 }
+Shop.Daily = DAILY
+
+local function look(player: Player)
+	local profile = Data.get(player)
+	if profile then
+		player:SetAttribute("Glove", profile.Glove)
+		player:SetAttribute("Worn", table.concat(profile.Worn, ","))
+	end
+end
+
+local function gift(profile: Data.Profile): (boolean, number)
+	local day = Runs.day()
+	if profile.Gift.Day == day then
+		return false, profile.Gift.Streak
+	end
+	return true, if profile.Gift.Day == day - 1 then profile.Gift.Streak % #DAILY + 1 else 1
+end
+
+local function scale(profile: Data.Profile): number
+	return math.max(1, math.floor(1 + profile.Best / 2500))
+end
+
+function Shop.send(player: Player)
+	local profile = Data.get(player)
+	if not profile then
+		return
+	end
+	local open, streak = gift(profile)
+	Tell.to(player, "Profile", {
+		Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Worn = profile.Worn, Gloves = profile.Gloves, Glove = profile.Glove, Runs = profile.Runs,
+		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = scale(profile), Days = DAILY }, Gold = Runs.gold(), Road = Runs.Road,
+		Passes = { Grip = player:GetAttribute("Grip") == true, Coins = player:GetAttribute("Coins") == true, Luck = player:GetAttribute("Luck") == true },
+	})
+end
+
+local function pass(player: Player, key: string)
+	player:SetAttribute(key, true)
+	Tell.to(player, "Patch", { Passes = { Grip = player:GetAttribute("Grip") == true, Coins = player:GetAttribute("Coins") == true, Luck = player:GetAttribute("Luck") == true }, Max = Runs.max(player) })
+end
+
+local function receipt(info: any): Enum.ProductPurchaseDecision
+	local player = Players:GetPlayerByUserId(info.PlayerId)
+	if not player then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local profile = Data.wait(player)
+	if not profile or not Data.live(player) then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	local id = tostring(info.PurchaseId)
+	if profile.Bought[id] then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	for _, item in Products.Items do
+		if item.Id == info.ProductId then
+			if item.Key == "Chance" then
+				if not Runs.revive(player) then
+					profile.Coins += 1500
+					Tell.to(player, "Patch", { Coins = profile.Coins })
+					Tell.to(player, "Toast", "Too late to jump back in. Here are 1,500 coins instead.")
+				end
+			else
+				profile.Coins += item.Coins or 0
+				Track.coins(player, item.Coins or 0, profile.Coins, "Pack")
+				Tell.to(player, "Patch", { Coins = profile.Coins, Buy = item.Key })
+			end
+			profile.Bought[id] = true
+			if Data.save(player) then
+				return Enum.ProductPurchaseDecision.PurchaseGranted
+			end
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+	end
+	return Enum.ProductPurchaseDecision.NotProcessedYet
+end
+
+function Shop.start()
+	local function join(player: Player, _profile: any)
+		for _, item in Products.Passes do
+			if item.Id > 0 then
+				local ok, owns = pcall(function()
+					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, item.Id)
+				end)
+				if ok and owns then
+					player:SetAttribute(item.Key, true)
+				end
+			end
+		end
+		look(player)
+		Runs.stats(player)
+		Track.step(player, "Joined")
+	end
+	Data.Ready:Connect(join)
+	Tell.on("Hello", function(player)
+		if Data.wait(player) then
+			Shop.send(player)
+			Runs.offer(player)
+			for other, run in Runs.Live do
+				if run.Lead then
+					Tell.to(player, "Join", other.UserId, run.Lead.UserId, 1, run.Joined)
+				end
+			end
+		end
+	end)
+	Tell.on("Buy", function(player, id: any)
+		local profile = Data.get(player)
+		local glove = if type(id) == "string" then Gloves.ByName[id] else nil
+		if not profile or not glove then
+			return
+		end
+		if not profile.Gloves[id] then
+			if profile.Coins < glove.Price then
+				return
+			end
+			profile.Coins -= glove.Price
+			profile.Gloves[id] = true
+			Track.coins(player, -glove.Price, profile.Coins, id)
+			Track.event(player, "Glove" .. id)
+		end
+		profile.Glove = id
+		look(player)
+		Tell.to(player, "Patch", { Coins = profile.Coins, Gloves = profile.Gloves, Glove = id })
+	end)
+	Tell.on("Wear", function(player, key: any)
+		local profile = Data.get(player)
+		if not profile or type(key) ~= "string" or #key > 24 then
+			return
+		end
+		local parts = string.split(key, ":")
+		local name, variant = parts[1], tonumber(parts[2])
+		if not variant or not Animals.ByName[name] or not Animals.Variants[variant] or not Grip.owns(profile.Tails, name, variant) then
+			return
+		end
+		local index = table.find(profile.Worn, key)
+		if index then
+			table.remove(profile.Worn, index)
+		else
+			local _, species = Grip.count(profile.Tails)
+			while #profile.Worn >= Grip.slots(species) do
+				table.remove(profile.Worn, 1)
+			end
+			table.insert(profile.Worn, key)
+		end
+		look(player)
+		Tell.to(player, "Patch", { Worn = profile.Worn })
+	end)
+	Tell.on("Gift", function(player)
+		local profile = Data.get(player)
+		if not profile then
+			return
+		end
+		local open, streak = gift(profile)
+		if not open then
+			return
+		end
+		local amount = DAILY[streak] * scale(profile)
+		profile.Gift.Day = Runs.day()
+		profile.Gift.Streak = streak
+		profile.Coins += amount
+		Track.coins(player, amount, profile.Coins, "Gift")
+		Tell.to(player, "Patch", { Coins = profile.Coins, Gift = { Open = false, Streak = streak, Scale = scale(profile), Days = DAILY }, Won = amount })
+	end)
+	Tell.on("Set", function(player, key: any, value: any)
+		local profile = Data.get(player)
+		if profile and (key == "Music" or key == "Sound") and type(value) == "boolean" then
+			(profile.Set :: any)[key] = value
+		end
+	end)
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, id, bought)
+		if bought then
+			for _, item in Products.Passes do
+				if item.Id == id then
+					pass(player, item.Key)
+				end
+			end
+		end
+	end)
+	MarketplaceService.ProcessReceipt = receipt
+end
+
+return Shop

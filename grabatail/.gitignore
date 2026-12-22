@@ -2,3 +2,4 @@ __pycache__/
 *.rbxl
 *.rbxlx
 sourcemap.json
+build/

@@ -1,0 +1,319 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
+local Rigs = require(Shared.Data.AnimalRigs) :: { [string]: any }
+local Util = require(Shared.Util)
+local Models = require(script.Parent.Models)
+local Mover = require(script.Parent.Mover)
+
+export type Mood = "Sleep" | "Wake" | "Run" | "Mad" | "Idle"
+type Joint = { Part: MeshPart, Pivot: Vector3, Centre: CFrame, Side: number }
+
+local Beast = {}
+Beast.__index = Beast
+
+local store: { [string]: { [string]: MeshPart } } = {}
+local pool: { [string]: { any } } = {}
+local away = CFrame.new(0, -4000, 0)
+
+local function library(name: string): { [string]: MeshPart }
+	local found = store[name]
+	if not found then
+		found = Models.children("A_" .. name)
+		store[name] = found
+	end
+	return found
+end
+
+function Beast.new(name: string, variant: number, parent: Instance, scale: number?)
+	local size = scale or 1
+	local key = name .. variant .. ":" .. size
+	local ready = pool[key]
+	if ready and #ready > 0 then
+		local old = table.remove(ready)
+		old.Folder.Parent = parent
+		old.Pitch, old.Jump, old.Fold, old.Lean, old.LeanV = 0, 0, 0, 0, 0
+		old:hold(false)
+		old:face("Run")
+		return old
+	end
+	local source = library(name)
+	local rig = Rigs[name]
+	local suffix = Animals.Variants[variant].Suffix
+	local folder = Instance.new("Folder")
+	folder.Name = name
+	local joints: { [string]: Joint } = {}
+	local function add(slot: string, from: string, side: number)
+		local spec = rig.parts[from]
+		local mesh = source[from .. suffix] or source[from]
+		if not spec or not mesh then
+			return
+		end
+		local part = mesh:Clone()
+		part.Name = slot
+		part.Size = spec.size * size
+		part.CFrame = away
+		part.Parent = folder
+		joints[slot] = {
+			Part = part,
+			Pivot = Vector3.new(spec.pivot.X * side, spec.pivot.Y, spec.pivot.Z) * size,
+			Centre = CFrame.new(Vector3.new(spec.centre.X * side, spec.centre.Y, spec.centre.Z) * size),
+			Side = side,
+		}
+	end
+	for _, slot in { "Body", "Head", "Jaw", "EyesOpen", "EyesShut", "EyesMad", "WingR", "WingL", "Tail" } do
+		add(slot, slot, 1)
+	end
+	add("LegFR", "LegF", 1)
+	add("LegFL", "LegF", -1)
+	add("LegBR", "LegB", 1)
+	add("LegBL", "LegB", -1)
+	local mark = rig.marks.TailPivot * size
+	if joints.Tail then
+		joints.Tail.Pivot = mark
+	end
+	local body = rig.parts.Body
+	local hip = rig.parts.LegB.pivot.Y * size
+	folder.Parent = parent
+	local self = setmetatable({
+		Name = name,
+		Variant = variant,
+		Info = Animals.ByName[name],
+		Folder = folder,
+		Joints = joints,
+		Mark = mark,
+		Hip = hip,
+		Base = body.pivot * size,
+		Long = body.size.Z * size,
+		Tall = (body.pivot.Y + body.centre.Y + body.size.Y / 2) * size,
+		Scale = size,
+		Phase = math.random() * 6,
+		Clock = math.random() * 9,
+		Mood = "" :: string,
+		Held = false,
+		Lean = 0,
+		LeanV = 0,
+		Pitch = 0,
+		Fold = 0,
+		Jump = 0,
+		Tail = CFrame.new(),
+		Head = CFrame.new(),
+		Core = CFrame.new(),
+		Hidden = false,
+		Step = 0,
+		Steps = 0,
+		Key = key,
+	}, Beast)
+	self:face("Run")
+	return self
+end
+
+export type Beast = typeof(Beast.new("Pig", 1, workspace))
+
+function Beast.face(self: Beast, mood: Mood)
+	if self.Mood == mood then
+		return
+	end
+	self.Mood = mood
+	local shown = if mood == "Sleep" then "EyesShut" elseif mood == "Mad" then "EyesMad" else "EyesOpen"
+	for _, key in { "EyesOpen", "EyesShut", "EyesMad" } do
+		local joint = self.Joints[key]
+		if joint then
+			joint.Part.Transparency = if key == shown then 0 else 1
+		end
+	end
+end
+
+function Beast.hold(self: Beast, on: boolean)
+	if self.Held ~= on then
+		self.Held = on
+		local tail = self.Joints.Tail
+		if tail then
+			tail.Part.Transparency = if on then 1 else 0
+		end
+	end
+end
+
+function Beast.look(self: Beast, transparency: number)
+	for key, joint in self.Joints do
+		if string.sub(key, 1, 4) ~= "Eyes" and not (key == "Tail" and self.Held) then
+			joint.Part.Transparency = transparency
+		end
+	end
+end
+
+local sin, cos, abs, max = math.sin, math.cos, math.abs, math.max
+
+function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: number, dt: number)
+	local info = self.Info
+	local gait = info.Gait
+	local mood = self.Mood
+	self.Clock += dt
+	local t = self.Clock
+	local stride = max(self.Hip, 1.4) * (if gait == "Gallop" then 2.1 elseif gait == "Lope" then 1.9 elseif gait == "Bounce" then 2.4 elseif gait == "Biped" then 1.7 else 1.6)
+	local rate = math.min(speed / stride, 17)
+	if gait == "Fly" then
+		rate = 9
+	elseif gait == "Slide" then
+		rate = math.min(speed * 0.2, 13)
+	end
+	self.Phase += rate * dt
+	local p = self.Phase
+	local go = math.clamp(speed / 18, 0, 1)
+	self.Lean, self.LeanV = Util.spring(self.Lean, self.LeanV, math.clamp(turn / 26, -1, 1), 90, 13, dt)
+	local lean = self.Lean
+	local s = self.Scale
+	local bob, pitch, yaw, roll = 0, 0, -lean * 0.32, -lean * 0.2
+	local fr, fl, br, bl = 0, 0, 0, 0
+	local headX, headY, headZ = 0, -lean * 0.25, 0
+	local wing, jaw = 0, 0
+	local rear = 0
+	if gait == "Trot" or gait == "Crawl" then
+		local a = (if gait == "Crawl" then 0.6 else 0.85) * go
+		fr, bl, fl, br = sin(p) * a, sin(p) * a, -sin(p) * a, -sin(p) * a
+		bob = abs(cos(p)) * 0.12 * self.Hip * go
+		pitch = sin(p * 2) * 0.05 * go
+		roll += sin(p) * 0.05 * go
+		headX = -sin(p * 2 + 0.6) * 0.1 * go
+		if gait == "Crawl" then
+			yaw += sin(p) * 0.14 * go
+			headY -= sin(p) * 0.2 * go
+		end
+	elseif gait == "Gallop" or gait == "Lope" then
+		local a = (if gait == "Lope" then 0.72 else 1.02) * go
+		fr, fl = sin(p) * a, sin(p + 0.55) * a
+		br, bl = sin(p + 2.5) * a, sin(p + 3.05) * a
+		pitch = sin(p + 1.2) * (if gait == "Lope" then 0.09 else 0.15) * go
+		bob = max(0, sin(p + 1.9)) * (if gait == "Lope" then 0.16 else 0.3) * self.Hip * go
+		headX = -sin(p + 1.4) * 0.17 * go
+	elseif gait == "Bounce" then
+		local h = abs(sin(p * 0.5))
+		local a = go * (if self.Joints.WingR then 0.3 else 0.75)
+		fr, fl = cos(p) * a, cos(p + 0.2) * a
+		br, bl = -cos(p) * a, -cos(p + 0.2) * a
+		bob = h * 0.62 * max(self.Hip, 2) * go
+		pitch = cos(p) * 0.1 * go
+		headX = -cos(p) * 0.12 * go
+	elseif gait == "Biped" then
+		local a = 0.98 * go
+		br, bl = sin(p) * a, -sin(p) * a
+		bob = abs(cos(p)) * 0.16 * self.Hip * go
+		roll += sin(p) * 0.07 * go
+		pitch = 0.1 * go
+		headX = sin(p * 2) * 0.12 * go - 0.08 * go
+		wing = (0.3 + sin(p * 2) * 0.35) * go
+		jaw = (0.12 + abs(sin(p * 0.5)) * 0.2) * go
+	elseif gait == "Slide" then
+		pitch = -1.28 * go
+		bob = -(self.Base.Y - 1.3 * s) * go + abs(sin(p)) * 0.12
+		roll += sin(p * 0.5) * 0.08 * go
+		br, bl = -1 * go + sin(p) * 0.2, -1 * go - sin(p) * 0.2
+		headX = 1.1 * go
+		wing = 0.5 * go + sin(p) * 0.6 * go
+	elseif gait == "Fly" then
+		fr, fl, br, bl = -0.7, -0.7, -0.9, -0.9
+		bob = -sin(p) * 0.45 * s
+		pitch = 0.04 + sin(p) * 0.03
+		wing = sin(p) * 0.75
+		jaw = 0.12 + abs(sin(t * 1.4)) * 0.15
+		headX = -sin(p) * 0.06
+	end
+	if go < 1 and mood ~= "Sleep" then
+		local rest = 1 - go
+		bob += sin(t * 2.2) * 0.05 * s * rest
+		headY += sin(t * 0.7) * 0.3 * rest
+		headX += sin(t * 1.1) * 0.06 * rest
+	end
+	self.Fold = Util.approach(self.Fold, if mood == "Sleep" then 1 else 0, if mood == "Sleep" then 6 else 16, dt)
+	if self.Fold > 0.01 then
+		local f = self.Fold
+		bob -= (self.Hip * 0.62) * f - (0.06 + sin(t * 1.7) * 0.09) * s * f
+		fr, fl = fr - 1.35 * f, fl - 1.35 * f
+		br, bl = br + 1.35 * f, bl + 1.35 * f
+		headX -= (0.3 + sin(t * 1.7) * 0.04) * f
+		headZ += 0.12 * f
+	end
+	if mood == "Mad" then
+		pitch += sin(t * 15) * 0.2
+		bob += abs(sin(t * 15)) * 0.4 * s
+		headX += sin(t * 31) * 0.09 + 0.1
+		headZ += sin(t * 27) * 0.1
+		jaw += 0.3
+	elseif mood == "Wake" then
+		headX += 0.32
+		rear = 0.12
+	end
+	if air > 0.4 then
+		local a = math.clamp(air / 4, 0, 1)
+		fr, fl = fr * (1 - a) + 1.1 * a, fl * (1 - a) + 0.9 * a
+		br, bl = br * (1 - a) - 1.1 * a, bl * (1 - a) - 0.9 * a
+	end
+	pitch += rear + self.Pitch
+	bob += self.Jump
+	local base = self.Base
+	local core = at * CFrame.new(0, base.Y + bob, base.Z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, roll)
+	self.Core = core
+	local joints = self.Joints
+	local function set(joint: Joint?, turnBy: CFrame): CFrame
+		if not joint then
+			return core
+		end
+		local cf = core * CFrame.new(joint.Pivot - base) * turnBy
+		Mover.put(joint.Part, cf * joint.Centre)
+		return cf
+	end
+	Mover.put(joints.Body.Part, core * joints.Body.Centre)
+	local head = set(joints.Head, CFrame.Angles(headX, headY, headZ))
+	self.Head = head
+	for _, key in { "EyesOpen", "EyesShut", "EyesMad" } do
+		local eyes = joints[key]
+		if eyes then
+			Mover.put(eyes.Part, head * CFrame.new(eyes.Pivot - joints.Head.Pivot) * eyes.Centre)
+		end
+	end
+	if joints.Jaw then
+		Mover.put(joints.Jaw.Part, head * CFrame.new(joints.Jaw.Pivot - joints.Head.Pivot) * CFrame.Angles(-jaw, 0, 0) * joints.Jaw.Centre)
+	end
+	set(joints.LegFR, CFrame.Angles(fr, 0, 0))
+	set(joints.LegFL, CFrame.Angles(fl, 0, 0))
+	set(joints.LegBR, CFrame.Angles(br, 0, 0))
+	set(joints.LegBL, CFrame.Angles(bl, 0, 0))
+	if joints.WingR then
+		set(joints.WingR, CFrame.Angles(0, 0, wing))
+		set(joints.WingL, CFrame.Angles(0, 0, -wing))
+	end
+	local tail = core * CFrame.new(self.Mark - base)
+	self.Tail = tail
+	if joints.Tail then
+		if self.Held then
+			Mover.put(joints.Tail.Part, away)
+		else
+			Mover.put(joints.Tail.Part, tail * CFrame.Angles(sin(p * 0.5 + 1) * 0.15 * go, sin(t * 7) * (0.2 + 0.2 * go) * (1 - self.Fold), 0) * joints.Tail.Centre)
+		end
+	end
+	local beat = math.floor(p / math.pi)
+	if beat ~= self.Step then
+		self.Step = beat
+		self.Steps += 1
+	end
+end
+
+function Beast.free(self: Beast)
+	local list = pool[self.Key]
+	if not list then
+		list = {}
+		pool[self.Key] = list
+	end
+	if #list >= 4 then
+		self.Folder:Destroy()
+		return
+	end
+	for _, joint in self.Joints do
+		Mover.put(joint.Part, away)
+	end
+	table.insert(list, self)
+end
+
+return Beast

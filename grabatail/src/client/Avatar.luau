@@ -1,0 +1,252 @@
+--!strict
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
+local Rigs = require(Shared.Data.AnimalRigs) :: { [string]: any }
+local Models = require(script.Parent.Models)
+local Pose = require(script.Parent.Pose)
+
+local Avatar = {}
+local me = Players.LocalPlayer
+
+type Tail = { Weld: Weld, Base: CFrame, Seed: number, Centre: CFrame }
+type Wear = { Folder: Folder, Tails: { Tail }, Worn: string, Glove: string }
+type Body = { Joints: { [string]: Motor6D }, Root: BasePart, Pose: Pose.Pose?, At: CFrame? }
+
+local wears: { [Model]: Wear } = {}
+local bodies: { [Model]: Body } = {}
+
+local ids: { [string]: string } = { Idle = "rbxassetid://180435571", Run = "rbxassetid://180426354", Jump = "rbxassetid://125750702", Fall = "rbxassetid://180436148" }
+
+local function weld(part: BasePart, to: BasePart, offset: CFrame): Weld
+	part.Anchored = false
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	part.Massless = true
+	local joint = Instance.new("Weld")
+	joint.Part0, joint.Part1 = to, part
+	joint.C0 = offset
+	joint.Parent = part
+	return joint
+end
+
+local function dress(player: Player, character: Model)
+	local torso = character:FindFirstChild("Torso") :: BasePart?
+	if not torso then
+		return
+	end
+	local worn = (player:GetAttribute("Worn") or "") :: string
+	local glove = (player:GetAttribute("Glove") or "Bare") :: string
+	local old = wears[character]
+	if old then
+		if old.Worn == worn and old.Glove == glove then
+			return
+		end
+		old.Folder:Destroy()
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "Wear"
+	local wear: Wear = { Folder = folder, Tails = {}, Worn = worn, Glove = glove }
+	wears[character] = wear
+	if glove ~= "Bare" and Models.Infos["Glove" .. glove] then
+		for _, side in { "Right Arm", "Left Arm" } do
+			local arm = character:FindFirstChild(side) :: BasePart?
+			if arm then
+				local part = Models.clone("Glove" .. glove)
+				part.CFrame = arm.CFrame
+				weld(part, arm, Models.offset("Glove" .. glove, 1))
+				part.Parent = folder
+			end
+		end
+	end
+	local list = if worn == "" then {} else string.split(worn, ",")
+	for index, key in list do
+		local bits = string.split(key, ":")
+		local name, variant = bits[1], tonumber(bits[2]) or 1
+		local rig = Rigs[name]
+		local kind = Animals.Variants[variant]
+		if rig and kind then
+			local source = Models.folder("A_" .. name)
+			local mesh = (source:FindFirstChild("Tail" .. kind.Suffix) or source:FindFirstChild("Tail")) :: MeshPart?
+			if mesh then
+				local spec = rig.parts.Tail
+				local size = spec.size
+				local scale = math.min(1, 2.7 / math.max(size.X, size.Y, size.Z))
+				local part = mesh:Clone()
+				part.Transparency = 0
+				part.Size = size * scale
+				part.CFrame = torso.CFrame
+				local spread = if #list == 1 then 0 else (index - (#list + 1) / 2) / (#list - 1) * 2
+				local base = CFrame.new(spread * 0.7, -0.75 + (1 - math.abs(spread)) * 0.25, 0.45) * CFrame.Angles(0, 0, -spread * 0.9) * CFrame.Angles(0.45, 0, 0)
+				local joint = weld(part, torso, base * CFrame.new(spec.centre * scale))
+				part.Parent = folder
+				table.insert(wear.Tails, { Weld = joint, Base = base, Seed = index, Centre = CFrame.new(spec.centre * scale) })
+			end
+		end
+	end
+	folder.Parent = character
+end
+
+function Avatar.body(character: Model): Body?
+	local found = bodies[character]
+	if found then
+		return found
+	end
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return nil
+	end
+	local body: Body = { Joints = Pose.joints(character), Root = root }
+	bodies[character] = body
+	return body
+end
+
+function Avatar.set(character: Model, root: CFrame, pose: Pose.Pose)
+	local body = Avatar.body(character)
+	if body then
+		body.Pose = pose
+		body.At = root
+		if not body.Root.Anchored then
+			body.Root.Anchored = true
+		end
+		body.Root.CFrame = root
+	end
+end
+
+function Avatar.clear(character: Model)
+	local body = bodies[character]
+	if body and body.Pose then
+		body.Pose = nil
+		body.At = nil
+		for _, joint in body.Joints do
+			joint.Transform = CFrame.new()
+		end
+	end
+end
+
+local tracks: { [string]: AnimationTrack } = {}
+local playing = ""
+
+local function walk(character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+	if not humanoid then
+		return
+	end
+	local animator = humanoid:FindFirstChildOfClass("Animator") or humanoid:WaitForChild("Animator", 5)
+	if not animator then
+		return
+	end
+	table.clear(tracks)
+	playing = ""
+	for name, id in ids do
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		local ok, track = pcall(function()
+			return (animator :: Animator):LoadAnimation(animation)
+		end)
+		if ok then
+			track.Priority = Enum.AnimationPriority.Core
+			track.Looped = name ~= "Jump"
+			tracks[name] = track
+		end
+	end
+end
+
+local function play(name: string, speed: number)
+	if playing ~= name then
+		for key, track in tracks do
+			if key ~= name and track.IsPlaying then
+				track:Stop(0.12)
+			end
+		end
+		playing = name
+		if tracks[name] then
+			tracks[name]:Play(0.12)
+		end
+	end
+	if tracks[name] and name == "Run" then
+		tracks[name]:AdjustSpeed(speed)
+	end
+end
+
+function Avatar.start()
+	local function add(player: Player)
+		local function character(model: Model)
+			task.wait()
+			bodies[model] = nil
+			model:WaitForChild("Torso", 10)
+			dress(player, model)
+			if player == me then
+				walk(model)
+			end
+			model.AncestryChanged:Connect(function(_, parent)
+				if parent == nil then
+					bodies[model] = nil
+					wears[model] = nil
+				end
+			end)
+		end
+		player.CharacterAdded:Connect(character)
+		if player.Character then
+			task.spawn(character, player.Character)
+		end
+		for _, key in { "Worn", "Glove" } do
+			player:GetAttributeChangedSignal(key):Connect(function()
+				if player.Character then
+					dress(player, player.Character)
+				end
+			end)
+		end
+	end
+	Players.PlayerAdded:Connect(add)
+	for _, player in Players:GetPlayers() do
+		task.spawn(add, player)
+	end
+	RunService.PreSimulation:Connect(function()
+		for _, body in bodies do
+			if body.Pose then
+				Pose.apply(body.Joints, body.Pose)
+			end
+		end
+	end)
+	RunService.PreRender:Connect(function()
+		local t = os.clock()
+		local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
+		for character, wear in wears do
+			local root = character.PrimaryPart
+			if root and #wear.Tails > 0 and (root.Position - eye).Magnitude < 140 then
+				local fast = math.clamp(root.AssemblyLinearVelocity.Magnitude / 20, 0, 1)
+				for _, tail in wear.Tails do
+					tail.Weld.C0 = tail.Base * CFrame.Angles(math.sin(t * 5 + tail.Seed) * 0.08, math.sin(t * (4 + fast * 7) + tail.Seed * 1.3) * (0.22 + fast * 0.2), 0) * tail.Centre
+				end
+			end
+		end
+		local model = me.Character
+		local body = if model then bodies[model] else nil
+		local humanoid = if model then model:FindFirstChildOfClass("Humanoid") else nil
+		if not humanoid or (body and body.Pose) then
+			if playing ~= "" then
+				for _, track in tracks do
+					track:Stop(0)
+				end
+				playing = ""
+			end
+			return
+		end
+		local state = humanoid:GetState()
+		if state == Enum.HumanoidStateType.Jumping then
+			play("Jump", 1)
+		elseif state == Enum.HumanoidStateType.Freefall then
+			play("Fall", 1)
+		elseif humanoid.MoveDirection.Magnitude > 0.1 then
+			play("Run", humanoid.WalkSpeed / 14.5)
+		else
+			play("Idle", 1)
+		end
+	end)
+end
+
+return Avatar
