@@ -24,7 +24,8 @@ local Cargo = require(Shared.Cargo)
 -- inventory and sounds
 check("the bag holds 3", Cargo.HOLDERS.Bag.slots == 3)
 check("the storm has its own recording", Sounds.WEATHER.storm[1].id == 140722422545813)
-check("fear has a heart and a breath", Sounds.PANIC.heart ~= nil and Sounds.PANIC.breath ~= nil)
+check("fear is a quiet heartbeat, no breathing", Sounds.PANIC.heart ~= nil and Sounds.PANIC.breath == nil and Sounds.PANIC.volume <= 0.2)
+check("one low rumble under an enemy close by", #Sounds.DREAD == 1 and Sounds.DREAD[1].volume <= 0.25)
 
 -- sandstorm
 local storm = Weather.get("Sandstorm")

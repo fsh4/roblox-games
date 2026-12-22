@@ -83,11 +83,7 @@ function DreadController.start()
 		return
 	end
 	local remotes = Net.client()
-	local list = {}
-	for _, id in Sounds.DREAD do
-		table.insert(list, { id = id, volume = 0.45 })
-	end
-	local bed = SoundController.bed(list)
+	local bed = SoundController.bed(Sounds.DREAD)
 	local rim = buildVignette()
 	local cc = Instance.new("ColorCorrectionEffect")
 	cc.Name = "KervanDread"

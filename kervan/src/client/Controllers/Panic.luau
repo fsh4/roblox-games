@@ -1,6 +1,6 @@
 --!strict
--- v28: fear you can feel. With an enemy close at night the heart pounds louder and faster, the breath comes short,
--- the view trembles a little and the head keeps turning to check on whatever is behind.
+-- v28: fear you can feel. With an enemy close at night a quiet heartbeat comes up and quickens, the view
+-- trembles a little and the head keeps turning to check on whatever is behind.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -53,7 +53,6 @@ end
 
 function Panic.start()
 	local heart = loop(Sounds.PANIC.heart)
-	local breath = loop(Sounds.PANIC.breath)
 	local shown = 0
 	local rng = Random.new()
 	local lastShake = Vector3.zero
@@ -66,10 +65,8 @@ function Panic.start()
 		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local alive = hum ~= nil and hum.Health > 0
 		local k = if alive then shown else 0
-		heart.Volume = 0.75 * k
+		heart.Volume = Sounds.PANIC.volume * k
 		heart.PlaybackSpeed = 1 + 0.25 * k
-		local moving = hum ~= nil and hum.MoveDirection.Magnitude > 0.1
-		breath.Volume = (if moving then 0.5 else 0.3) * k
 		if hum then
 			local t = os.clock()
 			local amp = 0.07 * k

@@ -176,8 +176,8 @@ do
 		end
 	end
 	check("the groaning wind is gone", not groan)
-	check("the morning music is the soft one, the quietest of all", Sounds.CUES.dawn.id == 1846452922 and Sounds.CUES.dawn.volume <= 0.1 and Sounds.CUES.dawn.hold < 87)
-	check("road music stays quiet", Sounds.CUES.dusk.volume <= 0.2 and Sounds.CUES.oasis.volume <= 0.15)
+	check("the morning music is the soft one, no beat", Sounds.CUES.dawn.id == 1846452922 and Sounds.CUES.dawn.volume <= 0.1 and Sounds.CUES.dawn.hold < 87)
+	check("road music stays quiet", Sounds.CUES.dusk.id == 1838822672 and Sounds.CUES.dusk.volume <= 0.3 and Sounds.CUES.oasis.volume <= 0.15)
 	check("evening music starts before the night", Sounds.DUSK_HOUR < 19 and Sounds.DUSK_HOUR > 15)
 end
 

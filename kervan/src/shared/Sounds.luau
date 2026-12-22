@@ -29,11 +29,11 @@ Sounds.RIDE = {
 	ropes = { id = 9118714210, volume = 0.16 },
 }
 -- music on the road comes in moments and stays under the game: the start of a run and each
--- morning a soft swell with no beat, just over the wind (owner's call: hardly noticed), each evening a duduk, an oasis
+-- morning a soft swell with no beat, just over the wind (owner's call: hardly noticed), each evening soft night bowls, an oasis
 -- and the city
 Sounds.CUES = {
 	dawn = { id = 1846452922, volume = 0.1, hold = 78 }, -- APM "Desert Sunrise": slow strings and pads
-	dusk = { id = 9038242554, volume = 0.18, hold = 92 }, -- APM "Armenia Still on my Mind": a lone, sparse duduk
+	dusk = { id = 1838822672, volume = 0.27, hold = 92 }, -- APM "Hyacinth" (Night Sky Ambient): soft bowls, slow pads
 	oasis = { id = 9039803588, volume = 0.13, hold = 60 }, -- APM "Camel Bells"
 }
 -- the evening music starts at this hour, before the night warning and its howl
@@ -97,7 +97,7 @@ Sounds.TORCH = 9120193895
 Sounds.FIRE = 9112780193
 Sounds.SNORE = 9113587030
 -- v28: fear up close (own recordings, ElevenLabs): a pounding heart and short scared breaths
-Sounds.PANIC = { heart = 112114150119047, breath = 105199381655124 }
+Sounds.PANIC = { heart = 112114150119047, volume = 0.14 }
 -- v39 (own recordings, ElevenLabs): the darbuka's low doum and high tek, the whip's crack, the wandering
 -- merchant's cart and the chime when he shows up
 Sounds.DRUM = { doum = { 100918831903754, 119066963948727 }, tek = { 127856910937248, 101001172614430 } }
@@ -112,7 +112,7 @@ Sounds.SFX.chime = Sounds.CHIME
 Sounds.YELP = { 75942376609797, 121275926534329, 91185139088280 }
 Sounds.SFX.yelp = Sounds.YELP
 -- v22: the low dread bed under a night with enemies close
-Sounds.DREAD = { 9112775629, 9112795571 }
+Sounds.DREAD = { { id = 9112795571, volume = 0.2 } } -- hollow rumble
 
 function Sounds.asset(id: number | string): string
 	if type(id) == "string" then
