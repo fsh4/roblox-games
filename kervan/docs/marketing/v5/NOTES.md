@@ -28,3 +28,9 @@ Durum: onay bekliyor, Roblox'a yuklenmedi, reklamlar duraklatilmis.
 - D begenildi ama deve yana donuktu ve kosuyor gibi durmuyordu. Yeni poz: deve ekrana dogru dortnala, toz ve tas ucusuyor.
 - A onerilen secenek (yuz tam onden, oyundaki deveye daha yakin). B'de bas ayiya benziyor.
 - Durum: secim ve yukleme onayi bekliyor. D'nin yerine gecer.
+
+## Reklam: YOU gallop (2026-12-22 14:16 TR)
+
+- E_you_gallop_A, asset 109036611571030, Roblox denetimi onayli. Mevcut kampanyaya eklendi, tek acik reklam bu.
+- Gunluk butce 2,85 $ (degismedi), bitis 27 Aralik 23:59 TR, baslangicta kalan kredi 17,35 $.
+- Duzeltme: onceki raporlarda iki eski reklamin etiketi ters yazildi. Dogrusu: KM 60 CTR %1,69 (8157 gosterim), FASTER CTR %1,52 (2838 gosterim). Ikisi de kapali.

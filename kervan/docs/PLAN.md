@@ -95,6 +95,7 @@ Universe 10778249829, place 118501891249879 (tek place: lobi + yolculuk, yolculu
 | v58 | Yeni thumbnail seti: kule, inatci deve, gece kampi oyunun kendi modellerinden Blender renderi (tools/thumbs), onay bekliyor | tamam |
 | v59 | Oyun sahibinin YOU kovalamaca thumbnaili: deve oyundaki deveye benzetildi, sandiklar duzeldi, 1920x1080; 3D set iptal; yukleme onayi bekliyor | tamam |
 | v60 | YOU thumbnaili: deve ekrana dogru dortnala kosuyor, iki secenek (A oneriliyor); secim ve yukleme onayi bekliyor | tamam |
+| v61 | Reklam: YOU gallop (A) mevcut kampanyada yayinda, gunluk 2,85 $, 27 Aralik'a kadar; KM 60 ve FASTER kapali; eski rapor etiketleri duzeltildi | tamam |
 | 9 | Duraklar ve evler: kuyu, kerpic ev, avlulu ev, degirmen, oba, coban kulubesi; arama, sandik, kilit, tuzak, nadirlik, kotu sans korumasi | |
 | 10 | Hirsizlar: yankesici, saksagan, gece sizani; uyari, iz, hirsiz ini, odul fisi | Adalet testi (T3) |
 | 11 | Kervansaray (satis, kayit, yol oylamasi) + Bolge 2 Kum Tepeleri + kum firtinasi + atli yagmaci + gomulu kervan | |
