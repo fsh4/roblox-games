@@ -58,7 +58,7 @@ function Pens.crate(index: number): CFrame
 end
 
 function Pens.stand(index: number): CFrame
-	return Pens.at(index) * CFrame.new(-7.6, 3.2, 5) * CFrame.Angles(0, math.pi + 0.5, 0)
+	return Pens.at(index) * CFrame.new(-11.2, 3.2, 3.4) * CFrame.Angles(0, math.pi + 0.35, 0)
 end
 
 function Pens.sign(index: number): Vector3

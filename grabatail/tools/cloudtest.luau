@@ -76,8 +76,12 @@ try("sounds and pictures", function()
 	local list, bad, n = {}, {}, 0
 	local function add(value)
 		if type(value) == "table" then
-			for _, inner in value do
-				add(inner)
+			for key, inner in value do
+				if key == "Id" and type(inner) == "number" then
+					table.insert(list, inner)
+				else
+					add(inner)
+				end
 			end
 		elseif type(value) == "string" and string.match(value, "^rbxassetid://%d+$") then
 			table.insert(list, tonumber(string.match(value, "%d+")))
@@ -85,12 +89,8 @@ try("sounds and pictures", function()
 	end
 	local scripts = game:GetService("StarterPlayer").StarterPlayerScripts:GetDescendants()
 	for _, item in scripts do
-		if item.Name == "Assets" and item:IsA("ModuleScript") then
+		if (item.Name == "Assets" or item.Name == "Recordings") and item:IsA("ModuleScript") then
 			add(require(item))
-		elseif item.Name == "Recordings" and item:IsA("ModuleScript") then
-			for _, id in require(item).list() do
-				add(id)
-			end
 		end
 	end
 	for index, id in list do
@@ -111,6 +111,41 @@ try("sounds and pictures", function()
 	end
 	assert(#bad == 0 and n == #list and n > 40, n .. " of " .. #list .. " read, " .. table.concat(bad, ", "))
 	return n .. " assets answer"
+end)
+try("sound engine", function()
+	local folder = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("Sound", true).Parent
+	local Audio, Voices, Animals = require(folder.Sound), require(folder.Voices), require(Shared.Animals)
+	Audio.warm({ "Swing", "Yank", "Boost", "Latch", "Chain", "Quack" })
+	Audio.play("Boost")
+	Audio.chain(4)
+	Audio.loop("Wind", 0.5)
+	Audio.song("Meadow", 0.5)
+	Audio.muffle(true, 0.2)
+	local n = 0
+	for _, info in Animals.List do
+		assert(Voices[info.Name] or (Voices.List and Voices.List[info.Name]) or pcall(Audio.voice, info.Name, 1), info.Name)
+		Audio.voice(info.Name, 1)
+		n += 1
+	end
+	task.wait(1)
+	local groups = {}
+	for _, item in game:GetService("SoundService"):GetDescendants() do
+		if item:IsA("CompressorSoundEffect") or item:IsA("EqualizerSoundEffect") then
+			table.insert(groups, item.ClassName .. " on " .. item.Parent.Name)
+		end
+	end
+	assert(#groups >= 3, table.concat(groups, ", "))
+	return n .. " voices, " .. table.concat(groups, ", ")
+end)
+try("swing", function()
+	local Swing = require(Shared.Swing)
+	local found = {}
+	for step = 0, 430 do
+		local how, level = Swing.judge(step / 100, false)
+		found[how .. level] = (found[how .. level] or 0) + 1
+	end
+	assert(found.Perfect1 and found.Perfect2 and found.Perfect3 and found.Slip1, "windows")
+	return "perfect " .. found.Perfect1 .. "/" .. found.Perfect2 .. "/" .. found.Perfect3
 end)
 try("catch odds", function()
 	local Catch, Animals = require(Shared.Catch), require(Shared.Animals)
@@ -196,6 +231,9 @@ local function play(seed, start, trained, skill, first)
 			end
 			want += (rng:NextNumber() - 0.5) * 10 * (1 - skill)
 			steer = math.clamp((want - u) / 4, -1, 1)
+		end
+		if sim.Phase == "Aim" and sim.T > 0.6 and math.abs(sim.Swing) < 0.9 - skill * 0.6 and rng:NextNumber() < (0.8 + skill * 4) / 30 then
+			sim:tap()
 		end
 		if sim.Phase == "Drag" and sim.Lock and rng:NextNumber() < (1.2 + skill * 5) / 30 * (if sim.Mount.Age > 2.5 or sim.Grip < sim.Max * 0.6 then 1 else 0.15) and math.abs(sim.Lock.U - sim.U) < 14 * skill + 4 then
 			sim:tap()

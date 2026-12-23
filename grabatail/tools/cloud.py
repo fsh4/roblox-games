@@ -127,6 +127,8 @@ def main():
     command = sys.argv[1]
     if command == "publish":
         print(publish(sys.argv[2]))
+    elif command == "save":
+        print(publish(sys.argv[2], "Saved"))
     elif command == "describe":
         status, body = describe(sys.argv[2])
         print(status, body.get("displayName") if isinstance(body, dict) else body)
