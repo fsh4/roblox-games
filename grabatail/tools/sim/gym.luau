@@ -64,7 +64,7 @@ for _ = 1, 26 do
 end
 local quick = profile.Trained - before
 check("tapping is about twice as fast, got " .. quick, quick >= 10 and quick <= 16)
-World.snapshot("train", p1)
+World.snapshot("train", p1, { keep = true })
 face("face", Layout.gym(index))
 World.within(c1, function()
 	World.module(c1, "Net").send("Bar")

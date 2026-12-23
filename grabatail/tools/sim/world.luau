@@ -518,11 +518,12 @@ function World.snapshot(name, player, options)
 			end
 		end
 	end
+	local orbit
 	if player and camera.CameraType.Name ~= "Scriptable" and player.Character and not options.keep then
 		local at = player.Character.HumanoidRootPart.CFrame.Position + Vector3.new(0, 1.5, 0)
-		camera.CFrame = CFrame.lookAt(at + (options.orbit or Vector3.new(0, 4.4, 12)), at)
+		orbit = CFrame.lookAt(at + (options.orbit or Vector3.new(0, 4.4, 12)), at)
 	end
-	local cf = options.cf or camera.CFrame
+	local cf = options.cf or orbit or camera.CFrame
 	local boards, plates, decals, beams, flats = {}, {}, {}, {}, {}
 	for _, item in everything do
 		if item.ClassName == "BillboardGui" and item.Enabled then
