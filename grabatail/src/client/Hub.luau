@@ -419,6 +419,7 @@ function Hub.start()
 		Menu.show(Run.State == "Hub")
 		while true do
 			task.wait(0.1)
+			Run.watch(0.1, Result.shown())
 			watch()
 			choose()
 			Pen.next(Store.coins())

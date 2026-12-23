@@ -65,6 +65,8 @@ Rarity: Common, Uncommon, Rare, Epic, Legendary, Mythic. Weight inside a world: 
 Size at the reveal: Normal, Big 1/4 (x2), Huge 1/20 (x5), Massive 1/150 (x15). Skin: Golden 1/25 (x3), Diamond 1/120 (x8), Rainbow 1/600 (x25). Chance = base * luck, capped at 60 %. A skin seen on the road is kept.
 Luck = 1 + distance part + perfect grabs + glove + friends + pass + event. The server computes it from its own numbers.
 
+Lobby walk speed is `Config.Walk` = 20.
+
 ## Cooldowns
 Leap 0.9 s after a landing (button shows the ring), missed swipe 0.6 s and costs grip, new run 1.5 s after coming home, all buys 0.3 s.
 
@@ -87,7 +89,7 @@ Gloves 0 / 250 / 2,500 / 25K / 300K / 4M / 50M / 800M. Pace of a simulated playe
 - Avatars are R15 with one fixed height and width; every pose is written on the joints before physics.
 - Voxel models: `tools/vox` (python) -> GLB -> Open Cloud -> `.rbxm` in `assets/models`, so nothing is loaded from the web at runtime.
 - `tools/vox/check.py` looks for flicker (coplanar faces), loose parts and eyes that are not seated in the head.
-- Offline play tests in `tools/sim`: tests, pens, economy, balance, panels, long, multi, tour, worlds, reveals, moon, swing, aims, ear. `tools/shots.sh` draws their frames.
+- Offline play tests in `tools/sim`: tests, pens, economy, balance, panels, long, multi, tour, worlds, reveals, moon, swing, aims, ear, back (falls and homes in a row, then the lobby UI and shop must work), rescue (stuck result screen). `tools/shots.sh` draws their frames.
 - `tools/cloudtest.luau` checks a saved version on a real Roblox server before it is published.
 - Store pictures: `python3 tools/vox/poster.py <dir> icon_art t_rex t_pen t_moon home` from the frames of worlds 5, worlds 6, tour and first; `tools/storepage.py` uploads them.
 

@@ -53,6 +53,10 @@ Kit.button(card, { W = 158, H = 168, Paint = "Blue", Text = "Pen", TextSize = 52
 	leave(Result.Home)
 end)
 
+function Result.shown(): boolean
+	return box.Visible
+end
+
 function Result.hide()
 	box.Visible = false
 	GuiService.SelectedObject = nil

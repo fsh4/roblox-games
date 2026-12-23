@@ -2,6 +2,7 @@
 return {
 	Title = "GRAB A TAIL",
 	SaveKey = "tails_v1",
+	Walk = 20,
 	Half = 24,
 	Piece = 200,
 	StateRate = 10,

@@ -3,7 +3,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Pens = require(ReplicatedStorage:WaitForChild("Shared").Pens)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Pens = require(Shared.Pens)
 
 local Characters = {}
 
@@ -67,7 +69,7 @@ function Characters.spawn(player: Player)
 		old:Destroy()
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
-	humanoid.WalkSpeed = 22
+	humanoid.WalkSpeed = Config.Walk
 	humanoid.UseJumpPower = false
 	humanoid.JumpHeight = 8
 	humanoid.DisplayName = player.DisplayName

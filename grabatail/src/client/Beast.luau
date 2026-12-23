@@ -45,6 +45,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 	local key = name .. variant .. ":" .. size
 	local old = wake(key)
 	if old then
+		old.Resting = false
 		old.Folder.Parent = parent
 		old.Pitch, old.Jump, old.Fold, old.Lean, old.LeanV = 0, 0, 0, 0, 0
 		old.Stroll, old.Nod, old.Look = false, 0, 0
@@ -351,6 +352,10 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 end
 
 function Beast.free(self: Beast)
+	if self.Resting then
+		return
+	end
+	self.Resting = true
 	for _, joint in self.Joints do
 		Mover.put(joint.Part, away)
 	end

@@ -217,8 +217,17 @@ method("Instance", "WaitForChild", function(inst, name, limit)
 		task.wait()
 	end
 end)
+local gone = setmetatable({}, { __mode = "k" })
+local function own(inst)
+	if gone[data(inst)] then
+		error("The Parent property of " .. inst.Name .. " is locked", 2)
+	end
+	return inst
+end
 method("Instance", "SoftDestroy", function(inst)
+	gone[data(inst)] = true
 	for _, item in inst:GetDescendants() do
+		gone[data(item)] = true
 		signal(item, "Destroying"):Fire()
 		item.Parent = nil
 	end
@@ -670,6 +679,7 @@ local function adapt(source)
 		source = string.gsub(source, "(%f[%w_]" .. name .. ")%.Position%f[^%w_]", "%1.CFrame.Position")
 	end
 	source = string.gsub(source, ":Destroy%(%)", ":SoftDestroy()")
+	source = string.gsub(source, "([%w_][%w_%.]*)%.Parent = ", "OWN(%1).Parent = ")
 	source = string.gsub(source, "Players%.LocalPlayer", "LOCAL_PLAYER")
 	source = string.gsub(source, "Workspace%.CurrentCamera", "CURRENT_CAMERA()")
 	source = string.gsub(source, "%.IsPlaying", ":GetAttribute('Playing')")
@@ -720,6 +730,7 @@ function Engine.run(module)
 		return 1766448000 + (Engine.DayShift or 0) * 86400 + math.floor(Engine.Time)
 	end
 	env.os = clock
+	env.OWN = own
 	env.LOCAL_PLAYER = Engine.Context.player
 	env.CURRENT_CAMERA = function()
 		return Engine.camera(Engine.Context)

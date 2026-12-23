@@ -92,13 +92,23 @@ local function tune(index: number, start: boolean?): string
 	return if start and self and self.Luck.Stampede then "Stampede" else Worlds.List[index].Name
 end
 
+local function leave()
+	local fn = Run.Leave
+	if fn then
+		local ok, why = pcall(fn)
+		if not ok then
+			warn("leave", why)
+		end
+	end
+end
+
 local function release()
 	for mount, beast in herd do
 		beast:free()
 		herd[mount] = nil
 	end
 	if rider then
-		rider:free()
+		rider:free(true)
 		rider = nil
 	end
 	Others.Mine = nil
@@ -121,7 +131,7 @@ local function walk(on: boolean)
 	local character = me.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.WalkSpeed = if on then 22 else 0
+		humanoid.WalkSpeed = if on then Config.Walk else 0
 		humanoid.JumpHeight = if on then 8 else 0
 	end
 end
@@ -666,9 +676,7 @@ function Run.begin(index: number, quick: boolean?)
 	local r = getRoad()
 	local profile = Store.Profile
 	local function go()
-		if Run.Leave then
-			Run.Leave()
-		end
+		leave()
 		release()
 		ended, asked = false, false
 		rate, want, stop, lesson = 1, 1, 0, 0
@@ -747,9 +755,7 @@ function Run.home()
 	if Run.State ~= "Result" then
 		return
 	end
-	if Run.Leave then
-		Run.Leave()
-	end
+	leave()
 	walk(true)
 	local character = me.Character
 	Camera.release(if character then character:FindFirstChildOfClass("Humanoid") else nil)
@@ -759,6 +765,29 @@ function Run.home()
 		(Workspace.CurrentCamera :: Camera).CFrame = CFrame.lookAt(at - look * 15 + Vector3.new(0, 7, 0), at + look * 6)
 	end
 	state("Hub")
+end
+
+local waited = 0
+function Run.watch(dt: number, shown: boolean)
+	local lost = Run.State == "Run" and ended and asked and sim ~= nil and not Wipe.Busy
+	local stuck = Run.State == "Result" and not shown
+	if not lost and not stuck then
+		waited = 0
+		return
+	end
+	waited += dt
+	if waited > 9 then
+		waited = 0
+		Input.enable(false)
+		Hud.stop()
+		if lost then
+			state("Result")
+		end
+		if sim then
+			arrive()
+		end
+		Run.home()
+	end
 end
 
 function Run.Lobby(): boolean
