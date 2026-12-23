@@ -20,6 +20,9 @@ def table(state, kind):
 
 def main(kinds):
     state = json.load(open(STATE)) if os.path.exists(STATE) else {}
+    for kind in KINDS:
+        there = {os.path.splitext(f)[0] for f in os.listdir(f"{ROOT}/assets/{kind}")}
+        state[kind] = {n: v for n, v in state.get(kind, {}).items() if n in there}
     for kind in kinds:
         asset_type, mimes = KINDS[kind]
         done = state.setdefault(kind, {})

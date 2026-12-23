@@ -1,6 +1,7 @@
 """python synth.py: writes the game's interface sounds and both songs to assets/sounds (numpy only, no samples)"""
 import os
 import subprocess
+import sys
 import wave
 
 import numpy as np
@@ -365,6 +366,59 @@ def fx():
     add(y, bell(hz(91), .6, .9), .28, .4)
     add(y, bell(hz(95), .6, .9), .3, .3)
     out["Buy"] = y
+    y = np.zeros(int(.22 * SR))
+    add(y, thump(330, 190, .07), 0, .5)
+    add(y, moving(.14, 700, 2300, .5, .4), .01, .35)
+    add(y, bell(hz(83), .16, .35), .05, .22)
+    out["Open"] = y
+
+    y = np.zeros(int(.2 * SR))
+    add(y, moving(.12, 2000, 650, .5, .3), 0, .32)
+    add(y, thump(270, 150, .08), .06, .55)
+    out["Close"] = y
+
+    y = np.zeros(int(.3 * SR))
+    for at, f in ((0, 247), (.105, 196)):
+        t = t_(.16)
+        add(y, (np.sin(2 * np.pi * f * t) + .35 * np.sin(4 * np.pi * f * t) + .12 * np.sin(6 * np.pi * f * t)) * np.exp(-t * 26), at, .6)
+        add(y, thump(f * .9, f * .5, .08), at, .35)
+    out["No"] = y
+
+    y = np.zeros(int(.34 * SR))
+    add(y, moving(.24, 520, 2900, .55, .42), 0, .9)
+    add(y, moving(.2, 2100, 700, .6, .3), .09, .4)
+    out["Swipe"] = y
+
+    y = np.zeros(int(1.05 * SR))
+    for i in range(7):
+        add(y, bell(hz((91, 95, 88, 98, 93, 100, 95)[i]) * (1 + rng.uniform(-.004, .004)), .22, .7), .02 + i * .045 + rng.uniform(0, .012), .22)
+    add(y, thump(250, 120, .1), 0, .5)
+    add(y, bell(hz(88), .7, 1), .34, .42)
+    add(y, bell(hz(92), .7, 1), .345, .3)
+    out["Sell"] = y
+
+    y = np.zeros(int(1.9 * SR))
+    for i, n in enumerate((62, 67, 71, 74, 79, 83)):
+        add(y, banjo(n), i * .042, .36)
+    add(y, notes([86, 91, 95, 98, 103], 1, .075, .34, .6), .24)
+    for i in range(9):
+        add(y, bell(hz(98 + (0, 5, 9, 2, 12, 7, 14, 5, 9)[i]), .3, .4), .5 + i * .06 + rng.uniform(0, .02), .07)
+    out["Lucky"] = y
+
+    y = np.zeros(int(1.5 * SR))
+    for i, n in enumerate((67, 71, 74, 79)):
+        add(y, uke(n), i * .05, .4)
+    for n in (72, 76, 79, 84):
+        add(y, uke(n), .3, .28)
+    add(y, bell(hz(91), .7, .7), .32, .24)
+    add(y, thump(180, 80, .2), .3, .4)
+    out["Safe"] = y
+
+    y = np.zeros(int(.5 * SR))
+    add(y, pluck(72, .4), 0, .5)
+    add(y, pluck(79, .45), .09, .5)
+    add(y, bell(hz(91), .3, .4), .1, .12)
+    out["Hello"] = y
     return out
 
 
@@ -386,6 +440,10 @@ def save(name, y, peak=.7, kbps="96k"):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    only = sys.argv[1:]
     for k, y in fx().items():
+        if only and k not in only:
+            continue
         print(k, round(save(k, y), 2), end="  ")
-    print("Ride", save("Ride", ride(), .8, "128k"), "Fair", save("Fair", fair(), .8, "128k"))
+    if not only:
+        print("Ride", save("Ride", ride(), .8, "128k"), "Fair", save("Fair", fair(), .8, "128k"))

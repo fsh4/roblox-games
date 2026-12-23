@@ -150,6 +150,7 @@ local events = {
 	UnreliableRemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	BindableEvent = { "Event" },
 	UserInputService = { "InputBegan", "InputChanged", "InputEnded", "WindowFocusReleased", "LastInputTypeChanged" },
+	Sound = { "Ended" },
 	GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputEnded" },
 	GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" },
 	MarketplaceService = { "PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished" },
@@ -375,6 +376,12 @@ method("Sound", "Play", function(inst)
 end)
 method("Sound", "Stop", function(inst)
 	inst:SetAttribute("Playing", false)
+end)
+method("Sound", "Pause", function(inst)
+	inst:SetAttribute("Playing", false)
+end)
+method("Sound", "Resume", function(inst)
+	inst:Play()
 end)
 method("GuiService", "IsTenFootInterface", function()
 	return false

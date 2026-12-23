@@ -19,7 +19,7 @@ local Cards = require(script.Parent.UI.Cards)
 local Theme = require(script.Parent.UI.Theme)
 
 type Guest = { Id: number, Beast: Beast.Beast, Slot: number, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Push: number }
-type Yard = { Index: number, Owner: number, Slots: number, Folder: Folder, Fence: string, Shell: MeshPart?, Pads: { MeshPart }, Next: MeshPart?, Price: BillboardGui?, PriceText: TextLabel?, Titles: { TextLabel }, Lines: { TextLabel }, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number }
+type Yard = { Index: number, Owner: number, Slots: number, Folder: Folder, Fence: string, Shell: MeshPart?, Pads: { MeshPart }, Next: MeshPart?, Price: BillboardGui?, PriceText: TextLabel?, Titles: { TextLabel }, Lines: { TextLabel }, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Call: number }
 
 local Pen = {}
 Pen.Hide = nil :: number?
@@ -57,7 +57,7 @@ local function build(index: number): Yard
 	local home = Instance.new("Folder")
 	home.Name = "Pen" .. index
 	home.Parent = folder
-	local yard: Yard = { Index = index, Owner = 0, Slots = 0, Folder = home, Fence = "", Pads = {}, Titles = {}, Lines = {}, Guests = {}, Rows = {}, Rate = 0, Rest = 0, Coin = math.random() * 3 }
+	local yard: Yard = { Index = index, Owner = 0, Slots = 0, Folder = home, Fence = "", Pads = {}, Titles = {}, Lines = {}, Guests = {}, Rows = {}, Rate = 0, Rest = 0, Coin = math.random() * 3, Call = 1 + math.random() * 5 }
 	shell(yard, "PenWood")
 	local at = Layout.at(index)
 	for _, side in { at * CFrame.new(0, 16.1, -22.46), at * CFrame.new(0, 16.1, -19.94) * CFrame.Angles(0, math.pi, 0) } do
@@ -278,6 +278,23 @@ function Pen.step(dt: number)
 				end
 				local guest = list[math.random(#list)]
 				Fx.burst("Coin", guest.At + Vector3.new(0, guest.Beast.Tall + 1, 0), 3)
+			end
+		end
+		if far < 60 and next(yard.Guests) and not Pen.Quiet then
+			yard.Call -= dt
+			if yard.Call < 0 then
+				yard.Call = 4 + math.random() * 7
+				local near: Guest?, gap = nil, 44
+				for _, guest: Guest in yard.Guests do
+					local away = (guest.At - eye).Magnitude * (0.6 + math.random() * 0.8)
+					if away < gap then
+						near, gap = guest, away
+					end
+				end
+				if near then
+					near.Hop = 0.42
+					Audio.at(near.Beast.Info.Voice, near.At + Vector3.new(0, 3, 0), 62, 1.02 + math.random() * 0.14, 0.7)
+				end
 			end
 		end
 		if yard.Price then

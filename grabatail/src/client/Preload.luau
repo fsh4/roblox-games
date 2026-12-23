@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Worlds = require(Shared.Worlds)
 local Assets = require(script.Parent.Assets)
+local Recordings = require(script.Parent.Recordings)
 local Store = require(script.Parent.Store)
 
 local Preload = {}
@@ -31,11 +32,13 @@ end
 
 local function sounds(): { any }
 	local list = {}
-	for name, id in Assets.Sounds do
-		local sound = Instance.new("Sound")
-		sound.Name = name
-		sound.SoundId = id
-		table.insert(list, sound)
+	for _, ids in { Assets.Sounds, Recordings.list() } do
+		for name, id in ids do
+			local sound = Instance.new("Sound")
+			sound.Name = name
+			sound.SoundId = id
+			table.insert(list, sound)
+		end
 	end
 	return list
 end

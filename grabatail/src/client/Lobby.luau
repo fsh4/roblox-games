@@ -166,8 +166,8 @@ end
 Lobby.Cannon = nil :: TextLabel?
 
 local voices: { Sound } = {}
-local function noise(name: string, at: Vector3, loud: number, far: number)
-	local sound = Audio.place(name, at, loud, far, folder)
+local function noise(name: string, at: Vector3, loud: number, far: number, pitch: number?)
+	local sound = Audio.place(name, at, loud, far, folder, pitch)
 	if sound then
 		table.insert(voices, sound)
 	end
@@ -196,9 +196,9 @@ function Lobby.start()
 		end
 	end
 	local fall = Data.Hub.fall
-	noise("Water", Vector3.new(fall.x, 6, fall.z), 0.5, 90)
-	noise("Birds", Vector3.new(-90, 30, 160), 0.3, 190)
-	noise("Birds", Vector3.new(90, 30, 90), 0.26, 190)
+	noise("Water", Vector3.new(fall.x, 6, fall.z), 0.22, 95)
+	noise("Birds", Vector3.new(-90, 30, 160), 0.9, 200, 0.94)
+	noise("Birds", Vector3.new(90, 30, 90), 0.8, 200, 1.06)
 end
 
 local sparkle = 0

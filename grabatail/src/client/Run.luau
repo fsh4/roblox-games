@@ -145,7 +145,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Flair.wave(getRoad():frame(a.S - a.Rear, a.U, 0.3), "ffffff", 20)
 	elseif kind == "Yank" then
 		Fx.shake(0.55)
-		Audio.song("Ride")
+		Audio.song(Worlds.List[self.World].Name)
 		Hud.run(true)
 		if self.Luck.First then
 			hint("Steer")
@@ -259,6 +259,7 @@ local function handle(self: Sim.Sim, event: { any })
 		end
 	elseif kind == "World" then
 		Sky.set(a, 2.2)
+		Audio.song(Worlds.List[a].Name)
 		Audio.play("World")
 		Hud.world(a)
 		Net.send("Step", Worlds.List[a].Name)
