@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Audio = require(script.Parent.Parent.Sound)
+local Guard = require(script.Parent.Parent.Guard)
 local Input = require(script.Parent.Parent.Input)
 local Store = require(script.Parent.Parent.Store)
 local Util = require(ReplicatedStorage:WaitForChild("Shared").Util)
@@ -135,7 +136,7 @@ function Modal.new(name: string, title: string, icon: string, w: number, h: numb
 			GuiService.SelectedObject = nil
 			local after = panel.OnClose
 			if after then
-				after()
+				Guard.run(name, after)
 			end
 			if not quiet then
 				tell(false)

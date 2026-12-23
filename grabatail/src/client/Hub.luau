@@ -17,6 +17,7 @@ local Crate = require(script.Parent.Crate)
 local Fit = require(script.Parent.Fit)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
+local Guard = require(script.Parent.Guard)
 local Guide = require(script.Parent.Guide)
 local Lobby = require(script.Parent.Lobby)
 local Marks = require(script.Parent.Marks)
@@ -248,10 +249,8 @@ local function choose()
 	Menu.ask(nil)
 end
 
-local function step(dt: number)
+local function scene(dt: number)
 	clock += dt
-	Lobby.step(dt)
-	Pen.step(dt)
 	nap -= dt
 	local puff = nap <= 0
 	if puff then
@@ -275,6 +274,9 @@ local function step(dt: number)
 			Fx.burst("Glow", STATUE.Position + Vector3.new(math.random(-3, 3), math.random(1, 6), math.random(-3, 3)), 2, "ffe27a")
 		end
 	end
+end
+
+local function guide(dt: number)
 	if Run.State == "Hub" and Menu.free() then
 		local spot, target = nil, nil
 		for _, gate in gates do
@@ -296,12 +298,22 @@ local function step(dt: number)
 	end
 	local part = root()
 	Guide.step(if Run.State == "Hub" and part then part.CFrame.Position else nil, dt)
-	Others.step(Run.road(), -60, dt)
-	RoadView.step(0, dt)
-	Crate.step(dt)
-	Fx.step(dt)
-	Flair.step(dt)
-	Mover.flush()
+end
+
+local function step(dt: number)
+	Guard.run("Lobby", Lobby.step, dt)
+	Guard.run("Pen", Pen.step, dt)
+	Guard.run("Scene", scene, dt)
+	Guard.run("Guide", guide, dt)
+	Guard.run("Others", Others.step, Run.road(), -60, dt)
+	Guard.run("Road", RoadView.step, 0, dt)
+	if Run.State == "Result" then
+		Guard.run("Crate", Crate.step, dt)
+	end
+	Guard.run("Fx", Fx.step, dt)
+	Guard.run("Flair", Flair.step, dt)
+	Guard.run("Mover", Mover.flush)
+	Guard.run("RoadSync", RoadView.sync, Run.road(), 0, {})
 end
 
 local jumped = 0
@@ -409,7 +421,6 @@ function Hub.start()
 	RunService.PreRender:Connect(function(dt)
 		if Store.Profile and Run.Lobby() then
 			step(math.min(dt, 0.1))
-			RoadView.sync(Run.road(), 0, {})
 		end
 	end)
 	task.spawn(function()
@@ -417,11 +428,13 @@ function Hub.start()
 			task.wait(0.1)
 		end
 		Menu.show(Run.State == "Hub")
-		while true do
-			task.wait(0.1)
-			Run.watch(0.1, Result.shown())
-			watch()
-			choose()
+		local function tick()
+			Guard.run("Watch", Run.watch, 0.1)
+			if not Menu.right() then
+				Menu.show(Run.State == "Hub")
+			end
+			Guard.run("Zones", watch)
+			Guard.run("Choose", choose)
 			Pen.next(Store.coins())
 			if Run.State == "Hub" then
 				Run.music()
@@ -432,6 +445,10 @@ function Hub.start()
 				local player = if id then Players:GetPlayerByUserId(id) else nil
 				label.Text = if player then player.DisplayName .. " is at " .. Util.comma(math.max(0, math.floor((Others.Views[id :: number] :: any).S))) .. " m" else "Nobody is riding"
 			end
+		end
+		while true do
+			task.wait(0.1)
+			Guard.run("Tick", tick)
 		end
 	end)
 end

@@ -86,10 +86,11 @@ Income is settled on the server from the time that passed, the client only shows
 Gloves 0 / 250 / 2,500 / 25K / 300K / 4M / 50M / 800M. Pace of a simulated player: 5 min $10-430/s, 4 h $4.7-9.5M/s with 18 pets and the last glove.
 
 ## Tech
+- `Guard.luau` runs every lobby and ride part on its own, so one error cannot stop the others. `Run.watch` brings a player who is stuck for 9 s back to the lobby. The first time an error shows up it is printed as `[Guard]` in the F9 console.
 - Avatars are R15 with one fixed height and width; every pose is written on the joints before physics.
 - Voxel models: `tools/vox` (python) -> GLB -> Open Cloud -> `.rbxm` in `assets/models`, so nothing is loaded from the web at runtime.
 - `tools/vox/check.py` looks for flicker (coplanar faces), loose parts and eyes that are not seated in the head.
-- Offline play tests in `tools/sim`: tests, pens, economy, balance, panels, long, multi, tour, worlds, reveals, moon, swing, aims, ear, back (falls and homes in a row, then the lobby UI and shop must work), rescue (stuck result screen). `tools/shots.sh` draws their frames.
+- Offline play tests in `tools/sim`: tests, pens, economy, balance, panels, long, multi, tour, worlds, reveals, moon, swing, aims, ear, back (falls and homes in a row, then the lobby UI and shop must work), rescue (breaks 18 functions on purpose, the player must still get back to a working lobby), savanna (new player reaches it for the first time), chain (many short rides). `tools/shots.sh` draws their frames.
 - `tools/cloudtest.luau` checks a saved version on a real Roblox server before it is published.
 - Store pictures: `python3 tools/vox/poster.py <dir> icon_art t_rex t_pen t_moon home` from the frames of worlds 5, worlds 6, tour and first; `tools/storepage.py` uploads them.
 

@@ -633,7 +633,14 @@ function World.problems()
 	for _, text in Engine.Log do
 		print("  !! x" .. tostring(Engine.Errors[text]), string.sub(text, 1, 700))
 	end
-	return #Engine.Log
+	local caught = 0
+	for _, guard in Engine.Guards do
+		if guard.Count > 0 then
+			caught += 1
+			print("  !! guarded x" .. guard.Count, string.sub(guard.Last, 1, 400))
+		end
+	end
+	return #Engine.Log + caught
 end
 
 return World

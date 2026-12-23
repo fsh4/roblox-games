@@ -22,10 +22,14 @@ for ride = 1, rides do
 	World.within(ctx, function()
 		bot.Run.begin(if ride % 3 == 0 then 1 else start, ride % 4 == 0)
 	end)
-	local asked = false
+	local asked, spent = false, 0
 	World.run(240, 30, function()
 		Bot.step(bot, 1 / 30)
 		local sim = bot.Run.now()
+		spent += 1 / 30
+		if spent > 110 and sim and sim.Phase ~= "Over" then
+			sim.Grip = 0
+		end
 		if safe and sim and sim.Top - sim.Start > 500 then
 			World.within(ctx, bot.Run.back)
 		end
@@ -51,6 +55,6 @@ for ride = 1, rides do
 	if not (ok and opened) then
 		bad += 1
 	end
-	print(ride, if safe then "home" else "fall", "chance", asked, "state", bot.Run.State, "ui", bot.Menu.free(), "speed", humanoid.WalkSpeed, "shop", opened)
+	print(ride, if safe then "home" else "fall", "chance", asked, "state", bot.Run.State, "ui", bot.Menu.free(), "speed", humanoid.WalkSpeed, "shop", opened, "seconds", math.floor(spent))
 end
 print("bad", bad, "problems", World.problems())

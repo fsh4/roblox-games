@@ -64,10 +64,11 @@ function Chance.ask(name: string, variant: number, answer: (boolean) -> ())
 	Cards.dye(title, pet)
 	panel.Open()
 	task.spawn(function()
-		local left = TIME
+		local left, held = TIME, 0
 		while left > 0 and decide == answer do
 			local dt = task.wait()
-			if not waiting then
+			held += dt
+			if not waiting or held > 60 then
 				left -= dt
 			end
 			bar.Set(left / TIME)

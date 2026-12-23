@@ -150,9 +150,8 @@ function Menu.press()
 end
 
 local hub = false
-local covered = false
 local function show()
-	local on = hub and not covered
+	local on = hub and Modal.Current == nil
 	local fresh = Store.Profile ~= nil and Store.Profile.Runs == 0
 	gear.Visible, stats.Visible = on, on
 	for _, item in { top, side, wild } do
@@ -168,8 +167,12 @@ function Menu.show(on: boolean)
 	show()
 end
 
+function Menu.right(): boolean
+	return gear.Visible == Menu.free()
+end
+
 function Menu.free(): boolean
-	return hub and not covered
+	return hub and Modal.Current == nil
 end
 
 local function device(kind: string)
@@ -257,8 +260,7 @@ function Menu.start()
 	Gift.start()
 	device(Input.Kind)
 	table.insert(Input.Changed, device)
-	table.insert(Modal.Watch, function(open)
-		covered = open
+	table.insert(Modal.Watch, function()
 		show()
 	end)
 	Store.watch(function(profile, keys)

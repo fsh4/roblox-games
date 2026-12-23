@@ -686,6 +686,7 @@ local function adapt(source)
 	return source
 end
 
+Engine.Guards = {}
 local modules = {}
 function Engine.require(module)
 	local side = Engine.Context.key
@@ -696,6 +697,9 @@ function Engine.require(module)
 		return cached[id].value
 	end
 	cached[id] = { value = Engine.run(module)}
+	if module.Name == "Guard" then
+		table.insert(Engine.Guards, cached[id].value)
+	end
 	return cached[id].value
 end
 

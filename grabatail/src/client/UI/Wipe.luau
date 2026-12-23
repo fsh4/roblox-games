@@ -2,6 +2,8 @@
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
+local Guard = require(script.Parent.Parent.Guard)
+
 local Wipe = { Busy = false }
 local gui = Instance.new("ScreenGui")
 gui.Name = "Wipe"
@@ -49,14 +51,14 @@ end
 
 function Wipe.close(middle: () -> ())
 	if Wipe.Busy then
-		middle()
+		Guard.run("Wipe", middle)
 		return
 	end
 	Wipe.Busy = true
 	sheet.Visible = true
 	slide(0.24, -1.05, 0, Enum.EasingDirection.Out)
 	task.delay(0.42, function()
-		middle()
+		Guard.run("Wipe", middle)
 		task.wait(0.1)
 		slide(0.28, 0, 1.05, Enum.EasingDirection.In)
 		task.wait(0.46)

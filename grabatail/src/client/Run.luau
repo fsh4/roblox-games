@@ -22,6 +22,7 @@ local Camera = require(script.Parent.Camera)
 local Dial = require(script.Parent.Dial)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
+local Guard = require(script.Parent.Guard)
 local Input = require(script.Parent.Input)
 local Marks = require(script.Parent.Marks)
 local Mover = require(script.Parent.Mover)
@@ -35,6 +36,7 @@ local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.UI.Hud)
 local Modal = require(script.Parent.UI.Modal)
+local Result = require(script.Parent.UI.Result)
 local Wipe = require(script.Parent.UI.Wipe)
 
 local Run = {}
@@ -93,12 +95,8 @@ local function tune(index: number, start: boolean?): string
 end
 
 local function leave()
-	local fn = Run.Leave
-	if fn then
-		local ok, why = pcall(fn)
-		if not ok then
-			warn("leave", why)
-		end
+	if Run.Leave then
+		Guard.run("Leave", Run.Leave)
 	end
 end
 
@@ -487,10 +485,11 @@ local function step(dt: number)
 		local h = math.min(left, 1 / 40)
 		self:step(h, steer)
 		left -= h
-		for _, event in self.Events do
-			handle(self, event)
-		end
+		local events = table.clone(self.Events)
 		table.clear(self.Events)
+		for _, event in events do
+			Guard.run("Event", handle, self, event)
+		end
 	end
 	if lesson == 1 and self.Phase == "Drag" and self.T > 1.4 and self.Lock and math.abs(self.Lock.U - self.U) < 6 then
 		lesson = 2
@@ -543,7 +542,7 @@ local function step(dt: number)
 	end
 	RoadView.sync(r, self.S, self.Taken)
 	RoadView.step(self.S, moving)
-	tags(self)
+	Guard.run("tags", tags, self)
 	if self.Phase == "Drag" or self.Phase == "Leap" or (self.Phase == "Tumble" and self.Lock) then
 		local ok = self.Lock ~= nil and (self.Phase ~= "Leap" or math.abs(self.Lock.U - self.U) < Config.Leap.SideReach + self.Glove.Reach)
 		if self.Phase == "Tumble" then
@@ -588,11 +587,11 @@ local function step(dt: number)
 	hoof = if riding then math.clamp((m :: Sim.Mount).V / 80, 0.3, 1) else 0
 	Audio.loop("Snore", if self.Phase == "Aim" then 1 else 0)
 	Audio.loop("Wind", if self.Phase == "Over" then 0 else math.clamp((self.VS - 34) / 60, 0, 1.2), 0.85 + math.clamp(self.VS / 110, 0, 1) * 0.4)
-	chatter(self, dt)
-	complain(self, dt)
+	Guard.run("chatter", chatter, self, dt)
+	Guard.run("complain", complain, self, dt)
 	Audio.loop("Gallop", if riding and (m :: Sim.Mount).Y < 2 then hoof else 0, 0.85 + hoof * 0.35)
 	Audio.loop("Slide", if (riding or self.Phase == "Tumble") and self.Y < 1 then 0.9 else 0, 0.9 + hoof * 0.2)
-	Others.step(r, self.S, dt)
+	Guard.run("Others.step", Others.step, r, self.S, dt)
 	Fx.step(moving)
 	Flair.step(moving)
 	if self.Phase == "Drag" and self.Boost > 0 then
@@ -603,7 +602,7 @@ local function step(dt: number)
 	Flair.wind(if self.Phase == "Over" then 0 elseif self.Boost > 0 then self.VS + 45 else self.VS, moving)
 	Mover.flush()
 	camera(dt, after - before)
-	Hud.live(self, dt)
+	Guard.run("Hud.live", Hud.live, self, dt)
 	sent += dt
 	if sent >= 1 / Config.StateRate and not ended then
 		sent = 0
@@ -719,7 +718,7 @@ function Run.begin(index: number, quick: boolean?)
 			go()
 		end)
 	else
-		go()
+		Guard.run("Begin", go)
 	end
 end
 
@@ -758,7 +757,7 @@ function Run.home()
 	leave()
 	walk(true)
 	local character = me.Character
-	Camera.release(if character then character:FindFirstChildOfClass("Humanoid") else nil)
+	Guard.run("Camera", Camera.release, if character then character:FindFirstChildOfClass("Humanoid") else nil)
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if root then
 		local at, look = root.CFrame.Position, root.CFrame.LookVector;
@@ -767,26 +766,67 @@ function Run.home()
 	state("Hub")
 end
 
-local waited = 0
-function Run.watch(dt: number, shown: boolean)
-	local lost = Run.State == "Run" and ended and asked and sim ~= nil and not Wipe.Busy
-	local stuck = Run.State == "Result" and not shown
-	if not lost and not stuck then
-		waited = 0
+local function rescue()
+	if sim and not ended then
+		Guard.run("End", finish)
+	else
+		Net.send("End", 0, 0, "Fall")
+	end
+	ended, asked, follow = true, true, nil
+	Guard.run("Modal", Modal.shut)
+	Guard.run("Input", Input.enable, false)
+	Guard.run("Follow", Hud.follow, false)
+	Guard.run("Hud", Hud.stop)
+	Guard.run("Arrive", arrive)
+	sim = nil
+	Run.State = "Result"
+	Run.home()
+end
+
+local waited, broken = 0, 0
+local function stuck(): boolean
+	local now = Run.State
+	if now == "Run" then
+		return ended or sim == nil or rider == nil or (sim.Phase == "Over" and asked and Modal.Current == nil)
+	elseif now == "Result" then
+		return not Result.shown()
+	elseif now == "Follow" then
+		return follow == nil or Others.Views[follow] == nil
+	end
+	return false
+end
+
+local function settle()
+	local character = me.Character
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if not humanoid then
 		return
 	end
-	waited += dt
+	if humanoid.WalkSpeed < Config.Walk then
+		walk(true)
+	end
+	local root = (character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root and root.Anchored then
+		Avatar.free(character :: Model)
+	end
+	if (Workspace.CurrentCamera :: Camera).CameraType == Enum.CameraType.Scriptable then
+		Camera.release(humanoid)
+	end
+end
+
+function Run.watch(dt: number)
+	if broken > 1.5 then
+		broken, waited = 0, 0
+		rescue()
+		return
+	end
+	broken = math.max(0, broken - dt * 0.2)
+	waited = if stuck() then waited + dt else 0
 	if waited > 9 then
 		waited = 0
-		Input.enable(false)
-		Hud.stop()
-		if lost then
-			state("Result")
-		end
-		if sim then
-			arrive()
-		end
-		Run.home()
+		rescue()
+	elseif Run.State == "Hub" then
+		settle()
 	end
 end
 
@@ -872,9 +912,13 @@ function Run.start()
 	end)
 	RunService.PreRender:Connect(function(dt)
 		if (Run.State == "Run" or Run.State == "Result") and sim and rider then
-			step(dt)
+			if not Guard.run("Ride", step, dt) then
+				broken += dt
+			end
 		elseif Run.State == "Follow" and follow then
-			guestStep(dt)
+			if not Guard.run("Follow", guestStep, dt) then
+				broken += dt
+			end
 		end
 	end)
 end
