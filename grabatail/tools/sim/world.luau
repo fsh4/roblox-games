@@ -402,6 +402,7 @@ local function dumpGui(item)
 		out.ic = color(item.ImageColor3)
 		out.it = item.ImageTransparency
 		out.tile = if item.ScaleType.Name == "Tile" then { item.TileSize.X.Offset, item.TileSize.Y.Offset } else nil
+		out.fit2 = item.ScaleType.Name == "Fit" or nil
 	elseif class == "UIStroke" then
 		out.th, out.k, out.t, out.m = item.Thickness, color(item.Color), item.Transparency, item.ApplyStrokeMode.Name
 		pcall(function()

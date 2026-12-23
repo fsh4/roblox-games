@@ -28,7 +28,7 @@ function Tabs.new(parent: Instance, rows: { { string } }, w: number, h: number, 
 			local on = name == key
 			button.Paint(if on then look or "Lime" else "Dark")
 			if small then
-				button.Root.Size = UDim2.fromOffset(if on then w else small, h)
+				button.Root.Size = UDim2.fromOffset(if on then w else small :: number, h)
 				if button.Label then
 					button.Label.Visible = on
 				end

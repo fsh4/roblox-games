@@ -117,7 +117,7 @@ function image(e, k) {
   if (!k.img || !sizes[k.img]) { if (k.img) e.style.outline = '1px dashed red'; return; }
   const src = tint(k.img, k.rect, k.ic);
   const d = document.createElement('div');
-  d.style.cssText = `position:absolute;inset:0;opacity:${1 - k.it};background:url(${src}) ${k.tile ? '0 0/' + k.tile[0] + 'px ' + k.tile[1] + 'px repeat' : 'center/contain no-repeat'};${k.flip ? 'transform:scaleX(-1)' : ''}`;
+  d.style.cssText = `position:absolute;inset:0;opacity:${1 - k.it};background:url(${src}) ${k.tile ? '0 0/' + k.tile[0] + 'px ' + k.tile[1] + 'px repeat' : (k.fit2 ? 'center/contain' : '0 0/100% 100%') + ' no-repeat'};${k.flip ? 'transform:scaleX(-1)' : ''}`;
   e.appendChild(d);
 }
 function text(e, k, w, h) {
