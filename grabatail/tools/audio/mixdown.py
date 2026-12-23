@@ -2,6 +2,7 @@
 import collections
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -11,6 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 R = 24000
 ear = json.load(open(ROOT + "/build/ear.json"))
 store = {}
+cuts = {m[0]: (float(m[1]), float(m[2])) for m in re.findall(r"Id = (\d+), Loud = [-\d.]+, From = ([\d.]+), Till = ([\d.]+)", open(ROOT + "/src/client/Recordings.luau").read())}
 
 
 def load(name, uri):
@@ -19,6 +21,9 @@ def load(name, uri):
         path = f"{sys.argv[1]}/{uri[13:]}" if uri.startswith("rbxassetid://") else f"{ROOT}/assets/sounds/{name}.ogg"
         raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(R), "-f", "f32le", "-"], capture_output=True).stdout
         store[key] = np.frombuffer(raw, "f4").copy()
+        if uri[13:] in cuts:
+            a, b = cuts[uri[13:]]
+            store[key] = store[key][int(a * R):int(b * R)]
     return store[key]
 
 
@@ -54,7 +59,11 @@ for name, list_ in rows.items():
     x = np.arange(int(end * R))
     env = np.interp(x / R, t, v)
     song = name[-1].isdigit()
-    bus["music" if song else "loops"][:len(x)] += np.resize(a, len(x)) * env
+    if song:
+        first = int(t[np.argmax(v > 0.004)] * R)
+        bus["music"][first:len(x)] += (np.resize(a, len(x) - first) * env[first:]).astype("f4")
+    else:
+        bus["loops"][:len(x)] += np.resize(a, len(x)) * env
 
 
 def db(a):
@@ -74,11 +83,21 @@ def squeeze(a, key, threshold, ratio, attack, release):
     return a * np.interp(np.arange(len(a)) / hop, np.arange(len(gain)), gain).astype("f4")
 
 
-hits = bus["effects"] + bus["voices"]
-loud = bus["loops"] + hits
+held = [(r["t"], r["name"]) for r in ear["plays"] if r["name"] in calls and not r["far"] and r["t"] >= 0]
 raw = sum(bus.values())
 print(f"peak before the compressors {20 * np.log10(np.abs(raw).max()):.1f}")
+bus["effects"] = squeeze(bus["effects"], bus["voices"], -30, 3, 0.01, 0.25)
+hits = bus["effects"] + bus["voices"]
+loud = bus["loops"] + hits
 bus = {k: squeeze(v, loud, -14, 8, 0.004, 0.12) if k != "music" else squeeze(v, hits, -21, 2, 0.03, 0.4) for k, v in bus.items()}
+def phone(a):
+    f = np.fft.rfft(a * np.hanning(len(a)))
+    f[:int(220 * len(a) / R)] = 0
+    return 10 * np.log10(np.mean(np.fft.irfft(f) ** 2) + 1e-9)
+
+
+over = [(t, n, phone(bus["voices"][int(t * R):int((t + 0.7) * R)]) - phone((sum(bus.values()) - bus["voices"])[int(t * R):int((t + 0.7) * R)])) for t, n in held]
+print("held voice over the rest on a phone speaker:", " ".join(f"{t:.0f}s {n} {v:+.0f}" for t, n, v in over[:40]), "median", round(float(np.median([v for *_, v in over])), 1))
 print("marks:", " ".join(f"{m['t']:.0f}s {m['name']}" for m in ear["marks"])[:600])
 print("sec   " + " ".join(f"{k:>8}" for k in bus) + "     all    peak")
 total = sum(bus.values())

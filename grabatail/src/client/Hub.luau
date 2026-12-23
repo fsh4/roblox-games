@@ -29,6 +29,7 @@ local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
 local Menu = require(script.Parent.UI.Menu)
+local Modal = require(script.Parent.UI.Modal)
 local Pets = require(script.Parent.UI.Pets)
 local Result = require(script.Parent.UI.Result)
 local Shop = require(script.Parent.UI.Shop)
@@ -337,10 +338,12 @@ local function arrive(result: any, world: number, guest: boolean)
 		Camera.cut()
 		Camera.step({ Eye = at * Vector3.new(4, 13, -20), Aim = at * Vector3.new(0, 2, 12), Fov = 62, Rate = 6 }, 0.016, Vector3.zero)
 		Result.show(result, world, true)
+		Run.music()
 		return
 	end
 	Crate.play(result.Catch, function()
 		Result.show(result, world, false)
+		Run.music()
 	end)
 end
 
@@ -376,6 +379,11 @@ function Hub.start()
 		gate.Name = ""
 		return beast
 	end
+	table.insert(Modal.Watch, function(open)
+		if Run.State == "Hub" then
+			Audio.muffle(if open then 0.35 else 0, 0.25)
+		end
+	end)
 	table.insert(Run.Changed, function(state)
 		for index, gate in gates do
 			gate.Board.Enabled = index > 1 and state == "Hub"

@@ -1,18 +1,34 @@
 --!strict
-export type Song = { Id: number, Loud: number, From: number? }
+export type Song = { Id: number, Loud: number, From: number, Till: number, Back: number? }
 export type Effect = { Id: number, From: number, To: number, Loud: number }
 
 local Recordings = {}
 
 Recordings.Songs = {
-	Fair = { { Id = 9038555993, Loud = -21.7 }, { Id = 9038555715, Loud = -18.3 } },
-	Stampede = { { Id = 1847233991, Loud = -10.6, From = 10.34 } },
-	Meadow = { { Id = 1836669010, Loud = -10.7, From = 0.6 }, { Id = 1840204055, Loud = -14 } },
-	Savanna = { { Id = 1847430117, Loud = -17.3, From = 8.83 } },
-	Jungle = { { Id = 9042947779, Loud = -11.6, From = 0.8 } },
-	Snow = { { Id = 9042950083, Loud = -14 } },
-	Dino = { { Id = 9039542396, Loud = -14.7 } },
-	Moon = { { Id = 9044770193, Loud = -19.7, From = 26.6 } },
+	Fair = {
+		{ Id = 9039987814, Loud = -14.2, From = 0.2, Till = 123 },
+		{ Id = 9039990196, Loud = -17.6, From = 0.15, Till = 136.5 },
+		{ Id = 9039993970, Loud = -16.2, From = 7.95, Till = 126 },
+	},
+	Stampede = { { Id = 1841463768, Loud = -10.8, From = 0, Till = 116.95, Back = 44.49 } },
+	Meadow = {
+		{ Id = 9039987815, Loud = -13.2, From = 44.6, Till = 122 },
+		{ Id = 9039541555, Loud = -15.7, From = 0.35, Till = 129.5 },
+	},
+	Savanna = {
+		{ Id = 1845522694, Loud = -11.4, From = 0.38, Till = 148.5 },
+		{ Id = 9045673111, Loud = -12.7, From = 0.25, Till = 87 },
+	},
+	Jungle = { { Id = 9043054071, Loud = -15.4, From = 46.55, Till = 135.25, Back = 76.07 } },
+	Snow = {
+		{ Id = 9046270977, Loud = -15.3, From = 0.1, Till = 103.5 },
+		{ Id = 9046273838, Loud = -15.6, From = 0.1, Till = 94.5 },
+	},
+	Dino = {
+		{ Id = 1847645755, Loud = -12.3, From = 4.92, Till = 110 },
+		{ Id = 1839444520, Loud = -10.4, From = 0, Till = 120 },
+	},
+	Moon = { { Id = 9046277134, Loud = -15.4, From = 0.1, Till = 97.45, Back = 51.11 } },
 } :: { [string]: { Song } }
 
 Recordings.Effects = {

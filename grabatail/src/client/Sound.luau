@@ -22,7 +22,7 @@ local function bus(name: string, parent: Instance?): SoundGroup
 	return group
 end
 local group, band = bus("Effects"), bus("Music")
-local hits, beds = bus("Hits", group), bus("Beds", group)
+local hits, beds, throats = bus("Hits", group), bus("Beds", group), bus("Throats", group)
 local veil = Instance.new("EqualizerSoundEffect")
 veil.LowGain, veil.MidGain, veil.HighGain = 0, 0, 0
 veil.Parent = band
@@ -34,6 +34,7 @@ local function squeeze(parent: SoundGroup, threshold: number, ratio: number, att
 end
 squeeze(group, -14, 8, 0.004, 0.12)
 squeeze(band, -21, 2, 0.03, 0.4).SideChain = hits
+squeeze(hits, -30, 3, 0.01, 0.25).SideChain = throats
 local shelf = Instance.new("Folder")
 shelf.Name = "Sounds"
 shelf.Parent = SoundService
@@ -161,6 +162,39 @@ function Audio.voice(animal: string, loud: number?, pitch: number?)
 	Audio.play(name, own * (pitch or 1), loud)
 end
 
+local cry: Sound?
+local cries: { [string]: Sound } = {}
+
+function Audio.calm(time: number?)
+	local sound = cry
+	cry = nil
+	if sound and sound.IsPlaying then
+		TweenService:Create(sound, TweenInfo.new(time or 0.12), { Volume = 0 }):Play()
+	end
+end
+
+function Audio.cry(animal: string, loud: number?, pitch: number?)
+	if not Audio.Effects then
+		return
+	end
+	local name, own = line(animal)
+	local sound = cries[name]
+	if not sound then
+		local made = make(name)
+		if not made then
+			return
+		end
+		sound = made
+		sound.SoundGroup = throats
+		cries[name] = sound
+	end
+	if cry ~= sound then
+		Audio.calm(0.08)
+	end
+	cry = sound
+	start(sound, name, loud or 1, own * (pitch or 1))
+end
+
 function Audio.chain(count: number)
 	Audio.play("Chain", 2 ^ (STEPS[math.clamp(count, 1, #STEPS)] / 12))
 end
@@ -275,6 +309,25 @@ local function spin(name: string, index: number, time: number)
 	TweenService:Create(track.Sound, TweenInfo.new(time), { Volume = track.Volume }):Play()
 end
 
+local function lift(name: string, time: number)
+	local tracks = decks[name]
+	if not tracks then
+		return
+	end
+	local index = on[name]
+	local track = tracks[index]
+	TweenService:Create(track.Sound, TweenInfo.new(time), { Volume = 0 }):Play()
+	task.delay(time + 0.1, function()
+		if playing ~= name then
+			track.Sound.Playing = false
+			if name ~= "Fair" then
+				track.Fresh = true
+				on[name] = track.Next
+			end
+		end
+	end)
+end
+
 local function deck(name: string): { Track }
 	local list: { Track } = {}
 	local songs = Recordings.Songs[name]
@@ -282,13 +335,18 @@ local function deck(name: string): { Track }
 		local sound = Instance.new("Sound")
 		sound.Name = name .. index
 		sound.SoundId = "rbxassetid://" .. song.Id
-		sound.Looped = #songs == 1
+		sound.Looped = song.Back ~= nil
+		sound.PlaybackRegionsEnabled = true
+		sound.PlaybackRegion = NumberRange.new(song.From, song.Till)
+		if song.Back then
+			sound.LoopRegion = NumberRange.new(song.Back, song.Till)
+		end
 		sound.Volume = 0
 		sound.SoundGroup = band
 		sound.Parent = shelf
-		local track: Track = { Sound = sound, Volume = Mix.song(name, song.Loud), Next = index % #songs + 1, From = song.From or 0, Fresh = true }
+		local track: Track = { Sound = sound, Volume = Mix.song(name, song.Loud), Next = index % #songs + 1, From = song.From, Fresh = true }
 		sound.Ended:Connect(function()
-			sound.TimePosition = 0
+			track.Fresh = true
 			if playing == name then
 				spin(name, track.Next, 0.4)
 			else
@@ -318,18 +376,15 @@ function Audio.song(name: string, time: number?)
 	local fade = time or 1.4
 	local old = playing
 	playing = name
-	if decks[old] then
-		local track = decks[old][on[old]]
-		TweenService:Create(track.Sound, TweenInfo.new(fade * 0.8), { Volume = 0 }):Play()
-		task.delay(fade * 0.8 + 0.1, function()
-			if playing ~= old then
-				track.Sound.Playing = false
-				track.Fresh = old ~= "Fair"
-			end
-		end)
-	end
+	lift(old, fade * 0.8)
 	Audio.songs(name)
 	spin(name, on[name] or 1, fade)
+end
+
+function Audio.rest(time: number)
+	local old = playing
+	playing = ""
+	lift(old, time)
 end
 
 function Audio.pace(speed: number, time: number)
@@ -339,8 +394,8 @@ function Audio.pace(speed: number, time: number)
 	end
 end
 
-function Audio.muffle(on: boolean, time: number)
-	TweenService:Create(veil, TweenInfo.new(time), { HighGain = if on then -34 else 0, MidGain = if on then -14 else 0, LowGain = if on then 2 else 0 }):Play()
+function Audio.muffle(amount: number, time: number)
+	TweenService:Create(veil, TweenInfo.new(time), { HighGain = -34 * amount, MidGain = -14 * amount, LowGain = 2 * amount }):Play()
 end
 
 function Audio.now(): { Sound }

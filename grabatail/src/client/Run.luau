@@ -59,6 +59,7 @@ local joined = 0
 local dust = 0
 local hoof = 0
 local call = 0
+local moan = 0
 local HEAT = { "a6f24a", "ffd23c", "ff5fa2" }
 
 Run.State = "Hub"
@@ -137,6 +138,12 @@ local function hint(kind: string)
 	end
 end
 
+local function cry(name: string, loud: number, pitch: number?)
+	Audio.cry(name, loud, pitch)
+	moan = 2 + math.random() * 0.8
+	call = math.max(call, 1.6)
+end
+
 local GOOD, CREAM = Util.hex("c8ff7a"), Util.hex("ffffff")
 local function handle(self: Sim.Sim, event: { any })
 	local kind, a, b, c = event[1], event[2], event[3], event[4]
@@ -153,7 +160,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Input.Eager = false
 		Hud.hint("", 0)
 		Audio.play("Latch")
-		Audio.voice(self.Last.Name, 0.8, 1.12)
+		Audio.cry(self.Last.Name, 1.05, 1.16)
 		Fx.shake(0.3)
 		if a == "Perfect" then
 			Audio.play("Perfect", 0.94 + b * 0.08)
@@ -170,9 +177,8 @@ local function handle(self: Sim.Sim, event: { any })
 		local fast = self.Power
 		local back = getRoad():point(a.S - a.Rear, a.U, 0.6)
 		Audio.play("Yank")
-		Audio.voice(a.Name)
-		Audio.muffle(false, 0.22)
-		Audio.song(tune(self.World, true), 0.3)
+		cry(a.Name, 1.3)
+		Audio.song(tune(self.World, true), 0.05)
 		Fx.burst("Dust", back, 16 + math.floor(fast * 16), Worlds.List[self.World].Dust)
 		Flair.wave(getRoad():frame(a.S - a.Rear, a.U, 0.3), "ffffff", 18 + fast * 10)
 		if fast > 0 then
@@ -193,13 +199,15 @@ local function handle(self: Sim.Sim, event: { any })
 	elseif kind == "Leap" then
 		Audio.play("Swoosh", 0.94 + math.random() * 0.12)
 		Audio.play("Leap", 0.95 + math.random() * 0.12)
-		Audio.voice(a.Name, 0.4)
+		Audio.calm()
+		Audio.voice(a.Name, 0.35, 1.08)
 		Fx.burst("Ring", here, 7)
 		r:mount(nil)
 		if lesson == 2 then
 			lesson = 3
 			want = 1
 			rate = 1
+			Audio.muffle(0, 0.2)
 			Hud.hint("", 0)
 			Net.send("Step", "Leaped")
 		end
@@ -230,7 +238,9 @@ local function handle(self: Sim.Sim, event: { any })
 			stop = 0.04
 			Hud.pop(if b == "Scramble" then "Phew!" else names[math.clamp(self.Combo, 1, #names)], if b == "Scramble" then "7ad3ff" else "fff4dc", 1)
 		end
-		Audio.voice(a.Name)
+		cry(a.Name, 1.3)
+		Audio.muffle(0, 0.25)
+		Audio.pace(1 + math.min(self.Combo, 12) * 0.006, 0.4)
 		Hud.combo(self:multiplier(), self.Combo)
 		if info.New then
 			Audio.play("New")
@@ -249,11 +259,13 @@ local function handle(self: Sim.Sim, event: { any })
 		Hud.pop("Leap!", "ff9d3c", 0.8)
 	elseif kind == "Mad" then
 		Audio.play("Mad")
-		Audio.voice(a.Name, 1.1, 1.1)
+		cry(a.Name, 1.35, 1.12)
 		Fx.shake(0.45)
 		Hud.pop(a.Info.Show .. " is mad!", "ff6b5e", 1)
 	elseif kind == "Tumble" then
 		Audio.play("Tumble")
+		Audio.calm()
+		Audio.muffle(0.45, 0.12)
 		r:mount(nil)
 		Hud.combo(1, 0)
 		Fx.burst("Dust", here, 14, Worlds.List[self.World].Dust)
@@ -313,7 +325,8 @@ local function handle(self: Sim.Sim, event: { any })
 		Hud.hurt()
 	elseif kind == "Home" then
 		Audio.play("Safe")
-		Audio.voice(a.Name)
+		Audio.rest(1.4)
+		cry(a.Name, 1.2)
 		Hud.run(false)
 		Hud.hint("", 0)
 		Hud.pop("Home safe!", "8dff3a", 1.3)
@@ -324,16 +337,18 @@ local function handle(self: Sim.Sim, event: { any })
 		Input.enable(false)
 	elseif kind == "Over" then
 		Audio.play("Splat")
+		Audio.calm()
 		Audio.pace(0.5, 0.8)
-		Audio.muffle(true, 0.8)
+		Audio.muffle(1, 0.6)
+		Audio.rest(1)
 		Fx.shake(0.6)
 		r:mount(nil)
 		Hud.run(false)
 		Net.send("Over")
 		Input.enable(false)
 	elseif kind == "Revive" then
-		Audio.pace(1, 0.3)
-		Audio.muffle(false, 0.3)
+		Audio.muffle(0, 0.2)
+		Audio.song(tune(self.World), 0.2)
 		Hud.run(true)
 		Input.enable(true)
 	elseif kind == "Gone" then
@@ -418,16 +433,29 @@ local function chatter(self: Sim.Sim, dt: number)
 	if call > 0 or self:still() or self.Phase == "Over" then
 		return
 	end
-	call = 1.1 + math.random() * 1.5
+	call = 2.6 + math.random() * 2
 	local list = {}
 	for _, mount in self.Herd do
-		if herd[mount] and mount.S > self.S - 12 and mount.S < self.S + 125 then
+		if herd[mount] and mount ~= self.Mount and mount.S > self.S - 12 and mount.S < self.S + 125 then
 			table.insert(list, mount)
 		end
 	end
 	if #list > 0 then
 		local mount = list[math.random(#list)]
-		Audio.call(mount.Name, herd[mount].Core.Position, 220, 1.5)
+		Audio.call(mount.Name, herd[mount].Core.Position, 200, 0.75)
+	end
+end
+
+local function complain(self: Sim.Sim, dt: number)
+	local mount = self.Mount
+	if self.Phase ~= "Drag" or not mount then
+		return
+	end
+	moan -= dt
+	if moan <= 0 then
+		local heat = math.clamp(mount.Age / mount.Info.Patience, 0, 1)
+		cry(mount.Name, 0.62 + heat * 0.4, 0.98 + heat * 0.12)
+		moan = (if mount.Mad then 1.1 else 3 - heat * 1.5) + math.random() * 0.7
 	end
 end
 
@@ -455,6 +483,7 @@ local function step(dt: number)
 	if lesson == 1 and self.Phase == "Drag" and self.T > 1.4 and self.Lock and math.abs(self.Lock.U - self.U) < 6 then
 		lesson = 2
 		want = 0.08
+		Audio.muffle(0.6, 0.25)
 		hint("Leap")
 	elseif lesson == 2 and self.Phase ~= "Drag" then
 		want = 1
@@ -545,6 +574,7 @@ local function step(dt: number)
 	Audio.loop("Snore", if self.Phase == "Aim" then 1 else 0)
 	Audio.loop("Wind", if self.Phase == "Over" then 0 else math.clamp((self.VS - 34) / 60, 0, 1.2), 0.85 + math.clamp(self.VS / 110, 0, 1) * 0.4)
 	chatter(self, dt)
+	complain(self, dt)
 	Audio.loop("Gallop", if riding and (m :: Sim.Mount).Y < 2 then hoof else 0, 0.85 + hoof * 0.35)
 	Audio.loop("Slide", if (riding or self.Phase == "Tumble") and self.Y < 1 then 0.9 else 0, 0.9 + hoof * 0.2)
 	Others.step(r, self.S, dt)
@@ -597,6 +627,7 @@ local function guestStep(dt: number)
 	RoadView.step(view.S, dt)
 	local w = Worlds.at(math.max(view.S, 0))
 	Sky.set(w, 2)
+	Audio.song(Worlds.List[w].Name, 0.8)
 	local ahead = if view.Mount then view.Mount.S else view.S + 14
 	Fx.step(dt)
 	Flair.step(dt)
@@ -664,7 +695,8 @@ function Run.begin(index: number, quick: boolean?)
 		Input.enable(true)
 		Hud.start(s, profile)
 		Audio.play("Grab")
-		Audio.muffle(true, 0.35)
+		Audio.muffle(0, 0.4)
+		Audio.rest(0.6)
 		Input.Eager = true
 		if profile.Runs < 3 then
 			hint("Aim")
@@ -703,8 +735,9 @@ local function arrive()
 	Sky.set(1, 0)
 	RoadView.reset(getRoad(), 0)
 	Audio.quiet()
-	Audio.muffle(false, 0.6)
-	Run.music()
+	Audio.calm()
+	Audio.muffle(0, 0.6)
+	Audio.rest(0.8)
 end
 
 function Run.home()
