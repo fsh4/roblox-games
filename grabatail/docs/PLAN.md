@@ -49,8 +49,8 @@ Road, distance in metres (1 stud = 1 m):
 | Jungle | 7,000 | Capybara, Crocodile, Gorilla, Tiger |
 | Snow Peaks | 13,500 | Penguin, Arctic Fox, Moose, Polar Bear, Mammoth |
 | Dino Valley | 22,000 | Raptor, Triceratops, T-Rex, Dragon |
-| The Moon | 33,000 | Unicorn and every animal before it, low gravity |
-Simulated players reach Savanna in 1-2 minutes, Jungle in about 7, Snow in 15-20, Dino in 22-33, Moon in 32-45.
+| The Moon | 33,000 | Every animal above, low gravity |
+The Unicorn is rare (one in three hundred) and runs in every world. Simulated players reach Savanna in 1-2 minutes, Jungle in about 7, Snow in 15-20, Dino in 22-33, Moon in 32-45.
 Reaching a world opens its gate in the hub: start there next time.
 
 ## Progress
@@ -82,5 +82,5 @@ Text in docs/STORE.md, pictures in assets/store. `tools/vox/poster.py` draws the
 road frames (`tools/sim/backs.luau`); `tools/storepage.py` uploads them and sets icon, game page and homepage pictures.
 
 ## Status
-Version 7 is live since 2026-12-23. Not done by a tool: the Maturity and Compliance questionnaire, a play test on a
+Version 9 is live since 2026-12-23. Not done by a tool: the Maturity and Compliance questionnaire, a play test on a
 real phone, a real purchase, a real badge award.

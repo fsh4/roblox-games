@@ -52,9 +52,9 @@ local list: { Info } = {
 	a("PolarBear", "Polar Bear", "Snow", 68, 9, 1.35, 12, 8, "Gallop", "Growl", { "ffffff", "dfe9f5" }, "Looks soft. Is not."),
 	a("Mammoth", "Mammoth", "Snow", 60, 15, 1.45, 14, 10, "Lope", "Trumpet", { "8a5434", "6a3d26" }, "The road moves for it.", { Smash = true }),
 	a("Raptor", "Raptor", "Dino", 88, 7, 1.2, 15, 7, "Biped", "Screech", { "4fb7a4", "ff8a3c" }, "Faster than your plan.", { Hop = 1.4 }),
-	a("Triceratops", "Triceratops", "Dino", 68, 12, 1.4, 17, 9, "Trot", "Grunt", { "e0843f", "8a4a30" }, "Three horns, no brakes.", { Smash = true }),
-	a("TRex", "T-Rex", "Dino", 78, 7, 1.6, 20, 11, "Biped", "Roar", { "6fae4e", "3f6f3c" }, "Tiny arms. It cannot reach you.", { Smash = true }),
-	a("Dragon", "Dragon", "Dino", 84, 9, 1.5, 25, 11, "Fly", "Roar", { "e04a4a", "ffb03a" }, "It flies. You fly too.", { Fly = 10 }),
+	a("Triceratops", "Triceratops", "Dino", 68, 12, 1.4, 17, 9, "Trot", "Grunt", { "8a72d8", "5d46a8" }, "Three horns, no brakes.", { Smash = true }),
+	a("TRex", "T-Rex", "Dino", 78, 7, 1.6, 20, 11, "Biped", "Roar", { "d9583f", "8a2f25" }, "Tiny arms. It cannot reach you.", { Smash = true }),
+	a("Dragon", "Dragon", "Dino", 84, 9, 1.5, 25, 11, "Fly", "Roar", { "3f6bff", "ffc53a" }, "It flies. You fly too.", { Fly = 10 }),
 	a("Unicorn", "Unicorn", "Any", 82, 14, 0.7, 40, 7, "Gallop", "Neigh", { "ff8fd0", "8fd8ff" }, "One in three hundred.", { Coins = true, Rare = true }),
 }
 
