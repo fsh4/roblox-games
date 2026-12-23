@@ -49,6 +49,8 @@ export type Run = {
 
 local Runs = {}
 local NEWS = 1000
+local GAP = 9
+local caught: { [Player]: number } = {}
 local dice = Random.new()
 local live: { [Player]: Run } = {}
 local offers: { [Player]: { any } } = {}
@@ -146,6 +148,11 @@ function Runs.count(player: Player, metres: number, perfects: number, wild: bool
 end
 
 local function catch(player: Player, profile: Data.Profile, run: Run): any
+	local now = os.clock()
+	if now - (caught[player] or -GAP) < GAP then
+		return nil
+	end
+	caught[player] = now
 	local held = run.Held
 	local count = Runs.count(player, math.max(run.Top - run.Start, 0), math.min(run.Perfects, run.Grabs), run.Luck.Stampede == true, not run.Safe)
 	local luck = Catch.luck(count)
@@ -327,17 +334,20 @@ function Runs.start()
 		if not s then
 			return
 		end
+		local clean = table.create(12, 0)
 		for index = 1, 12 do
-			if type(data[index]) ~= "number" or data[index] ~= data[index] then
+			local value = data[index]
+			if type(value) ~= "number" or value ~= value then
 				return
 			end
+			clean[index] = value
 		end
 		run.S = s
 		run.Top = math.max(run.Top, s)
 		run.Hitch = math.clamp(data[12], 0, 24)
 		for _, other in Players:GetPlayers() do
 			if other ~= player then
-				Tell.state(other, player, data)
+				Tell.state(other, player, clean)
 			end
 		end
 	end)
@@ -463,6 +473,7 @@ function Runs.start()
 		end
 		finish(player, true)
 		offers[player] = nil
+		caught[player] = nil
 		Track.gone(player)
 		Badges.gone(player)
 		Tell.others(player, "Stop", player.UserId)

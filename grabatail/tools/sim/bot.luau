@@ -1,5 +1,7 @@
 local Engine = require("./engine")
 local World = require("./world")
+local roblox = require("@lune/roblox")
+local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
 local Bot = {}
 
 function Bot.new(context, skill, touch)
@@ -118,10 +120,22 @@ function Bot.step(bot, dt)
 	end
 	bot.pause = 0.8
 	if Run.State == "Hub" then
+		local character = bot.ctx.player.Character
+		local body = character and character:FindFirstChild("HumanoidRootPart")
+		if body and not body.Anchored and (body.CFrame.Position - Vector3.new(0, 3, 38)).Magnitude > 4 then
+			character:PivotTo(CFrame.new(0, 3, 38))
+			return
+		end
 		World.key(bot.ctx, "E", true)
 		World.key(bot.ctx, "E", false)
 	elseif Run.State == "Result" then
-		World.button(bot.ctx, "Tails.Result.Body." .. (bot.after or "Again"))
+		if bot.ctx.player.PlayerGui.Tails.Result.Visible then
+			World.button(bot.ctx, "Tails.Result." .. (bot.after or "Again"))
+		else
+			tap(bot)
+			World.key(bot.ctx, "E", true)
+			World.key(bot.ctx, "E", false)
+		end
 	elseif Run.State == "Follow" then
 		bot.pause = 0.14
 		tap(bot)

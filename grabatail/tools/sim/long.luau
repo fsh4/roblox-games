@@ -50,7 +50,7 @@ World.run(seconds, 30, function()
 			runs += 1
 			for name, mask in last.Tails do
 				checks += 1
-				if profile.Tails[name] ~= mask then
+				if bit32.band(profile.Tails[name] or 0, mask) ~= mask then
 					bad += 1
 				end
 			end
@@ -60,12 +60,21 @@ World.run(seconds, 30, function()
 	local slot = (Engine.Time - began) // (seconds / 4)
 	if not mark[slot] then
 		mark[slot] = count(World.game:GetService("Workspace"))
+		local row = {}
+		for _, item in World.game:GetService("Workspace"):GetChildren() do
+			local n = count(item)
+			if n > 25 then
+				table.insert(row, item.Name .. " " .. n)
+			end
+		end
+		print("  parts:", table.concat(row, ", "))
 	end
 end)
 local list = {}
 for name in seen do
 	table.insert(list, name)
 end
+print("instances over time", mark[0], mark[1], mark[2], mark[3])
 print(string.format("start %d skill %.1f%s: %d runs, worlds %s, tails wrong %d of %d, instances %d > %d, gui %d, up %.1f/s down %.1f/s, sounds %d, leaps %d", start, skill, if phone then " phone" else "", runs, table.concat(list, ","), bad, checks, mark[1] or 0, count(World.game:GetService("Workspace")), count(p.PlayerGui), Engine.Traffic.up / seconds, Engine.Traffic.down / seconds, (function()
 	local n = 0
 	for _, v in Engine.Sounds or {} do

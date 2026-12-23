@@ -1,0 +1,145 @@
+local Engine = require("./engine")
+local World = require("./world")
+local Suite = require("./suite")
+Suite.boot()
+local check, send, act = Suite.check, Suite.send, Suite.act
+local Data, Pens, Money = World.server("Data"), World.server("Pens"), World.server("Money")
+local Config, Catch, Layout, Animals = Suite.shared("Config"), Suite.shared("Catch"), Suite.shared("Pens"), Suite.shared("Animals")
+local store = Config.SaveKey
+
+local a, la, pa = Suite.arrive(21, "Ada")
+local b, lb, pb = Suite.arrive(22, "Ben")
+check("everyone gets a pen of their own", a:GetAttribute("Pen") == 1 and b:GetAttribute("Pen") == 2)
+act(b, "Pens")
+check("a newcomer sees every pen", lb.Pen_1 and lb.Pen_1[1] == 21 and lb.Pen_2 and lb.Pen_2[1] == 22)
+
+local function give(player, name, variant, size)
+	local profile = Data.get(player)
+	local pet = { Id = profile.NextId, Name = name, Variant = variant or 1, Size = size or 1, Odds = 5 }
+	profile.NextId += 1
+	local how, sold
+	World.within(World.serverContext, function()
+		how, sold = Pens.add(player, pet)
+		Pens.changed(player)
+	end)
+	World.run(0.2)
+	return pet, how, sold
+end
+
+local pig, how = give(a, "Pig")
+check("an animal goes to the pen", how == "Pen" and #pa.Pets == 1 and lb.Pen_1 and #lb.Pen_1[4] == 1)
+local rate = Animals.ByName.Pig.Income
+check("the pen shows its income", lb.Pen_1[5] == rate and a.leaderstats["Coins/s"].Value == math.floor(rate), lb.Pen_1[5])
+local had = pa.Coins
+World.run(20)
+check("animals earn coins", math.abs(pa.Coins - had - rate * 20) <= rate * 6, pa.Coins - had)
+a:SetAttribute("Coins", true)
+check("2x coins doubles the pen", World.within(World.serverContext, function()
+	return Money.rate(a)
+end) == rate * 2)
+a:SetAttribute("Coins", nil)
+
+for _, name in { "Chicken", "Sheep", "Duck" } do
+	give(a, name)
+end
+local best, swap = give(a, "Goat", 2, 2)
+local out = 0
+for _, pet in pa.Pets do
+	out += if pet.Barn then 0 else 1
+end
+check("a better animal takes the weakest place", swap == "Swap" and out == 4 and not best.Barn, swap)
+local weak, barn = give(a, "Pig")
+check("a weaker one waits in the barn", barn == "Barn" and weak.Barn == true, barn)
+
+pa.Coins = 0
+pa.Pets = { pig, best, weak }
+pig.Barn, best.Barn, weak.Barn = nil, nil, true
+act(a, "Slot")
+check("no coins, no spot", pa.Slots == 4)
+pa.Coins = Layout.price(4) + 5
+act(a, "Slot")
+check("a spot costs its price", pa.Slots == 5 and pa.Coins < 60 and la.Patch_Slots == 5, pa.Coins)
+check("the best barn animal walks out", weak.Barn == nil and #lb.Pen_1[4] == 3)
+
+act(a, "Place", weak.Id)
+check("send to the barn", weak.Barn == true and #lb.Pen_1[4] == 2)
+act(a, "Place", weak.Id)
+check("and back", weak.Barn == nil and #lb.Pen_1[4] == 3)
+act(b, "Place", weak.Id)
+act(b, "Sell", weak.Id)
+check("nobody touches your animals", #pa.Pets == 3 and weak.Barn == nil and pb.Coins == 0)
+
+had = pa.Coins
+act(a, "Sell", weak.Id)
+check("selling pays its price", #pa.Pets == 2 and pa.Coins - had >= Catch.price(weak) and pa.Coins - had < Catch.price(weak) + 80, pa.Coins - had)
+had = pa.Coins
+act(a, "Sell", weak.Id)
+check("not twice", pa.Coins - had < 80 and #pa.Pets == 2)
+
+for _ = 1, 12 do
+	give(a, "Pig")
+end
+local rare = give(a, "Pig", 2)
+rare.Barn = true
+act(a, "Best")
+out = 0
+local lowest = math.huge
+for _, pet in pa.Pets do
+	if not pet.Barn then
+		out += 1
+		lowest = math.min(lowest, Catch.income(pet))
+	end
+end
+check("best fills every spot", out == 5 and not best.Barn and not rare.Barn and lowest == rate, out)
+local plain = 0
+for _, pet in pa.Pets do
+	plain += if pet.Barn then 1 else 0
+end
+had = pa.Coins
+act(a, "SellBarn", 99)
+check("sell the plain ones", #pa.Pets == 5 and plain > 5 and pa.Coins - had >= plain * Catch.price(pig), #pa.Pets)
+
+for index = 1, 70 do
+	give(a, "Sheep", 1, 1)
+end
+check("the barn has a limit", #pa.Pets <= pa.Slots + Config.Pen.Keep, #pa.Pets)
+
+pa.Slots = 16
+pa.Coins = 1e15
+act(a, "Slot")
+check("sixteen spots at most", pa.Slots == 16)
+
+local old, seen = {}, {}
+for index, pet in pa.Pets do
+	old[index] = pet.Id
+	check("ids are unique", not seen[pet.Id])
+	seen[pet.Id] = true
+end
+
+pa.Coins = 1000
+pa.Pets = { pig }
+pig.Barn = nil
+World.leave(a)
+World.run(1.5)
+check("the pen is free again", lb.PenGone and lb.PenGone[1] == 1)
+Engine.Stores[store].u21.Profile.Seen -= 3600
+a, la, pa = Suite.arrive(21, "Ada")
+local away = rate * 3600 * Config.Pen.AwayRate
+check("animals earn a little while you are away", la.Profile and math.abs(la.Profile[1].Away - away) <= rate * 3 and pa.Coins >= 1000 + away - rate * 3, la.Profile and la.Profile[1].Away)
+check("and stay in the pen", #pa.Pets == 1 and pa.Pets[1].Name == "Pig" and a:GetAttribute("Pen") == 1)
+
+local crowd = {}
+for id = 31, 36 do
+	table.insert(crowd, World.join(id, "Guest" .. id))
+end
+World.run(2)
+local taken, twice = {}, false
+for _, player in crowd do
+	local index = player:GetAttribute("Pen")
+	twice = twice or index == nil or taken[index]
+	taken[index or 0] = true
+end
+check("eight players, eight pens", not twice and not taken[1] and not taken[2])
+World.run(70)
+check("boards filled", Engine.Stores[store .. "_Pen"] and next(Engine.Stores[store .. "_Pen"]) ~= nil)
+Suite.finish()

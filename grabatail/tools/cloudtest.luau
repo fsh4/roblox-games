@@ -39,7 +39,7 @@ try("mesh ids", function()
 	return n .. " mesh parts"
 end)
 try("server modules", function()
-	for _, name in { "Data", "Badges", "Tell", "Runs", "Shop", "Hub", "Boards", "Characters", "Track" } do
+	for _, name in { "Data", "Badges", "Tell", "Money", "Pens", "Runs", "Shop", "Hub", "Boards", "Characters", "Track" } do
 		require(SSS.Server[name])
 	end
 	return "loaded"
@@ -48,18 +48,85 @@ try("hub floor", function()
 	require(SSS.Server.Hub).start()
 	return #workspace.Walk:GetChildren()
 end)
-try("r6 body", function()
+try("r15 body, one size for everyone", function()
 	local Players = game:GetService("Players")
-	local look = Players:GetHumanoidDescriptionFromUserIdAsync(232083112)
-	local model = Players:CreateHumanoidModelFromDescriptionAsync(look, Enum.HumanoidRigType.R6)
-	local names = {}
-	for _, item in model:GetDescendants() do
-		if item:IsA("Motor6D") or item:IsA("AnimationConstraint") then
-			table.insert(names, item.ClassName .. ":" .. item.Name .. "@" .. item.Parent.Name)
+	local sizes = {}
+	for _, id in { 232083112, 1, 156 } do
+		local look = Players:GetHumanoidDescriptionFromUserIdAsync(id)
+		look.HeightScale, look.WidthScale, look.DepthScale, look.HeadScale = 1, 1, 1, 1
+		look.BodyTypeScale, look.ProportionScale = 0, 0
+		look.Torso, look.LeftArm, look.RightArm, look.LeftLeg, look.RightLeg = 0, 0, 0, 0, 0
+		local model = Players:CreateHumanoidModelFromDescriptionAsync(look, Enum.HumanoidRigType.R15)
+		local count, class = 0, ""
+		for _, item in model:GetDescendants() do
+			if item:IsA("AnimationConstraint") or item:IsA("Motor6D") then
+				count += 1
+				class = item.ClassName
+			end
+		end
+		assert(count == 15, count .. " joints")
+		local size = model.UpperTorso.Size
+		table.insert(sizes, string.format("%s %.2f x %.2f hip %.2f", class, size.X, size.Y, model.Humanoid.HipHeight))
+	end
+	assert(sizes[1] == sizes[2] and sizes[2] == sizes[3], table.concat(sizes, " | "))
+	return sizes[1]
+end)
+try("sounds and pictures", function()
+	local Market = game:GetService("MarketplaceService")
+	local list, bad, n = {}, {}, 0
+	local function add(value)
+		if type(value) == "table" then
+			for _, inner in value do
+				add(inner)
+			end
+		elseif type(value) == "string" and string.match(value, "^rbxassetid://%d+$") then
+			table.insert(list, tonumber(string.match(value, "%d+")))
 		end
 	end
-	table.sort(names)
-	return table.concat(names, " ")
+	local scripts = game:GetService("StarterPlayer").StarterPlayerScripts:GetDescendants()
+	for _, item in scripts do
+		if item.Name == "Assets" and item:IsA("ModuleScript") then
+			add(require(item))
+		elseif item.Name == "Recordings" and item:IsA("ModuleScript") then
+			for _, id in require(item).list() do
+				add(id)
+			end
+		end
+	end
+	for index, id in list do
+		task.spawn(function()
+			local ok, info = pcall(Market.GetProductInfoAsync, Market, id)
+			if not ok or not info then
+				table.insert(bad, id .. " " .. tostring(info))
+			end
+			n += 1
+		end)
+		if index % 20 == 0 then
+			task.wait(0.2)
+		end
+	end
+	local limit = os.clock() + 40
+	while n < #list and os.clock() < limit do
+		task.wait(0.1)
+	end
+	assert(#bad == 0 and n == #list and n > 40, n .. " of " .. #list .. " read, " .. table.concat(bad, ", "))
+	return n .. " assets answer"
+end)
+try("catch odds", function()
+	local Catch, Animals = require(Shared.Catch), require(Shared.Animals)
+	local rng, sizes, skins = Random.new(7), { 0, 0, 0, 0 }, { 0, 0, 0, 0 }
+	for id = 1, 100000 do
+		local pet = Catch.open(rng, id, "Pig", 1, 1, 1)
+		sizes[pet.Size] += 1
+		skins[pet.Variant] += 1
+	end
+	for index = 2, 4 do
+		local want, got = Catch.Sizes[index].Odds * 1e5, sizes[index]
+		assert(math.abs(got - want) < 5 * math.sqrt(want), "size " .. index .. " " .. got .. " not " .. want)
+		want, got = Animals.Variants[index].Odds * 1e5, skins[index]
+		assert(math.abs(got - want) < 5 * math.sqrt(want), "skin " .. index .. " " .. got .. " not " .. want)
+	end
+	return "sizes " .. table.concat(sizes, "/") .. " skins " .. table.concat(skins, "/")
 end)
 try("data store", function()
 	local store = game:GetService("DataStoreService"):GetDataStore("tails_check")
@@ -93,7 +160,7 @@ end)
 local Sim, Road, Herd, Grip, Worlds = require(Shared.Sim), require(Shared.Road), require(Shared.Herd), require(Shared.Grip), require(Shared.Worlds)
 local function play(seed, start, trained, skill, first)
 	local road = Road.new(seed)
-	local sim = Sim.new({ Road = road, Seed = seed * 17 + 3, Start = start, Name = if start < 0 then "Pig" else Herd.Pools[Worlds.at(start)][1], Variant = 1, Max = Grip.max(trained, {}, false), Glove = "Bare", Luck = { Boost = 1, First = first }, Tails = {} })
+	local sim = Sim.new({ Road = road, Seed = seed * 17 + 3, Start = start, Name = if start < 0 then "Pig" else Herd.Pools[Worlds.at(start)][1].Name, Variant = 1, Max = Grip.max(trained, {}, false), Glove = "Bare", Luck = { Boost = 1, First = first }, Tails = {} })
 	local rng = Random.new(seed)
 	local react, steer, why = 0, 0, ""
 	while sim.Clock < 400 do

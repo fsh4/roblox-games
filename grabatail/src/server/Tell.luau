@@ -10,6 +10,7 @@ local State = net:WaitForChild("State") :: UnreliableRemoteEvent
 local Tell = {}
 local handlers: { [string]: (Player, ...any) -> () } = {}
 local budget: { [Player]: { T: number, N: number } } = {}
+local heard: { [Player]: number } = {}
 local stateFn: ((Player, any) -> ())?
 
 function Tell.on(name: string, fn: (Player, ...any) -> ())
@@ -61,12 +62,15 @@ function Tell.start()
 		end
 	end)
 	State.OnServerEvent:Connect(function(player, data)
-		if stateFn then
+		local now = os.clock()
+		if stateFn and now - (heard[player] or 0) > 0.04 then
+			heard[player] = now
 			stateFn(player, data)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		budget[player] = nil
+		heard[player] = nil
 	end)
 end
 

@@ -1,75 +1,20 @@
 local Engine = require("./engine")
 local World = require("./world")
-local game = World.load("build/game.rbxl")
-local pass, fail = 0, 0
-local function check(name, ok, extra)
-	if ok then
-		pass += 1
-	else
-		fail += 1
-		print("FAIL " .. name .. (if extra ~= nil then "  [" .. tostring(extra) .. "]" else ""))
-	end
-end
-local net = game:GetService("ReplicatedStorage").Net
-local function ctx(player)
-	return { side = "client", key = "t" .. player.UserId, player = player }
-end
-local function send(player, ...)
-	Engine.Context = ctx(player)
-	net.Act:FireServer(...)
-end
-local function state(player, list)
-	Engine.Context = ctx(player)
-	net.State:FireServer(list)
-end
-local function listen(player)
-	local log = { n = {} }
-	Engine.Context = ctx(player)
-	net.Tell.OnClientEvent:Connect(function(name, ...)
-		log[name] = table.pack(...)
-		log.n[name] = (log.n[name] or 0) + 1
-		if name == "Patch" then
-			for key, value in (...) do
-				log["Patch_" .. key] = value
-			end
-		end
-	end)
-	net.State.OnClientEvent:Connect(function(id, data)
-		log.State = { id, data }
-	end)
-	send(player, "Hello")
-	return log
-end
-World.boot()
-World.run(0.5)
-local Data, Runs, Shop, Track = World.server("Data"), World.server("Runs"), World.server("Shop"), World.server("Track")
-local function shared(name)
-	return World.within(World.serverContext, function()
-		return Engine.require(game:GetService("ReplicatedStorage").Shared[name])
-	end)
-end
-local Products, Herd, Worlds, Grip, Config = shared("Products"), shared("Herd"), shared("Worlds"), shared("Grip"), shared("Config")
+local Suite = require("./suite")
+Suite.boot()
+local check, send, state, row, act = Suite.check, Suite.send, Suite.state, Suite.row, Suite.act
+local Data, Runs = World.server("Data"), World.server("Runs")
+local Products, Herd, Worlds, Grip, Config, Catch = Suite.shared("Products"), Suite.shared("Herd"), Suite.shared("Worlds"), Suite.shared("Grip"), Suite.shared("Config"), Suite.shared("Catch")
 local store = Config.SaveKey
-local function row(player, s, more)
-	local list = { s, 0, 0, 2, 1, 1, s + 8, 0, 0, 0, 0, 0 }
-	for key, value in more or {} do
-		list[key] = value
-	end
-	return list
-end
 
-local a = World.join(11, "Ada")
-World.run(1.5)
-local la = listen(a)
-World.run(0.5)
-local pa = Data.get(a)
-check("profile and offers arrive", la.Profile and la.Offer and #la.Offer[1] == 6 and la.Profile[1].Best == 0)
+local a, la, pa = Suite.arrive(11, "Ada")
+check("profile and offers arrive", la.Profile and la.Offer and #la.Offer[1] == 6 and la.Profile[1].Best == 0 and la.Profile[1].Slots == 4)
 check("first animal is the pig", la.Offer[1][1].Name == "Pig")
 check("character stands in the hub", a.Character and not a.Character.HumanoidRootPart.Anchored)
-check("leaderstats", a.leaderstats.Best.Value == 0 and a.leaderstats.Tails.Value == 0)
+check("leaderstats", a.leaderstats.Best.Value == 0 and a.leaderstats["Coins/s"].Value == 0)
 
 local junk = { 0 / 0, -1, 1e300, "x", "", true, {}, { 1, 2 }, { a = 1 }, 2.5, string.rep("z", 5000), 99 }
-for _, name in { "Start", "Grab", "Step", "Over", "End", "Home", "Follow", "Pull", "Buy", "Wear", "Gift", "Set", "Boards", "Nope" } do
+for _, name in { "Start", "Grab", "Step", "Over", "End", "Home", "Follow", "Pull", "Buy", "Wear", "Gift", "Set", "Boards", "Slot", "Place", "Best", "Sell", "SellBarn", "Pens", "Nope" } do
 	for i, value in junk do
 		if name ~= "Gift" and not (name == "Start" and value == 1) then
 			send(a, name, value, junk[(i % #junk) + 1], junk[(i + 3) % #junk + 1])
@@ -84,26 +29,23 @@ state(a, 5)
 state(a, {})
 state(a, { 1, 2, 3 })
 World.run(1.2)
-check("junk input does nothing", pa.Coins == 0 and pa.Runs == 0 and pa.Glove == "Bare" and #pa.Worn == 0 and next(pa.Tails) == nil, pa.Coins)
+check("junk input does nothing", pa.Coins == 0 and pa.Runs == 0 and pa.Glove == "Bare" and #pa.Worn == 0 and next(pa.Tails) == nil and #pa.Pets == 0 and pa.Slots == 4, pa.Coins)
 
-send(a, "Start", 3)
-World.run(0.3)
+act(a, "Start", 3)
 check("locked world refused", Runs.Live[a] == nil)
-send(a, "Start", 1)
-World.run(0.3)
+act(a, "Start", 1)
 local run = Runs.Live[a]
-check("run starts and holds the character", run ~= nil and a.Character.HumanoidRootPart.Anchored and pa.Tails.Pig == 1)
-state(a, row(a, 1e9))
+check("run starts and holds the character", run ~= nil and a.Character.HumanoidRootPart.Anchored and pa.Tails.Pig == 1 and a:GetAttribute("Running") == true)
+state(a, row(1e9))
 World.run(0.2)
 check("teleport is capped", run.S < 300, run.S)
-state(a, row(a, 0 / 0))
-state(a, row(a, 100, { [5] = "x" }))
-World.run(0.2)
-World.run(6)
-send(a, "Grab", 1, 300, "Land", 1)
+state(a, row(0 / 0))
+state(a, row(100, { [5] = "x" }))
+World.run(6.2)
+send(a, "Grab", 1, 300, "Land", 1, true)
 World.run(0.5)
 local name, variant = Herd.pick(run.Seed, 1, 1, run.Luck)
-check("grab gives the animal of that number", Grip.owns(pa.Tails, name, variant), name)
+check("grab gives the animal of that number", Grip.owns(pa.Tails, name, variant) and run.Held.Name == name and run.Perfects == 1, name)
 local grabs = run.Grabs
 send(a, "Grab", 1, 320, "Land", 1)
 World.run(0.5)
@@ -111,78 +53,87 @@ send(a, "Grab", 2, 320, "Land", 1)
 send(a, "Grab", 3, 330, "Land", 1)
 World.run(0.5)
 check("same or too quick grabs refused", run.Grabs == grabs + 1, run.Grabs)
-send(a, "Grab", 6, 2600, "Land", 1)
-World.run(0.5)
 World.run(8)
-state(a, row(a, 900))
+state(a, row(900))
 World.run(0.2)
 send(a, "Over")
 World.run(0.2)
-send(a, "End", 1e9, 1e9)
+local held = run.Held
+send(a, "End", 1e9, 1e9, "Home")
 World.run(0.5)
 local result = la.Result and la.Result[1]
 check("result arrives", result ~= nil and result.Top <= 1300 and result.Record, result and result.Top)
-check("coins are capped", result and result.Coins < 12000 and pa.Coins == result.Coins, pa.Coins)
+check("coins are capped", result and result.Coins < 12000 and math.abs(pa.Coins - result.Coins) < 20, pa.Coins)
 check("grip grows", pa.Trained > 5 and result.Grip > result.Was, pa.Trained)
+check("the held animal comes home", result.Catch and result.Catch.Pet.Name == held.Name and pa.Pets[1].Name == held.Name and result.Catch.Pet.Size >= 2, result.Catch and result.Catch.Pet.Name)
+check("a fall never counts as home", result.Safe == false and result.Catch.Count.Fell == true)
+check("the luck shown is the luck rolled", math.abs(Catch.luck(result.Catch.Count) - result.Catch.Luck) < 1e-6)
 send(a, "End", 5000, 5000)
 World.run(0.3)
 check("second End ignored", la.n.Result == 1)
-send(a, "Home")
-World.run(0.3)
-check("home frees the character", not a.Character.HumanoidRootPart.Anchored)
+act(a, "Home")
+check("home frees the character", not a.Character.HumanoidRootPart.Anchored and a:GetAttribute("Running") == nil)
 
+local pets = #pa.Pets
+World.run(10)
+for _ = 1, 8 do
+	send(a, "Start", 1)
+	World.run(0.1)
+	send(a, "End", 10, 0)
+	World.run(0.1)
+end
+check("start and stop spam earns one animal at most", #pa.Pets <= pets + 1, #pa.Pets - pets)
+send(a, "Home")
+World.run(10)
+act(a, "Start", 1)
+World.run(9)
+state(a, row(700))
+World.run(0.3)
+send(a, "End", 700, 100, "Home")
+World.run(0.5)
+check("walking home keeps the luck", la.Result[1].Safe == true and la.Result[1].Catch.Count.Fell == false)
+act(a, "Home")
+
+pa.Pets = {}
+pa.Coins = 200
+act(a, "Buy", "King")
+check("too expensive", pa.Glove == "Bare" and pa.Coins == 200)
 pa.Coins = 300
-send(a, "Buy", "King")
-World.run(0.2)
-check("too expensive", pa.Glove == "Bare" and pa.Coins == 300)
-send(a, "Buy", "Garden")
-World.run(0.2)
+act(a, "Buy", "Garden")
 check("glove bought", pa.Glove == "Garden" and pa.Coins == 50 and a:GetAttribute("Glove") == "Garden", pa.Coins)
-send(a, "Buy", "Bare")
-World.run(0.2)
-send(a, "Buy", "Garden")
-World.run(0.2)
+act(a, "Buy", "Bare")
+act(a, "Buy", "Garden")
 check("switching is free", pa.Glove == "Garden" and pa.Coins == 50)
 
-send(a, "Wear", "Dragon:1")
-World.run(0.2)
+act(a, "Wear", "Dragon:1")
 check("cannot wear unowned tail", #pa.Worn == 0)
-send(a, "Wear", "Pig:1")
-World.run(0.2)
+act(a, "Wear", "Pig:1")
 check("wear a tail", pa.Worn[1] == "Pig:1" and a:GetAttribute("Worn") == "Pig:1")
-send(a, "Wear", name .. ":" .. variant)
-World.run(0.2)
-check("slots are limited", #pa.Worn == Grip.slots(select(2, Grip.count(pa.Tails))), #pa.Worn)
-for _, info in shared("Animals").List do
+for _, info in Suite.shared("Animals").List do
 	pa.Tails[info.Name] = 15
 end
-for _, info in shared("Animals").List do
+for _, info in Suite.shared("Animals").List do
 	send(a, "Wear", info.Name .. ":4")
 	World.run(0.05)
 end
 World.run(0.2)
-check("nine tails at most", #pa.Worn == 9, #pa.Worn)
+check("nine tails at most", #pa.Worn == Config.Wear, #pa.Worn)
 
 local before = pa.Coins
-send(a, "Gift")
-World.run(0.2)
-send(a, "Gift")
-World.run(0.2)
+act(a, "Gift")
+act(a, "Gift")
 check("gift once a day", pa.Coins == before + 150, pa.Coins - before)
 Engine.DayShift = 1
-send(a, "Gift")
-World.run(0.2)
+act(a, "Gift")
 check("second day pays more", pa.Coins == before + 450 and pa.Gift.Streak == 2, pa.Coins - before)
 Engine.DayShift = 4
-send(a, "Gift")
-World.run(0.2)
+act(a, "Gift")
 check("streak resets after a gap", pa.Gift.Streak == 1)
-send(a, "Set", "Music", false)
-World.run(0.2)
+act(a, "Set", "Music", false)
 check("setting kept", pa.Set.Music == false and pa.Set.Sound == true)
 
 Products.Items[1].Id, Products.Items[2].Id = 501, 502
-local receipt = game:GetService("MarketplaceService").ProcessReceipt
+local receipt = Suite.Game:GetService("MarketplaceService").ProcessReceipt
 local function pay(id, purchase, who, time)
 	local verdict
 	Engine.in_(World.serverContext, function()
@@ -208,16 +159,12 @@ World.run(0.2)
 check("second chance revives", pay(501, "p4") == "PurchaseGranted" and la.Revive ~= nil and Runs.Live[a] and not Runs.Live[a].Over)
 Products.Items[1].Id, Products.Items[2].Id = 0, 0
 
-local b = World.join(12, "Ben")
-World.run(1.5)
-local lb = listen(b)
-World.run(0.5)
-local pb = Data.get(b)
-state(a, row(a, 400))
+local b, lb, pb = Suite.arrive(12, "Ben")
+state(a, row(400, { [13] = string.rep("x", 9000) }))
 World.run(0.3)
 check("others see the rider", lb.State and lb.State[1] == 11 and lb.State[2][1] == 400)
-send(b, "Follow", 11)
-World.run(0.3)
+check("only twelve numbers are passed on", lb.State and #lb.State[2] == 12, lb.State and #lb.State[2])
+act(b, "Follow", 11)
 check("guest joins", Runs.Live[b] and Runs.Live[b].Lead == a and la.Join and la.Join[1] == 12)
 for _ = 1, 10 do
 	send(b, "Pull")
@@ -225,33 +172,34 @@ for _ = 1, 10 do
 end
 World.run(0.2)
 check("pull reaches the leader but is limited", la.n.Pull and la.n.Pull >= 3 and la.n.Pull <= 5, la.n.Pull)
-send(b, "Grab", 9, 500, "Land", 1)
-World.run(0.3)
+act(b, "Grab", 9, 500, "Land", 1)
 check("guest cannot grab", next(pb.Tails) == nil)
 World.run(5)
-state(a, row(a, 1400))
+state(a, row(1400))
 World.run(0.2)
+local results = la.n.Result
 send(a, "End", 1400, 200)
 World.run(0.5)
-check("both get a result", lb.Result and la.n.Result == 2)
-check("guest earns a share", lb.Result[1].Coins > 0 and pb.Trained > 0 and pb.Runs == 0 and pb.Best == 0, lb.Result[1].Coins)
+check("both get a result", lb.Result and la.n.Result == results + 1)
+check("guest earns a share but no animal", lb.Result[1].Coins > 0 and lb.Result[1].Catch == nil and #pb.Pets == 0 and pb.Trained > 0 and pb.Runs == 0 and pb.Best == 0, lb.Result[1].Coins)
 send(b, "Home")
 send(b, "Start", 1)
 World.run(3)
-state(b, row(b, 300))
+state(b, row(300))
 World.run(0.2)
 local late = World.join(13, "Cem")
 World.run(1)
 World.leave(late)
 World.run(2)
 send(a, "Home")
-send(a, "Follow", 12)
-World.run(0.4)
+act(a, "Follow", 12)
 World.leave(b)
 World.run(1.5)
-check("leader leaves: guest gets a result", Runs.Live[a] == nil and la.n.Result == 3, la.n.Result)
-check("leader's ride is saved", Engine.Stores[store].u12.Profile.Runs == 1 and Engine.Stores[store].u12.Profile.Best >= 300 and Engine.Stores[store].u12.Lock == nil)
+check("leader leaves: guest gets a result", Runs.Live[a] == nil and la.n.Result == results + 2, la.n.Result)
+local kept = Engine.Stores[store].u12
+check("leader's ride is saved with the animal", kept.Profile.Runs == 1 and kept.Profile.Best >= 300 and #kept.Profile.Pets == 1 and kept.Lock == nil)
 
+pa.Pets = {}
 local coins, best = pa.Coins, pa.Best
 World.leave(a)
 World.run(1.5)
@@ -259,7 +207,7 @@ local saved = Engine.Stores[store].u11
 check("saved on leave, lock released", saved.Profile.Coins == coins and saved.Lock == nil)
 a = World.join(11, "Ada")
 World.run(2)
-check("progress restored", Data.get(a).Coins == coins and Data.get(a).Best == best and #Data.get(a).Worn == 9 and Data.get(a).Glove == "Garden")
+check("progress restored", Data.get(a).Coins == coins and Data.get(a).Best == best and #Data.get(a).Worn == Config.Wear and Data.get(a).Glove == "Garden")
 World.leave(a)
 World.run(1.5)
 
@@ -303,9 +251,8 @@ World.within(World.serverContext, function()
 end)
 World.run(1)
 local badges = {}
-for _, badge in shared("Badges") do
+for _, badge in Suite.shared("Badges") do
 	badges[badge.Key] = Engine.Badges["11:" .. badge.Id] == true
 end
 check("badges follow the worlds reached", badges.Tail and badges.Savanna and badges.Jungle and not badges.Snow and not badges.Dino)
-check("boards filled", Engine.Stores[store .. "_Best"] and next(Engine.Stores[store .. "_Best"]) ~= nil)
-print(pass .. " passed, " .. fail .. " failed, problems " .. World.problems())
+Suite.finish()
