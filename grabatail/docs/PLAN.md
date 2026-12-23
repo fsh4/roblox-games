@@ -30,7 +30,7 @@ Discovery (creator docs, June 2026): play-through rate and first play bounce cou
 ### Built in this round
 - `Dial.luau`: the start meter is the sleepy face of the animal, its own tail is the needle, the mouth is the gauge.
 - `Guide.luau`: lobby steps read from the profile (grab, new pet, first glove, ride), ends by itself. Side buttons and the upper tabs stay hidden until the first ride is over.
-- `Zones`: shop and trader open when you walk up, stay shut after closing until you leave (`tools/sim/zones.luau`).
+- Zones in front of the stalls (`Hub.luau`): shop and trader open when you walk up, stay shut after closing until you leave (`tools/sim/zones.luau`).
 - Own avatar waits next to the crate and cheers, pets play in the pen, shopkeepers look at you.
 - Resting animals on the client are capped at 36, so long sessions stay flat.
 - Live as place version 15, server size 6.
