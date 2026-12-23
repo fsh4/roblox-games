@@ -45,6 +45,19 @@ local function base(row: { any }): CFrame
 end
 Lobby.base = base
 
+local GUN = Lobby.spot("Cannon")
+Lobby.Load, Lobby.Kick = 0, 0
+local calm = 1
+
+function Lobby.barrel(): CFrame
+	local back = math.sin(math.clamp(1 - Lobby.Kick, 0, 1) ^ 0.4 * math.pi) * (if Lobby.Kick > 0 then 4.5 else 0)
+	return base(GUN) * CFrame.new(Models.Infos.Cannon_Barrel.pivot * GUN[6]) * CFrame.Angles(0.55 + math.sin(clock * 0.8) * 0.05 * calm, math.sin(clock * 0.5) * 0.12 * calm, 0) * CFrame.new(0, 0, back + Lobby.Load * 1.2)
+end
+
+function Lobby.mouth(): CFrame
+	return Lobby.barrel() * CFrame.new(0, 0, -17 * GUN[6])
+end
+
 local function part(name: string, scale: number?): MeshPart
 	local item = Models.clone(name, scale)
 	item.Parent = folder
@@ -72,11 +85,8 @@ local function moving()
 			return ferris * CFrame.new((axle.pivot + Vector3.new(math.cos(a), math.sin(a), 0) * RIM) * big) * CFrame.Angles(0, 0, math.sin(t * 1.3 + index) * 0.05) * CFrame.new(cabin.centre * big)
 		end })
 	end
-	local gun = Lobby.spot("Cannon")
-	local cannon, fat = base(gun), gun[6]
-	local tube = Models.Infos.Cannon_Barrel
-	table.insert(spin, { Part = part("Cannon_Barrel", fat), Step = function(t: number)
-		return cannon * CFrame.new(tube.pivot * fat) * CFrame.Angles(0.55 + math.sin(t * 0.8) * 0.05, math.sin(t * 0.5) * 0.12, 0) * CFrame.new(tube.centre * fat)
+	table.insert(spin, { Part = part("Cannon_Barrel", GUN[6]), Step = function()
+		return Lobby.barrel() * CFrame.new(Models.Infos.Cannon_Barrel.centre * GUN[6])
 	end })
 	local air = Models.Infos.Balloon
 	table.insert(spin, { Part = part("Balloon", 0.8), Step = function(t: number)
@@ -137,7 +147,7 @@ local function weather()
 			air(base(row) * CFrame.new(Vector3.new(0, 7.5, 0.5) * scale), Vector3.new(12, 13, 1) * scale, { Image = "Star", Rate = 7, Life = { 1.2, 2 }, Speed = { 1.5, 3.5 }, Size = { 0.9, 0.1 }, Color = color, Clear = 0, Light = 0.6, Spread = 60, Spin = 90 })
 		end
 	end
-	air(CFrame.new(0, 12, 84), Vector3.new(300, 18, 150), { Image = "Glow", Rate = 9, Life = { 6, 9 }, Speed = { 0.4, 1.2 }, Size = { 0.35, 0.35 }, Color = "fff6c9", Clear = 0.25, Light = 0.8, Spread = 180 })
+	air(CFrame.new(0, 12, 100), Vector3.new(360, 18, 180), { Image = "Glow", Rate = 9, Life = { 6, 9 }, Speed = { 0.4, 1.2 }, Size = { 0.35, 0.35 }, Color = "fff6c9", Clear = 0.25, Light = 0.8, Spread = 180 })
 end
 
 local function people()
@@ -202,18 +212,20 @@ function Lobby.start()
 		end
 	end
 	local fall = Data.Hub.fall
-	noise("Water", Vector3.new(fall.x, 5, fall.z), 0.42, 105)
-	for _, x in { -110, -55, 55, 110 } do
+	noise("Water", Vector3.new(fall.x, 5, fall.z), 0.42, 120)
+	for _, x in { -140, -70, 70, 140 } do
 		noise("Water", Vector3.new(x, 0, Data.Hub.creek.z), 0.16, 46, 1.3)
 	end
-	noise("Birds", Vector3.new(-90, 30, 150), 0.9, 200, 0.94)
-	noise("Birds", Vector3.new(90, 30, 90), 0.8, 200, 1.06)
+	noise("Birds", Vector3.new(-110, 30, 180), 0.9, 230, 0.94)
+	noise("Birds", Vector3.new(110, 30, 110), 0.8, 230, 1.06)
 end
 
 local sparkle = 0
 function Lobby.step(dt: number)
 	clock += dt
 	Veil.step(dt)
+	Lobby.Kick = math.max(0, Lobby.Kick - dt * 1.7)
+	calm = Util.approach(calm, if Lobby.Load > 0 or Lobby.Kick > 0 then 0 else 1, 5, dt)
 	for _, item in spin do
 		Mover.put(item.Part, item.Step(clock))
 	end

@@ -21,7 +21,7 @@ local Cards = require(script.Parent.UI.Cards)
 local Icons = require(script.Parent.UI.Icons)
 local Theme = require(script.Parent.UI.Theme)
 
-type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Goal: Vector3?, Rest: number, Act: string, Round: number }
+type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Goal: Vector3?, Rest: number, Act: string, Round: number, Speed: number, Turn: number, Span: number }
 type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Pets: TextLabel, Count: TextLabel, Levels: TextLabel, Costs: TextLabel, Plate: BillboardGui, Face: ImageLabel, Names: TextLabel, Rates: TextLabel, Call: BillboardGui?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
 
 local Pen = {}
@@ -34,10 +34,12 @@ folder.Parent = Workspace
 
 local SHOW = { 1, 1.14, 1.28, 1.42, 1.62 }
 local PRAISE = "rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150"
-local WALK, TROT = 5.5, 13
+local WALK, TROT, TURN = 1.75, 3.4, 2.2
+local NEAR, MIDDLE = 70, 140
 local HUSH = 0.22
 local FLAT = Vector3.new(1, 0, 1)
 local yards: { [number]: Yard } = {}
+Pen.List = yards
 local turn = 0
 local stage: Vector3?
 
@@ -199,7 +201,7 @@ end
 local function pick(yard: Yard, guest: Guest?): Vector3
 	local best, room = Vector3.zero, -math.huge
 	for _ = 1, 7 do
-		local at = Layout.keep(yard.Index, yard.Slots, Layout.spot(yard.Index, yard.Slots, math.random(), math.random()))
+		local at = Layout.keep(yard.Index, yard.Slots, Layout.spot(yard.Index, yard.Slots, math.random(), math.random()), if guest then guest.Round else 0)
 		local free = clear(yard, at, guest)
 		if free > room then
 			best, room = at, free
@@ -230,7 +232,7 @@ local function fill(yard: Yard)
 				local beast = Beast.new(pet.Name, pet.Variant, yard.Folder, size(pet))
 				beast:face("Idle")
 				beast.Stroll = true
-				local made = { Id = id, Beast = beast, At = pick(yard), Yaw = math.random() * 6.28, Pet = pet, Hop = 0, Rest = math.random() * 4, Act = "Look", Round = math.clamp(beast.Long * 0.42, 1.6, 4.6) } :: any
+				local made = { Id = id, Beast = beast, At = pick(yard), Yaw = math.random() * 6.28, Pet = pet, Hop = 0, Rest = math.random() * 4, Act = "Look", Round = math.clamp(beast.Long * 0.42, 1.6, 4.6), Speed = 0, Turn = 0, Span = 0 } :: any
 				made.Tag = tag(made, beast.High, yard.Folder)
 				yard.Guests[id] = made
 			end
@@ -322,21 +324,46 @@ function Pen.stage(at: Vector3?)
 	end
 end
 
-local ACTS = { "Look", "Graze", "Graze", "Play", "Look", "Nap" }
+local ACTS = { "Look", "Graze", "Graze", "Play", "Look", "Nap", "Stretch", "Shake" }
+local LENGTH: { [string]: number } = { Play = 1.7, Stretch = 2.2, Shake = 1.1 }
 local function think(yard: Yard, guest: Guest, friend: Vector3?)
 	if guest.Goal then
 		guest.Goal = nil
 		guest.Act = ACTS[math.random(#ACTS)]
-		guest.Rest = if guest.Act == "Nap" then 9 + math.random() * 8 elseif guest.Act == "Play" then 1.9 else 2 + math.random() * 5
+		guest.Rest = if guest.Act == "Nap" then 9 + math.random() * 8 else LENGTH[guest.Act] or 2.5 + math.random() * 5
+		guest.Span = guest.Rest
 	elseif friend and math.random() < 0.45 then
 		local away = (guest.At - friend) * FLAT
 		guest.Act = "Trot"
-		guest.Goal = Layout.keep(yard.Index, yard.Slots, friend + (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis) * (guest.Round + 3.5))
+		guest.Goal = Layout.keep(yard.Index, yard.Slots, friend + (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis) * (guest.Round + 3.5), guest.Round)
 	else
 		guest.Act = "Walk"
 		guest.Goal = pick(yard, guest)
 	end
 	guest.Beast:face(if guest.Act == "Nap" then "Sleep" else "Idle")
+end
+
+local function bend(from: number, to: number): number
+	return (to - from + math.pi) % (math.pi * 2) - math.pi
+end
+
+local function crowd(yard: Yard, guest: Guest, dt: number): boolean
+	local stopped = false
+	for _, other: Guest in yard.Guests do
+		if other ~= guest then
+			local gap = (guest.At - other.At) * FLAT
+			local over = guest.Round + other.Round - gap.Magnitude
+			if over > 0 then
+				local side = if gap.Magnitude > 0.05 then gap.Unit else Vector3.new(math.cos(guest.Id), 0, math.sin(guest.Id))
+				if guest.Act ~= "Nap" then
+					guest.At += side * math.min(over, dt * (if guest.Speed > 0.5 then 2.4 else 0.9))
+				end
+				local ahead = CFrame.Angles(0, guest.Yaw, 0).LookVector
+				stopped = stopped or (over > 0.8 and ahead:Dot(side) < -0.5)
+			end
+		end
+	end
+	return stopped
 end
 
 local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
@@ -345,51 +372,59 @@ local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
 	if not guest.Goal and guest.Rest < 0 then
 		think(yard, guest, friend)
 	end
-	local speed, yaw, look = 0, guest.Yaw, 0
+	local want, yaw, look = 0, guest.Yaw, 0
 	local goal = guest.Goal
 	if goal then
 		local gap = (goal - guest.At) * FLAT
-		if gap.Magnitude < 0.8 or guest.Rest < -11 then
+		if gap.Magnitude < 0.9 or guest.Rest < -14 then
 			think(yard, guest, friend)
 		else
 			yaw = math.atan2(-gap.X, -gap.Z)
-			local off = math.abs((yaw - guest.Yaw + math.pi) % (math.pi * 2) - math.pi)
-			speed = (if guest.Act == "Trot" then TROT else WALK) * math.clamp(1.25 - off, 0.15, 1)
-			guest.At += CFrame.Angles(0, guest.Yaw, 0).LookVector * math.min(speed * dt, gap.Magnitude)
+			local off = math.abs(bend(guest.Yaw, yaw))
+			local leg = math.clamp(beast.Hip, 1.5, 3.6)
+			want = leg * (if guest.Act == "Trot" then TROT else WALK) * math.clamp(1.3 - off * 1.1, 0, 1) * math.clamp(gap.Magnitude / 2.5, 0.35, 1)
+			look = math.clamp(bend(guest.Yaw, yaw), -0.6, 0.6)
 		end
 	elseif friend and guest.Act == "Look" then
 		local gap = (friend - guest.At) * FLAT
 		if gap.Magnitude > 1 and gap.Magnitude < 16 then
-			local side = (math.atan2(-gap.X, -gap.Z) - guest.Yaw + math.pi) % (math.pi * 2) - math.pi
+			local side = bend(guest.Yaw, math.atan2(-gap.X, -gap.Z))
 			look = math.clamp(side, -0.7, 0.7)
 			if math.abs(side) > 1.1 then
 				yaw = guest.Yaw + side * 0.5
 			end
 		end
 	end
-	for _, other: Guest in yard.Guests do
-		if other ~= guest then
-			local gap = (guest.At - other.At) * FLAT
-			local over = guest.Round + other.Round - gap.Magnitude
-			if over > 0 then
-				guest.At += (if gap.Magnitude > 0.05 then gap.Unit else Vector3.new(math.cos(guest.Id), 0, math.sin(guest.Id))) * math.min(over, dt * 3.5)
-			end
+	if crowd(yard, guest, dt) and goal then
+		want = 0
+		guest.Rest -= dt * 6
+	end
+	guest.Speed = Util.toward(guest.Speed, want, dt * 9)
+	guest.At = Layout.keep(yard.Index, yard.Slots, guest.At + CFrame.Angles(0, guest.Yaw, 0).LookVector * guest.Speed * dt, guest.Round)
+	guest.Turn = Util.approach(guest.Turn, math.clamp(bend(guest.Yaw, yaw) * 3.2, -TURN, TURN), 7, dt)
+	guest.Yaw += guest.Turn * dt
+	guest.Hop = math.max(0, guest.Hop - dt)
+	local lift, pitch, roll = math.sin(math.clamp(guest.Hop / 0.42, 0, 1) * math.pi) * 1.3, 0, 0
+	if not goal and LENGTH[guest.Act] and guest.Rest > 0 then
+		local k = 1 - guest.Rest / math.max(guest.Span, 0.1)
+		local ends = math.clamp(math.min(k, 1 - k) * 6, 0, 1)
+		if guest.Act == "Play" then
+			local beat = k * 3 % 1
+			local air = math.clamp((beat - 0.22) / 0.62, 0, 1)
+			lift = math.max(lift, math.sin(air * math.pi) * beast.Hip * 0.55)
+			pitch = math.cos(air * math.pi) * 0.17 * ends * (if air > 0 and air < 1 then 1 else 0)
+		elseif guest.Act == "Stretch" then
+			pitch = -0.2 * ends
+		else
+			roll = math.sin(k * 44) * 0.13 * ends
 		end
 	end
-	guest.At = Layout.keep(yard.Index, yard.Slots, guest.At)
-	local swing = (yaw - guest.Yaw + math.pi) % (math.pi * 2) - math.pi
-	guest.Yaw += math.clamp(swing * 4, -2.6, 2.6) * dt
-	guest.Hop = math.max(0, guest.Hop - dt)
-	local lift, spin = math.sin(math.clamp(guest.Hop / 0.42, 0, 1) * math.pi) * 1.3, 0
-	if guest.Act == "Play" and not goal and guest.Rest > 0 then
-		local k = 1.9 - guest.Rest
-		lift = math.max(lift, math.abs(math.sin(k / 1.9 * math.pi * 3)) * 1.7)
-		spin = math.clamp((k - 0.63) / 0.64, 0, 1) * math.pi * 2
-	end
 	beast.Jump = lift
+	beast.Pitch = Util.approach(beast.Pitch, pitch, 16, dt)
+	beast.Roll = roll
 	beast.Nod = Util.approach(beast.Nod, if guest.Act == "Graze" and not goal then 1 else 0, 5, dt)
 	beast.Look = Util.approach(beast.Look, look, 5, dt)
-	beast:pose(CFrame.new(guest.At) * CFrame.Angles(0, guest.Yaw + spin, 0), speed, 0, 0, dt)
+	beast:pose(CFrame.new(guest.At) * CFrame.Angles(0, guest.Yaw, 0), math.max(guest.Speed, math.abs(guest.Turn) * beast.Long * 0.3), 0, 0, dt)
 	local holder = guest.Tag.Parent :: BasePart
 	if (holder.CFrame.Position - guest.At).Magnitude > 0.05 then
 		holder.CFrame = CFrame.new(guest.At)
@@ -419,7 +454,7 @@ function Pen.step(dt: number)
 	for index, yard in yards do
 		yard.Rest += dt
 		local far = (Layout.at(index) * Vector3.new(0, 0, 14) - eye).Magnitude
-		local every = if far < 62 then 1 elseif far < 130 then 3 else 9
+		local every = if index == mine and far < 190 then 1 elseif far < NEAR then 1 elseif far < MIDDLE then 2 else 6
 		if (turn + index) % every == 0 then
 			local rest = math.min(yard.Rest, 0.4)
 			yard.Rest = 0

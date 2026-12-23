@@ -94,6 +94,8 @@ local veil = Kit.new("Frame", { Name = "Veil", AnchorPoint = Vector2.new(0, 1), 
 local veilDisc = Kit.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromOffset(216, 216), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.45, Parent = veil })
 Kit.circle(veilDisc)
 local leapKey = Kit.text(leap, { Text = "SPACE", Size = 48, At = UDim2.new(0, 0, 1, -46), Box = UDim2.new(1, 0, 0, 46), Z = 9 })
+local leapWhat = Kit.text(leap, { Text = "", Size = 46, At = UDim2.new(0, -60, 0, -50), Box = UDim2.new(1, 120, 0, 46), Z = 9 })
+leapWhat.Visible = false
 leapButton.Root.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 		Input.press()
@@ -151,6 +153,8 @@ function Hud.start(sim: any, profile: any)
 	lag = 1
 	shownFar, shownCoins, shownLuck, shownWorld, shownHeld = -1, -1, -1, 0, ""
 	leapOk = nil
+	leapWhat.Visible = false
+	Icons.set(leapButton.Icon :: ImageLabel, "Leap")
 	home.Visible = false
 	Slots.reset()
 	Hud.combo(1, 0)
@@ -270,8 +274,26 @@ function Hud.gate()
 	Kit.pop(far, 1.45, 0.45)
 end
 
-function Hud.guest(s: number)
+local ITEMS = { Honey = { "Honey", "Snack" }, Magnet = { "PowerMagnet", "Magnet" }, Purse = { "PowerPurse", "2x coins" }, Helmet = { "PowerHelmet", "Helmet" } }
+local loaded = ""
+function Hud.guest(s: number, share: number, item: string, cool: number)
 	distance(s)
+	barFill.Size = UDim2.fromScale(math.max(share, 0.001), 1)
+	barLag.Size = barFill.Size
+	barFill.BackgroundColor3 = if share > 0.5 then Theme.Gold:Lerp(Theme.Cash, (share - 0.5) * 2) else Theme.Bad:Lerp(Theme.Gold, share * 2)
+	veil.Size = UDim2.fromScale(1, cool)
+	if loaded ~= item then
+		loaded = item
+		Icons.set(leapButton.Icon :: ImageLabel, (ITEMS :: any)[item][1])
+		leapWhat.Text = (ITEMS :: any)[item][2]
+	end
+	if leapOk ~= (cool == 0) then
+		leapOk = cool == 0
+		leapButton.Paint(if leapOk then "Lime" else "Grey")
+		if leapOk then
+			Kit.pop(leapButton.Root, 1.2, 0.3)
+		end
+	end
 end
 
 function Hud.hurt()
@@ -387,14 +409,18 @@ end
 function Hud.follow(on: boolean)
 	top.Visible = on
 	leap.Visible = on
+	bar.Visible = on
+	leapWhat.Visible = on
 	if on then
+		loaded = ""
+		barText.Text = "Their grip"
+		Kit.pop(leap, 0.4)
 		device(Input.Kind)
 		shownFar, shownWorld = -1, 0
-		veil.Size = UDim2.fromScale(1, 0)
 		leapOk = nil
-		leapButton.Paint("Lime")
-		Hud.hint(if Input.Kind == "Touch" then "<y>Tap fast</y> to help them hold on!" elseif Input.Kind == "Pad" then "Mash <y>A</y> to help them hold on!" else "Mash <y>Space</y> to help them hold on!", 5)
+		Hud.hint(if Input.Kind == "Touch" then "<y>Tap</y> to throw them a snack!" elseif Input.Kind == "Pad" then "<y>A</y> throws them a snack!" else "<y>Space</y> throws them a snack!", 5)
 	else
+		Icons.set(leapButton.Icon :: ImageLabel, "Leap")
 		Hud.hint("", 0)
 	end
 end
@@ -403,12 +429,8 @@ function Hud.pull()
 	Kit.pop(leapButton.Root, 0.8, 0.12)
 end
 
-local thanked = 0
-function Hud.helped(name: string)
-	if os.clock() - thanked > 2.5 then
-		thanked = os.clock()
-		Hud.word(name .. " helps!", "7fd6ff", 1)
-	end
+function Hud.helped(name: string, item: string)
+	Hud.word(name .. ": " .. (ITEMS :: any)[item][2] .. "!", "7fd6ff", 1, 1.1)
 end
 
 return Hud

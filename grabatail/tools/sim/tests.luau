@@ -14,7 +14,7 @@ check("character stands in the hub", a.Character and not a.Character.HumanoidRoo
 check("leaderstats", a.leaderstats.Best.Value == 0 and a.leaderstats["Coins/s"].Value == 0)
 
 local junk = { 0 / 0, -1, 1e300, "x", "", true, {}, { 1, 2 }, { a = 1 }, 2.5, string.rep("z", 5000), 99 }
-for _, name in { "Start", "Grab", "Step", "Over", "End", "Home", "Follow", "Pull", "Buy", "Wear", "Gift", "Set", "Boards", "Slot", "Place", "Best", "Sell", "SellBarn", "Pens", "Train", "Rep", "Bar", "Nope" } do
+for _, name in { "Start", "Grab", "Step", "Over", "End", "Home", "Follow", "Throw", "Buy", "Wear", "Gift", "Set", "Boards", "Slot", "Place", "Best", "Sell", "SellBarn", "Pens", "Train", "Rep", "Bar", "Quest", "Rebirth", "Code", "TradeAsk", "TradeYes", "TradePut", "TradeReady", "TradeStop", "Pop", "AdminDoor", "Nope" } do
 	for i, value in junk do
 		if name ~= "Gift" and not (name == "Start" and value == 1) then
 			send(a, name, value, junk[(i % #junk) + 1], junk[(i + 3) % #junk + 1])
@@ -164,18 +164,28 @@ local b, lb, pb = Suite.arrive(12, "Ben")
 state(a, row(300, { [13] = string.rep("x", 9000) }))
 World.run(0.3)
 check("text in the trailer numbers is not passed on", lb.State == nil or lb.State[2][1] ~= 300)
-state(a, row(400, { [13] = 21, [14] = 0, [15] = 0, [16] = string.rep("x", 9000) }))
+state(a, row(400, { [13] = 21, [14] = 0, [15] = 0, [16] = 50, [17] = string.rep("x", 9000) }))
 World.run(0.3)
 check("others see the rider", lb.State and lb.State[1] == 11 and lb.State[2][1] == 400)
-check("only fifteen numbers are passed on", lb.State and #lb.State[2] == 15 and lb.State[2][13] == 21, lb.State and #lb.State[2])
+check("only sixteen numbers are passed on", lb.State and #lb.State[2] == 16 and lb.State[2][13] == 21, lb.State and #lb.State[2])
 act(b, "Follow", 11)
 check("guest joins", Runs.Live[b] and Runs.Live[b].Lead == a and la.Join and la.Join[1] == 12)
 for _ = 1, 10 do
-	send(b, "Pull")
+	send(b, "Throw")
+	World.run(0.05)
+end
+check("no throw while still in the air", la.n.Throw == nil, la.n.Throw)
+World.run(3.2)
+for _ = 1, 20 do
+	send(b, "Throw")
 	World.run(0.05)
 end
 World.run(0.2)
-check("pull reaches the leader but is limited", la.n.Pull and la.n.Pull >= 3 and la.n.Pull <= 5, la.n.Pull)
+check("a throw reaches everyone once per wait", la.n.Throw == 1 and la.Throw[1] == 12 and la.Throw[2] == 11 and la.Throw[3] == "Honey" and la.Throw[4] == 1, la.n.Throw)
+World.run(4.5)
+send(b, "Throw")
+World.run(0.2)
+check("the next throw is another item", la.n.Throw == 2 and la.Throw[3] == "Magnet", la.n.Throw)
 act(b, "Grab", 9, 500, "Land", 1)
 check("guest cannot grab", next(pb.Tails) == nil)
 World.run(5)

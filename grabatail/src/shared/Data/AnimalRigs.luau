@@ -1578,6 +1578,70 @@ return {
 			TailPivot = Vector3.new(0, 11.5, 6.75),
 		},
 	},
+	Reindeer = {
+		brick = 0.4,
+		parts = {
+			Body = {
+				size = Vector3.new(4.8, 5.6, 8.4),
+				centre = Vector3.new(0, 2, -0.2),
+				pivot = Vector3.new(0, 4.8, 0),
+				parent = nil,
+				tris = 644,
+			},
+			Head = {
+				size = Vector3.new(12, 12.8, 8),
+				centre = Vector3.new(0.022, 4.022, -2.822),
+				pivot = Vector3.new(0, 8.8, -3.6),
+				parent = "Body",
+				tris = 1258,
+			},
+			LegF = {
+				size = Vector3.new(1.6, 6, 1.6),
+				centre = Vector3.new(0.044, -2.156, 0.044),
+				pivot = Vector3.new(1.2, 5.2, -2.4),
+				parent = "Body",
+				tris = 52,
+			},
+			LegB = {
+				size = Vector3.new(1.6, 6, 1.6),
+				centre = Vector3.new(0.044, -2.156, 0.044),
+				pivot = Vector3.new(1.2, 5.2, 3.2),
+				parent = "Body",
+				tris = 52,
+			},
+			Tail = {
+				size = Vector3.new(2.4, 4.4, 2.8),
+				centre = Vector3.new(-0.022, 2.178, 1.422),
+				pivot = Vector3.new(0, 0, 0),
+				parent = "Body",
+				tris = 220,
+			},
+			EyesOpen = {
+				size = Vector3.new(4.8, 2, 0.4),
+				centre = Vector3.new(0.022, 3.022, -4.2484),
+				pivot = Vector3.new(0, 8.8, -3.6),
+				parent = "Head",
+				tris = 120,
+			},
+			EyesShut = {
+				size = Vector3.new(4.8, 2, 0.4),
+				centre = Vector3.new(0.022, 3.022, -4.2484),
+				pivot = Vector3.new(0, 8.8, -3.6),
+				parent = "Head",
+				tris = 88,
+			},
+			EyesMad = {
+				size = Vector3.new(4.8, 2, 0.4),
+				centre = Vector3.new(0.022, 3.022, -4.2484),
+				pivot = Vector3.new(0, 8.8, -3.6),
+				parent = "Head",
+				tris = 124,
+			},
+		},
+		marks = {
+			TailPivot = Vector3.new(0, 8, 3.6),
+		},
+	},
 	Raptor = {
 		brick = 0.37,
 		parts = {

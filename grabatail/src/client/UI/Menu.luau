@@ -12,17 +12,22 @@ local Util = require(Shared.Util)
 local Audio = require(script.Parent.Parent.Sound)
 local Input = require(script.Parent.Parent.Input)
 local Store = require(script.Parent.Parent.Store)
+local Corner = require(script.Parent.Corner)
 local Events = require(script.Parent.Events)
 local Gift = require(script.Parent.Gift)
 local Icons = require(script.Parent.Icons)
 local Index = require(script.Parent.Index)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
+local Notices = require(script.Parent.Notices)
 local Pets = require(script.Parent.Pets)
+local Quests = require(script.Parent.Quests)
+local Rebirth = require(script.Parent.Rebirth)
 local Settings = require(script.Parent.Settings)
 local Shine = require(script.Parent.Shine)
 local Shop = require(script.Parent.Shop)
 local Theme = require(script.Parent.Theme)
+local Trade = require(script.Parent.Trade)
 
 local Menu = {}
 Menu.Go = nil :: ((string) -> ())?
@@ -63,17 +68,17 @@ function Menu.point(name: string?)
 	arrow.Visible = aimed ~= nil
 end
 
-local side = Kit.group("Side", Vector2.new(0, 0.5), UDim2.new(0, 22, if touch then 0.46 else 0.5, 0), TILE, STEP * 2 + TILE)
-local function tile(name: string, icon: string, look: string, row: number, press: () -> ()): Kit.Button
-	return Kit.tile(side, name, icon, look, UDim2.fromOffset(0, row * STEP), TILE, press)
+local side = Kit.group("Side", Vector2.new(0, 0.5), UDim2.new(0, 22, if touch then 0.46 else 0.5, 0), STEP + TILE, STEP * 2 + TILE)
+local function tile(name: string, icon: string, look: string, column: number, row: number, press: () -> ()): Kit.Button
+	return Kit.tile(side, name, icon, look, UDim2.fromOffset(column * STEP, row * STEP), TILE, press)
 end
-tile("Pets", "PawHeart", "Orange", 0, function()
+tile("Pets", "PawHeart", "Orange", 0, 0, function()
 	Pets.open()
 end)
-tile("Index", "Book", "Purple", 1, function()
+tile("Index", "Book", "Purple", 0, 1, function()
 	Index.open()
 end)
-local giftTile = tile("Gift", "Gifts", "Teal", 2, function()
+local giftTile = tile("Gift", "Gifts", "Teal", 0, 2, function()
 	Gift.open()
 end)
 local giftDot = Kit.badge(giftTile.Root, "!", 44, UDim2.new(1, -4, 0, 4))
@@ -81,10 +86,28 @@ Shine.wag(giftTile.Icon :: ImageLabel, function()
 	return giftDot.Visible
 end, 0)
 
-local gear = Kit.group("Options", Vector2.new(0, 1), UDim2.new(0, 8, 1, -2), 44, 44, "Bar", Kit.Bar)
-Kit.button(gear, { W = 44, H = 44, Paint = "Dark", Icon = "Cog", IconSize = 34, IconAt = UDim2.fromScale(0.5, 0.5), Name = "Settings", Lip = 3, Radius = 22, Line = 2, Plain = true }, function()
-	Settings.open()
+local function flagged(item: Kit.Button): (boolean) -> ()
+	local dot = Kit.badge(item.Root, "!", 44, UDim2.new(1, -4, 0, 4))
+	dot.Visible = false
+	Shine.wag(item.Icon :: ImageLabel, function()
+		return dot.Visible
+	end, 0)
+	return function(on)
+		dot.Visible = on
+	end
+end
+Quests.Changed = flagged(tile("Quests", "Target", "Lime", 1, 0, function()
+	Quests.open()
+end))
+local swapTile = tile("Trade", "Swap", "Blue", 1, 1, function()
+	Trade.open()
 end)
+local riseTile = tile("Rebirth", "Crown", "Yellow", 1, 2, function()
+	Rebirth.open()
+end)
+Rebirth.Changed = flagged(riseTile)
+
+local gear = Corner.Root
 
 local stats = Kit.group("Stats", Vector2.new(0, 1), UDim2.new(0, 22, 1, -12), 520, 200)
 local function stat(icon: string, y: number, h: number, size: number, color: Color3): (TextLabel, ImageLabel)
@@ -277,6 +300,11 @@ function Menu.start()
 	Index.start()
 	Pets.start()
 	Gift.start()
+	Quests.start()
+	Rebirth.start()
+	Trade.start()
+	Corner.start()
+	Notices.start()
 	device(Input.Kind)
 	table.insert(Input.Changed, device)
 	table.insert(Modal.Watch, function()
@@ -298,6 +326,7 @@ function Menu.start()
 		tailText.Text = tostring(count)
 		rateText.Text = if profile.Income > 0 then "+" .. Util.short(profile.Income) .. "/s" else ""
 		giftDot.Visible = profile.Gift.Open
+		swapTile.Root.Visible, riseTile.Root.Visible = profile.Runs >= 3, profile.Runs >= 3
 		if keys.All or keys.Runs then
 			show()
 		end

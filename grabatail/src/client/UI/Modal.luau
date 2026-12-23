@@ -39,7 +39,13 @@ local GUESTS: { [string]: { string } } = {
 	Index = { "Lion", "TailLion" },
 	Gift = { "Unicorn", "TailUnicorn" },
 	Settings = { "Zebra", "TailZebra" },
+	Riders = { "Gorilla", "TailFox" },
 	Odds = { "StarWhale", "TailFox" },
+	Friends = { "Pig", "TailPig" },
+	Quests = { "Tiger", "TailTiger" },
+	Rebirth = { "Unicorn", "TailUnicorn" },
+	Trade = { "Penguin", "TailFox" },
+	Admin = { "Gorilla", "TailLion" },
 	Second = { "TRex", "TailDino" },
 }
 local HIDE, PEEK, LEAN = 40, -66, 66

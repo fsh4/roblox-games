@@ -70,6 +70,26 @@ end
 local quick = profile.Trained - before
 check("tapping is about twice as fast, got " .. quick, quick >= 10 and quick <= 16)
 World.snapshot("train", p1, { keep = true })
+local Engine = require("./engine")
+local tell = Engine.game:GetService("ReplicatedStorage").Net.Tell
+for index, spot in { 1, 2, 3, 4, 5 } do
+	Engine.in_(World.serverContext, function()
+		tell:FireClient(p1, "Bubble", index, index, spot)
+	end)
+	World.run(0.7)
+	World.snapshot("bub" .. index, p1, { keep = true })
+end
+World.button(c1, "Tails.Bubble.Pop")
+World.run(0.12)
+World.snapshot("pop1", p1, { keep = true })
+Engine.in_(World.serverContext, function()
+	tell:FireClient(p1, "Popped", 4)
+end)
+World.run(0.5)
+World.within(c1, Gym.tap)
+World.run(1.15)
+World.snapshot("pop2", p1, { keep = true })
+World.run(1)
 face("face", Layout.gym(index))
 World.within(c1, function()
 	World.module(c1, "Net").send("Bar")

@@ -49,7 +49,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		old.Resting = false
 		old.Folder.Parent = parent
 		old.Pitch, old.Jump, old.Fold, old.Lean, old.LeanV = 0, 0, 0, 0, 0
-		old.Stroll, old.Nod, old.Look = false, 0, 0
+		old.Stroll, old.Nod, old.Look, old.Roll = false, 0, 0, 0
 		old:hold(false)
 		old:dark(false)
 		old:fade(0, 1)
@@ -129,6 +129,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		Stroll = false,
 		Nod = 0,
 		Look = 0,
+		Roll = 0,
 		Tail = CFrame.new(),
 		Head = CFrame.new(),
 		Core = CFrame.new(),
@@ -211,9 +212,16 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	elseif gait == "Slide" then
 		rate = math.min(speed * 0.2, 13)
 	end
+	local go = math.clamp(speed / 18, 0, 1)
+	local swing = 0.85
+	if stroll and gait ~= "Fly" then
+		local leg = max(self.Hip, 0.9)
+		go = math.clamp(speed / leg, 0, 1)
+		swing = 0.5 + 0.22 * math.clamp(speed / leg / 4 - 0.4, 0, 1)
+		rate = math.min(speed / (if gait == "Bounce" then leg * 0.42 else 0.64 * leg * sin(swing)), 13)
+	end
 	self.Phase += rate * dt
 	local p = self.Phase
-	local go = math.clamp(speed / (if stroll then 10 else 18), 0, 1)
 	self.Lean, self.LeanV = Util.spring(self.Lean, self.LeanV, math.clamp(turn / 26, -1, 1), 90, 13, dt)
 	local lean = self.Lean
 	local s = self.Scale
@@ -223,7 +231,7 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	local wing, jaw = 0, 0
 	local rear = 0
 	if gait == "Trot" or gait == "Crawl" then
-		local a = (if gait == "Crawl" then 0.6 else 0.85) * go
+		local a = (if stroll then swing elseif gait == "Crawl" then 0.6 else 0.85) * go
 		fr, bl, fl, br = sin(p) * a, sin(p) * a, -sin(p) * a, -sin(p) * a
 		bob = abs(cos(p)) * 0.12 * self.Hip * go
 		pitch = sin(p * 2) * 0.05 * go
@@ -249,14 +257,14 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 		pitch = cos(p) * 0.1 * go
 		headX = -cos(p) * 0.12 * go
 	elseif gait == "Biped" then
-		local a = 0.98 * go
+		local a = (if stroll then swing else 0.98) * go
 		br, bl = sin(p) * a, -sin(p) * a
 		bob = abs(cos(p)) * 0.16 * self.Hip * go
 		roll += sin(p) * 0.07 * go
 		pitch = 0.1 * go
 		headX = sin(p * 2) * 0.12 * go - 0.08 * go
-		wing = (0.3 + sin(p * 2) * 0.35) * go
-		jaw = (0.12 + abs(sin(p * 0.5)) * 0.2) * go
+		wing = (0.3 + sin(p * 2) * 0.35) * (if stroll then 0.25 else 1) * go
+		jaw = (0.12 + abs(sin(p * 0.5)) * 0.2) * (if stroll then 0 else go)
 	elseif gait == "Slide" then
 		pitch = -1.28 * go
 		bob = -(self.Base.Y - 1.3 * s) * go + abs(sin(p)) * 0.12
@@ -265,7 +273,7 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 		headX = 1.1 * go
 		wing = 0.5 * go + sin(p) * 0.6 * go
 	elseif gait == "Waddle" then
-		br, bl = sin(p) * 0.6 * go, -sin(p) * 0.6 * go
+		br, bl = sin(p) * swing * go, -sin(p) * swing * go
 		roll += sin(p) * 0.16 * go
 		yaw += sin(p) * 0.12 * go
 		bob = abs(cos(p)) * 0.1 * self.Hip * go
@@ -314,6 +322,7 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 		br, bl = br * (1 - a) - 1.1 * a, bl * (1 - a) - 0.9 * a
 	end
 	pitch += rear + self.Pitch
+	roll += self.Roll
 	bob += self.Jump
 	local base = self.Base
 	local _, heading = at:ToOrientation()
@@ -341,10 +350,15 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	if joints.Jaw then
 		Mover.put(joints.Jaw.Part, head * CFrame.new(joints.Jaw.Pivot - joints.Head.Pivot) * CFrame.Angles(-jaw, 0, 0) * joints.Jaw.Centre)
 	end
-	set(joints.LegFR, CFrame.Angles(fr, 0, 0))
-	set(joints.LegFL, CFrame.Angles(fl, 0, 0))
-	set(joints.LegBR, CFrame.Angles(br, 0, 0))
-	set(joints.LegBL, CFrame.Angles(bl, 0, 0))
+	local one, two = 0, 0
+	if stroll and gait ~= "Fly" and gait ~= "Bounce" then
+		local high = self.Hip * 0.16 * go * (1 - self.Fold)
+		one, two = max(0, cos(p)) * high, max(0, -cos(p)) * high
+	end
+	set(joints.LegFR, CFrame.new(0, one, 0) * CFrame.Angles(fr, 0, 0))
+	set(joints.LegFL, CFrame.new(0, two, 0) * CFrame.Angles(fl, 0, 0))
+	set(joints.LegBR, CFrame.new(0, if joints.LegFR then two else one, 0) * CFrame.Angles(br, 0, 0))
+	set(joints.LegBL, CFrame.new(0, if joints.LegFR then one else two, 0) * CFrame.Angles(bl, 0, 0))
 	if joints.WingR then
 		set(joints.WingR, CFrame.Angles(0, 0, wing))
 		set(joints.WingL, CFrame.Angles(0, 0, -wing))

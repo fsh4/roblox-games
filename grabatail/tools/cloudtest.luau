@@ -39,7 +39,7 @@ try("mesh ids", function()
 	return n .. " mesh parts"
 end)
 try("server modules", function()
-	for _, name in { "Data", "Badges", "Tell", "Money", "Pens", "Runs", "Shop", "Hub", "Boards", "Characters", "Track" } do
+	for _, name in { "Perks", "Social", "Quests", "Rebirths", "Codes", "Trade", "Notify", "Admin", "Data", "Badges", "Tell", "Money", "Pens", "Runs", "Shop", "Hub", "Boards", "Characters", "Track" } do
 		require(SSS.Server[name])
 	end
 	return "loaded"

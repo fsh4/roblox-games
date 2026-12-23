@@ -386,8 +386,8 @@ local function dumpGui(item)
 	if class == "ScrollingFrame" then
 		out.cv = item.CanvasPosition.Y
 	end
-	if class == "TextLabel" or class == "TextButton" then
-		out.x = item.Text
+	if class == "TextLabel" or class == "TextButton" or class == "TextBox" then
+		out.x = if class == "TextBox" and item.Text == "" then item.PlaceholderText else item.Text
 		out.f = item.TextSize
 		out.tc = color(item.TextColor3)
 		out.tt = item.TextTransparency
@@ -400,7 +400,7 @@ local function dumpGui(item)
 		end)
 		out.font = if ok then font else ""
 		out.rich = item.RichText or nil
-	elseif class == "ImageLabel" then
+	elseif class == "ImageLabel" or class == "ImageButton" then
 		local o, z = item.ImageRectOffset, item.ImageRectSize
 		out.img = fileOf(item.Image)
 		out.flip = z.X < 0

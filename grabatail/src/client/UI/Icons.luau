@@ -26,6 +26,7 @@ sheet("Extra", 4, { "PowerMagnet", "PowerPurse", "PowerHelmet", "PowerBalloon", 
 sheet("Gloss", 4, { "Shop", "Book", "Paw", "Gift", "Cog", "Trophy", "Crown", "Clover", "Cash", "Swap", "SoundOn", "MusicOn", "Bolt", "Target", "Stats", "Rocket" })
 sheet("Gloss2", 4, { "Check", "Cross", "Hand", "Leap", "Coin", "SoundOff", "MusicOff", "Barn", "Road", "Lock", "Up", "Fence", "Home", "Tails", "Grip", "Bull" })
 sheet("Toy", 4, { "TailPig", "TailLion", "TailZebra", "TailDino", "TailFox", "TailCow", "TailTiger", "TailUnicorn", "Gifts", "PawHeart", "CoinPile", "Clock", "Cup", "Gear", "Group", "Thumb" })
+sheet("Bubbles", 4, { "Bubble1", "Bubble2", "Bubble3", "Bubble4", "Bubble5" })
 for _, variant in Animals.Variants do
 	for page = 1, math.ceil(#Animals.List / 16) do
 		local list = {}

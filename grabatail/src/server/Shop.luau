@@ -14,6 +14,7 @@ local Util = require(Shared.Util)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
 local Pens = require(script.Parent.Pens)
+local Quests = require(script.Parent.Quests)
 local Runs = require(script.Parent.Runs)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
@@ -60,7 +61,7 @@ function Shop.send(player: Player)
 	local open, streak = gift(profile)
 	Tell.to(player, "Profile", {
 		Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Worn = profile.Worn, Gloves = profile.Gloves, Glove = profile.Glove, Runs = profile.Runs,
-		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away, Crates = profile.Crates, Bar = profile.Bar, Gated = player:GetAttribute("Gated") == true,
+		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away, Crates = profile.Crates, Bar = profile.Bar, Boost = profile.Boost, Rebirths = profile.Rebirths, Invites = profile.Invites, Gated = player:GetAttribute("Gated") == true,
 		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = scale(profile), Days = DAILY }, Gold = Runs.gold(), Road = Runs.Road,
 		Passes = { Grip = player:GetAttribute("Grip") == true, Coins = player:GetAttribute("Coins") == true, Luck = player:GetAttribute("Luck") == true },
 	})
@@ -135,6 +136,7 @@ function Shop.start()
 	Tell.on("Hello", function(player)
 		if Data.wait(player) then
 			Shop.send(player)
+			Quests.send(player)
 			Runs.offer(player)
 			for other, run in Runs.Live do
 				if run.Lead then

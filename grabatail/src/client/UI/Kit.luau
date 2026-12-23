@@ -379,6 +379,14 @@ function Kit.scroll(parent: Instance, props: { [string]: any }): ScrollingFrame
 	return Kit.new("ScrollingFrame", all)
 end
 
+function Kit.input(parent: Instance, name: string, hint: string, w: number, h: number, at: UDim2, size: number?): TextBox
+	local card = Kit.card(parent, Theme.White, 14, 5, { Name = name, Size = UDim2.fromOffset(w, h), Position = at, ZIndex = 5 })
+	return Kit.new("TextBox", {
+		Name = "Box", Text = "", PlaceholderText = hint, PlaceholderColor3 = Color3.fromHex("8c90a4"), TextColor3 = Theme.Ink, FontFace = Theme.Body, TextSize = size or h * 0.48, ClearTextOnFocus = false, ClipsDescendants = true,
+		Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), ZIndex = 6, Parent = card,
+	})
+end
+
 function Kit.clear(parent: Instance)
 	for _, item in parent:GetChildren() do
 		if item:IsA("GuiObject") then

@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Layout = require(Shared.Pens)
+local Rebirth = require(Shared.Rebirth)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Assets = require(script.Parent.Assets)
@@ -19,6 +20,7 @@ local Pose = require(script.Parent.Pose)
 local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
+local Bubbles = require(script.Parent.UI.Bubbles)
 local GymBar = require(script.Parent.UI.GymBar)
 local Theme = require(script.Parent.UI.Theme)
 
@@ -171,6 +173,7 @@ function Gym.begin()
 	cycle, clock, fast, away, reps, since, tapped, counted = 0, 0, 0, 0, 0, 0, false, false
 	Net.send("Train", true)
 	GymBar.show(true)
+	Bubbles.begin()
 	Audio.play("Grab", 1.1)
 	local at = Layout.gym(index)
 	Fx.burst("Dust", at * Vector3.new(0, 1, -3), 8, "ffffff");
@@ -184,6 +187,7 @@ function Gym.stop()
 	Gym.On = false
 	Net.send("Train", false)
 	GymBar.show(false)
+	Bubbles.stop()
 	local index, character = me:GetAttribute("Pen"), me.Character
 	if character and type(index) == "number" then
 		Avatar.rest(character, Layout.gym(index) * CFrame.new(0, 3.1, -7))
@@ -214,10 +218,16 @@ local function mine(dt: number)
 		local quick, tier = tapped, math.clamp((me:GetAttribute("Bar") :: any) or 1, 1, #Config.Train.Gain)
 		tapped = false
 		Net.send("Rep", quick)
-		GymBar.rep(Config.Train.Gain[tier], quick)
-		Audio.play("Rep", if quick then 1 + (reps % 6) * 0.035 else 0.94)
+		local bubble = Bubbles.kind()
+		local times = if bubble then bubble.Times else 1
+		local color = if bubble then bubble.Color else Worlds.List[tier].Color
+		GymBar.rep(Config.Train.Gain[tier] * Rebirth.train((me:GetAttribute("Rebirths") :: any) or 0) * times, quick, if bubble then Util.hex(bubble.Color) else nil)
+		Audio.play("Rep", (if quick then 1 + (reps % 6) * 0.035 else 0.94) + (times - 1) * 0.06)
 		local at = Layout.gym(index)
-		local color = Worlds.List[tier].Color
+		if bubble then
+			Fx.burst("Spark", at * Vector3.new(0, GRIP, -1), 4 + times * 2, color)
+			Flair.wave(at * CFrame.new(0, 1.4, 0), color, 12 + times * 2)
+		end
 		for _, side in { 1, -1 } do
 			Fx.burst("Star", at * Vector3.new(side * 2, GRIP + 0.4, -0.6), if quick then 5 else 3, color)
 		end
@@ -274,6 +284,18 @@ function Gym.step(dt: number)
 end
 
 function Gym.start()
+	Bubbles.Popped = function(kind)
+		local index = me:GetAttribute("Pen")
+		if Gym.On and type(index) == "number" then
+			local at = Layout.gym(index)
+			Flair.wave(at * CFrame.new(0, 1.2, 0), kind.Color, 14 + kind.Times * 4)
+			Fx.burst("Star", at * Vector3.new(0, GRIP - 2, -1.4), 8 + kind.Times * 4, kind.Color)
+			Fx.burst("Spark", at * Vector3.new(0, GRIP - 2, -1.4), 6 + kind.Times * 3, kind.Color)
+			if kind.Times >= 5 then
+				Fx.burst("Confetti", at * Vector3.new(0, 13, -2), 30)
+			end
+		end
+	end
 	for index = 1, Layout.Count do
 		rack(index)
 	end

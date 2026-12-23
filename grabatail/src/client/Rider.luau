@@ -24,6 +24,7 @@ export type View = {
 	Cart: { Carts.Load },
 	Swing: number?,
 	Level: number?,
+	Share: number?,
 }
 
 local Rider = {}
@@ -237,7 +238,7 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 	local trail = self.Trail
 	self.Speed = view.VS
 	record(trail, base)
-	self.Carts:set(view.Cart, self.Perch or root.Position)
+	self.Carts:set(view.Cart, self.Perch or hands)
 	local far = LONG + self.Carts:step(road, function(gap)
 		return trailAt(trail, LONG + gap)
 	end, (root * CFrame.new(0, -2.6, 0)).Position, view.VS, dt)

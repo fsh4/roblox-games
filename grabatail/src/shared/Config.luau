@@ -37,5 +37,4 @@ return {
 	Speed = { Limit = 175, Slack = 260 },
 	Wear = 9,
 	Friend = 0.8,
-	PullGrip = 0.006,
 }

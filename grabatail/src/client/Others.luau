@@ -8,6 +8,7 @@ local Animals = require(Shared.Animals)
 local Road = require(Shared.Road)
 local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
+local Crew = require(script.Parent.Crew)
 local Net = require(script.Parent.Net)
 local Rider = require(script.Parent.Rider)
 
@@ -16,7 +17,7 @@ local PHASES = { "Wake", "Drag", "Leap", "Tumble", "Over", "Aim" }
 Others.Phases = PHASES
 
 type Sample = { T: number, D: { number } }
-type Row = { Rider: Rider.Rider, List: { Sample }, Shift: number?, Name: string, Variant: number, Home: CFrame?, Shown: { number } }
+type Row = { Rider: Rider.Rider, List: { Sample }, Shift: number?, Name: string, Variant: number, Home: CFrame?, Shown: { number }, From: number? }
 local rows: { [number]: Row } = {}
 Others.Guests = {} :: { [number]: { number } }
 Others.Mine = nil :: Rider.Rider?
@@ -43,7 +44,10 @@ local function guest(id: number): { Set: (CFrame, any) -> () }
 			local player = Players:GetPlayerByUserId(id)
 			local character = player and player.Character
 			if character then
-				Avatar.set(character, cf, pose, true)
+				local at, look = Crew.seat(id, cf, pose)
+				if at then
+					Avatar.set(character, at, look, look == pose)
+				end
 			end
 		end,
 	}
@@ -78,6 +82,12 @@ local function stop(id: number)
 		end
 	end
 	Others.Guests[id] = nil
+	Others.part(id)
+end
+
+function Others.part(id: number)
+	Crew.clear(id)
+	local player = Players:GetPlayerByUserId(id)
 	for lead, list in Others.Guests do
 		local index = table.find(list, id)
 		if index then
@@ -95,7 +105,10 @@ function Others.start()
 		row(id)
 	end)
 	Net.on("Stop", stop)
-	Net.on("Join", function(id, lead)
+	Net.on("Join", function(id, lead, place, _at, fresh)
+		if fresh then
+			Crew.join(id, place)
+		end
 		local list = Others.Guests[lead] or {}
 		Others.Guests[lead] = list
 		if not table.find(list, id) then
@@ -103,6 +116,17 @@ function Others.start()
 		end
 		crowd(lead)
 	end)
+	Net.on("Throw", Crew.throw)
+	Crew.Where = function(id): CFrame?
+		local mine = Others.Mine :: Rider.Rider?
+		if id == Players.LocalPlayer.UserId and mine then
+			return mine.Root
+		elseif rows[id] then
+			return rows[id].Rider.Root
+		end
+		local player = Players:GetPlayerByUserId(id)
+		return if player and player.Character then player.Character:GetPivot() else nil
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		stop(player.UserId)
 	end)
@@ -120,6 +144,15 @@ function Others.start()
 			crowd(id)
 		end
 	end
+end
+
+local SIDES = { -9.5, 9.5, -16, 16, -22, 22 }
+local function lane(id: number, gone: number): number
+	local player = Players:GetPlayerByUserId(id)
+	local pen = player and player:GetAttribute("Pen")
+	local side = SIDES[if type(pen) == "number" then pen else 1] or 9.5
+	local k = math.clamp((gone - 8) / 130, 0, 1)
+	return side * (1 - k * k * (3 - 2 * k))
 end
 
 function Others.step(road: Road.Road, focus: number, dt: number)
@@ -151,8 +184,12 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 			end
 			local speed = if b.T > a.T then (y[1] - x[1]) / (b.T - a.T) else 50
 			local near = math.abs(s - focus) < 700
+			if not r.From then
+				r.From = if phase == "Aim" or phase == "Wake" then s else -1e6
+			end
+			local shift = lane(id, s - (r.From :: number))
 			local mount = nil
-			if near and info and (phase == "Aim" or phase == "Wake" or phase == "Drag") then
+			if near and info and (phase == "Wake" or phase == "Drag") then
 				if r.Name ~= info.Name or r.Variant ~= variant or not r.Rider.Beast then
 					local old = r.Rider.Beast
 					r.Rider:mount(Beast.new(info.Name, variant, folder))
@@ -162,7 +199,7 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 					r.Name, r.Variant = info.Name, variant
 				end
 				local ms = if x[5] == y[5] and x[4] == y[4] then mix(7) else y[7]
-				mount = { S = ms + (s - mix(1)), U = mix(8), Y = mix(9), V = speed, VU = 0, Mad = y[10] > 0, Name = info.Name, Variant = variant, Hot = 0 }
+				mount = { S = ms + (s - mix(1)), U = mix(8) + shift, Y = mix(9), V = speed, VU = 0, Mad = y[10] > 0, Name = info.Name, Variant = variant, Hot = 0 }
 			elseif r.Rider.Beast then
 				local old = r.Rider.Beast
 				r.Rider:mount(nil)
@@ -182,7 +219,7 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 					table.insert(carts, { K = code, Name = load.Name, Variant = code % 10 })
 				end
 			end
-			local view: Rider.View = { S = s, U = mix(2), Y = mix(3), VS = speed, VU = 0, Phase = phase, T = 1, LeapT = if x[11] <= y[11] then mix(11) else y[11], Mount = mount, Hitch = hitch, Cart = carts }
+			local view: Rider.View = { S = s, U = mix(2) + shift, Y = mix(3), VS = speed, VU = 0, Phase = phase, T = 1, LeapT = if x[11] <= y[11] then mix(11) else y[11], Mount = mount, Hitch = hitch, Cart = carts, Share = (y[16] or 0) / 100 }
 			Others.Views[id] = view
 			if near or Others.Guests[id] then
 				r.Rider:step(road, view, dt)
@@ -193,11 +230,26 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 			end
 		end
 	end
+	Crew.step(dt)
 end
 
 function Others.rider(id: number): Rider.Rider?
 	local r = rows[id]
 	return if r then r.Rider else nil
+end
+
+export type Lead = { Id: number, S: number, Crew: number }
+function Others.riders(): { Lead }
+	local list: { Lead } = {}
+	for id, view in Others.Views do
+		if view.Phase ~= "Over" then
+			table.insert(list, { Id = id, S = view.S, Crew = #(Others.Guests[id] or {}) })
+		end
+	end
+	table.sort(list, function(a: Lead, b: Lead)
+		return a.S > b.S
+	end)
+	return list
 end
 
 function Others.best(): number?

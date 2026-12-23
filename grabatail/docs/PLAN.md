@@ -123,6 +123,17 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 - Words during a ride use one small line under the distance (`Hud.word`, ranked, one at a time). Events are frameless icons with their time in the bottom right corner (`UI/Events.luau`, `Events.add` for each new one).
 - Passengers are 12 mini figures (`Mini.luau`, `Buddy.luau`, `tools/vox/minis.py`) on a trail measured along the ground, `tools/sim/crew.luau` measures how smoothly they move.
 
+## Version 15 (place version 24)
+- Light: lower exposure and ambient in every world, less bloom, so phones do not blow out (`Worlds.luau`, `default.project.json`).
+- Lobby is wider with the same parts in the same order (`tools/vox/hub.py`), start animals are only drawn for their owner.
+- Ride Together: the cannon opens a list of riders (5 free places each), one press loads the player into the cannon and shoots them onto the ride. A passenger throws one snack at a time with a cooldown, no tapping (`Crew.luau`, `UI/Riders.luau`).
+- Friends: +10% coins per friend in the server (5 at most), invite gifts through `ReferredByPlayerId`, paid to the host after the guest's first ride, also when the host is offline (`Social.luau`, DataStore "Invites").
+- Bubbles while training: 2x to 6x for 10 s, the server picks, times and pays them (`Bubbles.luau`, `Train.luau`).
+- Trade (6 for 6, 1.5 s wait after each change, 3 s countdown, pets are checked again at the swap), daily quests, rebirth (up to 10), codes, the Reindeer until 2027-01-15 (`Season.luau`).
+- Admin panel: `Powers.luau` names the group and the lowest rank (254). The server asks Roblox for the rank on join and every 2 minutes, a check older than 5 minutes does not count. The button is only made after the server says yes, the client is never believed. Strangers who send admin calls are kicked after three. Every action is logged (DataStore "AdminLog").
+- Notifications: `Notify.luau` is off until the owner makes a notification string and sets `GIFT` and the secret NOTIFY_KEY.
+- `tools/sim/extras.luau` has 58 checks for all of this, `tools/sim/yard.luau` draws a walking pet up close.
+
 ## Open
 Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).
-Ideas for later: trading between players, a weekly animal, a code box for social media.
+Referral Rewards banner and the notification string in Creator Hub (owner only).

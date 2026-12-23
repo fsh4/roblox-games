@@ -4,7 +4,7 @@ local Config = require(script.Parent.Config)
 local Herd = require(script.Parent.Herd)
 
 export type Pet = { Id: number, Name: string, Variant: number, Size: number, Odds: number, Barn: boolean? }
-export type Count = { Metres: number, Perfects: number, Glove: number, Friends: number, Pass: boolean, Stampede: boolean, Fell: boolean, Tenth: boolean?, Giant: boolean? }
+export type Count = { Metres: number, Perfects: number, Glove: number, Friends: number, Pass: boolean, Stampede: boolean, Fell: boolean, Tenth: boolean?, Giant: boolean?, Times: number? }
 
 local Catch = {}
 
@@ -20,7 +20,7 @@ local ALL = { 1, 2, 3, 4, 5 }
 
 function Catch.luck(c: Count): number
 	local value = 1 + math.max(c.Metres, 0) * Config.Luck.Metre + c.Perfects * Config.Luck.Perfect + c.Glove + math.min(c.Friends, 5) * Config.Luck.Friend
-	return value * (if c.Pass then 2 else 1) * (if c.Stampede then 2 else 1) * (if c.Fell then 0.5 else 1) * (if c.Tenth then 2 else 1)
+	return value * (if c.Pass then 2 else 1) * (if c.Stampede then 2 else 1) * (if c.Fell then 0.5 else 1) * (if c.Tenth then 2 else 1) * (c.Times or 1)
 end
 
 function Catch.share(odds: number, step: number, luck: number): number

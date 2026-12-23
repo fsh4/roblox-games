@@ -7,9 +7,11 @@ local Animals = require(Shared.Animals)
 local Cart = require(Shared.Cart)
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
+local Crew = require(Shared.Crew)
 local Gloves = require(Shared.Gloves)
 local Grip = require(Shared.Grip)
 local Herd = require(Shared.Herd)
+local Season = require(Shared.Season)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
@@ -20,6 +22,7 @@ local Faults = require(script.Parent.Faults)
 local Money = require(script.Parent.Money)
 local News = require(script.Parent.News)
 local Pens = require(script.Parent.Pens)
+local Perks = require(script.Parent.Perks)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
 
@@ -51,6 +54,9 @@ export type Run = {
 	Perfects: number,
 	Safe: boolean,
 	First: boolean,
+	Crew: number,
+	Seat: number,
+	Extra: { [number]: { Name: string, Variant: number } },
 }
 
 local Runs = {}
@@ -60,6 +66,9 @@ local dice = Random.new()
 local live: { [Player]: Run } = {}
 local offers: { [Player]: { any } } = {}
 Runs.Live = live
+Runs.Offers = offers
+Runs.Began = {} :: { (Player) -> () }
+Runs.Ended = {} :: { (Player, Data.Profile, Run) -> () }
 Runs.Road = math.random(1, 1000000)
 
 function Runs.day(): number
@@ -77,7 +86,7 @@ local function offer(player: Player)
 	end
 	local list = {}
 	local wild = Stampede.at(workspace:GetServerTimeNow())
-	local luck: Herd.Luck = { Boost = if player:GetAttribute("Luck") then 2 else 1, Gold = Runs.gold(), First = profile.Runs == 0, Stampede = wild, Wild = if wild then Stampede.kind(workspace:GetServerTimeNow()) else nil, Treat = if profile.Runs == 3 then 6 else nil }
+	local luck: Herd.Luck = { Boost = (if player:GetAttribute("Luck") then 2 else 1) * Perks.luck(player), Gold = Runs.gold(), First = profile.Runs == 0, Stampede = wild, Wild = if wild then Stampede.kind(workspace:GetServerTimeNow()) else nil, Treat = if profile.Runs == 3 then 6 else nil, Guest = Season.now(os.time()) }
 	for index, world in Worlds.List do
 		local seed = math.random(1, 2 ^ 26)
 		local name, variant = Herd.pick(seed, 0, index, luck)
@@ -99,7 +108,7 @@ function Runs.max(player: Player): number
 end
 
 local function multiplier(player: Player, profile: Data.Profile): number
-	return Gloves.ByName[profile.Glove].Coins * (if player:GetAttribute("Coins") then 2 else 1)
+	return Gloves.ByName[profile.Glove].Coins * (if player:GetAttribute("Coins") then 2 else 1) * Perks.coins(player)
 end
 
 local function begin(player: Player, world: number, lead: Player?): Run?
@@ -114,13 +123,17 @@ local function begin(player: Player, world: number, lead: Player?): Run?
 	local run: Run = {
 		Seed = o.Seed, World = world, Start = o.Start, Luck = o.Luck, At = os.clock(), S = o.Start, Top = o.Start, Coins = 0, Grabs = 0, Hitch = 0, New = {}, Seen = {}, LastGrab = 0,
 		Lead = lead, Joined = 0, Chance = false, Over = false, Pulls = 0, PullAt = 0, Pay = multiplier(player, profile),
-		Held = held, Log = { [0] = held }, Cart = {}, Perfects = 0, Safe = false, First = profile.Runs == 0,
+		Held = held, Log = { [0] = held }, Cart = {}, Perfects = 0, Safe = false, First = profile.Runs == 0, Crew = 0, Seat = 1, Extra = {},
 	}
 	live[player] = run
+	for _, fn in Runs.Began do
+		fn(player)
+	end
 	Characters.hold(player, true)
 	player:SetAttribute("Running", true)
 	return run
 end
+Runs.begin = begin
 
 local function learn(player: Player, profile: Data.Profile, run: Run, name: string, variant: number)
 	profile.Grabs += 1
@@ -150,7 +163,7 @@ function Runs.count(player: Player, metres: number, perfects: number, wild: bool
 	local profile = Data.get(player)
 	return {
 		Metres = metres, Perfects = perfects, Glove = if profile then Gloves.ByName[profile.Glove].Luck else 0, Friends = friends(player),
-		Pass = player:GetAttribute("Luck") == true, Stampede = wild, Fell = fell,
+		Pass = player:GetAttribute("Luck") == true, Stampede = wild, Fell = fell, Times = Perks.luck(player),
 	}
 end
 
@@ -234,8 +247,8 @@ local function close(player: Player, profile: Data.Profile, run: Run, quiet: boo
 		trained += Grip.train(s, e)
 		s = e
 	end
-	trained *= share
-	local coins = math.floor(run.Coins * run.Pay * share + 0.5)
+	trained *= share * Perks.train(player)
+	local coins = math.floor(run.Coins * run.Pay * share * Crew.bonus(run.Crew) + 0.5)
 	profile.Trained += trained
 	Money.add(player, coins, "Run")
 	if not run.Lead then
@@ -263,6 +276,9 @@ local function close(player: Player, profile: Data.Profile, run: Run, quiet: boo
 		Badges.reached(player, profile.Best)
 	end
 	local prize = if run.Lead then nil else catch(player, profile, run)
+	for _, fn in Runs.Ended do
+		fn(player, profile, run)
+	end
 	Runs.stats(player)
 	if quiet then
 		return
@@ -361,7 +377,7 @@ function Runs.start()
 	Tell.on("Grab", function(player, k: any, s: any, how: any, home: any, perfect: any)
 		local run = live[player]
 		local profile = Data.get(player)
-		if not run or not profile or run.Lead or run.Over or type(k) ~= "number" or k ~= k or k % 1 ~= 0 or k < 1 or k > 4000 or run.Seen[k] or k > (limit(run) - run.Start) / 14 + 30 then
+		if not run or not profile or run.Lead or run.Over or type(k) ~= "number" or k ~= k or k % 1 ~= 0 or k < 1 or run.Seen[k] or (not run.Extra[k] and (k > 4000 or k > (limit(run) - run.Start) / 14 + 30)) then
 			return
 		end
 		local at = Util.clean(s, run.Start, limit(run))
@@ -376,7 +392,13 @@ function Runs.start()
 		if (home == world - 1 and Worlds.at(at - 3000) == home) or (home == world + 1 and Worlds.at(at + 400) == home) then
 			world = home
 		end
-		local name, variant = Herd.pick(run.Seed, k, world, run.Luck)
+		local extra = run.Extra[k]
+		local name, variant
+		if extra then
+			name, variant = extra.Name, extra.Variant
+		else
+			name, variant = Herd.pick(run.Seed, k, world, run.Luck)
+		end
 		run.Held.Till = now
 		run.Held = { K = k, Name = name, Variant = variant, World = world, At = now }
 		run.Log[k] = run.Held
@@ -398,8 +420,8 @@ function Runs.start()
 		if not s then
 			return
 		end
-		local clean = table.create(15, 0)
-		for index = 1, 15 do
+		local clean = table.create(16, 0)
+		for index = 1, 16 do
 			local value = if index > 12 then data[index] or 0 else data[index]
 			if type(value) ~= "number" or value ~= value then
 				return
@@ -443,6 +465,7 @@ function Runs.start()
 			for other, theirs in live do
 				if theirs.Lead == player then
 					theirs.Top = run.Top
+					theirs.Crew = run.Crew
 					local part = if span > 1 then math.clamp((run.Top - math.max(theirs.Joined, run.Start)) / span, 0, 1) else 0
 					theirs.Coins = run.Coins * part
 				end
@@ -454,41 +477,6 @@ function Runs.start()
 		if not live[player] then
 			Characters.hold(player, false)
 		end
-	end)
-	Tell.on("Follow", function(player, id: any)
-		local lead = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
-		if live[player] or not lead or lead == player then
-			return
-		end
-		local theirs = live[lead]
-		if not theirs or theirs.Lead or theirs.Over then
-			return
-		end
-		local run = begin(player, 1, lead)
-		if run then
-			run.Joined = theirs.S
-			run.Top = theirs.S
-			local place = 0
-			for _, other in live do
-				if other.Lead == lead then
-					place += 1
-				end
-			end
-			Tell.all("Join", player.UserId, lead.UserId, place, theirs.S)
-		end
-	end)
-	Tell.on("Pull", function(player)
-		local run = live[player]
-		if not run or not run.Lead then
-			return
-		end
-		local now = os.clock()
-		if now - run.PullAt < 0.12 then
-			return
-		end
-		run.PullAt = now
-		run.Pulls += 1
-		Tell.to(run.Lead, "Pull", player.UserId)
 	end)
 	local wild = Stampede.at(workspace:GetServerTimeNow())
 	task.spawn(function()
@@ -505,22 +493,9 @@ function Runs.start()
 			end
 		end
 	end)
-	local function meet(a: Player, b: Player)
-		task.spawn(function()
-			local ok, yes = pcall(function()
-				return a:IsFriendsWithAsync(b.UserId)
-			end)
-			if ok and yes then
-				a:SetAttribute("Friend" .. b.UserId, true)
-				b:SetAttribute("Friend" .. a.UserId, true)
-			end
-		end)
-	end
-	Players.PlayerAdded:Connect(function(player)
-		for _, other in Players:GetPlayers() do
-			if other ~= player then
-				meet(player, other)
-			end
+	table.insert(Perks.Changed, function(player)
+		if offers[player] and not live[player] then
+			offer(player)
 		end
 	end)
 	table.insert(Data.Leaving, function(player)

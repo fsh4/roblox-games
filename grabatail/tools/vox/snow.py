@@ -243,4 +243,52 @@ def mammoth():
     return finish(m)
 
 
-ALL = dict(Penguin=penguin, ArcticFox=fox, Moose=moose, PolarBear=bear, SnowLeopard=leopard, Mammoth=mammoth)
+def reindeer():
+    m = Model("Reindeer", .4)
+    B, B2, CR, AN, AN2, D, RED, RED2, GO = "a9713f", "7d4d2b", "f6e6cb", "e2bd8a", "b98a55", "35241c", "e0303c", "a81c2c", "ffc93a"
+    b = m.part("Body", (-10, 8, -14), (10, 32, 15), (0, 12, 0))
+    b.put(rb(b, -5, 5, 12, 22, -9, 10, 2.2), B)
+    b.paint((b.Y < 14) | ((b.Z > 7) & (b.Y < 19)), CR)
+    b.put(rb(b, -6, 6, 13, 24, -11, -5, 2), CR)
+    b.put(rb(b, -4, 4, 10, 14, -11, -7, 1.2), CR)
+    b.put(rb(b, -6, 6, 15, 23, -2, 5, 1.6), RED)
+    b.paint(rb(b, -9, 9, 10, 17, -3, -1) | rb(b, -9, 9, 10, 17, 4, 6), GO)
+    b.paint((b.Z > -2) & (b.Z < 5) & (b.Y > 14) & (b.Y < 16) & (b.A > 4), GO)
+    h = m.part("Head", (-18, 14, -30), (18, 50, -4), (0, 22, -9), "Body")
+    h.put(rb(h, -3, 3, 18, 27, -13, -7, 1.4), CR)
+    h.put(rb(h, -7, 7, 23, 35, -20, -8, 2), B)
+    h.put(rb(h, -4, 4, 21, 27, -23, -17, 1.6), CR)
+    h.put(rb(h, -2, 2, 24, 28, -26, -22, 1.2), RED)
+    h.paint(rb(h, -1, 0, 26, 27, -26, -25), "ffb3b0", True)
+    h.paint(rb(h, -2, 2, 22, 23, -23, -22), D, True)
+    h.put(rb(h, -5, 5, 18, 20, -14, -6), RED)
+    h.paint(rb(h, -5, 5, 18, 19, -14, -6), RED2)
+    h.put(rb(h, -1.5, 1.5, 15.5, 18.5, -16, -13), GO)
+    for s in (1, -1):
+        h.put(rb(h, *side(s, 7, 12), 28, 31, -12, -10), B)
+        h.paint(rb(h, *side(s, 8, 11), 29, 30, -12, -11), "f2a79a", True)
+        h.put(rb(h, *side(s, 2, 4), 34, 40, -12, -10), AN)
+        h.put(rb(h, *side(s, 4, 9), 37, 39, -12, -10), AN)
+        h.put(rb(h, *side(s, 8, 10), 38, 47, -12, -10), AN)
+        h.put(rb(h, *side(s, 10, 14), 42, 44, -12, -10), AN)
+        h.put(rb(h, *side(s, 13, 15), 43, 48, -12, -10), AN)
+        h.put(rb(h, *side(s, 5, 7), 39, 43, -12, -10), AN)
+        h.put(rb(h, *side(s, 2, 4), 36, 38, -17, -12), AN)
+        h.paint(rb(h, *side(s, 8, 10), 45, 47, -12, -10) | rb(h, *side(s, 13, 15), 46, 48, -12, -10) | rb(h, *side(s, 5, 7), 41, 43, -12, -10), AN2)
+    blush(h, 5, 7, 25, 27, -20)
+    face(m, 2, 27, -20, "L", iris="5b3420", brow=D)
+    leg(m, "LegF", 1, 5, -8, -4, 13, CR, D, 3)
+    leg(m, "LegB", 1, 5, 6, 10, 13, B, D, 3, sock=CR, sock_h=7)
+
+    def puff(q, P_, at):
+        q.v[:] = 0
+        q.put(rb(q, -2, 2, 0, 4, 0, 4, 1), B)
+        pom(q, (0, 5, 4), (3.2, 4, 3), 1.8, CR)
+        pom(q, (0, 9, 4.5), (2.2, 2, 2.2), 1.2, B)
+        q.put(rb(q, -3, 3, 1, 3, 1, 5), RED)
+        q.put(rb(q, -1, 1, 0, 2, 4, 6), GO)
+    tail(m, [(0, 0, 0), (0, 2, 2)], (1.6, 1.8), B, (0, 20, 9), extra=puff, pad=10)
+    return finish(m)
+
+
+ALL = dict(Penguin=penguin, ArcticFox=fox, Moose=moose, PolarBear=bear, SnowLeopard=leopard, Mammoth=mammoth, Reindeer=reindeer)

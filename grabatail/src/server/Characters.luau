@@ -10,7 +10,7 @@ local Pens = require(Shared.Pens)
 local Characters = {}
 
 local looks: { [number]: HumanoidDescription } = {}
-local SPAWN = Vector3.new(0, 3.2, 63)
+local SPAWN = Vector3.new(0, 3.2, 73)
 
 function Characters.spot(): CFrame
 	local at = SPAWN + Vector3.new(math.random(-80, 80) / 10, 0, math.random(-20, 40) / 10)

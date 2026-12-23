@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Data = require(script.Parent.Data)
+local Perks = require(script.Parent.Perks)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
 
@@ -17,7 +18,7 @@ function Money.rate(player: Player): number
 	if not profile then
 		return 0
 	end
-	return Catch.total(profile.Pets) * (if player:GetAttribute("Coins") then 2 else 1)
+	return Catch.total(profile.Pets) * (if player:GetAttribute("Coins") then 2 else 1) * Perks.coins(player)
 end
 
 function Money.settle(player: Player)
@@ -67,6 +68,7 @@ function Money.take(player: Player, amount: number, why: string): boolean
 end
 
 function Money.start()
+	Perks.Settle = Money.settle
 	table.insert(Data.Leaving, function(player)
 		Money.settle(player)
 		last[player] = nil

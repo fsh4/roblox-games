@@ -67,7 +67,7 @@ local function falling(fall: any, parent: Instance)
 	for index = 1, 10 do
 		local size = rng:NextNumber(0.8, 1.7)
 		local drop = block(Vector3.one * size, Vector3.zero, if index % 3 == 0 then "c4ecff" else "ffffff", parent)
-		local x, z, rate, shift = fall.x + rng:NextNumber(-8.5, 8.5), fall.z - rng:NextNumber(2, 5.4), rng:NextNumber(1.1, 1.7), rng:NextNumber()
+		local x, z, rate, shift = fall.x + rng:NextNumber(-0.5, 0.5) * (fall.w + 1), fall.z - rng:NextNumber(2, 5.4), rng:NextNumber(1.1, 1.7), rng:NextNumber()
 		table.insert(bits, { Part = drop, Step = function(t: number)
 			local k = (t * rate + shift) % 1
 			return CFrame.new(x, LEVEL - size + math.sin(k * math.pi) * 3.4, z - k * 1.6) * CFrame.Angles(k * 3, 0, k * 2)
@@ -79,7 +79,7 @@ local function stream(fall: any, parent: Instance)
 	local creek, basin = Data.Hub.creek, Data.Hub.basin
 	block(Vector3.new(creek.w * 2, 1, creek.d), Vector3.new(0, LEVEL - 0.5, creek.z), "2aa8ff", parent)
 	block(Vector3.new(basin.w, 1, basin.d), Vector3.new(basin.x, LEVEL - 0.48, basin.z), "2aa8ff", parent)
-	local from, long = 13, creek.w - 15
+	local from, long = basin.w / 2 - 2, creek.w - basin.w / 2
 	for index = 1, 34 do
 		local side = if index % 2 == 0 then 1 else -1
 		local cube = index % 5 == 0

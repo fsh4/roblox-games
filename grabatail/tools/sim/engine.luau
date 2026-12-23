@@ -153,6 +153,7 @@ local events = {
 	Sound = { "Ended" },
 	GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputEnded" },
 	GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" },
+	TextBox = { "FocusLost", "Focused" },
 	ScriptContext = { "Error" },
 	MarketplaceService = { "PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished" },
 	DataModel = { "Loaded" },
@@ -448,7 +449,23 @@ method("HttpService", "JSONDecode", function(_, text)
 end)
 Engine.Gated = false
 method("PolicyService", "GetPolicyInfoForPlayerAsync", function()
-	return { ArePaidRandomItemsRestricted = Engine.Gated }
+	return { ArePaidRandomItemsRestricted = Engine.Gated, IsPaidItemTradingAllowed = Engine.Trading ~= false }
+end)
+Engine.Ranks = {}
+Engine.Joined = {}
+method("GroupService", "GetGroupsAsync", function(_, id)
+	if Engine.Ranks[id] == "down" then
+		error("HTTP 500")
+	end
+	return if Engine.Ranks[id] then { { Id = 5, Rank = 255, Name = "Other" }, { Id = 273225384, Rank = Engine.Ranks[id], Name = "Saz Games" } } else {}
+end)
+method("Player", "GetJoinData", function(inst)
+	return Engine.Joined[inst.UserId] or {}
+end)
+method("TextService", "FilterStringAsync", function(_, text)
+	return { GetNonChatStringForBroadcastAsync = function()
+		return (string.gsub(text, "badword", "#######"))
+	end }
 end)
 method("BadgeService", "UserHasBadgeAsync", function(_, user, id)
 	return Engine.Badges[user .. ":" .. id] == true
@@ -549,6 +566,13 @@ local function storeObject(name)
 			values[key] = check(result, 0)
 		end
 		return result
+	end
+	function object:GetAsync(key)
+		if Engine.StoreDown then
+			error("DataStore down")
+		end
+		task.wait(0.05)
+		return values[key] and check(values[key], 0)
 	end
 	function object:SetAsync(key, value)
 		if Engine.StoreDown then

@@ -68,6 +68,56 @@ World.within(c1, function()
 	World.module(c1, "UI.Toast").news("Derick", { Id = 1, Name = "Unicorn", Variant = 4, Size = 3, Odds = 77000 })
 end)
 shot("toast", 0.5)
+local p2, p3 = World.join(2, "Mia"), World.join(3, "BlockyBuilder99")
+World.run(1.5)
+Data.get(p2).Runs, Data.get(p3).Runs = 5, 5
+Data.get(p2).Pets = { { Id = 900, Name = "Dragon", Variant = 4, Size = 3, Odds = 9 }, { Id = 901, Name = "Zebra", Variant = 2, Size = 1, Odds = 9 } }
+profile.Best = 3500
+profile.Rebirths = 0
+profile.Quest.Rows[1].Have = profile.Quest.Rows[1].Goal
+profile.Quest.Rows[2].Have, profile.Quest.Rows[2].Done = profile.Quest.Rows[2].Goal, true
+World.server("Quests").send(p1)
+World.server("Money").tell(p1, { Best = 3500 })
+p1:SetAttribute("Friend2", true)
+p1:SetAttribute("Friend3", true)
+p1:SetAttribute("Pals", 2)
+open("Friends")
+shot("friends")
+open("Quests")
+shot("quests")
+open("Rebirth")
+shot("rebirth")
+open("Trade")
+shot("trade")
+World.within(c1, function()
+	World.module(c1, "UI.Modal").shut()
+end)
+shot("lobby2", 1)
+local Engine = require("./engine")
+local net = Engine.game:GetService("ReplicatedStorage").Net
+local function tell(...)
+	Engine.Context = World.serverContext
+	net.Tell:FireClient(p1, ...)
+end
+tell("TradeAsk", 2, "Mia")
+shot("tradeask")
+tell("Trade", { With = 2, Name = "Mia", Mine = { 101, 104 }, Theirs = Data.get(p2).Pets, Ready = false, Other = true })
+shot("deal")
+tell("Trade", nil, "Trade done!", true)
+tell("AdminDoor", true)
+World.run(0.5)
+open("Admin")
+tell("Admin", { Players = { { Id = 1, Name = "Farx", Coins = 48250, Trained = 320, Best = 3500, Rebirths = 0, Slots = 7, Bar = 2, Luck = 2, Pets = 7, Riding = false, Steady = true }, { Id = 2, Name = "Mia", Coins = 5, Trained = 0, Best = 0, Rebirths = 0, Slots = 6, Bar = 1, Luck = 1, Pets = 0, Riding = true, Steady = false }, { Id = 3, Name = "BlockyBuilder99", Coins = 5, Trained = 0, Best = 0, Rebirths = 0, Slots = 6, Bar = 1, Luck = 1, Pets = 0, Riding = true, Steady = false } }, Log = { "12-23 00:01 Farx: Mia: +5000 coins", "12-23 00:02 Farx: server luck x2 for 5 min" } })
+shot("admin1")
+for index, key in { "Luck", "Spawn", "Event", "Log" } do
+	World.button(c1, "Admin.Tabs." .. key)
+	shot("admin" .. index + 1)
+end
+World.within(c1, function()
+	World.module(c1, "UI.Modal").shut()
+end)
+tell("Say", "Double luck for everyone tonight, bring your friends!")
+shot("say")
 World.write(if phone then "build/mpanels.json" else "build/panels.json")
 print("problems", World.problems())
 local _ = roblox

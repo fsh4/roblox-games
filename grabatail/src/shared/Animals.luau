@@ -18,6 +18,7 @@ export type Info = {
 	Drift: number?,
 	Coins: boolean?,
 	Rare: boolean?,
+	Season: boolean?,
 	Tail: { string },
 	Line: string,
 	Pitch: number?,
@@ -31,7 +32,7 @@ local ranks: { [string]: string } = {
 	Rare = "Goat Rhino Peacock PolarBear Ankylosaurus Stegosaurus RoboDog",
 	Epic = "Cow Lion Gorilla SnowLeopard Axolotl",
 	Legendary = "Elephant Tiger Mammoth TRex MoonWolf",
-	Mythic = "Dragon StarWhale",
+	Mythic = "Dragon StarWhale Reindeer",
 	Secret = "Unicorn",
 }
 local rankOf: { [string]: number } = {}
@@ -93,6 +94,7 @@ local list: { Info } = {
 	a("Axolotl", "Axolotl", "Moon", 80, 11, 1.2, 31, 8, "Crawl", { "ffa8c6", "d1489a" }, "Always smiling. Never slowing.", { Sway = 8 }),
 	a("MoonWolf", "Moon Wolf", "Moon", 94, 7, 1.4, 34, 8, "Gallop", { "56619c", "ffe27a" }, "The moon howls back.", { Hop = 2 }),
 	a("StarWhale", "Star Whale", "Moon", 86, 12, 1.5, 40, 12, "Fly", { "5a55de", "ffe27a" }, "It swims through the stars.", { Fly = 10 }),
+	a("Reindeer", "Reindeer", "Any", 76, 12, 0.85, 22, 7, "Lope", { "a9713f", "f6e6cb" }, "Late for work. Take the sleigh.", { Hop = 1.6, Rare = true, Season = true }),
 }
 
 local Animals = { List = list, ByName = {} :: { [string]: Info }, Index = {} :: { [string]: number } }

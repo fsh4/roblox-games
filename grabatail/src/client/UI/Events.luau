@@ -5,13 +5,15 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Season = require(Shared.Season)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
+local Store = require(script.Parent.Parent.Store)
 local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 
-export type Now = { On: boolean, Left: number, Line: string?, Color: string?, Sign: string? }
+export type Now = { On: boolean, Left: number, Line: string?, Color: string?, Sign: string?, Text: string? }
 type Event = { Root: Frame, Icon: ImageLabel, Sign: ImageLabel, Time: TextLabel, Line: TextLabel, Read: (number) -> Now?, Was: boolean, Since: number, Shown: string }
 
 local Events = { Place = "" }
@@ -69,7 +71,7 @@ function Events.step(all: boolean?)
 		if open and state then
 			event.Root.Position = UDim2.new(1, -x, 1, 0)
 			x += WIDE + GAP
-			event.Time.Text = string.format("%d:%02d", state.Left // 60, math.floor(state.Left % 60))
+			event.Time.Text = state.Text or string.format("%d:%02d", state.Left // 60, math.floor(state.Left % 60))
 			event.Time.TextColor3 = if state.On then Util.hex(state.Color or "8dff3a") else Theme.White
 			if state.On ~= event.Was then
 				event.Was = state.On
@@ -99,5 +101,29 @@ Events.add("Stampede", "Bull", function(now)
 	local kind = Stampede.Kinds[Stampede.kind(now)]
 	return { On = on, Left = left, Line = kind.Line, Color = kind.Color, Sign = kind.Icon }
 end)
+
+Events.add("Season", "Reindeer:N", function(now)
+	local season = Season.on(now)
+	if not season then
+		return nil
+	end
+	local left = season.Till - now
+	return { On = false, Left = left, Text = if left > 86400 then math.ceil(left / 86400) .. " days" else nil }
+end)
+
+local function boost(kind: string): (number) -> Now?
+	return function(now)
+		local profile = Store.Profile
+		local till = if profile and profile.Boost then profile.Boost[kind] or 0 else 0
+		local line = if kind == "Luck" then "2x luck!" else "2x coins!"
+		if kind == "Luck" and (Workspace:GetAttribute("LuckTill") :: any or 0) > now then
+			till = Workspace:GetAttribute("LuckTill")
+			line = (Workspace:GetAttribute("LuckTimes") :: any) .. "x server luck!"
+		end
+		return if till > now then { On = true, Left = till - now, Line = line, Color = "7dff2a" } else nil
+	end
+end
+Events.add("Luck", "Clover", boost("Luck"))
+Events.add("Coins", "Coins2", boost("Coins"))
 
 return Events

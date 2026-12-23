@@ -6,9 +6,9 @@ local Worlds = require(script.Parent.Worlds)
 local Herd = {}
 
 export type Entry = { Name: string, Weight: number, Rank: number }
-export type Luck = { Boost: number, Gold: string?, First: boolean?, Stampede: boolean?, Wild: number?, Treat: number? }
+export type Luck = { Boost: number, Gold: string?, First: boolean?, Stampede: boolean?, Wild: number?, Treat: number?, Guest: string? }
 
-local BEFORE, AFTER, SECRET, OWN = 0.22, 0.05, 1 / 700, 2.6
+local BEFORE, AFTER, SECRET, OWN, GUEST = 0.22, 0.05, 1 / 700, 2.6, 1 / 45
 
 local pools: { { Entry } } = {}
 local sums: { number } = {}
@@ -30,8 +30,9 @@ end
 Herd.Pools = pools
 
 function Herd.chance(name: string, world: number): number
-	if Animals.ByName[name].Rare then
-		return SECRET
+	local info = Animals.ByName[name]
+	if info.Rare then
+		return if info.Season then GUEST else SECRET
 	end
 	for _, entry in pools[world] do
 		if entry.Name == name then
@@ -63,6 +64,8 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 	local roll = rng:NextNumber()
 	if k > 2 and rare < SECRET * luck.Boost then
 		name = "Unicorn"
+	elseif k > 2 and luck.Guest and 1 - rare < GUEST * math.min(luck.Boost, 4) then
+		name = luck.Guest
 	end
 	local variant = 1
 	local edge = 0

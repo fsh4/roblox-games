@@ -168,6 +168,19 @@ function Pose.cheer(t: number): Pose
 	)
 end
 
+function Pose.toss(k: number): Pose
+	local wind = sin(math.clamp(k / 0.4, 0, 1) * math.pi / 2)
+	local fling = sin(math.clamp((k - 0.4) / 0.3, 0, 1) * math.pi / 2)
+	return make(
+		A(0.2 * wind - 0.4 * fling, 0.5 * wind - 0.9 * fling, 0),
+		A(0.5, -0.3 * wind + 0.4 * fling, 0),
+		{ Swing = 2.6 + 1.1 * wind - 2 * fling, Out = -0.2, Bend = 1.4 * wind - 1.3 * fling, Tilt = 0.1 },
+		{ Swing = 2.78, Out = 0.5, Bend = 0.12, Tilt = 0.22 },
+		{ Swing = -0.1 + 0.4 * wind, Out = 0.12, Knee = 0.7, Toe = -0.7 },
+		{ Swing = -0.1 - 0.3 * wind, Out = 0.12, Knee = 0.35, Toe = -0.7 }
+	)
+end
+
 function Pose.pull(u: number, t: number): Pose
 	local sway = sin(t * 2.6) * 0.05
 	local kick = sin(math.clamp(u, 0, 1) * math.pi)

@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 
 local Catch = require(Shared.Catch)
+local Quests = require(Shared.Quests)
 local Worlds = require(Shared.Worlds)
 
 export type Profile = {
@@ -37,6 +38,14 @@ export type Profile = {
 	Crates: number,
 	Shiny: boolean,
 	Bar: number,
+	Boost: { [string]: number },
+	Rebirths: number,
+	Host: number,
+	Thanked: boolean,
+	Guests: { [string]: boolean },
+	Invites: number,
+	Quest: { Day: number, Rows: { Quests.Row } },
+	Codes: { [string]: boolean },
 }
 
 local Data = {}
@@ -51,6 +60,7 @@ local function fresh(): Profile
 		Long = true, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Grabs = 0,
 		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true, Show = 1 }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Friends = 0, Joined = os.time(),
 		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0, Crates = 0, Shiny = false, Bar = 1,
+		Boost = {}, Rebirths = 0, Host = 0, Thanked = false, Guests = {}, Invites = 0, Quest = { Day = 0, Rows = {} }, Codes = {},
 	}
 end
 

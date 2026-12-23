@@ -47,11 +47,11 @@ function mat(color, alpha, map, vc, neon) {
 }
 function shade(s, l) {
   const power = 2 ** l.expo * Math.PI;
-  s.amb = power; s.ambTop = l.outdoor; s.ambBottom = l.ambient; s.sun = '#fff6e8'; s.sunPower = l.bright * .16 * power;
+  s.amb = power * 1.3; s.ambTop = l.outdoor; s.ambBottom = l.ambient; s.sun = '#fff6e8'; s.sunPower = l.bright * .48 * power;
   s.sunDir = [.35, .85, .4]; s.flat = true;
   s.sky = l.haze; s.fogColor = l.haze; s.fog = [60, 5200 * (1 - l.density * 2)];
 }
-const DAY = { expo: .5, ambient: '#969696', outdoor: '#b8d2f4', bright: 1.8, haze: '#50a0eb', density: .2 };
+const DAY = { expo: .08, ambient: '#818181', outdoor: '#8ca0b9', bright: 1.3, haze: '#50a0eb', density: .2 };
 function mood(s) {
   shade(s, { ...DAY, ...s.light });
   s.focus = [s.cam.cf[0] - s.cam.cf[5] * 40, 0, s.cam.cf[2] - s.cam.cf[11] * 40]; s.shadow = 80;

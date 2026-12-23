@@ -481,6 +481,8 @@ def swish():
 
 def animals():
     scenes = json.load(open(HERE + "/../../build/cards.json"))
+    first = int(os.environ.get("ONLY_FROM", 0))
+    scenes = [s for s in scenes if int(s["name"].split("_")[3]) >= first]
     for s in scenes:
         lo, hi = np.array(s.pop("lo")), np.array(s.pop("hi"))
         mid = [float(v) for v in (lo + hi) / 2]

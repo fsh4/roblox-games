@@ -6,9 +6,10 @@ local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
 local Modal = require(script.Parent.Modal)
 local Theme = require(script.Parent.Theme)
+local Toast = require(script.Parent.Toast)
 
 local Settings = {}
-local panel = Modal.new("Settings", "Settings", "Gear", 860, 620)
+local panel = Modal.new("Settings", "Settings", "Gear", 860, 800)
 local rows: { [string]: { Button: Kit.Button, Icon: ImageLabel } } = {}
 
 local function row(key: string, name: string, line: string, look: string, y: number)
@@ -47,6 +48,29 @@ local showButton = Kit.button(crate, { W = 230, H = 104, Paint = "Lime", Text = 
 	set.Show = (set.Show or 1) % #SHOWS + 1
 	Net.send("Set", "Show", set.Show)
 	Settings.apply(set)
+end)
+
+local gift = Kit.card(panel.Body, Theme.White, 20, 5, { Size = UDim2.new(1, -8, 0, 158), Position = UDim2.fromOffset(4, 540), Name = "Codes" })
+Kit.fade(gift, Theme.Paint.Lime.Top, Theme.Paint.Lime.Face)
+Kit.icon(gift, "Gifts", 128, UDim2.fromOffset(86, 79))
+local code = Kit.input(gift, "Code", "Type a code", 374, 96, UDim2.fromOffset(170, 31), 46)
+local function redeem()
+	if #code.Text > 0 then
+		Net.send("Code", string.sub(code.Text, 1, 40))
+	end
+end
+Kit.button(gift, { W = 208, H = 104, Paint = "Yellow", Text = "Use", TextSize = 62, At = UDim2.new(1, -24, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Use" }, redeem)
+code.FocusLost:Connect(function(enter)
+	if enter then
+		redeem()
+	end
+end)
+Net.on("Code", function(good, text)
+	Toast.say(text, not good)
+	Audio.play(if good then "Quest" else "No")
+	if good then
+		code.Text = ""
+	end
 end)
 
 function Settings.apply(set: any)

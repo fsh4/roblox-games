@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
+local Rules = require(Shared.Crew)
 local Gloves = require(Shared.Gloves)
 local Products = require(Shared.Products)
 local Rarity = require(Shared.Rarity)
@@ -19,11 +20,13 @@ local Worlds = require(Shared.Worlds)
 local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Camera = require(script.Parent.Camera)
+local Crew = require(script.Parent.Crew)
 local Dial = require(script.Parent.Dial)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Guard = require(script.Parent.Guard)
 local Input = require(script.Parent.Input)
+local Lobby = require(script.Parent.Lobby)
 local Marks = require(script.Parent.Marks)
 local Mover = require(script.Parent.Mover)
 local Net = require(script.Parent.Net)
@@ -62,6 +65,7 @@ local asked = false
 local world = 1
 local follow: number?
 local joined = 0
+local aloft = false
 local dust = 0
 local hoof = 0
 local call = 0
@@ -591,6 +595,9 @@ local function step(dt: number)
 	while left > 1e-5 do
 		local h = math.min(left, 1 / 40)
 		self:step(h, steer)
+		if me:GetAttribute("Steady") then
+			self.Grip = self.Max
+		end
 		left -= h
 		local events = table.clone(self.Events)
 		table.clear(self.Events)
@@ -735,7 +742,7 @@ local function step(dt: number)
 		end
 		Net.state({
 			math.round(self.S * 100) / 100, math.round(self.U * 100) / 100, math.round(self.Y * 100) / 100, table.find(Others.Phases, shown) or 2, Animals.Index[last.Name], last.Variant,
-			math.round(last.S * 100) / 100, math.round(last.U * 100) / 100, math.round(last.Y * 100) / 100, if m and m.Mad then 1 else 0, math.round(self.LeapT * 100) / 100, #self.Hitch, codes[1], codes[2], codes[3],
+			math.round(last.S * 100) / 100, math.round(last.U * 100) / 100, math.round(last.Y * 100) / 100, if m and m.Mad then 1 else 0, math.round(self.LeapT * 100) / 100, #self.Hitch, codes[1], codes[2], codes[3], math.round(math.clamp(self.Grip / self.Max, 0, 1) * 100),
 		})
 	end
 	if self.Phase == "Over" and not asked and self.T > (if self.Safe then 1.3 else 1.15) then
@@ -756,6 +763,17 @@ local function guestStep(dt: number)
 	local id = follow :: number
 	local r = getRoad()
 	local view = Others.Views[id]
+	if not aloft then
+		Lobby.step(dt)
+		Others.step(r, -60, dt)
+		RoadView.step(0, dt)
+		Fx.step(dt)
+		Flair.step(dt)
+		Mover.flush()
+		local eye, aim, fov = Crew.view(me.UserId)
+		Camera.step({ Eye = eye, Aim = aim, Fov = fov, Rate = 9 }, dt, Vector3.zero)
+		return
+	end
 	Others.step(r, if view then view.S else joined, dt)
 	view = Others.Views[id]
 	if not view then
@@ -773,7 +791,7 @@ local function guestStep(dt: number)
 	local travel = r:point(view.S, view.U) - r:point(joined, view.U)
 	joined = view.S
 	Camera.step({ Eye = r:point(view.S - 24, view.U * 0.7, 16), Aim = r:point(ahead + 8, view.U * 0.5, 3), Fov = 76, Rate = 6 }, dt, if travel.Magnitude < 40 then travel else Vector3.zero)
-	Hud.guest(view.S)
+	Hud.guest(view.S, view.Share or 1, Crew.next())
 end
 
 local function count(profile: any, offer: any): Catch.Count
@@ -783,7 +801,7 @@ local function count(profile: any, offer: any): Catch.Count
 			friends += 1
 		end
 	end
-	return { Metres = 0, Perfects = 0, Glove = Gloves.ByName[profile.Glove].Luck, Friends = friends, Pass = me:GetAttribute("Luck") == true, Stampede = offer.Luck.Stampede == true, Fell = false }
+	return { Metres = 0, Perfects = 0, Glove = Gloves.ByName[profile.Glove].Luck, Friends = friends, Pass = me:GetAttribute("Luck") == true, Stampede = offer.Luck.Stampede == true, Fell = false, Times = (me:GetAttribute("LuckX") :: any) or 1 }
 end
 
 local function fresh(): () -> boolean
@@ -1001,9 +1019,11 @@ end
 
 function Run.tap()
 	if Run.State == "Follow" then
-		Net.send("Pull")
-		Audio.play("Grab", 1.2, 0.6)
-		Hud.pull()
+		if aloft and Crew.spend() then
+			Net.send("Throw")
+			Audio.play("Swoosh", 1.2, 0.7)
+			Hud.pull()
+		end
 	elseif sim and Run.State == "Run" then
 		if lesson == 1 then
 			return
@@ -1016,35 +1036,73 @@ function Run.start()
 	Input.Tap = Run.tap
 	Input.Home = Run.back
 	Hud.Home = Run.back
+	Net.on("Spawn", function(k, name, variant)
+		local self = sim
+		if self and Run.State == "Run" and not self.Safe and self.Phase ~= "Over" and Animals.ByName[name] then
+			local at = self.S + 150
+			local side = if self.U > 0 then -9 else 9
+			local mount = Sim.mount(k, name, variant, at, side, Worlds.at(at))
+			mount.Close = Config.Herd.Slow
+			mount.V = if self:still() then 0 else self.Flow - mount.Close
+			table.insert(self.Herd, mount)
+			Audio.play("Bell")
+			Hud.word(Animals.title(name, variant) .. "!", Animals.Variants[variant].Color, 2, 1.2)
+		end
+	end)
 	Net.on("Revive", function()
 		if sim and sim.Phase == "Over" and not ended then
 			asked = false
 			sim:revive()
 		end
 	end)
-	Net.on("Pull", function(id)
+	Crew.Give = function(item, from, size)
 		if sim and Run.State == "Run" and sim.Phase ~= "Over" then
-			sim:heal(Config.PullGrip)
-			local player = Players:GetPlayerByUserId(id)
-			Hud.helped(if player then player.DisplayName else "")
+			local player = Players:GetPlayerByUserId(from)
+			if item == "Honey" then
+				sim:heal(Rules.snack(size))
+				Audio.play("Honey")
+			else
+				sim:power(item)
+			end
+			Hud.helped(if player then player.DisplayName else "Your crew", item)
 		end
-	end)
+	end
+	Crew.Landed = function(id)
+		if id == me.UserId then
+			Fx.shake(0.5)
+			Hud.follow(true)
+		elseif sim and Run.State == "Run" then
+			local player = Players:GetPlayerByUserId(id)
+			Hud.word((if player then player.DisplayName else "A friend") .. " joined! +" .. math.floor(Rules.Bonus * 100 + 0.5) .. "% coins", "7fd6ff", 3, 1.6)
+		end
+	end
 	Net.on("Join", function(id, leadId, _place, at)
 		if id == me.UserId then
 			Modal.shut()
 			follow = leadId
 			joined = at
+			aloft = false
+			walk(false)
 			state("Follow")
+			Camera.start((Workspace.CurrentCamera :: Camera).CFrame)
+			Camera.hold()
 			local live = fresh()
-			Wipe.close(function()
+			task.delay(Rules.Gone, function()
 				if not live() then
 					return
 				end
-				RoadView.reset(getRoad(), at)
-				Camera.cut()
-				Camera.hold()
-				Input.enable(true)
-				Hud.follow(true)
+				Wipe.close(function()
+					if not live() then
+						return
+					end
+					local view = Others.Views[leadId]
+					joined = if view then view.S else at
+					RoadView.reset(getRoad(), joined)
+					Camera.cut()
+					Camera.hold()
+					Input.enable(true)
+					aloft = true
+				end)
 			end)
 		end
 	end)

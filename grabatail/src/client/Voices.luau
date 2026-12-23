@@ -43,4 +43,5 @@ return {
 	Axolotl = v("Coo", 0.88),
 	MoonWolf = v("Wolf Howl"),
 	StarWhale = v("Whale Deep"),
+	Reindeer = v("Yak Bray", 1.12),
 } :: { [string]: Voice }

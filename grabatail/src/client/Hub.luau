@@ -41,6 +41,7 @@ local Modal = require(script.Parent.UI.Modal)
 local Pets = require(script.Parent.UI.Pets)
 local Result = require(script.Parent.UI.Result)
 local Reveal = require(script.Parent.UI.Reveal)
+local Riders = require(script.Parent.UI.Riders)
 local Shop = require(script.Parent.UI.Shop)
 local Theme = require(script.Parent.UI.Theme)
 local Toast = require(script.Parent.UI.Toast)
@@ -230,13 +231,15 @@ local function choose()
 	end
 	if within("Cannon") then
 		asking = "Cannon"
-		local id = Others.best()
+		local riders = Others.riders()
+		local id = if #riders == 1 then riders[1].Id else nil
 		local player = if id then Players:GetPlayerByUserId(id) else nil
 		if player and id then
 			Menu.ask("Join " .. player.DisplayName, "Orange", "Friends", function()
-				Audio.play("Cannon")
 				Run.follow(id)
 			end)
+		elseif #riders > 1 then
+			Menu.ask("Ride together", "Orange", "Friends", Riders.open)
 		else
 			Menu.ask("Nobody is riding", "Grey", "Friends", function()
 				Audio.play("No")
@@ -447,6 +450,7 @@ function Hub.start()
 	Gym.start()
 	Board.start()
 	Menu.Go = go
+	Riders.Join = Run.follow
 	Run.Arrive = arrive
 	Run.Busy = Crate.busy
 	Run.Tidy = tidy
@@ -522,9 +526,8 @@ function Hub.start()
 			end
 			local label = Lobby.Cannon
 			if label and Run.State == "Hub" then
-				local id = Others.best()
-				local player = if id then Players:GetPlayerByUserId(id) else nil
-				label.Text = if player then player.DisplayName .. " is at " .. Util.comma(math.max(0, math.floor((Others.Views[id :: number] :: any).S))) .. " m" else "Nobody is riding"
+				local count = #Others.riders()
+				label.Text = if count == 0 then "Nobody is riding" elseif count == 1 then "1 rider to join" else count .. " riders to join"
 			end
 		end
 		while true do
