@@ -319,6 +319,16 @@ local function arrive(result: any, world: number, guest: boolean)
 	end)
 end
 
+function Hub.sleepers(): number
+	local count = 0
+	for _, gate in gates do
+		if gate.Beast and (gate.At.Position - gates[1].At.Position).Magnitude < 12 then
+			count += 1
+		end
+	end
+	return count
+end
+
 function Hub.start()
 	build()
 	Lobby.start()

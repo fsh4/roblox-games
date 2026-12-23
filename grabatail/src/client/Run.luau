@@ -645,7 +645,11 @@ function Run.begin(index: number, quick: boolean?)
 		Others.Mine = ride
 		Others.crowd(me.UserId)
 		local first = s.Mount :: Sim.Mount
-		local sleeper = if not wiped and Run.Sleeper then Run.Sleeper(index) else nil
+		local sleeper = if Run.Sleeper then Run.Sleeper(index) else nil
+		if sleeper and sleeper.Name ~= first.Name then
+			sleeper:free()
+			sleeper = nil
+		end
 		ride:mount(take(first, sleeper))
 		if wiped then
 			RoadView.reset(r, offer.Start)

@@ -20,6 +20,15 @@ for index, name in string.split(process.args[1] or "Elephant,TRex,Chicken,Dragon
 	end)
 	World.run(1.9 + index * 0.31)
 	World.snapshot("a" .. index, p1)
+	World.within(c1, function()
+		local mine, twins = Run.now().Mount.S, 0
+		for _, other in Run.now().Herd do
+			if math.abs(other.S - mine) < 12 then
+				twins += 1
+			end
+		end
+		print("animals inside the start animal", twins, "sleepers on the line", World.module(c1, "Hub").sleepers())
+	end)
 	World.within(c1, Run.tap)
 	World.run(0.7)
 	World.snapshot("b" .. index, p1)
