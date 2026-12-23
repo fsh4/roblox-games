@@ -6,7 +6,7 @@ local OPEN = { { 0, 1 }, { 4.5, 2 }, { 20, 3 }, { 33, 4 }, { 68, 5 }, { 115, 6 }
 local CYCLE = 75
 local function play(seed: number, minutes: number)
 	local rng = Random.new(seed)
-	local coins, slots, glove, pets, log, id = 0, 4, 1, {}, {}, 0
+	local coins, slots, glove, pets, log, id = 0, Layout.Least, 1, {}, {}, 0
 	local marks = { 5, 10, 20, 30, 45, 60, 90, 120, 180, 240 }
 	for run = 1, minutes * 60 // CYCLE do
 		local now = run * CYCLE / 60

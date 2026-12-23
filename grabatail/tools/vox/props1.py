@@ -36,7 +36,7 @@ def clump(p, c, r, cols, seed=0):
     p.put(d + (n > .9) * .8, col)
 
 
-def base(p, r, cols=("5fae3c", "74c54a"), tufts=7, seed=1):
+def base(p, r, cols=("36ba17", "4fd824"), tufts=7, seed=1):
     """mossy disc under a prop, one brick high, with a few grass tufts"""
     q = np.sqrt(p.X ** 2 + p.Z ** 2) + np.sin(np.arctan2(p.Z, p.X) * 5 + seed) * .7
     p.put((q < r) & (p.Y < 1), cols[0])
@@ -497,12 +497,12 @@ def flag():
 
 MEADOW = ("5cc443", "74d452", "93e268")
 ALL = dict(
-    Oak=tree("Oak", ("49ab3a", "62c348", "86da5c"), 1), Cherry=tree("Cherry", ("f07fb0", "ff9cc6", "ffc4de"), 4), Autumn=tree("Autumn", ("e06a26", "ff8f35", "ffb84f"), 7, 8, .92),
-    Pine=pine("Pine", ("2f8a4c", "379a56")), Bush=bush("Bush", ("49ab3a", "62c348", "86da5c"), "ff5a6e"), Rock=rock("Rock", ("94a0b3", "a4afc0", "b8c2d0"), 6, 6, 1, .8, "6bcb49"),
+    Oak=tree("Oak", ("26a01c", "3fc42a", "68de45"), 1), Cherry=tree("Cherry", ("ee5fa0", "ff82bb", "ffb3d8"), 4), Autumn=tree("Autumn", ("e85a12", "ff8420", "ffb238"), 7, 8, .92),
+    Pine=pine("Pine", ("168a44", "1f9f50")), Bush=bush("Bush", ("26a01c", "3fc42a", "68de45"), "ff4b5c"), Rock=rock("Rock", ("8593b8", "98a6c9", "b2bedb"), 6, 6, 1, .8, "4fd824"),
     Flowers=flowers("Flowers", ("ff8fc0", "ffffff", "ffd84a", "ff6a5e")), Fence=fence, Hay=hay, Barn=barn, Windmill=windmill, Mushroom=mushroom,
-    Acacia=acacia, Baobab=baobab, Termite=termite, Hut=hut, DryGrass=drygrass, Cactus=cactus, RedRock=rock("RedRock", ("bd5a31", "d0693c", "de7d4a"), 6, 7, 5, .9),
-    Palm=palm, JungleTree=jungle_tree, Fern=fern(), Temple=temple, BigFlower=bigflower, MossRock=rock("MossRock", ("72847a", "7f9186", "8fa195"), 6, 6, 9, .9, "4cc263"),
-    SnowPine=pine("SnowPine", ("3c7f7a", "468e88"), "ffffff"), IceSpike=icespike, Igloo=igloo, Snowman=snowman, SnowRock=rock("SnowRock", ("7eaedd", "8fbce6", "a9cff0"), 6, 6, 3, .8, "ffffff"),
-    FernTree=ferntree, Ribs=ribs, Crystal=crystal(), Nest=nest, DarkFern=fern("DarkFern", ("35997b", "4fd0a4")), DarkRock=rock("DarkRock", ("433857", "4d4263", "5a4e72"), 6, 8, 6, .9),
-    Rocket=rocket, Ufo=ufo, Flag=flag, MoonRock=rock("MoonRock", ("98a0b8", "a7aec4", "b8bed1"), 6, 5, 8, .9), MoonCrystal=crystal("MoonCrystal", ("52d6e8", "8bebf5", "e0fcff")),
+    Acacia=acacia, Baobab=baobab, Termite=termite, Hut=hut, DryGrass=drygrass, Cactus=cactus, RedRock=rock("RedRock", ("b54822", "c9552a", "d9673a"), 6, 7, 5, .9),
+    Palm=palm, JungleTree=jungle_tree, Fern=fern(), Temple=temple, BigFlower=bigflower, MossRock=rock("MossRock", ("5f7a78", "6f8c88", "83a29c"), 6, 6, 9, .9, "20b946"),
+    SnowPine=pine("SnowPine", ("1f8a8c", "2a9d9e"), "f2f9ff"), IceSpike=icespike, Igloo=igloo, Snowman=snowman, SnowRock=rock("SnowRock", ("4b93e4", "5aa2f0", "82bdf8"), 6, 6, 3, .8, "ffffff"),
+    FernTree=ferntree, Ribs=ribs, Crystal=crystal(), Nest=nest, DarkFern=fern("DarkFern", ("35997b", "4fd0a4")), DarkRock=rock("DarkRock", ("3f2468", "4a2c78", "5a3990"), 6, 8, 6, .9),
+    Rocket=rocket, Ufo=ufo, Flag=flag, MoonRock=rock("MoonRock", ("727db9", "7f8ac6", "96a1d8"), 6, 5, 8, .9), MoonCrystal=crystal("MoonCrystal", ("52d6e8", "8bebf5", "e0fcff")),
 )

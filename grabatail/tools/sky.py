@@ -1,0 +1,127 @@
+"""python sky.py: paints the sky boxes (one side image per world, repeated four times, plus one with the sun or a planet), the water tiles and the soft foot shadow into assets/images."""
+import math
+import os
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "images")
+CELL = 1.25
+# colour stops by height in degrees, cloud tones (top, middle, foot), clouds per quarter, stars
+WORLDS = dict(
+    Meadow=dict(sky=((-90, "7cc4ff"), (0, "8fd0ff"), (10, "4fa9ff"), (32, "1c7df2"), (90, "0a5fdc")), cloud=("ffffff", "eef8ff", "c6e4ff"), n=7),
+    Savanna=dict(sky=((-90, "ffc56b"), (0, "ffd27a"), (9, "ffb24d"), (26, "ff8f3d"), (55, "f2643c"), (90, "d94a45")), cloud=("fff3d1", "ffe0a8", "ffb877"), n=5, sun=("fff6c4", "ffe169", 24, 15, 8)),
+    Jungle=dict(sky=((-90, "9ff0c4"), (0, "b4f7d2"), (10, "62dcb4"), (34, "1fb0b4"), (90, "128aa8")), cloud=("ffffff", "e4fff2", "aeeed6"), n=6),
+    Snow=dict(sky=((-90, "d5eeff"), (0, "e3f5ff"), (12, "a6dcff"), (36, "5fb4fa"), (90, "3a90ea")), cloud=("ffffff", "f4fbff", "d3eaff"), n=8, sun=("ffffff", "f2fbff", 60, 20, 5)),
+    Dino=dict(sky=((-90, "e58bd8"), (0, "ff9ec4"), (9, "d06be0"), (28, "8a3fd6"), (60, "5a24ac"), (90, "43188e")), cloud=("ffd3ec", "f0a4e2", "b468dc"), n=5, sun=("ffe9a6", "ffc65a", 28, 17, 11)),
+    Moon=dict(sky=((-90, "4a3cae"), (0, "4f40b8"), (12, "352a92"), (40, "1f1868"), (90, "140f4a")), cloud=("6a5ad6", "5a4bc4", "4a3cae"), n=2, stars=150, sun=("7fe3ff", "3fa8ff", 58, 27, 10)),
+)
+
+
+def rgb(h):
+    return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
+
+
+def grid(name, spec):
+    """clouds as a pixel map over a quarter turn: azimuth x height"""
+    w, h = int(90 / CELL), int(60 / CELL)
+    out = np.zeros((h, w), int)
+    r = np.random.RandomState(sum(map(ord, name)))
+    n = spec["n"]
+    for i in range(n):
+        cx = int((i + r.uniform(.2, .8)) / n * w)
+        y0 = int((r.uniform(5, 11) if i % 2 else r.uniform(15, 27)) / CELL)
+        half = r.randint(3, 7) + (2 if i % 2 == 0 else 0)
+        rows = [half, half - 1]
+        while rows[-1] > 2 and len(rows) < 5:
+            rows.append(rows[-1] - r.randint(1, 3))
+        shift = 0
+        for k, q in enumerate(rows):
+            if k > 1:
+                shift += r.randint(-1, 2)
+            for x in range(cx - q + shift, cx + q + shift + 1):
+                if y0 + k < h:
+                    out[y0 + k, x % w] = 3 if k == 0 else 2 if k == 1 or k < len(rows) - 2 else 1
+    return out
+
+
+def face(name, spec, size, up, special):
+    v, u = np.mgrid[0:size, 0:size]
+    u, v = (u + .5) / size * 2 - 1, 1 - (v + .5) / size * 2
+    if up:
+        el = np.degrees(np.arctan2(1, np.sqrt(u * u + v * v)))
+        az = np.degrees(np.arctan2(u, v))
+    else:
+        el = np.degrees(np.arctan2(v, np.sqrt(1 + u * u)))
+        az = np.degrees(np.arctan(u)) + 45
+    stops = spec["sky"]
+    # wide bands instead of a smooth gradient would show steps on phones, so the gradient stays smooth
+    xs = [a for a, _ in stops]
+    cs = np.array([rgb(c) for _, c in stops])
+    img = np.stack([np.interp(el, xs, cs[:, k]) for k in range(3)], -1)
+    if spec.get("stars"):
+        r = np.random.RandomState(3)
+        for _ in range(spec["stars"]):
+            a, b, s = r.uniform(0, 90) - (45 if up else 0), r.uniform(4, 88), r.choice([.18, .28, .42])
+            if up:
+                a = r.uniform(-180, 180)
+            k = (np.abs((az - a) * np.cos(np.radians(el))) + np.abs(el - b)) < s * 1.6
+            img[k] = rgb(("ffffff", "bfe6ff", "ffe9a6")[r.randint(3)])
+    if special and spec.get("sun"):
+        a, b, sa, se, rad = spec["sun"]
+        x, y = (az - sa) * np.cos(np.radians(se)), el - se
+        q = .8
+        qx, qy = np.floor(x / q) * q + q / 2, np.floor(y / q) * q + q / 2
+        d = np.sqrt(qx ** 2 + qy ** 2)
+        img = np.where((d < rad * 1.5)[..., None], img * .75 + rgb(b) * .25, img)
+        img[d < rad] = rgb(b)
+        img[d < rad * .8] = rgb(a)
+        if name == "Moon":
+            for ox, oy, rr in ((-.35, .3, .4), (.3, -.2, .34), (-.1, -.55, .22)):
+                img[(np.sqrt((qx - ox * rad) ** 2 + (qy - oy * rad) ** 2) < rr * rad) & (d < rad)] = rgb("46d66a")
+    if not up:
+        g = grid(name, spec)
+        i, j = np.floor(el / CELL).astype(int), np.floor(az / CELL).astype(int) % g.shape[1]
+        k = np.where((i >= 0) & (i < g.shape[0]), g[np.clip(i, 0, g.shape[0] - 1), j], 0)
+        for t in (1, 2, 3):
+            img[k == t] = rgb(spec["cloud"][t - 1])
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def water():
+    """a tile of light dashes; it wraps on both axes"""
+    n, k = 512, 4
+    im = Image.new("RGBA", (n * k, n * k), (255, 255, 255, 0))
+    d = ImageDraw.Draw(im)
+    r = np.random.RandomState(4)
+    lanes = 8
+    for lane in range(lanes):
+        c = (lane + .5) * n / lanes
+        t = r.uniform(0, n)
+        for i in range(1 + lane % 2):
+            size, fat = r.uniform(90, 170), n / lanes * .26
+            tone = ((255, 255, 255, 215), (255, 255, 255, 130), (190, 232, 255, 190))[r.randint(3)]
+            for a in (0, -n, n):
+                d.rounded_rectangle([v * k for v in (t + a, c - fat / 2, t + a + size, c + fat / 2)], radius=fat * k * .3, fill=tone)
+            t += size + r.uniform(60, 130)
+    return im.resize((n, n), Image.LANCZOS)
+
+
+def shade():
+    im = Image.new("L", (256, 256), 0)
+    ImageDraw.Draw(im).ellipse((26, 26, 230, 230), fill=255)
+    a = im.filter(ImageFilter.GaussianBlur(9))
+    out = Image.new("RGBA", (256, 256), (10, 20, 60, 0))
+    out.putalpha(a)
+    return out
+
+
+if __name__ == "__main__":
+    for name, spec in WORLDS.items():
+        face(name, spec, 1024, False, False).quantize(128, dither=0).save(f"{OUT}/Sky{name}.png", optimize=True)
+        face(name, spec, 512, True, False).save(f"{OUT}/Sky{name}Up.png", optimize=True)
+        Image.new("RGB", (32, 32), tuple(int(v) for v in rgb(spec["sky"][0][1]))).save(f"{OUT}/Sky{name}Dn.png")
+        if spec.get("sun"):
+            face(name, spec, 1024, False, True).quantize(128, dither=0).save(f"{OUT}/Sky{name}Sun.png", optimize=True)
+    water().save(f"{OUT}/Flow.png")
+    shade().save(f"{OUT}/Shade.png")

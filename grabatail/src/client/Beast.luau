@@ -7,6 +7,7 @@ local Rigs = require(Shared.Data.AnimalRigs) :: { [string]: any }
 local Util = require(Shared.Util)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
+local Shade = require(script.Parent.Shade)
 
 export type Mood = "Sleep" | "Wake" | "Run" | "Mad" | "Idle"
 type Joint = { Part: MeshPart, Pivot: Vector3, Centre: CFrame, Side: number }
@@ -86,6 +87,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		end
 	end
 	local hip = rig.parts.LegB.pivot.Y * size
+	local wide = body.size.X * size
 	folder.Parent = parent
 	local self = setmetatable({
 		Name = name,
@@ -120,6 +122,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		Step = 0,
 		Steps = 0,
 		Key = key,
+		Shade = Shade.new(wide * 1.5 + 0.6, body.size.Z * size * 1.3 + 0.6, folder),
 	}, Beast)
 	self:face("Run")
 	return self
@@ -289,6 +292,8 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	pitch += rear + self.Pitch
 	bob += self.Jump
 	local base = self.Base
+	local _, heading = at:ToOrientation()
+	Shade.put(self.Shade, (at * CFrame.new(0, -air, base.Z)).Position, heading + yaw, air + max(self.Jump, 0), self.Ghost)
 	local core = at * CFrame.new(0, base.Y + bob, base.Z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, roll)
 	self.Core = core
 	local joints = self.Joints
@@ -349,6 +354,7 @@ function Beast.free(self: Beast)
 	for _, joint in self.Joints do
 		Mover.put(joint.Part, away)
 	end
+	Shade.hide(self.Shade)
 	table.insert(list, self)
 end
 

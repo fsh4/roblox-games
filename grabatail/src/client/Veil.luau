@@ -7,7 +7,7 @@ type Item = { Part: BasePart, Box: CFrame, Half: Vector3, Now: number, Goal: num
 local Veil = {}
 local me = Players.LocalPlayer
 local CROWN = { Oak = 0.24, Cherry = 0.24, Autumn = 0.2, Pine = 0.12 }
-local SOLID = { Bush = true, Rock = true, Mushroom = true, ShopGloves = true, ShopTrade = true, LedgerBest = true, LedgerPen = true, LedgerLuck = true, Barn = true, Windmill = true }
+local SOLID = { Bush = true, Rock = true, Mushroom = true, ShopGloves = true, ShopTrade = true, LedgerBest = true, LedgerPen = true, LedgerLuck = true, Barn = true, Windmill = true, GiantTree = true, Podium = true }
 local CLEAR = 0.78
 local items: { Item } = {}
 local wait = 0

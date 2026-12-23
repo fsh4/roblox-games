@@ -229,6 +229,7 @@ function World.floor(position)
 	end
 	return best
 end
+Engine.Floor = World.floor
 
 function World.boot()
 	Engine.Context = { side = "server", key = "server" }
@@ -619,7 +620,7 @@ function World.snapshot(name, player, options)
 		name = name, w = camera.ViewportSize.X, h = camera.ViewportSize.Y,
 		cam = { cf = { cf:GetComponents() }, fov = options.fov or camera.FieldOfView, t = { cf.Position.X, 0, cf.Position.Z - 60 } },
 		items = items, parts = simple, boards = boards, plates = plates, decals = decals, beams = beams, puffs = puffs, screens = screens,
-		light = { clock = lighting.ClockTime, ambient = hex(lighting.Ambient), outdoor = hex(lighting.OutdoorAmbient), bright = lighting.Brightness, haze = hex(air.Color), density = air.Density, tint = hex(tone.TintColor), sat = tone.Saturation },
+		light = { expo = lighting.ExposureCompensation, clock = lighting.ClockTime, ambient = hex(lighting.Ambient), outdoor = hex(lighting.OutdoorAmbient), bright = lighting.Brightness, haze = hex(air.Color), density = air.Density, tint = hex(tone.TintColor), sat = tone.Saturation },
 	})
 end
 

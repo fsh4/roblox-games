@@ -314,19 +314,16 @@ def crate():
 
 
 def drape(name, w, seed):
-    """leaves hanging over a cliff edge; the top is y=0, the wall is behind (+z)"""
+    """blocks of grass that hang over a cliff edge; the top is y=0, the wall is behind (+z)"""
     def f():
-        m, p = one(name, 1.0, (-w, -14, -4), (w, 3, 2))
-        k = np.floor((p.X + 64) / 2)
-        n = hash3(k, 0, 0, seed)
-        n2 = hash3(np.floor((p.X + 64) / 4), 1, 0, seed)
-        low = -3 - np.floor(n * 4) - np.floor(n2 * 6)
-        edge = np.abs(p.X) / w
-        p.put((p.Y < 1.01) & (p.Y > low * (1 - edge * .4)) & (p.Z > -1.01) & (p.Z < 1), "3f9c34")
-        p.put((p.Y < 2.01) & (p.Y > low * .6) & (p.Z > -2.01) & (p.Z < 1) & (n2 > .25) & (edge < .9), "56b740")
-        p.put((p.Y < 2.01) & (p.Y > low * .28) & (p.Z > -3.01) & (p.Z < 1) & (n > .35) & (edge < .8), "6fcf4c")
-        p.paint((p.Y > 1), "84dd58")
-        p.paint(p.Y < low * (1 - edge * .4) + 1.2, "2f8429")
+        m, p = one(name, 1.0, (-w, -12, -4), (w, 2, 2))
+        k = np.floor((p.X + 64) / 4)
+        n, n2 = hash3(k, 0, 0, seed), hash3(k, 3, 0, seed)
+        low = -4 - 2 * np.floor(n * 4)
+        p.put((p.Y < 1) & (p.Y > low) & (p.Z > -1) & (p.Z < 1), "38bf18")
+        p.put((p.Y < 1) & (p.Y > low / 2 - 1) & (p.Z > -2) & (p.Z < 1) & (n2 > .3), "3fcb1c")
+        p.put((p.Y < 1) & (p.Y > low / 4 - 1) & (p.Z > -3) & (p.Z < 1) & (n2 > .66), "4fd824")
+        p.paint(p.Y > 0, "4fd824")
         return m
     return f
 

@@ -30,22 +30,6 @@ for _, row in data.Hub.props do
 	part.CastShadow = part.Size.Y > 5
 	part.Parent = hub
 end
-local function sheet(name: string, size, at, color: string, clear: number, shine: number)
-	local part = Instance.new("Part")
-	part.Name = name
-	part.Anchored = true
-	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
-	part.Size = size
-	part.CFrame = CFrame.new(at)
-	part.Color = roblox.Color3.fromHex(color)
-	part.Transparency = clear
-	part.Reflectance = shine
-	part.Parent = hub
-end
-local fall = data.Hub.fall
-local pond = data.Hub.pond
-sheet("Pond", Vector3.new(pond.w, 1, pond.d), Vector3.new(pond.x, -1.2, pond.z), "2fc6d8", 0.2, 0.12)
-sheet("Fall", Vector3.new(fall.w - 0.4, fall.y + 1.6, 1), Vector3.new(fall.x, fall.y / 2 - 0.6, fall.z - 0.5), "7fe3f2", 0.12, 0)
 fs.writeDir("build")
 fs.writeFile("build/hub.rbxm", roblox.serializeModel({ hub }))
 print("hub", #hub:GetChildren())

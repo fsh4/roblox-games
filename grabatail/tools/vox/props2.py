@@ -254,34 +254,61 @@ def gianttree():
     return m
 
 
+CABINS = ("ff4b5c", "ffb01f", "22b8ff", "8a3df0")
+
+
 def ferris():
+    """big wheel. Across (z): cabins hang between the rims (0-3), rims and spokes 4-5, bulbs 5-6, legs 7-9; nothing shares a layer"""
     m = Model("Ferris", 1.2)
-    p = m.part("Mesh", (-16, 0, -6), (16, 30, 6))
-    for z in (-4, 4):
-        for s in (1, -1):
-            p.put(p.cap((0, 25, z), (12 * s, 0, z * 1.1), 1.1), "4d7fd0")
-    p.put(p.cap((0, 25, -5), (0, 25, 5), 1.6), "ffcf4a")
-    p.put(p.box(-14, 14, 0, 1, -5.9, 5.9), CREAM)
-    w = m.part("Wheel", (-24, 1, -3), (24, 49, 3), (0, 25, 0))
-    r = np.sqrt(w.X ** 2 + (w.Y - 25) ** 2)
-    a = np.arctan2(w.Y - 25, w.X)
-    for z in (-2, 2):
-        s = np.abs(w.Z - z) < .6
-        w.put((np.abs(r - 19) < .9) & s, "ff5fa2")
-        w.put((np.abs(r - 11) < .6) & s, "ffcf4a")
-        for i in range(8):
-            t = i * math.pi / 4
-            w.put(w.cap((0, 25, z), (math.cos(t) * 19, 25 + math.sin(t) * 19, z), .6) , "ffffff")
-    w.put((r < 2.6) & (np.abs(w.Z) < 3), "ff5fa2")
+    hub, big = 30, 20
+    p = m.part("Mesh", (-20, 0, -13), (20, 36, 13))
+    Z = np.abs(p.Z)
+    for s in (1, -1):
+        leg = np.abs(p.X * s - (hub - p.Y) * .46) < 1.6
+        k = leg & (p.Y < hub + 1) & (Z > 7) & (Z < 9)
+        p.put(k, "1f8cff")
+        p.paint(k & (np.floor(p.Y / 3) % 2 == 0), "167ceb")
+        p.put((np.abs(p.X * s - 14) < 3.01) & (Z > 6) & (Z < 10) & (p.Y < 2), "ffffff")
+    brace = (np.abs(p.Y - 11) < 1.01) & (p.A < 9) & (Z > 7) & (Z < 9)
+    p.put(brace, "ffffff")
+    r = np.sqrt(p.X ** 2 + (p.Y - hub) ** 2)
+    p.put((r < 3.2) & (Z > 6) & (Z < 10), "ffd21f")
+    p.put((r < 1.6) & (Z > 9.99) & (Z < 11), "ff4b5c")
+    p.put((r < 1.2) & (Z < 10), "5b6180")
+    # platform with steps
+    p.put(p.box(-7, 7, 0, 2, -5, 5), "ffffff")
+    p.paint(p.box(-7, 7, 0, 2, -5, 5) & (np.floor((p.X + 64) / 2) % 2 == 0), "ff4b5c")
+    w = m.part("Wheel", (-23, hub - 23, -7), (23, hub + 23, 7), (0, hub, 0))
+    r = np.sqrt(w.X ** 2 + (w.Y - hub) ** 2)
+    z = np.abs(w.Z)
+    side = (z > 4) & (z < 5)
+    for i in range(16):
+        t = i * math.pi / 8
+        u, v = w.X * math.cos(t) + (w.Y - hub) * math.sin(t), -w.X * math.sin(t) + (w.Y - hub) * math.cos(t)
+        if i % 2 == 0:
+            w.put((u > 0) & (u < big) & (np.abs(v) < .75) & side, "ffffff")
+        a, b = round(math.cos(t) * big - .5) + .5, round(math.sin(t) * big - .5) + .5 + hub
+        w.put((np.abs(w.X - a) < .6) & (np.abs(w.Y - b) < .6) & (z >= 5) & (z < 6), "fff2a0", True)
+    a = np.floor(np.arctan2(w.Y - hub, w.X) / (math.pi / 8) + .5) % 2
+    w.put((np.abs(r - big) < 1.1) & side, np.where(a == 0, pack("ff4fa6"), pack("ff7cc0")))
+    w.put((np.abs(r - 11) < .8) & side, "ffd21f")
+    w.put((r < 4) & (z < 5), "ff4fa6")
+    w.put((r < 2.4) & (z >= 5) & (z < 6), "ffd21f")
     for i in range(8):
         t = i * math.pi / 4
-        w.put(w.ell((math.cos(t) * 19, 25 + math.sin(t) * 19, 0), (1.2, 1.2, 3)), "ffcf4a")
-    c = m.part("Cabin", (-4, -8, -4), (4, 1, 4))
-    c.put(c.box(-3, 3, -7, -3, -2.6, 2.6), "ffffff")
-    c.paint((c.Y > -5) & (c.Y < -3), "7fd1ff")
-    c.put(c.box(-4, 4, -2, -1, -3, 3), "ffcf4a")
-    c.put(c.box(-3, 3, -1, 0, -2, 2), "ff8a3c")
-    c.put(c.box2(2, 3, -4, -2, -2, 2), "ffffff")
+        w.put((np.sqrt((w.X - math.cos(t) * big) ** 2 + (w.Y - hub - math.sin(t) * big) ** 2) < .8) & (z < 5), "5b6180")
+    for i, hue in enumerate(CABINS):
+        c = m.part(f"Cabin{i + 1}", (-5, -10, -4), (5, 3, 4))
+        inside = np.abs(c.Z) < 3
+        c.put(c.box(-1, 1, -3, 2, -2, 2), "5b6180")
+        c.put((c.A < 4.01) & (c.Y > -4) & (c.Y < -3) & inside, hue)
+        c.put((c.A < 3.01) & (c.Y >= -3) & (c.Y < -2) & (np.abs(c.Z) < 2), hue)
+        for q in (1, -1):
+            for e in (1, -1):
+                c.put(c.box(min(q * 3, q * 4), max(q * 3, q * 4), -7, -4, min(e * 2, e * 3), max(e * 2, e * 3)), "ffffff")
+        c.put((c.A < 4.01) & (c.Y > -9) & (c.Y < -6.5) & inside, hue)
+        c.paint((c.A < 4.01) & (c.Y > -7.6) & (c.Y < -6.5), "ffffff")
+        c.cut((c.A < 3) & (c.Y > -8) & (np.abs(c.Z) < 2) & (c.Y < -4))
     return m
 
 
@@ -587,8 +614,8 @@ ALL = dict(
     Coin=coin, Honey=honey, Heart=heart, ObLog=log(), ObMossLog=log("ObMossLog", ("6f4f35", "5f4229"), ("d9b987", "b08f5c"), "46b95c"), ObCrate=crate, ObStone=spikes("ObStone", ("94a0b3", "a4afc0", "b8c2d0")),
     ObRed=spikes("ObRed", ("bd5a31", "d0693c", "e89a5e"), 5), ObIce=spikes("ObIce", ("7eccf2", "a9e2fb", "e6f9ff"), 8), ObSnow=snowlump, ObBone=bone, ObLava=spikes("ObLava", ("3a2f44", "4d4263", "ff7a1a"), 11), ObAlien=crateralien,
     ObMoon=spikes("ObMoon", ("7d85a3", "a7aec4", "8a5cff"), 13), Ramp=ramp,
-    GateMeadow=arch("GateMeadow", ("5cc443", "4fae3a", WOOD3), top_meadow), GateSavanna=arch("GateSavanna", ("f0a63c", "de8f2c", "a8512a"), top_savanna), GateJungle=arch("GateJungle", ("2f9a45", "26843a", "6b4b31"), top_jungle),
-    GateSnow=arch("GateSnow", ("8fd3f6", "74c2ec", "4f86c4"), top_snow), GateDino=arch("GateDino", ("8d5fd0", "7a4fba", "43365a"), top_dino), GateMoon=arch("GateMoon", ("5b6aa8", "4c5a94", "2b2350"), top_moon),
+    GateMeadow=arch("GateMeadow", ("3fcb1c", "36ba17", WOOD3), top_meadow), GateSavanna=arch("GateSavanna", ("ffb01f", "f29a10", "a04722"), top_savanna), GateJungle=arch("GateJungle", ("14a83a", "109a33", "6b3f22"), top_jungle),
+    GateSnow=arch("GateSnow", ("6fc4ff", "5ab4f5", "2f7fd8"), top_snow), GateDino=arch("GateDino", ("8a3df0", "7a2fdf", "3a2160"), top_dino), GateMoon=arch("GateMoon", ("5b6bff", "4d5cec", "1d1640"), top_moon),
     Bridge=bridge, GiantTree=gianttree, Ferris=ferris, Tent=tent, Stall=stall, Board=board, Cannon=cannon, Podium=podium, Lamp=lamp, Bench=bench, Bunting=bunting, Balloon=balloon,
 )
 for k, v in BRIDGES.items():

@@ -8,7 +8,7 @@ local Products, Herd, Worlds, Grip, Config, Catch = Suite.shared("Products"), Su
 local store = Config.SaveKey
 
 local a, la, pa = Suite.arrive(11, "Ada")
-check("profile and offers arrive", la.Profile and la.Offer and #la.Offer[1] == 6 and la.Profile[1].Best == 0 and la.Profile[1].Slots == 4)
+check("profile and offers arrive", la.Profile and la.Offer and #la.Offer[1] == 6 and la.Profile[1].Best == 0 and la.Profile[1].Slots == 6)
 check("first animal is the pig", la.Offer[1][1].Name == "Pig")
 check("character stands in the hub", a.Character and not a.Character.HumanoidRootPart.Anchored)
 check("leaderstats", a.leaderstats.Best.Value == 0 and a.leaderstats["Coins/s"].Value == 0)
@@ -29,7 +29,7 @@ state(a, 5)
 state(a, {})
 state(a, { 1, 2, 3 })
 World.run(1.2)
-check("junk input does nothing", pa.Coins == 0 and pa.Runs == 0 and pa.Glove == "Bare" and #pa.Worn == 0 and next(pa.Tails) == nil and #pa.Pets == 0 and pa.Slots == 4, pa.Coins)
+check("junk input does nothing", pa.Coins == 0 and pa.Runs == 0 and pa.Glove == "Bare" and #pa.Worn == 0 and next(pa.Tails) == nil and #pa.Pets == 0 and pa.Slots == 6, pa.Coins)
 
 act(a, "Start", 3)
 check("locked world refused", Runs.Live[a] == nil)

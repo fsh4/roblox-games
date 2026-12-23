@@ -40,6 +40,16 @@ def tones(cols, seed, bx=2, by=3):
     return f
 
 
+def tiles(cols, size=8):
+    """checkered cliff, the same squares as on the grass"""
+    cs = np.array([pack(c) for c in cols[:2]], np.int64)
+    q = size // 2
+
+    def f(i, k, ys, hi):
+        return cs[(i // q + k // q + ys // size) % 2]
+    return f
+
+
 def strata(cols, band=4, wob=3):
     cs = np.array([pack(c) for c in cols], np.int64)
 
@@ -50,18 +60,29 @@ def strata(cols, band=4, wob=3):
 
 
 BIOMES = dict(
-    Meadow=dict(ground=("77d653", "6bcb49", "86df5e"), road=("ecca8f", "e2bd7e", "cfa25f"), dirt=("a8744a", "996742", "b58354"), rock=("a4afc0", "94a0b3", "b8c2d0", "8793a7"),
-                water="2fc6d8", shore="f2dca4", cap=("6bcb49", "5fbd40"), spots=("ffe05a", "ffffff", "ff8fc0"), lip=1),
-    Savanna=dict(ground=("f0c25c", "e8b54e", "f6cd6e"), road=("d9925a", "cf864e", "b56f3d"), dirt=("bf6d3a", "ad5f31", "cc7b45"), rock=("d0693c", "bd5a31", "de7d4a", "e89a5e"),
-                 water="3cc4c4", shore="f8dc98", cap=("f0c25c", "e8b54e"), spots=("d99a35", "c9882c", "fbe08e"), lip=1, strata=True),
-    Jungle=dict(ground=("3fb457", "36a54d", "4cc263"), road=("b0885a", "a37c4f", "8a653e"), dirt=("7d5a3c", "6f4f35", "8a6545"), rock=("7f9186", "72847a", "8fa195", "64766d"),
-                water="1fae9c", shore="c9b27a", cap=("36a54d", "2d9443"), spots=("ff5f8a", "ffd23c", "2d9443"), lip=2),
-    Snow=dict(ground=("f6fbff", "e8f1fb", "ffffff"), road=("bfd9ef", "b1cde7", "98b9da"), dirt=("a9c4e2", "9ab7d8", "b8d1ea"), rock=("8fbce6", "7eaedd", "a9cff0", "c4e2f9"),
-              water="6fd6f2", shore="dff2ff", cap=("ffffff", "f0f7ff"), spots=("d5e6f6", "ffffff", "c4dbf1"), lip=2),
-    Dino=dict(ground=("6a5a80", "5f5075", "77678e"), road=("b79a94", "a98c87", "8d716f"), dirt=("4c3d5c", "433552", "554567"), rock=("4d4263", "433857", "5a4e72", "392f4b"),
-              water="ff7a1a", shore="3a2f44", cap=("3fae8c", "35997b"), spots=("48c79f", "ffb03a", "8b7aa6"), lip=1, lava=True),
-    Moon=dict(ground=("c9cede", "bcc2d4", "d6dae7"), road=("9ea6c0", "9299b5", "7d85a3"), dirt=("8b92ab", "7f86a0", "979eb6"), rock=("a7aec4", "98a0b8", "b8bed1", "868ea8"),
-              water="8a5cff", shore="b8bdd0", cap=("d6dae7", "c9cede"), spots=("aeb5ca", "e4e7f0", "aeb5ca"), lip=1),
+    Meadow=dict(ground=("3fcb1c", "38bf18", "4fd824"), road=("f3c56b", "ecba5c", "d79a43"), dirt=("a05f43", "8a4f37", "ab6a4b"), rock=("a05f43", "8a4f37"),
+                water="2aa8ff", shore="f7d98c", cap=("4fd824", "3fcb1c"), spots=("ffe14a", "ffffff", "ff7ab8"), lip=2, wall="tiles"),
+    Savanna=dict(ground=("f2b632", "e8a927", "fac64a"), road=("e8935a", "de864c", "bd6733"), dirt=("b5542a", "a04722", "c0602f"), rock=("c9552a", "b54822", "d9673a", "e57d48"),
+                 water="22bfc4", shore="ffdc82", cap=("ffb62e", "f7a91f"), spots=("e88f14", "d97f0c", "ffe07a"), lip=2, strata=True),
+    Jungle=dict(ground=("14a83a", "109a33", "20b946"), road=("cf9354", "c28646", "9c6230"), dirt=("7a4a2a", "6b3f22", "855231"), rock=("6f5136", "61452d"),
+                water="0fb39a", shore="d8b66a", cap=("109a33", "0c8a2c"), spots=("ff4f86", "ffd02c", "0c8a2c"), lip=3, wall="tiles"),
+    Snow=dict(ground=("cfe8ff", "c0deff", "dcf0ff"), road=("8fc1f2", "82b5ea", "6a9fdc"), dirt=("6fa8ea", "619bdf", "7db3f0"), rock=("5aa2f0", "4b93e4"),
+              water="3cc8f5", shore="b8dcff", cap=("dcf0ff", "cfe8ff"), spots=("b0d4fb", "eaf6ff", "a4cbf6"), lip=3, wall="tiles"),
+    Dino=dict(ground=("6a3fb8", "5f36a8", "774bc6"), road=("c98d78", "bb7f6b", "9c6454"), dirt=("44286e", "3a2160", "4e2f7c"), rock=("4a2c78", "3f2468"),
+              water="ff6a10", shore="35204f", cap=("1fb584", "18a375"), spots=("2ccf98", "ffa51f", "9a74e0"), lip=2, lava=True, wall="tiles"),
+    Moon=dict(ground=("a9b4e4", "9ca7da", "b7c1ec"), road=("7c88c4", "707cb8", "5b66a2"), dirt=("6a75ae", "5f6aa2", "7681ba"), rock=("7f8ac6", "727db9"),
+              water="8a4cff", shore="99a4d6", cap=("b7c1ec", "a9b4e4"), spots=("8d98d0", "d2daf8", "8d98d0"), lip=2, wall="tiles"),
+)
+
+
+# light per world, the same numbers as src/shared/Worlds.luau
+DAY = dict(
+    Meadow=dict(expo=.5, ambient="#969696", outdoor="#b8d2f4", bright=1.8, haze="#50a0eb", density=.2),
+    Savanna=dict(expo=.45, ambient="#a09488", outdoor="#ffe6c8", bright=1.8, haze="#ffb45a", density=.2),
+    Jungle=dict(expo=.45, ambient="#8a968c", outdoor="#aef0dc", bright=1.7, haze="#4fd6ac", density=.22),
+    Snow=dict(expo=.3, ambient="#9aa2b4", outdoor="#bcdcff", bright=1.6, haze="#8ccaff", density=.2),
+    Dino=dict(expo=.55, ambient="#948ab0", outdoor="#d8b4ff", bright=1.8, haze="#a45ae6", density=.22),
+    Moon=dict(expo=.45, ambient="#8c92c0", outdoor="#b0b8ff", bright=1.7, haze="#352c86", density=.12),
 )
 
 
@@ -69,6 +90,11 @@ def canon(a):
     """height of the valley side by distance from the road centre, the same at every joint of every biome"""
     a = a - WIDE
     return np.select([a < 25, a < 33, a < 41, a < 49, a < 57, a < 67, a < 79], [0, 1, 2, 4, 7, 16, 26], 34).astype(float)
+
+
+def snap(h):
+    """broad steps: two studs on the banks, three on the cliffs"""
+    return np.where(h > 13, np.round(h / 3) * 3, np.round(h / 2) * 2).astype(int)
 
 
 def chunk(biome, kind, seed):
@@ -134,12 +160,13 @@ def chunk(biome, kind, seed):
         h = np.where(bank & (h < 12), np.minimum(h, 1 + up * .4), h)
         h = np.where(pond, -5, h)
         water = dict(x=0, d=mid, sx=192, sd=78, y=-1.4)
-    H = np.where(h > 13, np.round(h / 3) * 3, np.round(h)).astype(int)
+    H = snap(h)
     H = np.where((A > 84 + 8) & (H < 30), 30, H)
     f.H = np.where(A < 24, np.where(pond, H, np.round(up).astype(int)), H)
     g = [pack(c) for c in s["ground"]]
     n3 = fbm(X, D, 26, seed + 9, 2)
-    T = np.where(n3 < .42, g[1], np.where(n3 > .62, g[2], g[0]))
+    chk = (np.floor(f.X / 8) + np.floor(f.Z / 8)) % 2 == 0
+    T = np.where(chk, g[0], np.where(n3 > .56, g[2], g[1]))
     # flower specks and stones
     rnd = np.sin(f.X * 91.7 - f.Z * 47.3 + seed) * 43758.5453
     rnd = rnd - np.floor(rnd)
@@ -149,7 +176,7 @@ def chunk(biome, kind, seed):
     rock_ = f.H > 13
     f.side = np.where(rock_, 1, 0)
     cap = [pack(c) for c in s["cap"]]
-    T = np.where(rock_, np.where(cell2 > .5, cap[0], cap[1]), T)
+    T = np.where(rock_, np.where(chk, cap[0], cap[1]), T)
     r0, r1, re = [pack(c) for c in s["road"]]
     wob = np.round(np.sin(D * .23 + seed) + np.sin(D * .11 + X * 0)) * .9
     rd = A < 20 + wob
@@ -163,8 +190,10 @@ def chunk(biome, kind, seed):
         T = np.where(bank & (f.H < 12) & (A > 24), shore, T)
         T = np.where(pond, pack(mul(s["water"], .72)), T)
     f.top = T
-    f.lip = np.full(H.shape, s["lip"])
-    rock = strata(s["rock"], 5, 2) if s.get("strata") else tones(s["rock"], seed, 4, 6)
+    # grass hangs over the cliff in steps
+    step = np.sin(np.floor(f.X / 4) * 12.98 + np.floor(f.Z / 4) * 78.2 + seed) * 43758.5453
+    f.lip = np.where(rock_, s["lip"] + 2 * np.floor((step - np.floor(step)) * 3).astype(int), 1)
+    rock = strata(s["rock"], 5, 2) if s.get("strata") else tiles(s["rock"])
     mesh = f.mesh("Ground", [tones(s["dirt"], seed + 2, 4, 2), rock], rim=(1, 1, 1, 1))
     return f, mesh, water
 
@@ -192,7 +221,7 @@ if __name__ == "__main__":
                 parts.append(dict(t="box", s=[wat["sx"], 1, wat["sd"]], c=[x + wat["x"], wat["y"], z - wat["d"], 1, 0, 0, 0, 1, 0, 0, 0, 1], k=c, a=.25, sh=False))
             x += float(centre(k, np.array(200.0)))
             z -= LEN
-        scenes.append(dict(name="t_" + b, w=1100, h=620, items=items, parts=parts, cam=dict(p=[0, 22, 26], t=[4, 2, -70], fov=62), shadow=160, focus=[0, 0, -90], fog=[250, 900]))
+        scenes.append(dict(name="t_" + b, day=DAY.get(b, {}), w=1100, h=620, items=items, parts=parts, cam=dict(p=[0, 22, 26], t=[4, 2, -70], fov=62)))
     shoot(scenes, TMP)
     from PIL import Image
     S = Image.new("RGB", (2200, 620 * ((len(scenes) + 1) // 2)))

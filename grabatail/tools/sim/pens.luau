@@ -39,7 +39,7 @@ check("2x coins doubles the pen", World.within(World.serverContext, function()
 end) == rate * 2)
 a:SetAttribute("Coins", nil)
 
-for _, name in { "Chicken", "Sheep", "Duck" } do
+for _, name in { "Chicken", "Sheep", "Duck", "Sheep", "Duck" } do
 	give(a, name)
 end
 local best, swap = give(a, "Goat", 2, 2)
@@ -47,7 +47,7 @@ local out = 0
 for _, pet in pa.Pets do
 	out += if pet.Barn then 0 else 1
 end
-check("a better animal takes the weakest place", swap == "Swap" and out == 4 and not best.Barn, swap)
+check("a better animal takes the weakest place", swap == "Swap" and out == 6 and not best.Barn, swap)
 local weak, barn = give(a, "Pig")
 check("a weaker one waits in the barn", barn == "Barn" and weak.Barn == true, barn)
 
@@ -55,10 +55,10 @@ pa.Coins = 0
 pa.Pets = { pig, best, weak }
 pig.Barn, best.Barn, weak.Barn = nil, nil, true
 act(a, "Slot")
-check("no coins, no level", pa.Slots == 4)
-pa.Coins = Layout.price(4) + 5
+check("no coins, no level", pa.Slots == 6)
+pa.Coins = Layout.price(6) + 5
 act(a, "Slot")
-check("a level costs its price and gives two places", pa.Slots == 6 and pa.Coins < 60 and la.Patch_Slots == 6, pa.Coins)
+check("a level costs its price and gives two places", pa.Slots == 8 and pa.Coins < 60 and la.Patch_Slots == 8, pa.Coins)
 check("the best barn animal walks out", weak.Barn == nil and #lb.Pen_1[4] == 3)
 
 act(a, "Place", weak.Id)
@@ -90,36 +90,36 @@ for _, pet in pa.Pets do
 		lowest = math.min(lowest, Catch.income(pet))
 	end
 end
-check("best fills every spot", out == 6 and not best.Barn and not rare.Barn and lowest == rate, out)
+check("best fills every spot", out == 8 and not best.Barn and not rare.Barn and lowest == rate, out)
 local plain = 0
 for _, pet in pa.Pets do
 	plain += if pet.Barn then 1 else 0
 end
 had = pa.Coins
 act(a, "SellBarn", 99)
-check("sell the plain ones", #pa.Pets == 6 and plain > 4 and pa.Coins - had >= plain * Catch.price(pig), #pa.Pets)
+check("sell the plain ones", #pa.Pets == 8 and plain > 4 and pa.Coins - had >= plain * Catch.price(pig), #pa.Pets)
 
 for index = 1, 70 do
 	give(a, "Sheep", 1, 1)
 end
 check("the barn has a limit", #pa.Pets <= pa.Slots + Config.Pen.Keep, #pa.Pets)
 
-pa.Slots = 5
+pa.Slots = 7
 pa.Coins = 1e6
 act(a, "Slot")
-check("an old save with an odd count pays half to even out", pa.Slots == 6 and math.abs(1e6 - pa.Coins - Config.Pen.Levels[2] / 2) < 400, 1e6 - pa.Coins)
+check("an old save with an odd count pays half to even out", pa.Slots == 8 and math.abs(1e6 - pa.Coins - Config.Pen.Levels[2] / 2) < 400, 1e6 - pa.Coins)
 local levels, prices, last = {}, true, 0
-for slots = 4, 16, 2 do
+for slots = 6, 18, 2 do
 	table.insert(levels, Layout.level(slots))
 	local price = Layout.price(slots)
-	prices = prices and (if slots == 16 then price == nil else (price :: number) > last)
+	prices = prices and (if slots == 18 then price == nil else (price :: number) > last)
 	last = price or last
 end
-check("seven levels, each dearer", table.concat(levels) == "1234567" and prices and Layout.grow(14) == 16)
-pa.Slots = 16
+check("seven levels, each dearer", table.concat(levels) == "1234567" and prices and Layout.grow(16) == 18)
+pa.Slots = 18
 pa.Coins = 1e15
 act(a, "Slot")
-check("sixteen spots at most", pa.Slots == 16)
+check("eighteen spots at most", pa.Slots == 18)
 
 local old, seen = {}, {}
 for index, pet in pa.Pets do
@@ -140,8 +140,19 @@ local away = rate * 3600 * Config.Pen.AwayRate
 check("animals earn a little while you are away", la.Profile and math.abs(la.Profile[1].Away - away) <= rate * 3 and pa.Coins >= 1000 + away - rate * 3, la.Profile and la.Profile[1].Away)
 check("and stay in the pen", #pa.Pets == 1 and pa.Pets[1].Name == "Pig" and a:GetAttribute("Pen") == 1)
 
+World.leave(b)
+World.run(1.5)
+local before = Engine.Stores[store].u22.Profile
+before.Version, before.Slots = 2, 10
+b, lb, pb = Suite.arrive(22, "Ben")
+check("an old save keeps its level and gets the two new places", pb.Slots == 12 and pb.Version == 3, pb.Slots)
+World.leave(b)
+World.run(1.5)
+b, lb, pb = Suite.arrive(22, "Ben")
+check("only once", pb.Slots == 12, pb.Slots)
+
 local crowd = {}
-for id = 31, 36 do
+for id = 31, 34 do
 	table.insert(crowd, World.join(id, "Guest" .. id))
 end
 World.run(2)
@@ -151,7 +162,7 @@ for _, player in crowd do
 	twice = twice or index == nil or taken[index]
 	taken[index or 0] = true
 end
-check("eight players, eight pens", not twice and not taken[1] and not taken[2])
+check("six players, six pens", not twice and not taken[1] and not taken[2])
 World.run(70)
 check("boards filled", Engine.Stores[store .. "_Pen"] and next(Engine.Stores[store .. "_Pen"]) ~= nil)
 Suite.finish()

@@ -11,10 +11,12 @@ for index, row in World.Hub.pens do
 	spots[index] = CFrame.new(row.x, 0, row.z) * CFrame.Angles(0, math.rad(row.yaw), 0)
 end
 Pens.Count = #spots
+Pens.Least = Config.Pen.First
 Pens.Top = #YARD.deep
 Pens.Wide = YARD.wide :: number
 Pens.Gap = YARD.gap :: number
-Pens.Board = YARD.board :: { x: number, y: number, w: number, h: number }
+Pens.Floor = YARD.floor :: number
+Pens.Board = YARD.board :: { x: number, y: number, z: number, w: number, h: number }
 
 function Pens.at(index: number): CFrame
 	return spots[index] or CFrame.new()
@@ -26,6 +28,11 @@ end
 
 function Pens.deep(slots: number): number
 	return YARD.deep[Pens.level(slots)]
+end
+
+function Pens.house(slots: number): (number, number, number)
+	local row = YARD.house[Pens.level(slots)] :: Vector3
+	return row.X, row.Y, row.Z
 end
 
 function Pens.shell(slots: number): string
@@ -41,24 +48,30 @@ function Pens.price(slots: number): number?
 	return if price and slots % 2 == 1 then math.floor(price / 2) else price
 end
 
+local FRONT = 5.5
+local function back(slots: number): number
+	local _, house = Pens.house(slots)
+	return Pens.deep(slots) - house - 3.5
+end
+
 function Pens.spot(index: number, slots: number, u: number, v: number): Vector3
-	local wide, deep = Pens.Wide / 2 - 4, Pens.deep(slots)
-	return Pens.at(index) * Vector3.new((u * 2 - 1) * wide, 0, 6 + v * (deep - 11))
+	local wide = Pens.Wide / 2 - 5
+	return Pens.at(index) * Vector3.new((u * 2 - 1) * wide, Pens.Floor, FRONT + 1 + v * (back(slots) - FRONT - 1))
 end
 
 function Pens.keep(index: number, slots: number, at: Vector3): Vector3
 	local home = Pens.at(index)
 	local p = home:PointToObjectSpace(at)
-	local wide = Pens.Wide / 2 - 3.4
-	return home * Vector3.new(math.clamp(p.X, -wide, wide), 0, math.clamp(p.Z, 5, Pens.deep(slots) - 4))
+	local wide = Pens.Wide / 2 - 4
+	return home * Vector3.new(math.clamp(p.X, -wide, wide), Pens.Floor, math.clamp(p.Z, FRONT, back(slots)))
 end
 
 function Pens.crate(index: number): CFrame
-	return Pens.at(index) * CFrame.new(0, 0, 17)
+	return Pens.at(index) * CFrame.new(0, Pens.Floor, 17)
 end
 
 function Pens.stand(index: number): CFrame
-	return Pens.at(index) * CFrame.new(-11.2, 3.2, 3.4) * CFrame.Angles(0, math.pi + 0.35, 0)
+	return Pens.at(index) * CFrame.new(-12.4, 3.2 + Pens.Floor, 6) * CFrame.Angles(0, math.pi + 0.4, 0)
 end
 
 function Pens.sign(index: number): Vector3

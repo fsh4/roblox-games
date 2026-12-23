@@ -37,12 +37,13 @@ export type Profile = {
 local Data = {}
 local LOCK = 1800
 local AUTO = 120
+local VERSION = 3
 
 local function fresh(): Profile
 	return {
-		Version = 2, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Grabs = 0,
+		Version = VERSION, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Grabs = 0,
 		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Friends = 0, Joined = os.time(),
-		Pets = {}, NextId = 1, Slots = 4, Luckiest = 0, Seen = os.time(), Caught = 0,
+		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0,
 	}
 end
 
@@ -62,6 +63,10 @@ local ready = Instance.new("BindableEvent")
 Data.Ready = ready.Event
 
 local function fill(profile: any): Profile
+	if (profile.Version or 1) < 3 and profile.Slots then
+		profile.Slots += 2
+	end
+	profile.Version = VERSION
 	for key, value in fresh() :: any do
 		if profile[key] == nil then
 			profile[key] = value

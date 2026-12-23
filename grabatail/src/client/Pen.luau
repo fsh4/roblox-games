@@ -21,7 +21,7 @@ local Icons = require(script.Parent.UI.Icons)
 local Theme = require(script.Parent.UI.Theme)
 
 type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Goal: Vector3?, Rest: number, Act: string, Round: number }
-type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Names: TextLabel, Rates: TextLabel, Levels: TextLabel, Costs: TextLabel, Call: BillboardGui?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
+type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Pets: TextLabel, Count: TextLabel, Levels: TextLabel, Costs: TextLabel, Plate: BillboardGui, Face: ImageLabel, Names: TextLabel, Rates: TextLabel, Call: BillboardGui?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
 
 local Pen = {}
 Pen.Hide = nil :: number?
@@ -31,18 +31,20 @@ local folder = Instance.new("Folder")
 folder.Name = "Pens"
 folder.Parent = Workspace
 
-local SHOW = { 1, 1.16, 1.32, 1.5 }
+local SHOW = { 1, 1.14, 1.28, 1.42 }
+local PRAISE = "rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150"
 local WALK, TROT = 5.5, 13
+local HUSH = 0.22
 local FLAT = Vector3.new(1, 0, 1)
 local yards: { [number]: Yard } = {}
 local turn = 0
 local stage: Vector3?
 
-local function wall(yard: Yard, size: Vector3, at: Vector3)
+local function wall(yard: Yard, size: Vector3, at: Vector3, floor: boolean?)
 	local part = Instance.new("Part")
 	part.Anchored = true
 	part.Transparency = 1
-	part.CanTouch, part.CanQuery, part.CastShadow = false, false, false
+	part.CanTouch, part.CanQuery, part.CastShadow = false, floor == true, false
 	part.Size = size
 	part.CFrame = Layout.at(yard.Index) * CFrame.new(at)
 	part.Parent = yard.Folder
@@ -65,19 +67,21 @@ local function shell(yard: Yard, slots: number, grow: boolean)
 	local name = Layout.shell(slots)
 	local part = Models.clone(name)
 	local home = Layout.at(yard.Index) * Models.offset(name, 1)
-	part.CastShadow = true
+	part.CastShadow = false
 	part.CFrame = if grow then home - Vector3.new(0, 7, 0) else home
 	part.Parent = yard.Folder
 	yard.Shell = part
 	if grow then
 		TweenService:Create(part, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = home }):Play()
 	end
-	local wide, deep, board = Layout.Wide / 2, Layout.deep(slots), Layout.Board
-	wall(yard, Vector3.new(1, 4.5, deep), Vector3.new(wide - 0.5, 2.25, deep / 2))
-	wall(yard, Vector3.new(1, 4.5, deep), Vector3.new(0.5 - wide, 2.25, deep / 2))
-	wall(yard, Vector3.new(wide * 2, 4.5, 1), Vector3.new(0, 2.25, deep - 0.5))
+	local wide, deep = Layout.Wide / 2, Layout.deep(slots)
+	local half, house = Layout.house(slots)
+	wall(yard, Vector3.new(wide * 2, 1, deep), Vector3.new(0, Layout.Floor - 0.5, deep / 2), true)
+	wall(yard, Vector3.new(wide * 2, 12, 1.5), Vector3.new(0, 6, deep - 0.75))
 	for _, side in { 1, -1 } do
-		wall(yard, Vector3.new(board.w + 1.4, 5.4, 1.4), Vector3.new(board.x * side, 2.7, 0.5))
+		wall(yard, Vector3.new(1, 6, deep), Vector3.new((wide - 0.5) * side, 3, deep / 2))
+		wall(yard, Vector3.new(wide - 6, 6, 2), Vector3.new((wide + 6) / 2 * side, 3, 0.2))
+		wall(yard, Vector3.new(1, 10, house - 1.5), Vector3.new((half - 0.5) * side, 5, deep - 0.75 - house / 2))
 	end
 end
 
@@ -86,17 +90,38 @@ local function build(index: number): Yard
 	home.Name = "Pen" .. index
 	home.Parent = folder
 	local board = Layout.Board
-	local at = Layout.at(index) * CFrame.new(0, board.y, -0.06)
+	local at = Layout.at(index) * CFrame.new(0, board.y, board.z - 0.05)
 	local left = Signs.screen(at * CFrame.new(board.x, 0, 0), board.w, board.h, 60, home)
 	local right = Signs.screen(at * CFrame.new(-board.x, 0, 0), board.w, board.h, 60, home)
+	local plate = Signs.bill(Layout.at(index) * Vector3.new(0, 18.5, 1), 15, 4.6, 230, home, nil, 60)
+	local face = Instance.new("ImageLabel")
+	face.BackgroundColor3 = Theme.White
+	face.Position = UDim2.fromScale(0, 0.05)
+	face.Size = UDim2.fromScale(4.1 / 15, 0.9)
+	face.ZIndex = 2
+	face.Parent = plate
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.24, 0)
+	corner.Parent = face
+	local edge = Instance.new("UIStroke")
+	edge.Color = Theme.Ink
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+	edge.Thickness = 0.06
+	edge.Parent = face
 	local yard: Yard = {
 		Index = index, Owner = 0, Slots = 0, Level = 0, Folder = home, Walls = {}, Guests = {}, Rows = {}, Rate = 0, Rest = 0, Coin = math.random() * 3, Cry = 1 + math.random() * 5,
-		Names = Signs.line(left, 0.08, 0.46, Theme.White, 0.04, 0.92),
-		Rates = Signs.line(left, 0.56, 0.36, Theme.Cash, 0.04, 0.92),
-		Levels = Signs.line(right, 0.08, 0.46, Theme.White, 0.04, 0.92),
-		Costs = Signs.line(right, 0.56, 0.36, Theme.Gold, 0.04, 0.92),
+		Pets = Signs.line(left, 0.1, 0.34, Theme.White, 0.04, 0.92),
+		Count = Signs.line(left, 0.46, 0.46, Theme.White, 0.04, 0.92),
+		Levels = Signs.line(right, 0.1, 0.38, Theme.White, 0.04, 0.92),
+		Costs = Signs.line(right, 0.5, 0.42, Theme.Gold, 0.04, 0.92),
+		Plate = plate,
+		Face = face,
+		Names = Signs.line(plate, 0.06, 0.52, Theme.White, 0.3, 0.7),
+		Rates = Signs.line(plate, 0.6, 0.36, Theme.Cash, 0.3, 0.7),
 	}
-	shell(yard, 4, false)
+	yard.Names.TextXAlignment, yard.Rates.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
+	shell(yard, Layout.Least, false)
 	yards[index] = yard
 	return yard
 end
@@ -111,21 +136,26 @@ end
 
 local function name(yard: Yard)
 	local player = if yard.Owner ~= 0 then Players:GetPlayerByUserId(yard.Owner) else nil
-	yard.Names.Text = if not player then "FREE PEN" elseif player == me then "MY PEN" else player.DisplayName
-	yard.Names.TextColor3 = if not player then Theme.Soft elseif player == me then Theme.Gold else Theme.White
+	yard.Plate.Enabled = player ~= nil
+	yard.Face.Image = if player then string.format(PRAISE, player.UserId) else ""
+	yard.Names.Text = if not player then "" elseif player == me then "MY PEN" else player.DisplayName
+	yard.Names.TextColor3 = if player == me then Theme.Gold else Theme.White
 	yard.Rates.Text = if player then Cards.rate(yard.Rate) else ""
+	yard.Pets.Text = if player then "PETS" else "FREE PEN"
+	yard.Count.Text = if player then count(yard) .. " / " .. yard.Slots else ""
+	yard.Count.TextColor3 = if count(yard) >= yard.Slots then Theme.Gold else Theme.White
 	yard.Levels.Text = if player then "LEVEL " .. Layout.level(yard.Slots) else ""
-	yard.Costs.Text = if player then count(yard) .. " / " .. yard.Slots else ""
-	yard.Costs.TextColor3 = Theme.White
+	yard.Costs.Text = if player == me then "MAX LEVEL" else ""
+	yard.Costs.TextColor3 = Theme.Gold
 	if yard.Call then
 		(yard.Call.Parent :: Instance):Destroy()
 		yard.Call = nil
 	end
 	local price = if player == me then Layout.price(yard.Slots) else nil
 	if price then
-		yard.Levels.Text = "UPGRADE"
-		yard.Costs.Text = Util.short(price)
-		local gui = Signs.bill(Layout.at(yard.Index) * Vector3.new(-Layout.Board.x, 7.4, 0.5), 3.4, 3.4, 90, yard.Folder, nil, 40)
+		yard.Levels.Text = "MAX PETS " .. Layout.grow(yard.Slots)
+		yard.Costs.Text = "$" .. Util.short(price)
+		local gui = Signs.bill(Layout.at(yard.Index) * Vector3.new(-Layout.Board.x, 8.6, 0), 3.4, 3.4, 90, yard.Folder, nil, 40)
 		local arrow = Instance.new("ImageLabel")
 		arrow.BackgroundTransparency = 1
 		arrow.Size = UDim2.fromScale(1, 1)
@@ -150,8 +180,8 @@ local function tag(guest: Guest, high: number, parent: Instance): BillboardGui
 end
 
 local function size(pet: Catch.Pet): number
-	local even = Fit.scale(pet.Name, 7, 7, 6)
-	return math.min(even ^ 0.6 * SHOW[pet.Size], Fit.scale(pet.Name, 13, 12, 9))
+	local even = Fit.scale(pet.Name, 8.4, 8.2, 7)
+	return math.min(even ^ 0.6 * SHOW[pet.Size], Fit.scale(pet.Name, 13.5, 13, 9.5))
 end
 Pen.size = size
 
@@ -227,6 +257,9 @@ local function show(row: any)
 	fill(yard)
 	if grew then
 		local at, wide, deep = Layout.at(index), Layout.Wide / 2, Layout.deep(slots)
+		local _, house = Layout.house(slots)
+		Fx.burst("Dust", at * Vector3.new(0, 2, deep - house), 22, "ffe7bd")
+		Fx.burst("Star", at * Vector3.new(0, 11, 0), 18, "ffe36b")
 		for _, side in { 1, -1 } do
 			for k = 0, 3 do
 				Fx.burst("Dust", at * Vector3.new(wide * side, 0.8, deep * k / 3), 7, "ffe7bd")
@@ -234,7 +267,7 @@ local function show(row: any)
 			Fx.burst("Star", at * Vector3.new(Layout.Board.x * side, 4, 0), 14, "ffe36b")
 		end
 		if owner == me.UserId then
-			Fx.burst("Confetti", at * Vector3.new(0, 9, 4), 30)
+			Fx.burst("Confetti", at * Vector3.new(0, 11, 4), 40)
 			Audio.play("Build")
 			Audio.play("New", 1.12, 0.8)
 		end
@@ -244,8 +277,8 @@ end
 local function empty(index: number)
 	local yard = yards[index]
 	if yard then
-		yard.Owner, yard.Slots, yard.Rows, yard.Rate = 0, 4, {}, 0
-		shell(yard, 4, false)
+		yard.Owner, yard.Slots, yard.Rows, yard.Rate = 0, Layout.Least, {}, 0
+		shell(yard, Layout.Least, false)
 		name(yard)
 		fill(yard)
 	end
@@ -365,7 +398,7 @@ local function call(yard: Yard, eye: Vector3)
 	end
 	if near then
 		near.Hop = 0.42
-		Audio.call(near.Beast.Name, near.At + Vector3.new(0, 3, 0), 120, 1, 1.04)
+		Audio.call(near.Beast.Name, near.At + Vector3.new(0, 3, 0), 70, HUSH, 1.04)
 	end
 end
 
@@ -404,15 +437,14 @@ function Pen.step(dt: number)
 				end
 			end
 		end
-		if far < 95 and next(yard.Guests) and not Pen.Quiet then
+		if far < 60 and next(yard.Guests) and not Pen.Quiet then
 			yard.Cry -= dt
 			if yard.Cry < 0 then
-				yard.Cry = 1.8 + math.random() * 3.6
+				yard.Cry = 4 + math.random() * 6
 				call(yard, eye)
 			end
 		end
 		if yard.Call and yard.Call.Enabled then
-			yard.Call.MaxDistance = if far < 26 then 1 else 90
 			yard.Call.StudsOffsetWorldSpace = Vector3.new(0, math.abs(math.sin(os.clock() * 3.4)) * 0.9, 0)
 		end
 	end
@@ -430,7 +462,7 @@ function Pen.next(coins: number)
 end
 
 function Pen.slots(index: number): number
-	return if yards[index] then yards[index].Slots else 4
+	return if yards[index] then yards[index].Slots else Layout.Least
 end
 
 function Pen.start()

@@ -6,6 +6,7 @@ local Util = require(Shared.Util)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Pose = require(script.Parent.Pose)
+local Shade = require(script.Parent.Shade)
 
 local Buddy = {}
 Buddy.__index = Buddy
@@ -79,7 +80,7 @@ function Buddy.new(who: number, parent: Instance)
 	hat.CFrame = away
 	hat.Parent = folder
 	folder.Parent = parent
-	return setmetatable({ Look = look, Folder = folder, Parts = parts, Hat = hat, Fit = CFrame.new(0, 0.6, 0) * Models.offset(look.Hat, 1), Core = away }, Buddy)
+	return setmetatable({ Look = look, Folder = folder, Parts = parts, Hat = hat, Fit = CFrame.new(0, 0.6, 0) * Models.offset(look.Hat, 1), Core = away, Shade = Shade.new(3.4, 3.4, folder) }, Buddy)
 end
 
 export type Buddy = typeof(Buddy.new(1, workspace))
@@ -87,6 +88,7 @@ export type Buddy = typeof(Buddy.new(1, workspace))
 function Buddy.pose(self: Buddy, root: CFrame, pose: Pose.Pose)
 	self.Core = root
 	local at = Pose.place(root, pose)
+	Shade.put(self.Shade, Vector3.new(root.X, 0, root.Z), 0, math.max(root.Y - 3, 0))
 	for _, row in shapes do
 		Mover.put(self.Parts[row[1]], at[row[1]] * row[4])
 	end

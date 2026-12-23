@@ -148,10 +148,12 @@ def build(pool, tmp, write_rigs):
     data["Hub"]["props"] = [list(r) for r in hub.layout(f)]
     data["Hub"]["gates"] = {w: dict(x=x, z=z, yaw=yaw) for w, (x, z, yaw) in hub.GATES.items()}
     data["Hub"]["pens"] = [dict(x=x, z=z, yaw=yaw) for x, z, yaw in hub.PENS]
-    data["Hub"]["yard"] = dict(wide=hub.WIDE, gap=hub.GAP, deep=list(hub.DEEP), board=dict(hub.BOARD))
-    data["Hub"]["spots"] = {n: dict(x=x, z=z) for n, (x, z) in hub.SPOTS.items()}
-    data["Hub"]["fall"] = dict(x=hub.FALL[0], w=hub.FALL[1] * 2, z=hub.BACK, y=hub.HILL - 2)
-    data["Hub"]["pond"] = dict(x=0, z=sum(hub.CREEK) / 2, w=hub.SIDE * 2, d=hub.CREEK[1] - hub.CREEK[0])
+    data["Hub"]["yard"] = dict(house=[[b["hw"] * .5, b["d"] * .5 + 1.5, b["h"] * .5] for b in props4.BARNS], wide=hub.WIDE, gap=hub.GAP, floor=hub.FLOOR, deep=list(hub.DEEP), board=dict(hub.BOARD))
+    data["Hub"]["spots"] = {n: dict(x=x, z=z, w=w, d=d) for n, (x, z, w, d) in hub.SPOTS.items()}
+    data["Hub"]["fall"] = dict(x=hub.FALL[0], w=hub.FALL[1] * 2, z=hub.BACK, y=hub.HILL)
+    data["Hub"]["strips"] = [list(r) for r in hub.FALLS]
+    data["Hub"]["creek"] = dict(z=sum(hub.CREEK) / 2, w=hub.SIDE, d=hub.CREEK[1] - hub.CREEK[0])
+    data["Hub"]["basin"] = dict(x=hub.BASIN[0], z=hub.BASIN[1], w=hub.BASIN[2] * 2, d=hub.BASIN[3] * 2)
     data["Hub"]["boxes"] = [list(b) for b in hub.boxes(f)]
     data["Hub"]["solids"] = hub.solids(f, size)
     write_rigs("World", data)
@@ -195,8 +197,7 @@ if __name__ == "__main__":
                 parts.append(dict(t="box", s=w["size"], c=[x + w["at"][0], w["at"][1], z + w["at"][2], 1, 0, 0, 0, 1, 0, 0, 0, 1], k=c, a=.25, sh=False))
             x += float(centre(PIECES[p][0], np.array(200.0)))
             z -= LEN
-        sky = dict(Meadow="#8fd8ff", Savanna="#ffd9a0", Jungle="#a8ecd0", Snow="#cfeaff", Dino="#b48cf0", Moon="#1c1846")[b]
-        scenes.append(dict(name="w_" + b, w=1100, h=620, items=items, parts=parts, sky=sky, cam=dict(p=[0, 17, 6], t=[4, 5, -60], fov=66), shadow=170, focus=[0, 0, -90], fog=[260, 800]))
+        scenes.append(dict(name="w_" + b, day=chunks.DAY[b], w=1100, h=620, items=items, parts=parts, cam=dict(p=[0, 17, 6], t=[4, 5, -60], fov=66)))
     shoot(scenes, os.path.dirname(TMP))
     from PIL import Image
     S = Image.new("RGB", (2200, 620 * ((len(scenes) + 1) // 2)))

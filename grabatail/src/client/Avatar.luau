@@ -9,6 +9,8 @@ local Animals = require(Shared.Animals)
 local Rigs = require(Shared.Data.AnimalRigs) :: { [string]: any }
 local Models = require(script.Parent.Models)
 local Pose = require(script.Parent.Pose)
+local Shade = require(script.Parent.Shade)
+local Mover = require(script.Parent.Mover)
 
 local Avatar = {}
 local me = Players.LocalPlayer
@@ -19,6 +21,7 @@ type Body = { Joints: { [string]: any }, Root: BasePart, Pose: Pose.Pose?, At: C
 
 local wears: { [Model]: Wear } = {}
 local bodies: { [Model]: Body } = {}
+local shades: { [Model]: Shade.Spot } = {}
 
 local ids: { [string]: string } = { Idle = "rbxassetid://507766388", Run = "rbxassetid://507767714", Jump = "rbxassetid://507765000", Fall = "rbxassetid://507767968" }
 
@@ -179,6 +182,7 @@ function Avatar.start()
 			bodies[model] = nil
 			model:WaitForChild("LowerTorso", 10)
 			dress(player, model)
+			shades[model] = Shade.new(3.6, 3.6, Workspace)
 			if player == me then
 				walk(model)
 			end
@@ -186,6 +190,11 @@ function Avatar.start()
 				if parent == nil then
 					bodies[model] = nil
 					wears[model] = nil
+					local dark = shades[model]
+					if dark then
+						dark.Part:Destroy()
+						shades[model] = nil
+					end
 				end
 			end)
 		end
@@ -224,6 +233,17 @@ function Avatar.start()
 				end
 			end
 		end
+		for character, dark in shades do
+			local root = character.PrimaryPart
+			local at = if root then root.CFrame.Position else nil
+			if at and (at - eye).Magnitude < 160 then
+				local ground = Shade.ground(at, { character })
+				Shade.put(dark, Vector3.new(at.X, ground, at.Z), 0, math.max(at.Y - ground - 3, 0))
+			else
+				Shade.hide(dark)
+			end
+		end
+		Mover.flush()
 		local model = me.Character
 		local body = if model then bodies[model] else nil
 		local humanoid = if model then model:FindFirstChildOfClass("Humanoid") else nil

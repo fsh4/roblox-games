@@ -39,14 +39,16 @@ local Hub = {}
 local me = Players.LocalPlayer
 local GRAB = 11
 local ROAD = CFrame.new(0, 3.2, 47)
-local COUNTER = 5.4
-local STATUE = Lobby.base(Lobby.spot("Podium")) * CFrame.new(0, 4 * Lobby.spot("Podium")[6], 0)
+local FACE = CFrame.new(0, 3.2, 1.5)
+local STAND = Lobby.spot("Podium")[6]
+local STATUE = Lobby.base(Lobby.spot("Podium")) * CFrame.new(0, 4 * STAND, 0)
 local SCALE = Lobby.spot("PortalSnow")[6]
 
 local folder = Instance.new("Folder")
 folder.Name = "HubLive"
 folder.Parent = Workspace
 
+type Zone = { Name: string, Text: string, Paint: string, Icon: string, Host: number, Pitch: number, Open: () -> (), In: boolean, Seen: boolean }
 type Gate = { World: number, At: CFrame, Beast: Beast.Beast?, Title: TextLabel, Line: TextLabel, Board: BillboardGui, Name: string, Shut: MeshPart?, Mouth: CFrame }
 local gates: { Gate } = {}
 local statue: Beast.Beast?
@@ -64,9 +66,38 @@ local function near(at: Vector3): number
 	return if part then ((part.CFrame.Position - at) * Vector3.new(1, 0, 1)).Magnitude else math.huge
 end
 
-local function counter(name: string): number
-	local spot = Data.Hub.spots[name]
-	return near(Vector3.new(spot.x, 0, spot.z))
+local function within(name: string): boolean
+	local spot, part = Data.Hub.spots[name], root()
+	if not part then
+		return false
+	end
+	local at = part.CFrame.Position
+	return math.abs(at.X - spot.x) < spot.w and math.abs(at.Z - spot.z) < spot.d
+end
+
+local zones: { Zone } = {
+	{ Name = "Gloves", Text = "SHOP", Paint = "Pink", Icon = "GloveCowboy", Host = 1, Pitch = 0.8, In = false, Seen = false, Open = function()
+		Shop.open("Gloves")
+	end },
+	{ Name = "Trade", Text = "SELL", Paint = "Blue", Icon = "Tag", Host = 2, Pitch = 1.25, In = false, Seen = false, Open = function()
+		Pets.open()
+	end },
+}
+
+local function watch()
+	local free = Run.State == "Hub" and Menu.free()
+	for _, zone in zones do
+		zone.In = within(zone.Name)
+		if not zone.In then
+			zone.Seen = false
+		elseif free and not zone.Seen then
+			zone.Seen = true
+			Lobby.greet(zone.Host)
+			Audio.play("Hello", zone.Pitch)
+			zone.Open()
+			return
+		end
+	end
 end
 
 local function build()
@@ -84,7 +115,7 @@ local function build()
 		gates[index] = { World = index, At = at, Title = title, Line = line, Board = gui, Name = "", Mouth = mouth }
 	end
 	gates[1].Board.Enabled = false
-	local gui = Signs.bill(STATUE.Position + Vector3.new(0, 8.6, 0), 10, 2.9, 110, folder, nil, 60)
+	local gui = Signs.bill(STATUE.Position + Vector3.new(0, 15.5 * STAND, 0), 10, 2.9, 110, folder, nil, 60)
 	local top = Signs.line(gui, 0, 0.52, Theme.Gold)
 	top.Text = "ANIMAL OF THE DAY"
 	statueLine = Signs.line(gui, 0.52, 0.42, Theme.White)
@@ -132,7 +163,7 @@ local function refresh()
 	end
 	if not statue then
 		local info = Animals.ByName[profile.Gold]
-		local beast = Beast.new(profile.Gold, 2, folder, Fit.scale(profile.Gold, 9, 7, 6.4))
+		local beast = Beast.new(profile.Gold, 2, folder, Fit.scale(profile.Gold, 16 * STAND, 12.5 * STAND, 11.5 * STAND))
 		beast:face("Run")
 		statue = beast
 		if statueLine then
@@ -174,29 +205,14 @@ local function choose()
 			return
 		end
 	end
-	if counter("Gloves") < COUNTER then
-		if asking ~= "Gloves" then
-			asking = "Gloves"
-			Lobby.greet(1)
-			Audio.play("Hello", 0.8)
+	for _, zone in zones do
+		if zone.In then
+			asking = zone.Name
+			Menu.ask(zone.Text, zone.Paint, zone.Icon, zone.Open)
+			return
 		end
-		Menu.ask("GLOVES", "Pink", "GloveCowboy", function()
-			Shop.open("Gloves")
-		end)
-		return
 	end
-	if counter("Trade") < COUNTER then
-		if asking ~= "Trade" then
-			asking = "Trade"
-			Lobby.greet(2)
-			Audio.play("Hello", 1.25)
-		end
-		Menu.ask("SELL", "Blue", "Tag", function()
-			Pets.open()
-		end)
-		return
-	end
-	if counter("Cannon") < COUNTER then
+	if within("Cannon") then
 		asking = "Cannon"
 		local id = Others.best()
 		local player = if id then Players:GetPlayerByUserId(id) else nil
@@ -292,7 +308,16 @@ local function go(name: string)
 	end
 	jumped = os.clock()
 	local mine = Pen.mine()
-	local goal = if name == "PEN" and mine then Layout.stand(mine) else ROAD
+	local goal = ROAD
+	if name == "PEN" and mine then
+		goal = Layout.stand(mine)
+	elseif name == "SHOP" or name == "SELL" then
+		local spot = Data.Hub.spots[if name == "SHOP" then "Gloves" else "Trade"]
+		goal = CFrame.new(spot.x, 0, spot.z) * FACE
+		for _, zone in zones do
+			zone.Seen = false
+		end
+	end
 	Fx.burst("Ring", part.CFrame.Position, 12)
 	Flair.wave(CFrame.new(part.CFrame.Position - Vector3.new(0, 2.7, 0)), "ffffff", 16)
 	local character = me.Character :: Model
@@ -380,6 +405,7 @@ function Hub.start()
 		Menu.show(Run.State == "Hub")
 		while true do
 			task.wait(0.1)
+			watch()
 			choose()
 			Pen.next(Store.coins())
 			if Run.State == "Hub" then

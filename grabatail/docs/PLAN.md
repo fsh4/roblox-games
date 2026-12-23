@@ -1,18 +1,31 @@
-# GRAB A TAIL - plan (version 9 design, live since 2026-12-23 as place version 10)
+# GRAB A TAIL - plan (version 11 design)
 
-Universe 6019046692, place 17581720949. The first design is kept in `docs/archive/PLAN-v8.md`.
+Universe 6019046692, place 17581720949. Older designs: `docs/archive`.
 
-Order of work: 1 animals, 2 R15, 3 run, 4 lobby + pens, 5 UI + loading, 6 sound/VFX/light, 7 tests + publish + notes.
+## Version 11 (this round)
+What the owner said about v10: wrong mood, washed out light, broken river and wheel, cannon in front of the shop, pens glued together and too small, music does not fit, UI in the wrong places.
 
-## What was wrong in v8 (own check of every picture)
-- Eyes were plates in front of the face: they went into the snout, brows floated, three eye states shared planes.
-- Head, legs and wings shared the body grid, so faces were coplanar (flicker) at every joint.
-- Ellipsoid bodies made noisy one-brick steps. LihFolk critters are big rounded boxes, big heads, flush dark eyes with iris and two glints, blush.
-- Lobby 272x256 and crowded: trees in the cannon and boards, bunting through roofs, props jammed at the gate, noisy lawn.
-- Herd every 24-38 studs: 7-9 animals in view. Road half width 16.5.
-- GRAB shown from 38 studs away; leap and swipe had no cooldown.
-- Nothing to own or show: no pen, no reveal, no luck.
-- UI: dark pills and cream panels, not the genre.
+### Measured in the owner's clips and places
+| | Snipe For Animals | Throw Food For Animals | ours v10 | ours v11 |
+|---|---|---|---|---|
+| players per server | 6 | 5 | 8 | 6 |
+| pen, first level | 38 x 36, step 40 | 47 x 47, step 50 | 28 x 28, step 30 | 38 x 36, step 48 |
+| pen, last level | 38 x 75, grows to the back | 47 x 69 | 28 x 52 | 38 x 72 |
+| cap sign | "8 > 10, $20K" at the gate | same | hidden | "MAX PETS 6 > 8" + price at the gate |
+| shops | both sides of the start line, dashed zone in front | tents at the front corners | side walls, cannon in front | both sides of the start line, dashed zone, opens by itself |
+| grass on screen | hue 107, saturation 0.95 | hue 110, 0.95 | hue 86, 0.43 | base colour of the clip, same light |
+Steal a Brainrot: 8 bases, 10 spots each, more floors by rebirth. Grow a Garden: plot grows to three sides, never to the front, so the gate never moves; three buttons (Seeds, Garden, Sell) on the upper edge bring you there.
+
+### Decisions
+1. Light: settings of the Snipe place (no sun shadows, exposure 0.5, no environment light), so colours on screen are the colours we paint. Own block-cloud sky. Dot shadows under animals.
+2. Lobby: road gate in the middle of the front wall, GLOVES left and SELL right of it, tunnels further out, boards on the left wall, statue and cannon on the right side with free space around. Brown brick cliffs with grass hanging over the edge.
+3. Pens: six, 10 studs apart, waterfall in the middle gap. Raised floor, real gate, a barn at the back that grows with the level, own fence per level. Animals are bigger, Massive ones are as big as the barn.
+4. River: strips of falling water that move, foam blocks, stream with moving lines and stones, sound of the fall.
+5. UI: windows as white studded sheets with ears and a tail (every window is an animal), PEN ROAD SHOP SELL stuck to the upper edge, stats as three clean rows bottom left.
+6. Sound: voice at the grab, quiet voices in the pens, songs only where they belong.
+7. Start: the sleepy face opens its eyes with every swing.
+8. First minutes: one short line at the top, chevrons on the ground, hand on the button, HUD parts appear when they are needed.
+Discovery (creator docs, June 2026): play-through rate and first play bounce count most, then play days in 28 days. So the first grab must happen in the first 20 seconds.
 
 ## Reference systems (videos + guides)
 - Throw an Egg: strength -> height -> luck; zone bar I/II/III; reveal with "1 in N"; pets in a fenced pen pay per second; one big orange button; server timer bottom right.

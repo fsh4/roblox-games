@@ -15,6 +15,7 @@ local Mover = require(script.Parent.Mover)
 local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Veil = require(script.Parent.Veil)
+local Water = require(script.Parent.Water)
 local Theme = require(script.Parent.UI.Theme)
 
 local Lobby = {}
@@ -22,6 +23,7 @@ local folder = Instance.new("Folder")
 folder.Name = "Lobby"
 folder.Parent = Workspace
 
+local RIM = 24
 local clock = 0
 local spin: { { Part: MeshPart, Step: (number) -> CFrame } } = {}
 local keepers: { { Beast: Beast.Beast, At: CFrame, Wave: number } } = {}
@@ -60,11 +62,12 @@ local function moving()
 	table.insert(spin, { Part = part("Ferris_Wheel", big), Step = function(t: number)
 		return ferris * CFrame.new(axle.pivot * big) * CFrame.Angles(0, 0, t * 0.2) * CFrame.new(axle.centre * big)
 	end })
-	local cabin = Models.Infos.Ferris_Cabin
 	for index = 1, 8 do
-		table.insert(spin, { Part = part("Ferris_Cabin", big), Step = function(t: number)
+		local name = "Ferris_Cabin" .. (index - 1) % 4 + 1
+		local cabin = Models.Infos[name]
+		table.insert(spin, { Part = part(name, big), Step = function(t: number)
 			local a = t * 0.2 + (index - 1) * math.pi / 4
-			return ferris * CFrame.new((axle.pivot + Vector3.new(math.cos(a), math.sin(a), 0) * 22.8) * big) * CFrame.Angles(0, 0, math.sin(t * 1.3 + index) * 0.06) * CFrame.new(cabin.centre * big)
+			return ferris * CFrame.new((axle.pivot + Vector3.new(math.cos(a), math.sin(a), 0) * RIM) * big) * CFrame.Angles(0, 0, math.sin(t * 1.3 + index) * 0.05) * CFrame.new(cabin.centre * big)
 		end })
 	end
 	local gun = Lobby.spot("Cannon")
@@ -74,8 +77,8 @@ local function moving()
 		return cannon * CFrame.new(tube.pivot * fat) * CFrame.Angles(0.55 + math.sin(t * 0.8) * 0.05, math.sin(t * 0.5) * 0.12, 0) * CFrame.new(tube.centre * fat)
 	end })
 	local air = Models.Infos.Balloon
-	table.insert(spin, { Part = part("Balloon", 0.7), Step = function(t: number)
-		return CFrame.new(34 + math.sin(t * 0.09) * 14, 62 + math.sin(t * 0.45) * 3, 206 + math.cos(t * 0.07) * 10) * CFrame.Angles(0, t * 0.07, math.sin(t * 0.4) * 0.03) * CFrame.new(air.centre * 0.7)
+	table.insert(spin, { Part = part("Balloon", 0.8), Step = function(t: number)
+		return CFrame.new(34 + math.sin(t * 0.09) * 14, 68 + math.sin(t * 0.45) * 3, 226 + math.cos(t * 0.07) * 8) * CFrame.Angles(0, t * 0.07, math.sin(t * 0.4) * 0.03) * CFrame.new(air.centre * 0.8)
 	end })
 end
 
@@ -107,8 +110,8 @@ end
 
 local function weather()
 	local fall = Data.Hub.fall
-	air(CFrame.new(fall.x, 0, fall.z - 2.4), Vector3.new(fall.w, 1, 3), { Image = "Puff", Rate = 12, Life = { 0.8, 1.3 }, Speed = { 2, 5 }, Size = { 1.4, 3.4 }, Color = "eafcff", Clear = 0.35, Spread = 35, Drag = 1 })
-	air(CFrame.new(fall.x, fall.y / 2, fall.z - 1.4), Vector3.new(fall.w - 2, fall.y, 0.4), { Image = "Puff", Rate = 14, Life = { 0.45, 0.6 }, Speed = { 0, 1 }, Size = { 0.8, 1.5 }, Color = "ffffff", Clear = 0.45, Fall = Vector3.new(0, -46, 0) })
+	air(CFrame.new(fall.x, 1.5, fall.z - 4), Vector3.new(fall.w + 3, 1, 4), { Image = "Bit", Rate = 14, Life = { 0.7, 1.2 }, Speed = { 5, 10 }, Size = { 0.6, 0.35 }, Color = "ffffff", Clear = 0, Spread = 34, Fall = Vector3.new(0, -16, 0), Spin = 160 })
+	air(CFrame.new(fall.x, 2, fall.z - 5), Vector3.new(fall.w + 4, 2, 5), { Image = "Puff", Rate = 5, Life = { 1.8, 2.8 }, Speed = { 1, 2.5 }, Size = { 3, 7 }, Color = "e6f8ff", Clear = 0.72, Spread = 30, Drag = 0.6 })
 	for _, row in Data.Hub.props do
 		local name, scale = row[1], row[6]
 		if name == "GiantTree" then
@@ -132,7 +135,7 @@ local function weather()
 			air(base(row) * CFrame.new(Vector3.new(0, 7.5, 0.5) * scale), Vector3.new(12, 13, 1) * scale, { Image = "Star", Rate = 7, Life = { 1.2, 2 }, Speed = { 1.5, 3.5 }, Size = { 0.9, 0.1 }, Color = color, Clear = 0, Light = 0.6, Spread = 60, Spin = 90 })
 		end
 	end
-	air(CFrame.new(0, 12, 90), Vector3.new(230, 18, 130), { Image = "Glow", Rate = 8, Life = { 6, 9 }, Speed = { 0.4, 1.2 }, Size = { 0.35, 0.35 }, Color = "fff6c9", Clear = 0.25, Light = 0.8, Spread = 180 })
+	air(CFrame.new(0, 12, 84), Vector3.new(300, 18, 150), { Image = "Glow", Rate = 9, Life = { 6, 9 }, Speed = { 0.4, 1.2 }, Size = { 0.35, 0.35 }, Color = "fff6c9", Clear = 0.25, Light = 0.8, Spread = 180 })
 end
 
 local function people()
@@ -186,17 +189,21 @@ function Lobby.start()
 	Veil.start(Workspace:WaitForChild("Hub"))
 	moving()
 	weather()
+	Water.start(folder)
 	people()
 	title("ShopGloves", 34.5, "GLOVES", "Better grip and luck", Theme.Paint.Pink.Top)
 	title("ShopTrade", 35.5, "TRADER", "Sell your animals", Theme.Paint.Blue.Top)
 	Lobby.Cannon = title("Cannon", 16, "RIDE TOGETHER", "", Theme.Gold)
 	for _, row in Data.Hub.props do
-		if row[1] == "Ring" then
+		if row[1] == "Zone" then
 			table.insert(rings, { Part = Signs.spot(CFrame.new(row[2], row[3], row[4]), folder), At = Vector3.new(row[2], row[3] + 0.6, row[4]) })
 		end
 	end
 	local fall = Data.Hub.fall
-	noise("Water", Vector3.new(fall.x, 4, fall.z), 0.3, 80)
+	noise("Water", Vector3.new(fall.x, 5, fall.z), 0.42, 105)
+	for _, x in { -110, -55, 55, 110 } do
+		noise("Water", Vector3.new(x, 0, Data.Hub.creek.z), 0.16, 46, 1.3)
+	end
 	noise("Birds", Vector3.new(-90, 30, 150), 0.9, 200, 0.94)
 	noise("Birds", Vector3.new(90, 30, 90), 0.8, 200, 1.06)
 end
@@ -208,6 +215,7 @@ function Lobby.step(dt: number)
 	for _, item in spin do
 		Mover.put(item.Part, item.Step(clock))
 	end
+	Water.step(dt)
 	for _, keeper in keepers do
 		keeper.Wave = math.max(0, keeper.Wave - dt)
 		keeper.Beast.Jump = math.sin(keeper.Wave / 0.7 * math.pi) * 1.4
@@ -217,7 +225,7 @@ function Lobby.step(dt: number)
 	if sparkle < 0 then
 		sparkle = 0.5
 		for _, ring in rings do
-			Fx.burst("Glow", ring.At + Vector3.new(math.random(-34, 34) / 10, 0, math.random(-34, 34) / 10), 1, "8ff0ff")
+			Fx.burst("Glow", ring.At + Vector3.new(math.random(-70, 70) / 10, 0, math.random(-40, 40) / 10), 1, "ffffff")
 		end
 	end
 end

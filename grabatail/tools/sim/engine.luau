@@ -321,6 +321,10 @@ local function bulk(_, parts, frames)
 	Engine.Counts.Bulk = (Engine.Counts.Bulk or 0) + #parts
 end
 method("Workspace", "BulkMoveTo", bulk)
+method("Workspace", "Raycast", function(_, from, along)
+	local high = if Engine.Floor then Engine.Floor(from) else 0
+	return if from.Y >= high and from.Y + along.Y <= high then { Position = Vector3.new(from.X, high, from.Z) } else nil
+end)
 method("WorldModel", "BulkMoveTo", bulk)
 method("PVInstance", "GetPivot", function(inst)
 	if inst:IsA("Model") then
@@ -698,6 +702,9 @@ function Engine.run(module)
 		TweenInfo = TweenInfoShim,
 		Random = RandomShim,
 		Instance = InstanceShim,
+		RaycastParams = { new = function()
+			return {}
+		end },
 		typeof = roblox and typeof,
 	}
 	for key, value in roblox do

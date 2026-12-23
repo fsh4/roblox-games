@@ -95,7 +95,7 @@ end
 
 for _, skill in if MODE == "long" then { SKILL } else {} do
 	local Catch = shared("Catch")
-	local p = { trained = 0, tails = {}, glove = "Bare", coins = 0, best = 0, pets = {}, slots = 4 }
+	local p = { trained = 0, tails = {}, glove = "Bare", coins = 0, best = 0, pets = {}, slots = Layout.Least }
 	local gloves = shared("Gloves").List
 	local total, longest, seen = 0, 0, 1
 	local rng = Random.new(77)

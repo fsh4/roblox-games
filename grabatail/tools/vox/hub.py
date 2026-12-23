@@ -1,44 +1,37 @@
-"""The lobby field behind the Meadow road (z from 0 to 240): the road and the tunnels in front, shops and boards at the sides, eight pens in one row at the back, the fair on the hill behind them."""
+"""The lobby field behind the Meadow road (z from 0 to 272): road gate, both shops and the tunnels in the front wall, six pens in one row, a waterfall between them, the fair on the hill."""
 import math
 
 import numpy as np
 
-from chunks import BIOMES, canon
-from props4 import BOARD, DEEP, GAP, WIDE
+from chunks import BIOMES, canon, snap, tiles
+from props4 import BOARD, DEEP, FLOOR, GAP, WIDE
+from props3 import PAW
 from terrain import Field, fbm
 from vox import hash3, mix, mul, pack
 
-SIDE, BACK, HILL = 124, 160, 14
-CREEK = (150, 158)
-FALL = (0, 7)
+SIDE, BACK, HILL = 152, 188, 16
+FRONT = 96
+STEP = 48
+CREEK = (176, 184)
+BASIN = (0, 179, 15, 9)
+FALL = (0, 8)
 CIRCLE = (0, 62, 15)
-# pen fronts: centre x, z, yaw; the gate looks along -z
-PENS = [(x, 96, 0) for x in (-15, 15, -45, 45, -75, 75, -105, 105)]
-GATES = dict(Savanna=(-56, 25, 180), Jungle=(56, 25, 180), Snow=(-82, 25, 180), Dino=(82, 25, 180), Moon=(-108, 25, 180))
+# pen fronts: centre x, z, yaw; the gate looks along -z. The first pens given out are the ones next to the road
+PENS = [(s * (STEP * k + 32), FRONT, 0) for k in range(3) for s in (-1, 1)]
+GATES = dict(Savanna=(-86, 25, 180), Jungle=(86, 25, 180), Snow=(-112, 25, 180), Dino=(112, 25, 180), Moon=(-138, 25, 180))
 GATE = .72
-# floor rings: standing on one opens its counter
-SPOTS = dict(Gloves=(-101, 54), Trade=(101, 54), Cannon=(108, 45))
+SHOP = .74
+# walk-in frames in front of the counters: x, z, half width, half depth
+SPOTS = dict(Gloves=(-56, 46, 8, 5), Trade=(56, 46, 8, 5), Cannon=(132, 58, 6, 4))
 
-LAWN = ("7ddb52", "74d349")
-YARD = ("a2e566", "99de5d")
-PATH = ("f7e6bb", "f0dcab")
-EDGE = "d9b980"
-ROCK = ("9a8f8a", "8d827f", "a69b94", "948a86")
-LEAF = ("5fbf3f", "6fd04a")
-
-
-def bricks(cols, w=4, h=4):
-    """big running bond bricks, one darker course line at the foot of every brick"""
-    cs = np.array([pack(c) for c in cols], np.int64)
-    dk = np.array([pack(mul(c, .87)) for c in cols], np.int64)
-
-    def f(i, k, ys, hi):
-        row = ys // h
-        n = (i + k + (row % 2) * (w // 2)) // w
-        v = np.sin(n * 41.3 + row * 17.9 + (k if i % 7 == 0 else 0) * 0) * 43758.5453
-        v = ((v - np.floor(v)) * len(cs)).astype(int) % len(cs)
-        return np.where(ys % h == 0, dk[v], cs[v])
-    return f
+LAWN = ("41d01d", "36ba17")
+PATH = ("ffe2a0", "f9d68c")
+EDGE = "e0a94e"
+ROCK = ("a05f43", "8a4f37")
+STONES = ("8f96b2", "a2a9c2")
+LEAF = ("4fd824", "3fcb1c")
+# falling strips: x, width, distance in front of the cliff, colour
+FALLS = ((-6.5, 3, .6, "58c2ff"), (-3.5, 3, 1.1, "9fe0ff"), (-.75, 2.5, .7, "2aa8ff"), (2, 3, 1.3, "d6f3ff"), (4.75, 2.5, .8, "58c2ff"), (7, 2, 1.1, "9fe0ff"))
 
 
 def outside(x, z):
@@ -47,45 +40,51 @@ def outside(x, z):
 
 
 def hub():
-    f = Field(-176, 176, 0, 240)
+    f = Field(-208, 208, 0, 272)
     X, Z = f.X.astype(float), f.Z.astype(float)
     BX, BZ = np.floor(X / 8) * 8 + 4, np.floor(Z / 8) * 8 + 4
     n1 = fbm(BX, BZ, 40, 3)
     a, ba = np.abs(X), np.abs(BX)
-    # sides rise in steps, the hill at the back is flat and carries the fair
+    # sides rise in steps of one square, the hill at the back is flat and carries the fair
     ds, db = ba - SIDE, BZ - BACK
-    up = 2 * np.round(n1 * 3)
-    side = np.select([a < SIDE, ds < 12, ds < 24, ds < 38], [0, 14, 20 + up, 27 + up], 33 + up)
-    back = np.select([Z < BACK, db < 56, db < 66], [0, HILL, 22 + up], 28 + up)
+    up = 8 * np.round(n1 * 1.4 - .2)
+    side = np.select([a < SIDE, ds < 16, ds < 32], [0, 16, 24], 24 + np.maximum(up, 0) + 8 * (ds > 40))
+    back = np.select([Z < BACK, db < 62], [0, HILL], 24 + np.maximum(up, 0))
     H = np.maximum(side, back)
     front = Z < 22
-    mouth = np.select([a < 34, a < 40], [0, 8], 18 + 2 * np.round(n1 * 2))
+    mouth = np.select([a < 34, a < 40, a < 48], [0, 8, 16], 24)
     H = np.where(front, np.maximum(mouth, np.where(a > SIDE, side, 0)), H)
-    H = np.where(Z < 8, np.where(a < 34, 0, np.where(a < 40, 4, canon(np.maximum(ba, 40)))), H)
-    creek = (Z > CREEK[0]) & (Z < CREEK[1]) & (a < SIDE)
-    H = np.where(creek, -2, H)
-    spill = (a < FALL[1]) & (Z >= BACK) & (Z < BACK + 14)
+    H = np.where(Z < 8, np.where(a < 34, 0, np.where(a < 40, 4, snap(canon(np.maximum(ba, 40))))), H)
+    bx, bz, br, bd = BASIN
+    rb = np.sqrt(((X - bx) / br) ** 2 + ((Z - bz) / bd) ** 2)
+    wet = ((Z > CREEK[0]) & (Z < CREEK[1]) & (a < SIDE)) | (rb < 1) & (Z < BACK)
+    H = np.where(wet, -2, H)
+    spill = (a < FALL[1]) & (Z >= BACK) & (Z < BACK + 26)
     H = np.where(spill, HILL - 2, H)
-    lips = (a >= FALL[1]) & (a < FALL[1] + 4) & (Z >= BACK) & (Z < BACK + 16) | (a < FALL[1]) & (Z >= BACK + 14) & (Z < BACK + 16)
+    lips = (a >= FALL[1]) & (a < FALL[1] + 4) & (Z >= BACK) & (Z < BACK + 28) | (a < FALL[1]) & (Z >= BACK + 26) & (Z < BACK + 28)
     H = np.where(lips, HILL + 2, H)
     H = np.round(H).astype(int)
     f.H = H
     chk = (np.floor(X / 8) + np.floor(Z / 8)) % 2 == 0
     T = np.where(chk, pack(LAWN[0]), pack(LAWN[1]))
-    # paving: one street along the tunnels, one along the pens, the start circle between them
+    # paving: one street along the front wall, one along the pens, the start circle, a walk to the waterfall
     tile = (np.floor(X / 4) + np.floor(Z / 4)) % 2 == 0
     cd = np.sqrt((X - CIRCLE[0]) ** 2 + (Z - CIRCLE[1]) ** 2)
-    ways = [np.maximum(a - 9, np.abs(Z - 58) - 36), np.maximum(a - 116, np.abs(Z - 39) - 6), np.maximum(a - 116, np.abs(Z - 88) - 5), cd - CIRCLE[2]]
+    ways = [np.maximum(a - 9, np.abs(Z - 58) - 36), np.maximum(a - 146, np.abs(Z - 40) - 8), np.maximum(a - 146, np.abs(Z - 86) - 6), cd - CIRCLE[2], np.maximum(a - 5, np.abs(Z - 130) - 38), np.sqrt(X ** 2 + (Z - 162) ** 2) - 9]
     way = np.minimum.reduce(ways)
     flat = (H == 0) & ~front
     T = np.where(flat & (way < 1.5), pack(EDGE), T)
     T = np.where(flat & (way < 0), np.where(tile, pack(PATH[0]), pack(PATH[1])), T)
-    an = np.floor(np.arctan2(Z - CIRCLE[1], X - CIRCLE[0]) / (math.pi / 8)) % 2
-    T = np.where(flat & (cd < 13) & (cd > 8), np.where(an == 0, pack("ff8fbd"), pack("fff4dc")), T)
-    T = np.where(flat & (cd < 8), pack("fff4dc"), T)
-    for x, z, _ in PENS:
-        k = (np.abs(X - x) < WIDE / 2) & (Z > z) & (Z < z + DEEP[-1])
-        T = np.where(k, np.where(tile, pack(YARD[0]), pack(YARD[1])), T)
+    # the start circle: a paw, readable from the road side
+    T = np.where(flat & (cd < 14), pack("ffffff"), T)
+    T = np.where(flat & (cd < 12.4), pack("ff4fa6"), T)
+    u, v = np.floor((X - CIRCLE[0]) / 2) + 5, np.floor((Z - CIRCLE[1]) / 2) + 4
+    pad = np.zeros(X.shape, bool)
+    for r, row in enumerate(PAW):
+        for c, ch in enumerate(row):
+            if ch == "X":
+                pad |= (u == c) & (v == r)
+    T = np.where(flat & pad, pack("ffffff"), T)
     # the road: sand, side lines, a start line of flags
     s = BIOMES["Meadow"]
     r0, r1, re = [pack(c) for c in s["road"]]
@@ -93,17 +92,19 @@ def hub():
     T = np.where(road, re, T)
     T = np.where(road & (a < 28), np.where(fbm(X, Z, 26, 9, 2) > .56, r1, r0), T)
     flag = (Z >= 12) & (Z < 18) & (a < 28)
-    T = np.where(flag, np.where((np.floor(X / 2) + np.floor(Z / 2)) % 2 == 0, pack("ffffff"), pack("2b2350")), T)
-    T = np.where((H == 0) & (np.abs(Z - (CREEK[0] + CREEK[1]) / 2) < 6) & (a < SIDE), pack(s["shore"]), T)
-    T = np.where(creek, pack(mul(s["water"], .8)), T)
-    T = np.where(H > 0, np.where((np.floor(X / 8) + np.floor(Z / 8)) % 2 == 0, pack(LEAF[0]), pack(LEAF[1])), T)
-    T = np.where(lips, pack(ROCK[2]), T)
+    T = np.where(flag, np.where((np.floor(X / 2) + np.floor(Z / 2)) % 2 == 0, pack("ffffff"), pack("1d1640")), T)
+    shore = (H == 0) & (a < SIDE) & ((np.abs(Z - sum(CREEK) / 2) < 6) | (rb < 1.22) & (Z < BACK))
+    T = np.where(shore, pack(s["shore"]), T)
+    T = np.where(wet, pack(mul(s["water"], .8)), T)
+    T = np.where(H > 0, np.where(chk, pack(LEAF[0]), pack(LEAF[1])), T)
+    T = np.where(lips, np.where((np.floor(X / 2) + np.floor(Z / 2)) % 2 == 0, pack(STONES[0]), pack(STONES[1])), T)
     T = np.where(spill, pack(s["water"]), T)
     f.top = T
-    f.lip = np.where((H > 13) & ~spill & ~lips, 2, 1)
+    step = hash3(np.floor(X / 4), 0, np.floor(Z / 4), 7)
+    f.lip = np.where((H >= 8) & ~spill & ~lips, 2 + 2 * np.floor(step * 3).astype(int), np.where(lips, 2, 1))
     f.side = np.where(H > 3, 1, 0)
     dirt = np.array([pack(c) for c in s["dirt"][:2]], np.int64)
-    return f, [lambda i, k, ys, hi: dirt[(ys // 2) % 2], bricks(ROCK)]
+    return f, [lambda i, k, ys, hi: dirt[(ys // 2) % 2], tiles(ROCK)]
 
 
 def split(f, sides):
@@ -115,7 +116,7 @@ def split(f, sides):
     N = whole["N"].reshape(-1, 4, 3)
     C = whole["C"].reshape(-1, 4, 3)
     U = whole["U"].reshape(-1, 4, 2)
-    q = (c[:, 0] > 0).astype(int) + 2 * np.clip((c[:, 2] // 80).astype(int), 0, 2)
+    q = (c[:, 0] > 0).astype(int) + 2 * np.clip((c[:, 2] // 91).astype(int), 0, 2)
     for k in range(6):
         m = q == k
         n = int(m.sum())
@@ -154,18 +155,26 @@ def both(rows):
 
 # name, x, z, yaw degrees, scale[, y]; y comes from the ground
 PLACES = [
-    ("GateMeadow", 0, 6, 0, .85), ("ShopGloves", -114, 54, -90, .62), ("ShopTrade", 114, 54, 90, .62), *(("Ring", x, z, 0, .62) for x, z in SPOTS.values()),
-    ("Cannon", 108, 30, 180, .8), ("LedgerBest", -120, 72, -90, .62), ("LedgerLuck", -120, 88, -90, .62), ("LedgerPen", 120, 72, 90, .62), ("Podium", 114, 88, 0, .5),
+    ("GateMeadow", 0, 6, 0, .85), ("ShopGloves", -56, 31, 180, SHOP), ("ShopTrade", 56, 31, 180, SHOP), *(("Zone", x, z, 0, 1 if n != "Cannon" else .75) for n, (x, z, _, _) in SPOTS.items()),
+    ("Cannon", 134, 44, 0, .8), ("Podium", 138, 72, 0, .55),
+    ("LedgerBest", -146, 44, -90, .7), ("LedgerLuck", -146, 61, -90, .7), ("LedgerPen", -146, 78, -90, .7),
     *((f"Portal{n}", x, z, yaw, GATE) for n, (x, z, yaw) in GATES.items()),
-    ("Signpost", 13, 46, 0, .75), ("Bush", -119, 33, 0, .8), ("Flowers", 119, 40, 0, .8),
-    ("Windmill", -86, 186, -16, 1), ("Barn", -46, 194, -8, .85), ("Hay", -62, 178, 20, .9), ("Hay", -30, 180, 70, .9), ("GiantTree", 0, 198, 0, .5), ("Ferris", 78, 190, 14, .8),
-    ("Cherry", -112, 176, 0, .75), ("Autumn", 34, 186, 0, .75), ("Pine", -112, 204, 0, .8), ("Pine", 114, 204, 40, .8), ("Cherry", 114, 178, 0, .75), ("Flowers", -70, 166, 0, .9), ("Flowers", 24, 168, 40, .9), ("Bush", 48, 167, 0, .9),
+    ("Windmill", -112, 214, -16, 1.2), ("Barn", -58, 222, -8, 1), ("Hay", -82, 204, 20, .9), ("Hay", -32, 206, 70, .9), ("GiantTree", 0, 236, 0, .62), ("Ferris", 96, 218, 12, .95),
+    ("Cherry", -140, 204, 0, .8), ("Autumn", 40, 212, 0, .8), ("Pine", -142, 236, 0, .9), ("Pine", 144, 236, 40, .9), ("Cherry", 142, 206, 0, .8),
+    ("Flowers", -96, 196, 0, .9), ("Flowers", 28, 198, 40, .9), ("Bush", 56, 197, 0, .9), ("Bush", -46, 197, 0, .9),
+    ("Foam", 0, 185, 0, 1, -2), ("Lily", -34, 180, 0, 1, -1.1), ("Lily", 41, 181, 70, .8, -1.1), ("Lily", -88, 179, 140, 1, -1.1), ("Lily", 91, 181, 210, .9, -1.1), ("Lily", 9, 173.4, 30, .7, -1.1),
+    ("Reed", -26, 174.6, 0, 1), ("Reed", 27, 174.4, 90, 1), ("Reed", -72, 174.6, 0, 1), ("Reed", 73, 174.4, 0, 1), ("Reed", -120, 174.6, 0, 1), ("Reed", 121, 174.4, 0, 1),
 ] + both([
-    ("Lantern", 19, 81, 0, .7), ("Lantern", 63, 81, 0, .7), ("Lantern", 36, 47, 180, .7), ("Lantern", 69, 31, 180, .7), ("Lantern", 95, 31, 180, .7),
-    ("Oak", 62, 64, 0, .62), ("Bench", 50, 64, 90, .8), ("Flowers", 66, 55, 0, .8), ("Bush", 73, 69, 30, .7), ("Rock", 54, 73, 0, .5), ("Flowers", 88, 72, 50, .8), ("Flowers", 40, 72, 20, .7),
+    ("Lantern", 19, 77.6, 0, .7), ("Lantern", 56, 77.6, 0, .7), ("Lantern", 104, 77.6, 0, .7), ("Lantern", 33, 50.6, 180, .7), ("Lantern", 73.5, 30, 180, .7), ("Lantern", 99, 30, 180, .7),
+    ("Oak", 78, 63, 0, .7), ("Bench", 64, 65, 90, .8), ("Flowers", 95, 53, 0, .9), ("Bush", 90, 69, 30, .8), ("Rock", 70, 73, 0, .5), ("Flowers", 68, 56, 50, .8), ("Flowers", 42, 70, 20, .8), ("Flowers", 117, 66, 30, .9), ("Bush", 106, 62, 0, .7),
+    # the strips between the pens
+    ("Lantern", 56, 96, 180, .7), ("Bush", 56, 106, 0, .7), ("Flowers", 56, 115, 20, .7), ("Pine", 56, 126, 0, .62), ("Flowers", 56, 138, 70, .7), ("Bush", 56, 148, 40, .7), ("Pine", 56, 160, 0, .5),
+    ("Lantern", 104, 96, 180, .7), ("Bush", 104, 106, 60, .7), ("Flowers", 104, 115, 0, .7), ("Cherry", 104, 127, 0, .5), ("Flowers", 104, 139, 10, .7), ("Bush", 104, 149, 0, .7), ("Pine", 104, 161, 0, .5),
+    # the walk to the waterfall
+    ("Lantern", 8.4, 104, 90, .7), ("Flowers", 9.6, 114, 0, .6), ("Bush", 9.8, 122, 30, .55), ("Lantern", 8.4, 131, 90, .7), ("Flowers", 9.6, 140, 80, .6), ("Bench", 10.2, 158, 90, .7),
 ])
 
-FREE = ("Bridge", "GiantTree", "Ring", "Bunting")
+FREE = ("Bridge", "GiantTree", "Zone", "Bunting", "Lily", "Reed", "Foam")
 
 
 def shapes(models):
@@ -220,7 +229,7 @@ SOLID = dict(
     Oak=[(0, 8, 0, 4, 16, 4)], Cherry=[(0, 8, 0, 4, 16, 4)], Autumn=[(0, 8, 0, 4, 16, 4)], Pine=[(0, 8, 0, 4, 16, 4)], GiantTree=[(0, 20, 0, 16, 40, 16)],
     ShopGloves="all", ShopTrade="all", LedgerPen="all", LedgerBest="all", LedgerLuck="all", Rock="all", Hay="all", Barn="all", Windmill="all", Tent="all", Fence="all", Signpost="all", Bench="all",
     PortalSavanna="all", PortalJungle="all", PortalSnow="all", PortalDino="all", PortalMoon="all", Cannon="all", Lantern=[(0, 7, 0, 2, 14, 2)], Mushroom="all",
-    Podium=[(0, .4, 0, 25.6, .8, 25.6), (0, 1.2, 0, 19, 2.4, 19), (0, 2, 0, 15.6, 4, 15.6)], GateMeadow=[(35.4, 14, 0, 8, 28, 8), (-35.4, 14, 0, 8, 28, 8)], Ferris=[(0, 18, 0, 34, 36, 12)],
+    Podium=[(0, .4, 0, 25.6, .8, 25.6), (0, 1.2, 0, 19, 2.4, 19), (0, 2, 0, 15.6, 4, 15.6)], GateMeadow=[(35.4, 14, 0, 8, 28, 8), (-35.4, 14, 0, 8, 28, 8)], Ferris="all",
 )
 
 
@@ -253,9 +262,9 @@ def drapes(f):
         i = 0
         n = len(line)
         while i < n:
-            if line[i] - nb[i] >= 10 and line[i] > 13:
+            if line[i] - nb[i] >= 14 and line[i] > 13:
                 k = i
-                while k + 1 < n and line[k + 1] == line[i] and line[k + 1] - nb[k + 1] >= 10:
+                while k + 1 < n and line[k + 1] == line[i] and line[k + 1] - nb[k + 1] >= 14:
                     k += 1
                 a, b = i * 2., (k + 1) * 2.
                 at = a + r.uniform(0, 3)
@@ -272,7 +281,7 @@ def drapes(f):
             else:
                 i += 1
     nx, nz = H.shape
-    skip = lambda x: abs(x - FALL[0]) < FALL[1] + 7
+    skip = lambda x: abs(x - FALL[0]) < FALL[1] + 9
     for k in range(12, nz - 1):
         z = f.z0 + (k + 1) * 2
         run(H[:, k + 1], H[:, k], lambda n, c, y: None if skip(f.x0 + c) else out.append((n, round(f.x0 + c, 1), y, z, 0)))
@@ -282,9 +291,9 @@ def drapes(f):
     for i in range(nx - 1):
         x = f.x0 + (i + 1) * 2
         lo, hi = H[i], H[i + 1]
-        if x > 90:
+        if x > 150:
             run(hi[11:], lo[11:], lambda n, c, y: out.append((n, x, y, round(f.z0 + 22 + c, 1), 90)))
-        if x < -90:
+        if x < -150:
             run(lo[11:], hi[11:], lambda n, c, y: out.append((n, x, y, round(f.z0 + 22 + c, 1), -90)))
     return out
 
@@ -293,10 +302,10 @@ def woods(f):
     """trees on the plateau"""
     r = np.random.RandomState(11)
     out = []
-    for _ in range(1600):
-        x, z = r.uniform(-168, 168), r.uniform(12, 232)
+    for _ in range(2200):
+        x, z = r.uniform(-200, 200), r.uniform(12, 264)
         h = f.at(x, z)
-        if h < 14 or (h == HILL and z > BACK and abs(x) < SIDE) or min(f.at(x + a, z + b) for a in (-4, 4) for b in (-4, 4)) < h:
+        if h < 14 or (z > BACK and abs(x) < SIDE and h <= HILL + 2) or min(f.at(x + a, z + b) for a in (-4, 4) for b in (-4, 4)) < h:
             continue
         if any((x - a[1]) ** 2 + (z - a[3]) ** 2 < 15 ** 2 for a in out):
             continue
@@ -313,6 +322,7 @@ def layout(f):
 
 
 if __name__ == "__main__":
+    import os
     import sys
     import time
     import props1
@@ -342,18 +352,27 @@ if __name__ == "__main__":
     items = [dict(glb=p, cf=cf())]
 
     def put(n, x, y, z, yaw, sc):
-        items.append(dict(glb=f"{TMP}/glb/V_{n}.glb", cf=cf(x, y, z, math.radians(yaw)), scale=sc))
+        items.append(dict(glb=f"{TMP}/glb/V_{n}.glb", cf=cf(x, y, z, math.radians(yaw)), scale=sc, skip=[f"Cabin{k}" for k in range(1, 5)]))
     for r in rows:
         put(*r)
+        if r[0] == "Ferris":
+            for k in range(8):
+                a = k * math.pi / 4 + .2
+                o = np.array((math.cos(a) * 24, 36 + math.sin(a) * 24)) * r[5]
+                t = math.radians(r[4])
+                items.append(dict(glb=f"{TMP}/glb/V_Ferris.glb", node=f"Cabin{k % 4 + 1}", cf=cf(r[1] + math.cos(t) * o[0], r[2] + o[1] - 36 * r[5] * 0, r[3] - math.sin(t) * o[0], t), scale=r[5]))
     for i, (x, z, yaw) in enumerate(PENS):
-        put(f"Pen{i % 7 + 1}", x, 0, z, yaw, 1)
-    put("Balloon", 34, 62, 206, 0, .7)
-    parts = [dict(t="box", s=[SIDE * 2, 1, 8], c=[0, -1.2, 154, 1, 0, 0, 0, 1, 0, 0, 0, 1], k=[.18, .77, .85], a=.25), dict(t="box", s=[14, 16, 1], c=[FALL[0], 5, BACK - .5, 1, 0, 0, 0, 1, 0, 0, 0, 1], k=[.6, .92, .98])]
-    views = [("h1", (0, 14, 84), (0, 6, 20), 70), ("h2", (0, 14, 40), (0, 6, 120), 70), ("h4", (0, 190, -90), (0, 0, 96), 60), ("h3", (-60, 60, 10), (10, 0, 130), 70),
-             ("h5", (-60, 12, 70), (-124, 6, 66), 70), ("h6", (40, 10, 70), (110, 8, 40), 70), ("h7", (-15, 12, 76), (-15, 3, 120), 65), ("h8", (45, 11, 78), (60, 3, 120), 65)]
+        put(f"Pen{(int(os.environ.get('LV', 0)) or i % 7 + 1)}", x, 0, z, yaw, 1)
+    put("Balloon", 34, 66, 226, 0, .8)
+    water = [.16, .66, 1]
+    parts = [dict(t="box", s=[SIDE * 2, 1, 8], c=[0, -1.2, 180, 1, 0, 0, 0, 1, 0, 0, 0, 1], k=water), dict(t="box", s=[30, 1, 18], c=[0, -1.2, 179, 1, 0, 0, 0, 1, 0, 0, 0, 1], k=water)]
+    for x, w, z, k in FALLS:
+        parts.append(dict(t="box", s=[w, HILL + 1.4, 1], c=[x, HILL / 2 - 1.2, BACK - z, 1, 0, 0, 0, 1, 0, 0, 0, 1], k=[int(k[q:q + 2], 16) / 255 for q in (0, 2, 4)]))
+    views = [("h1", (0, 14, 84), (0, 6, 20), 70), ("h2", (0, 14, 44), (0, 6, 120), 70), ("h4", (0, 200, -90), (0, 0, 110), 62), ("h3", (-70, 60, 10), (10, 0, 140), 70),
+             ("h5", (-90, 12, 70), (-150, 6, 60), 70), ("h6", (40, 10, 74), (70, 6, 34), 70), ("h7", (-32, 12, 74), (-32, 3, 124), 65), ("h8", (100, 12, 78), (138, 5, 56), 65), ("h9", (0, 8, 140), (0, 9, 190), 70), ("h0", (40, 34, 170), (96, 44, 218), 70)]
     if len(sys.argv) > 2:
         views = [v for v in views if v[0] in sys.argv[2:]]
-    scenes = [dict(name="hub_" + n, w=1100, h=640, items=items, parts=parts, cam=dict(p=list(a), t=list(c), fov=v), shadow=230, focus=[0, 0, 100], fog=[500, 1500]) for n, a, c, v in views]
+    scenes = [dict(name="hub_" + n, day={}, w=1100, h=640, items=items, parts=parts, cam=dict(p=list(a), t=list(c), fov=v)) for n, a, c, v in views]
     shoot(scenes, TMP)
     from PIL import Image
     S = Image.new("RGB", (2200 if len(views) > 1 else 1100, 640 * ((len(views) + 1) // 2)))

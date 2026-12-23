@@ -45,18 +45,21 @@ function mat(color, alpha, map, vc, neon) {
   }
   return mats[k];
 }
+function shade(s, l) {
+  const power = 2 ** l.expo * Math.PI;
+  s.amb = power; s.ambTop = l.outdoor; s.ambBottom = l.ambient; s.sun = '#fff6e8'; s.sunPower = l.bright * .16 * power;
+  s.sunDir = [.35, .85, .4]; s.flat = true;
+  s.sky = l.haze; s.fogColor = l.haze; s.fog = [60, 5200 * (1 - l.density * 2)];
+}
+const DAY = { expo: .5, ambient: '#969696', outdoor: '#b8d2f4', bright: 1.8, haze: '#50a0eb', density: .2 };
 function mood(s) {
-  const l = s.light;
-  s.sky = l.haze; s.amb = 2.0; s.ambTop = l.outdoor; s.ambBottom = l.ambient; s.sunPower = l.bright * .72;
-  const a = (l.clock - 6) / 12 * Math.PI, night = l.clock < 5.5 || l.clock > 18.5;
-  s.sunDir = night ? [.4, .8, .3] : [Math.cos(a) * .9 + .25, Math.max(.35, Math.sin(a)), .45];
-  s.fogColor = l.haze; s.fog = [40, Math.max(420, 1500 - l.density * 2600)];
+  shade(s, { ...DAY, ...s.light });
   s.focus = [s.cam.cf[0] - s.cam.cf[5] * 40, 0, s.cam.cf[2] - s.cam.cf[11] * 40]; s.shadow = 80;
   s.w = Math.round(s.w); s.h = Math.round(s.h);
 }
 window.render = async (i) => {
   const s = scenes[i];
-  if (s.light) mood(s);
+  if (s.light) mood(s); else if (s.day) shade(s, { ...DAY, ...s.day });
   const pics = [];
   const seek = n => { if (Array.isArray(n)) n.forEach(seek); else if (n && typeof n === 'object') { if (typeof n.img === 'string') pics.push(n.img); if (n.k2) seek(n.k2); } };
   [s.screens, s.boards, s.plates, s.puffs, s.decals].forEach(seek);
@@ -80,7 +83,7 @@ window.render = async (i) => {
   Object.assign(sun.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 700 });
   sun.shadow.mapSize.set(4096, 4096);
   sun.shadow.bias = -.0006; sun.shadow.normalBias = .06;
-  sun.castShadow = true;
+  sun.castShadow = !s.flat;
   scene.add(sun, sun.target);
   let tris = 0;
   for (const it of s.items || []) {

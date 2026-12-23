@@ -11,6 +11,7 @@ local Buddy = require(script.Parent.Buddy)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Pose = require(script.Parent.Pose)
+local Water = require(script.Parent.Water)
 
 local RoadView = {}
 
@@ -18,7 +19,6 @@ type Chunk = { Folder: Folder, Parts: { BasePart }, Offsets: { CFrame }, Todo: {
 type Thing = { Item: Road.Item, Part: MeshPart?, Buddy: Buddy.Buddy?, Name: string, Base: CFrame, Spin: number }
 type Slot = { Index: number, Chunk: Chunk, Things: { Thing }, Gate: { MeshPart }? }
 
-local water: { [string]: string } = { Meadow = "2fc6d8", Savanna = "3cc4c4", Jungle = "1fae9c", Snow = "6fd6f2", Dino = "ff7a1a", Moon = "5fdc6a" }
 local free: { [string]: { Chunk } } = {}
 local slots: { [number]: Slot } = {}
 local far = CFrame.new(0, -4000, 0)
@@ -59,10 +59,9 @@ local function build(world: string, id: string): Chunk
 		pond.Anchored = true
 		pond.CanCollide, pond.CanTouch, pond.CanQuery, pond.CastShadow = false, false, false, false
 		pond.Size = spec.water.size
-		pond.Color = Util.hex(water[world])
-		pond.Material = if world == "Dino" then Enum.Material.Neon else Enum.Material.Plastic
-		pond.Transparency = if world == "Dino" then 0 else 0.22
-		pond.Reflectance = if world == "Dino" then 0 else 0.12
+		pond.Color = Util.hex(Water.Tones[world])
+		pond.Material = if world == "Dino" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		Water.ripple(pond, if world == "Dino" then "ffe08a" else nil)
 		pond.CFrame = far
 		pond.Parent = item
 		table.insert(chunk.Parts, pond)
@@ -227,6 +226,7 @@ function RoadView.ready(road: Road.Road, s: number)
 end
 
 function RoadView.step(s: number, dt: number)
+	Water.drift(dt)
 	clock += dt
 	for _, slot in slots do
 		for _, thing in slot.Things do

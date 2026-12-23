@@ -44,7 +44,7 @@
     },
     "Players": {
       "$className": "Players",
-      "$properties": { "CharacterAutoLoads": false, "RespawnTime": 1 }
+      "$properties": { "CharacterAutoLoads": false, "RespawnTime": 1, "MaxPlayers": 6 }
     },
     "Workspace": {
       "$className": "Workspace",
@@ -56,19 +56,21 @@
       "$properties": {
         "Technology": "ShadowMap",
         "LightingStyle": "Soft",
-        "GlobalShadows": true,
-        "Ambient": [0.72, 0.75, 0.8],
-        "OutdoorAmbient": [0.55, 0.59, 0.68],
-        "Brightness": 2.6,
-        "ClockTime": 14.2,
-        "GeographicLatitude": 38,
-        "EnvironmentDiffuseScale": 0.6,
-        "EnvironmentSpecularScale": 0.2,
-        "ShadowSoftness": 0.25
+        "GlobalShadows": false,
+        "Ambient": [0.588, 0.588, 0.588],
+        "OutdoorAmbient": [0.722, 0.824, 0.957],
+        "Brightness": 1.8,
+        "ExposureCompensation": 0.5,
+        "ClockTime": 14,
+        "GeographicLatitude": 23.5,
+        "EnvironmentDiffuseScale": 0,
+        "EnvironmentSpecularScale": 0,
+        "ShadowSoftness": 0.2
       },
-      "Air": { "$className": "Atmosphere", "$properties": { "Density": 0.27, "Offset": 0.6, "Color": [0.75, 0.9, 1], "Decay": [0.5, 0.75, 1], "Glare": 0.1, "Haze": 1.2 } },
-      "Tone": { "$className": "ColorCorrectionEffect", "$properties": { "Contrast": 0.05, "Saturation": 0.08 } },
-      "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.35, "Size": 24, "Threshold": 1.6 } }
+      "Air": { "$className": "Atmosphere", "$properties": { "Density": 0.2, "Offset": 0.25, "Color": [0.314, 0.627, 0.922], "Decay": [0.314, 0.627, 0.922], "Glare": 0, "Haze": 0 } },
+      "Dome": { "$className": "Sky", "$properties": { "CelestialBodiesShown": false, "StarCount": 0 } },
+      "Tone": { "$className": "ColorCorrectionEffect", "$properties": { "Contrast": 0.05, "Saturation": 0.1, "TintColor": [0.965, 0.98, 1] } },
+      "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.6, "Size": 24, "Threshold": 1.5 } }
     },
     "SoundService": { "$className": "SoundService", "$properties": { "RespectFilteringEnabled": true } }
   }
