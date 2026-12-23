@@ -82,5 +82,5 @@ Text in docs/STORE.md, pictures in assets/store. `tools/vox/poster.py` draws the
 road frames (`tools/sim/backs.luau`); `tools/storepage.py` uploads them and sets icon, game page and homepage pictures.
 
 ## Status
-Version 9 is live since 2026-12-23. Not done by a tool: the Maturity and Compliance questionnaire, a play test on a
+Version 8 is live since 2026-12-23. Not done by a tool: the Maturity and Compliance questionnaire, a play test on a
 real phone, a real purchase, a real badge award.
