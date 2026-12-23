@@ -12,11 +12,13 @@ local Gloves = require(Shared.Gloves)
 local Products = require(Shared.Products)
 local Road = require(Shared.Road)
 local Sim = require(Shared.Sim)
+local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Buddy = require(script.Parent.Buddy)
 local Camera = require(script.Parent.Camera)
+local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Input = require(script.Parent.Input)
 local Marks = require(script.Parent.Marks)
@@ -130,14 +132,17 @@ local function hint(kind: string)
 	end
 end
 
+local GOOD, CREAM = Util.hex("c8ff7a"), Util.hex("ffffff")
 local function handle(self: Sim.Sim, event: { any })
 	local kind, a, b, c = event[1], event[2], event[3], event[4]
 	local r = rider :: Rider.Rider
 	local here = getRoad():point(self.S, self.U, self.Y + 1)
+	local floor = getRoad():frame(self.S, self.U, 0.3)
 	if kind == "Bolt" then
 		Audio.play("Yank")
 		voice(a.Name, 0.9)
 		Fx.burst("Dust", getRoad():point(a.S - a.Rear, a.U, 0.6), 16, Worlds.List[self.World].Dust)
+		Flair.wave(getRoad():frame(a.S - a.Rear, a.U, 0.3), "ffffff", 20)
 	elseif kind == "Yank" then
 		Fx.shake(0.55)
 		Audio.song("Ride")
@@ -166,10 +171,12 @@ local function handle(self: Sim.Sim, event: { any })
 		Net.send("Grab", a.K, self.S, b, a.World, info.Perfect)
 		Hud.held(a)
 		Fx.burst("Ring", here, 10)
+		Flair.wave(floor, if info.Perfect then "a6f24a" else "ffffff", if info.Perfect then 30 else 20)
 		if info.Perfect then
 			Audio.play("Perfect", 1 + math.min(self.Combo, 12) * 0.05)
 			Audio.play("Land")
 			Fx.burst("Star", here, 16)
+			Fx.burst("Spark", here, 14, "d8ff9a")
 			Fx.shake(0.5)
 			stop = 0.07
 			Hud.pop("PERFECT!", "8ee53f", 1.25)
@@ -185,6 +192,7 @@ local function handle(self: Sim.Sim, event: { any })
 			Audio.play("New")
 			Hud.tail(a.Name, a.Variant)
 			Fx.burst("Star", here + Vector3.new(0, 3, 0), 24, Animals.Variants[a.Variant].Color)
+			Fx.burst("Confetti", here + Vector3.new(0, 5, 0), 30)
 		elseif a.Variant > 1 then
 			Hud.pop(Animals.Variants[a.Variant].Name .. "!", Animals.Variants[a.Variant].Color, 1.1)
 		end
@@ -229,6 +237,7 @@ local function handle(self: Sim.Sim, event: { any })
 	elseif kind == "Thump" then
 		Audio.play("Land", 0.7)
 		Fx.shake(0.4)
+		Flair.wave(floor, "ffffff", 18)
 		Fx.burst("Dust", here, 12, Worlds.List[self.World].Dust)
 	elseif kind == "Smash" or kind == "Bonk" then
 		local at = RoadView.take(a.Key)
@@ -264,6 +273,8 @@ local function handle(self: Sim.Sim, event: { any })
 		Hud.pop("HOME SAFE!", "8dff3a", 1.3)
 		Fx.burst("Star", here + Vector3.new(0, 3, 0), 26, "8dff3a")
 		Fx.burst("Heart", here + Vector3.new(0, 4, 0), 8)
+		Fx.burst("Confetti", here + Vector3.new(0, 7, 0), 48)
+		Flair.wave(floor, "8dff3a", 44, 0.7)
 		Input.enable(false)
 	elseif kind == "Over" then
 		Audio.play("Splat")
@@ -459,6 +470,9 @@ local function step(dt: number)
 	Audio.loop("Slide", if (riding or self.Phase == "Tumble") and self.Y < 1 then 0.9 else 0, 0.9 + hoof * 0.2)
 	Others.step(r, self.S, dt)
 	Fx.step(moving)
+	Flair.step(moving)
+	Flair.trail(if self.Phase == "Leap" then ride.Root else nil, if self.Lock then GOOD else CREAM)
+	Flair.wind(if self.Phase == "Over" then 0 else self.VS, moving)
 	Mover.flush()
 	camera(dt, after - before)
 	Hud.live(self, dt)
@@ -500,6 +514,7 @@ local function guestStep(dt: number)
 	Sky.set(w, 2)
 	local ahead = if view.Mount then view.Mount.S else view.S + 14
 	Fx.step(dt)
+	Flair.step(dt)
 	Mover.flush()
 	local travel = r:point(view.S, view.U) - r:point(joined, view.U)
 	joined = view.S
@@ -579,6 +594,7 @@ function Run.follow(id: number)
 end
 
 local function arrive()
+	Flair.hide()
 	release()
 	sim = nil
 	if me.Character then

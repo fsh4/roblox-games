@@ -44,7 +44,7 @@ local function make()
 	lid = Models.clone("Crate_Lid")
 	box.CFrame, lid.CFrame = away, away
 	box.Parent, lid.Parent = folder, folder
-	halo = Signs.bill(Vector3.zero, 34, 34, 400, folder)
+	halo = Signs.bill(Vector3.zero, 34, 34, 400, folder, 0)
 	halo.Enabled = false
 	local function picture(name: string, z: number): ImageLabel
 		local image = Instance.new("ImageLabel")

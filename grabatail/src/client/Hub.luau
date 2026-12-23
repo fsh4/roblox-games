@@ -14,6 +14,7 @@ local Beast = require(script.Parent.Beast)
 local Board = require(script.Parent.Board)
 local Camera = require(script.Parent.Camera)
 local Crate = require(script.Parent.Crate)
+local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Lobby = require(script.Parent.Lobby)
 local Marks = require(script.Parent.Marks)
@@ -68,7 +69,7 @@ local function build()
 			at = CFrame.new(mouth * Vector3.new(0, 0, -15)) * CFrame.Angles(0, math.rad(gate.yaw) + math.pi, 0)
 			high = 26
 		end
-		local gui = Signs.bill(if index == 1 then at.Position + Vector3.new(0, high, 0) else mouth * Vector3.new(0, high, -4), 20, 6, 220, folder)
+		local gui = Signs.bill(if index == 1 then at.Position + Vector3.new(0, high, 0) else mouth * Vector3.new(0, high, -4), 20, 6, 150, folder)
 		local title = Signs.line(gui, 0, 0.6, Theme.White)
 		local line = Signs.line(gui, 0.6, 0.4, Theme.Gold)
 		gates[index] = { World = index, At = at, Title = title, Line = line, Board = gui, Name = "", Mouth = mouth }
@@ -267,6 +268,7 @@ local function step(dt: number)
 	RoadView.step(0, dt)
 	Crate.step(dt)
 	Fx.step(dt)
+	Flair.step(dt)
 	Mover.flush()
 end
 
@@ -280,10 +282,12 @@ local function go(name: string)
 	local mine = Pen.mine()
 	local goal = if name == "PEN" and mine then Layout.stand(mine) else CFrame.new(0, 3.2, 46)
 	Fx.burst("Ring", part.CFrame.Position, 12)
+	Flair.wave(CFrame.new(part.CFrame.Position - Vector3.new(0, 2.7, 0)), "ffffff", 16)
 	local character = me.Character :: Model
 	character:PivotTo(goal)
 	Audio.play("Leap", 1.2, 0.7)
 	Fx.burst("Ring", goal.Position, 12)
+	Flair.wave(CFrame.new(goal.Position - Vector3.new(0, 2.7, 0)), "ffffff", 16)
 	local look = goal.LookVector;
 	(Workspace.CurrentCamera :: Camera).CFrame = CFrame.lookAt(goal.Position - look * 15 + Vector3.new(0, 7, 0), goal.Position + look * 6)
 end

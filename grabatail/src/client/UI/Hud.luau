@@ -1,5 +1,6 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
@@ -131,9 +132,14 @@ local function device(kind: string)
 	homeKey.Text = if kind == "Pad" then "Y" else "H"
 	local scale = leap:FindFirstChildOfClass("UIScale") :: UIScale
 	scale.Scale = Kit.size("Hud") * (if touch then 1 else 0.68)
-	home.Position = UDim2.new(1, if touch then -72 else -34, 1, if touch then -304 else -216)
+	local wide, tile = 240 * scale.Scale, 176 * Kit.size("Hud")
+	leap.Position = UDim2.new(1, if touch then -34 else -28, 1, if touch then -28 else -24)
+	home.Position = UDim2.new(1, (if touch then -34 else -28) - (wide - tile) / 2, 1, (if touch then -28 else -24) - wide - 12)
 end
-table.insert(Input.Changed, device)
+table.insert(Input.Changed, device);
+(Workspace.CurrentCamera :: Camera):GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	device(Input.Kind)
+end)
 
 local function redden(level: number)
 	for _, item in edges do
@@ -242,7 +248,7 @@ function Hud.live(sim: any, dt: number)
 	flash = math.max(0, flash - dt * 3)
 	local beat = if low then 0.5 + math.sin(clock * 11) * 0.5 else 0
 	barIcon.Rotation = if low then math.sin(clock * 40) * 9 else math.sin(clock * 5) * 3
-	redden(math.max(flash * 0.75, beat * 0.5))
+	redden(math.max(flash * 0.5, beat * 0.42))
 	local cool = if sim.CoolMax > 0 then math.clamp(sim.Cool / sim.CoolMax, 0, 1) else 0
 	veil.Size = UDim2.fromScale(1, if sim.Phase == "Leap" then 1 else cool)
 	local ok = sim.Lock ~= nil and cool == 0 and (sim.Phase == "Drag" or sim.Phase == "Tumble")

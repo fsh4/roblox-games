@@ -109,8 +109,8 @@ end
 
 local function tag(guest: Guest, high: number, parent: Instance): BillboardGui
 	local pet = guest.Pet
-	local gui = Signs.bill(Vector3.zero, 8.6, 2.9, 62, parent)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, high + 1.7, 0)
+	local gui = Signs.bill(Vector3.zero, 7.4, 2.5, 52, parent)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, high + 1.5, 0)
 	local top = Signs.line(gui, 0, 0.52, Theme.White)
 	top.Text = Catch.title(pet)
 	Cards.dye(top, pet)

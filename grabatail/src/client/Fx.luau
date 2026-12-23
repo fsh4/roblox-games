@@ -18,7 +18,7 @@ holder.Size = Vector3.one
 holder.CFrame = CFrame.new(0, 0, 0)
 holder.Parent = Workspace
 
-type Spec = { Image: string, Size: { number }, Life: { number }, Speed: { number }, Spread: number, Fall: number, Drag: number?, Spin: number?, Light: number?, Color: string?, Up: boolean? }
+type Spec = { Image: string, Size: { number }, Life: { number }, Speed: { number }, Spread: number, Fall: number, Drag: number?, Spin: number?, Light: number?, Color: string?, Many: { string }?, Square: boolean? }
 
 local specs: { [string]: Spec } = {
 	Dust = { Image = "Puff", Size = { 1.6, 4.2 }, Life = { 0.45, 0.85 }, Speed = { 6, 16 }, Spread = 55, Fall = -6, Drag = 3, Spin = 90, Color = "e9cf9a" },
@@ -29,6 +29,9 @@ local specs: { [string]: Spec } = {
 	Steam = { Image = "Puff", Size = { 0.8, 2.6 }, Life = { 0.3, 0.55 }, Speed = { 12, 20 }, Spread = 35, Fall = 8, Drag = 3, Spin = 60, Color = "ffffff" },
 	Sleep = { Image = "Zed", Size = { 0.7, 1.9 }, Life = { 1.8, 2.4 }, Speed = { 2, 3 }, Spread = 12, Fall = 0.6, Spin = 0, Color = "ffffff" },
 	Dizzy = { Image = "Star", Size = { 0.9, 0.7 }, Life = { 0.8, 1.2 }, Speed = { 3, 5 }, Spread = 50, Fall = -3, Spin = 200, Light = 0.3, Color = "ffe27a" },
+	Confetti = { Image = "Bit", Size = { 0.85, 0.7 }, Life = { 1.3, 2.3 }, Speed = { 16, 34 }, Spread = 70, Fall = -26, Drag = 2.6, Spin = 420, Color = "ffffff", Square = true, Many = { "ff5fa2", "ffd84a", "7be84a", "4ab8ff", "b97cff", "ff8a2a" } },
+	Leaf = { Image = "Leaf", Size = { 0.9, 0.6 }, Life = { 0.8, 1.4 }, Speed = { 8, 18 }, Spread = 80, Fall = -9, Drag = 2, Spin = 260, Color = "6fcf4a" },
+	Spark = { Image = "Glow", Size = { 1.6, 0.1 }, Life = { 0.2, 0.4 }, Speed = { 20, 40 }, Spread = 180, Fall = -20, Drag = 3, Light = 1, Color = "fff3b0" },
 	Glow = { Image = "Star", Size = { 0.9, 0.1 }, Life = { 0.6, 1.1 }, Speed = { 1, 4 }, Spread = 180, Fall = 2, Spin = 120, Light = 0.7, Color = "ffffff" },
 }
 
@@ -52,7 +55,7 @@ local function emitter(name: string): Emitter
 	dust.Rotation = NumberRange.new(-20, 20)
 	dust.RotSpeed = NumberRange.new(-(spec.Spin or 0), spec.Spin or 0)
 	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, spec.Size[1] * 0.4), NumberSequenceKeypoint.new(0.15, spec.Size[1]), NumberSequenceKeypoint.new(1, spec.Size[2]) })
-	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.15), NumberSequenceKeypoint.new(1, 1) })
+	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(if spec.Square then 0.85 else 0.6, if spec.Square then 0 else 0.15), NumberSequenceKeypoint.new(1, 1) })
 	dust.LightEmission = spec.Light or 0
 	dust.LightInfluence = if spec.Light then 0 else 0.6
 	dust.Color = ColorSequence.new(Util.hex(spec.Color or "ffffff"))
@@ -62,6 +65,14 @@ local function emitter(name: string): Emitter
 end
 
 function Fx.burst(name: string, at: Vector3, count: number, color: string?)
+	local spec = specs[name]
+	if spec.Many and not color then
+		for index, tone in spec.Many do
+			specs[name .. index] = specs[name .. index] or { Image = spec.Image, Size = spec.Size, Life = spec.Life, Speed = spec.Speed, Spread = spec.Spread, Fall = spec.Fall, Drag = spec.Drag, Spin = spec.Spin, Color = tone, Square = spec.Square }
+			Fx.burst(name .. index, at, math.ceil(count / #spec.Many))
+		end
+		return
+	end
 	local pool = pools[name]
 	if not pool then
 		pool = {}
@@ -74,9 +85,7 @@ function Fx.burst(name: string, at: Vector3, count: number, color: string?)
 	turn[name] = index
 	local item = pool[index]
 	item.Spot.WorldPosition = at
-	if color then
-		item.Dust.Color = ColorSequence.new(Util.hex(color))
-	end
+	item.Dust.Color = ColorSequence.new(Util.hex(color or spec.Color or "ffffff"))
 	item.Dust:Emit(count)
 end
 

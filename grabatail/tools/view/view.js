@@ -108,6 +108,17 @@ window.render = async (i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(d.s[0], d.s[1]).rotateX(-Math.PI / 2).translate(0, .3, 0), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 1 - d.a, depthWrite: false }));
     m.matrixAutoUpdate = false; m.matrix.copy(matrix(d.cf)); scene.add(m);
   }
+  for (const b of asList(s.beams)) {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
+    const down = g.createLinearGradient(0, 256, 0, 0); for (const [x, y] of b.t) down.addColorStop(x, `rgba(255,255,255,${y})`);
+    g.fillStyle = down; g.fillRect(0, 0, 64, 256);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const a = new THREE.Vector3(...b.a), z = new THREE.Vector3(...b.b), eye = new THREE.Vector3(...s.cam.cf.slice(0, 3));
+    const along = z.clone().sub(a), side = along.clone().cross(eye.sub(a)).normalize();
+    const pts = [a.clone().addScaledVector(side, -b.w[0] / 2), a.clone().addScaledVector(side, b.w[0] / 2), z.clone().addScaledVector(side, b.w[1] / 2), z.clone().addScaledVector(side, -b.w[1] / 2)];
+    const q = new THREE.BufferGeometry().setFromPoints(pts); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); q.setIndex([0, 1, 2, 0, 2, 3]);
+    scene.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: t, color: b.k, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })));
+  }
   for (const p of asList(s.puffs)) {
     const src = tint(p.img, null, p.k); if (!src) continue;
     const t = await new THREE.TextureLoader().loadAsync(src); t.colorSpace = THREE.SRGBColorSpace;
@@ -127,8 +138,9 @@ window.render = async (i) => {
   root.innerHTML = s.gui || '';
   await document.fonts.ready;
   await Promise.all([document.fonts.load('20px Fredoka'), document.fonts.load('20px Builder')]);
-  if (s.cam.cf) drawBoards(root, asList(s.boards), asList(s.plates), s.cam.cf, s.cam.fov, W, H);
-  if (s.screens) drawGui(root, asList(s.screens), W, H);
+  const layer = () => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;isolation:isolate;overflow:hidden`; root.appendChild(d); return d; };
+  if (s.cam.cf) drawBoards(layer(), asList(s.boards), asList(s.plates), s.cam.cf, s.cam.fov, W, H);
+  if (s.screens) drawGui(layer(), asList(s.screens), W, H);
   return tris;
 };
 window.ready = scenes.length;

@@ -1,7 +1,13 @@
 --!strict
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
 local Theme = require(script.Parent.UI.Theme)
 
 local Signs = {}
+
+type Bill = { Gui: BillboardGui, Holder: Part, W: number, H: number, Near: number, Far: number, Now: number }
+local bills: { Bill } = {}
 
 function Signs.spot(at: CFrame, parent: Instance): Part
 	local part = Instance.new("Part")
@@ -14,7 +20,7 @@ function Signs.spot(at: CFrame, parent: Instance): Part
 	return part
 end
 
-function Signs.bill(at: Vector3, w: number, h: number, far: number, parent: Instance): BillboardGui
+function Signs.bill(at: Vector3, w: number, h: number, far: number, parent: Instance, near: number?, small: number?): BillboardGui
 	local holder = Signs.spot(CFrame.new(at), parent)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromScale(w, h)
@@ -22,7 +28,26 @@ function Signs.bill(at: Vector3, w: number, h: number, far: number, parent: Inst
 	gui.MaxDistance = far
 	gui.Adornee = holder
 	gui.Parent = holder
+	table.insert(bills, { Gui = gui, Holder = holder, W = w, H = h, Near = near or w * 2.9, Far = small or math.huge, Now = 1 })
 	return gui
+end
+
+function Signs.step()
+	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
+	for index = #bills, 1, -1 do
+		local bill = bills[index]
+		if not bill.Holder.Parent then
+			bills[index] = bills[#bills]
+			bills[#bills] = nil
+		elseif bill.Gui.Enabled then
+			local gap = (bill.Holder.CFrame.Position + bill.Gui.StudsOffsetWorldSpace - eye).Magnitude
+			local k = if gap < bill.Near then math.max(gap, 1) / bill.Near elseif gap > bill.Far then gap / bill.Far else 1
+			if math.abs(k - bill.Now) > 0.004 then
+				bill.Now = k
+				bill.Gui.Size = UDim2.fromScale(bill.W * k, bill.H * k)
+			end
+		end
+	end
 end
 
 function Signs.line(gui: Instance, y: number, tall: number, color: Color3, x: number?, wide: number?): TextLabel
@@ -59,5 +84,7 @@ function Signs.screen(at: CFrame, w: number, h: number, pixels: number, parent: 
 	gui.Parent = part
 	return gui
 end
+
+RunService.PreRender:Connect(Signs.step)
 
 return Signs

@@ -14,6 +14,7 @@ return {
 		AnimalsR1 = "rbxassetid://131269317704972",
 		AnimalsR2 = "rbxassetid://104157763445284",
 		Awning = "rbxassetid://114910176538100",
+		Bit = "rbxassetid://80537570316113",
 		Chevron = "rbxassetid://102634081226882",
 		CoverBack = "rbxassetid://116185330135359",
 		CoverL = "rbxassetid://80615027994756",

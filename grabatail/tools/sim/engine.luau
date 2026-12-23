@@ -267,6 +267,7 @@ method("Animator", "LoadAnimation", function()
 		AdjustSpeed = function() end,
 	}
 end)
+method("Trail", "Clear", function() end)
 Engine.Bursts = {}
 method("ParticleEmitter", "Emit", function(inst, count)
 	local spot = inst.Parent

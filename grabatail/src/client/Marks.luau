@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Util = require(Shared.Util)
 local Animals = require(Shared.Animals)
 local Assets = require(script.Parent.Assets)
+local Flair = require(script.Parent.Flair)
 local Mover = require(script.Parent.Mover)
 local Signs = require(script.Parent.Signs)
 local Cards = require(script.Parent.UI.Cards)
@@ -81,7 +82,7 @@ type Tag = { Gui: BillboardGui, Name: TextLabel, Rank: TextLabel, Arrow: ImageLa
 local pool: { Tag } = {}
 
 local function make(): Tag
-	local gui = Signs.bill(Vector3.new(0, -4000, 0), 13, 7.4, 1000, Workspace)
+	local gui = Signs.bill(Vector3.new(0, -4000, 0), 13, 7.4, 1000, Workspace, 30, 78)
 	gui.Name = "Rare"
 	gui.AlwaysOnTop = true
 	local image = Instance.new("ImageLabel")
@@ -115,16 +116,19 @@ function Marks.tag(list: { { Beast: any, Name: string, Variant: number } })
 			end
 			tag.Gui.Enabled = true
 			local beast = row.Beast
+			Flair.pillar(index, beast.Core.Position - Vector3.new(0, beast.Tall * 0.5, 0), tag.Arrow.ImageColor3, key)
 			Mover.put(tag.Gui.Adornee :: BasePart, CFrame.new(beast.Core.Position + Vector3.new(0, beast.Tall * 0.55 + 8 + math.sin(clock * 5 + index) * 0.4, 0)))
 		elseif tag then
 			tag.Gui.Enabled = false
+			Flair.pillar(index)
 		end
 	end
 end
 
 function Marks.hide()
-	for _, tag in pool do
+	for index, tag in pool do
 		tag.Gui.Enabled = false
+		Flair.pillar(index)
 	end
 	if shown then
 		shown = false

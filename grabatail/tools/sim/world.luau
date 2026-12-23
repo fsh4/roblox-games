@@ -503,6 +503,10 @@ function World.snapshot(name, player, options)
 		local owner = Engine.data(item).owner
 		return owner == nil or player == nil or owner == player
 	end
+	if player and options.cf then
+		camera.CFrame = options.cf
+		World.within(World.Clients[player], World.module(World.Clients[player], "Signs").step)
+	end
 	local everything = {}
 	for _, item in workspace:GetChildren() do
 		if mine(item) then
@@ -517,7 +521,7 @@ function World.snapshot(name, player, options)
 		camera.CFrame = CFrame.lookAt(at + (options.orbit or Vector3.new(0, 4.4, 12)), at)
 	end
 	local cf = options.cf or camera.CFrame
-	local boards, plates, decals = {}, {}, {}
+	local boards, plates, decals, beams = {}, {}, {}, {}
 	for _, item in everything do
 		if item.ClassName == "BillboardGui" and item.Enabled then
 			local at = item.Parent.CFrame.Position + item.StudsOffset + item.StudsOffsetWorldSpace
@@ -545,6 +549,14 @@ function World.snapshot(name, player, options)
 				end
 			end
 			table.insert(plates, { q = spots, w = item.CanvasSize.X, h = item.CanvasSize.Y, k2 = kids })
+		elseif item.ClassName == "Beam" and item.Enabled and item.Attachment0 and item.Attachment0.Parent.CFrame.Position.Y > -500 then
+			local host = item.Attachment0.Parent.CFrame
+			local a, b = (host * item.Attachment0.CFrame).Position, (host * item.Attachment1.CFrame).Position
+			local clear = {}
+			for _, key in item.Transparency.Keypoints do
+				table.insert(clear, { key.Time, 1 - key.Value })
+			end
+			table.insert(beams, { a = { a.X, a.Y, a.Z }, b = { b.X, b.Y, b.Z }, w = { item.Width0, item.Width1 }, k = color(item.Color.Keypoints[1].Value), t = clear })
 		elseif item.ClassName == "Decal" and item.Parent:IsA("BasePart") and string.sub(item.Texture, 1, 5) == "file:" and item.Parent.CFrame.Position.Y > -500 then
 			local host = item.Parent
 			table.insert(decals, { cf = { host.CFrame:GetComponents() }, s = { host.Size.X, host.Size.Z }, img = item.Texture, k = color(item.Color3), a = item.Transparency })
@@ -602,7 +614,7 @@ function World.snapshot(name, player, options)
 	table.insert(World.Shots, {
 		name = name, w = camera.ViewportSize.X, h = camera.ViewportSize.Y,
 		cam = { cf = { cf:GetComponents() }, fov = options.fov or camera.FieldOfView, t = { cf.Position.X, 0, cf.Position.Z - 60 } },
-		items = items, parts = simple, boards = boards, plates = plates, decals = decals, puffs = puffs, screens = screens,
+		items = items, parts = simple, boards = boards, plates = plates, decals = decals, beams = beams, puffs = puffs, screens = screens,
 		light = { clock = lighting.ClockTime, ambient = hex(lighting.Ambient), outdoor = hex(lighting.OutdoorAmbient), bright = lighting.Brightness, haze = hex(air.Color), density = air.Density, tint = hex(tone.TintColor), sat = tone.Saturation },
 	})
 end

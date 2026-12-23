@@ -44,7 +44,12 @@ else
 end
 World.run(0.6)
 World.snapshot("leap", p1)
-World.run(2.4)
+World.run(3, 30, function()
+	return Run.now().Phase == "Leap"
+end)
+World.run(0.12)
+World.snapshot("land", p1)
+World.run(1.6)
 say("after leap")
 World.snapshot("after", p1)
 local waited = 0
