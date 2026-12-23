@@ -1,5 +1,6 @@
 --!strict
 local hex = Color3.fromHex
+local FAMILY = "rbxasset://fonts/families/Montserrat.json"
 
 export type Paint = { Top: Color3, Face: Color3, Lip: Color3 }
 
@@ -8,32 +9,33 @@ local function paint(top: string, face: string, lip: string): Paint
 end
 
 local Theme = {
-	Title = Enum.Font.FredokaOne,
-	Body = Enum.Font.BuilderSansExtraBold,
-	Ink = hex("18122a"),
-	Panel = hex("3a3450"),
-	Deep = hex("2a2540"),
-	Card = hex("4a4366"),
-	Slot = hex("221d36"),
+	Title = Font.new(FAMILY, Enum.FontWeight.Heavy),
+	Body = Font.new(FAMILY, Enum.FontWeight.ExtraBold),
+	Ink = hex("000000"),
+	Sheet = hex("ffffff"),
+	Slot = hex("2b2b38"),
+	Empty = hex("d4d6e0"),
 	White = hex("ffffff"),
-	Soft = hex("cfc6ea"),
-	Cash = hex("8dff3a"),
-	Gold = hex("ffd23c"),
-	Clover = hex("6dff5a"),
-	Sky = hex("7fd6ff"),
-	Bad = hex("ff6b62"),
+	Soft = hex("e3e6f2"),
+	Cash = hex("7dff2a"),
+	Gold = hex("ffd21f"),
+	Clover = hex("4dff6a"),
+	Sky = hex("3fc4ff"),
+	Tail = hex("ff9a3d"),
+	Hand = hex("ff86c3"),
+	Bad = hex("ff5c5c"),
 	Paint = {
-		Lime = paint("b4ff4e", "7ff20f", "3d8f05"),
-		Blue = paint("7fd0ff", "2f9cff", "1259ad"),
-		Orange = paint("ffc65a", "ff9417", "ad4f00"),
-		Yellow = paint("fff07a", "ffcb1f", "b57700"),
-		Pink = paint("ff9fd6", "ff4fae", "a51a68"),
-		Purple = paint("d79bff", "a44dff", "5b1fa3"),
-		Teal = paint("7ff5e4", "1fcfbd", "0b7a72"),
-		Red = paint("ff8f7f", "f9343a", "980f1c"),
-		Grey = paint("b9b3cc", "8f88a6", "565070"),
-		Dark = paint("5f5780", "4a4366", "241e39"),
-		White = paint("ffffff", "ece7f7", "9a92b4"),
+		Lime = paint("91f630", "31dd22", "089417"),
+		Blue = paint("4fd0ff", "1b8cff", "0a4fb4"),
+		Orange = paint("ffc13d", "ff860f", "b94f00"),
+		Yellow = paint("ffee45", "ffb900", "bd7400"),
+		Pink = paint("ff8fd0", "f7379f", "a8115f"),
+		Purple = paint("cf5cff", "9a16ea", "5d07a0"),
+		Teal = paint("58f5dd", "12bfb6", "077a76"),
+		Red = paint("ff4a55", "d9101a", "960408"),
+		Grey = paint("d5d7e2", "9a9dae", "666a7c"),
+		Dark = paint("5c5f78", "3c3e54", "20212f"),
+		White = paint("ffffff", "e6e8f2", "a9adbf"),
 	} :: { [string]: Paint },
 }
 

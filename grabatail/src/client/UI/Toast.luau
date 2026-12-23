@@ -17,16 +17,13 @@ local PATIENCE = 20
 
 local box = Kit.group("Toast", Vector2.new(0.5, 0), HIDE, 900, 84, "Hud", Kit.Top)
 box.ZIndex = 40
-local card = Kit.card(box, Theme.Deep, 34, 6, { Size = UDim2.new(0, 0, 1, 0), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), AutomaticSize = Enum.AutomaticSize.X })
-Kit.pad(card, 34, 0, 34, 0)
-local label = Kit.text(card, { Text = "", Size = 42, Box = UDim2.new(0, 0, 1, 0) })
-label.AutomaticSize = Enum.AutomaticSize.X
+local label = Kit.text(box, { Text = "", Size = 62 })
 local at = 0
 local under = false
 local shown = false
 
 local function place(): UDim2
-	return UDim2.new(0.5, 0, 0, (if Kit.Phone then 62 else 130) + if under then 172 else 0)
+	return UDim2.new(0.5, 0, 0, (if Kit.Phone then 60 else 128) + if under then 176 * Kit.size("Hud") else 0)
 end
 
 function Toast.say(text: string, bad: boolean?)
@@ -47,15 +44,15 @@ end
 local wide = Kit.group("News", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, -260), 860, 150, "Hud", Kit.Top)
 wide.ZIndex = 39
 local paint = Theme.Paint.Lime
-local base = Kit.card(wide, paint.Lip, 38, 7, { Size = UDim2.fromScale(1, 1) })
-local face = Kit.card(base, Theme.White, 38, 0, { Size = UDim2.new(1, 0, 1, -10) })
-Kit.fade(face, paint.Top, paint.Face, 0.46)
-Kit.sheen(face, 38, 2)
-Kit.icon(wide, "Clover", 150, UDim2.fromOffset(20, 66), nil, 6).Rotation = -10
-local animal = Kit.icon(wide, "Clover", 190, UDim2.new(1, -40, 0, 56), nil, 6)
-local who = Kit.text(wide, { Text = "", Size = 36, At = UDim2.fromOffset(104, 16), Box = UDim2.new(1, -260, 0, 40), Z = 6 })
-local what = Kit.text(wide, { Text = "", Size = 48, At = UDim2.fromOffset(104, 54), Box = UDim2.new(1, -260, 0, 48), Z = 6 })
-local odds = Kit.text(wide, { Text = "", Size = 34, Color = Theme.Gold, At = UDim2.fromOffset(104, 100), Box = UDim2.new(1, -260, 0, 36), Z = 6 })
+local base = Kit.card(wide, paint.Lip, 22, 6, { Size = UDim2.fromScale(1, 1) })
+local face = Kit.card(base, Theme.White, 22, 0, { Size = UDim2.new(1, 0, 1, -9) })
+Kit.fade(face, paint.Top, paint.Face)
+Kit.round(Kit.studs(face, 40, 0.72, 1), 22)
+Kit.icon(wide, "Clover", 158, UDim2.fromOffset(18, 66), nil, 6).Rotation = -10
+local animal = Kit.icon(wide, "Clover", 200, UDim2.new(1, -40, 0, 56), nil, 6)
+local who = Kit.text(wide, { Text = "", Size = 40, At = UDim2.fromOffset(104, 12), Box = UDim2.new(1, -260, 0, 42), Z = 6 })
+local what = Kit.text(wide, { Text = "", Size = 56, At = UDim2.fromOffset(104, 50), Box = UDim2.new(1, -260, 0, 56), Z = 6 })
+local odds = Kit.text(wide, { Text = "", Size = 40, Color = Theme.Gold, At = UDim2.fromOffset(104, 100), Box = UDim2.new(1, -260, 0, 40), Z = 6 })
 
 local queue: { { any } } = {}
 local busy = false
@@ -72,10 +69,10 @@ local function run()
 		end
 		local row = table.remove(queue, 1) :: { any }
 		local pet = row[2]
-		who.Text = string.upper(row[1]) .. " CAUGHT A"
-		local title = string.upper(Catch.title(pet))
+		who.Text = row[1] .. " caught a"
+		local title = Catch.title(pet)
 		what.Text = title
-		what.TextSize = math.min(48, 930 / #title)
+		what.TextSize = math.min(56, 1040 / #title)
 		Cards.dye(what, pet)
 		odds.Text = Cards.odds(pet.Odds)
 		Icons.set(animal, Icons.animal(pet.Name, pet.Variant))

@@ -8,16 +8,19 @@ local Modal = require(script.Parent.Modal)
 local Theme = require(script.Parent.Theme)
 
 local Settings = {}
-local panel = Modal.new("Settings", "SETTINGS", "Cog", "Teal", 800, 500)
+local panel = Modal.new("Settings", "Settings", "Gear", 860, 440)
 local rows: { [string]: { Button: Kit.Button, Icon: ImageLabel } } = {}
 
-local function row(key: string, name: string, y: number)
-	local card = Kit.card(panel.Body, Theme.Card, 28, 6, { Size = UDim2.new(1, -12, 0, 140), Position = UDim2.fromOffset(6, y), Name = key })
-	local icon = Kit.icon(card, key .. "On", 112, UDim2.fromOffset(84, 70))
-	Kit.text(card, { Text = name, Size = 54, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(166, 0), Box = UDim2.new(1, -400, 1, -4) })
+local function row(key: string, name: string, line: string, look: string, y: number)
+	local paint = Theme.Paint[look]
+	local card = Kit.card(panel.Body, Theme.White, 20, 5, { Size = UDim2.new(1, -8, 0, 158), Position = UDim2.fromOffset(4, y), Name = key })
+	Kit.fade(card, paint.Top, paint.Face)
+	local icon = Kit.icon(card, key .. "On", 128, UDim2.fromOffset(86, 79))
+	Kit.text(card, { Text = name, Size = 66, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(170, 20), Box = UDim2.new(1, -400, 0, 68) })
+	Kit.text(card, { Text = line, Size = 36, Font = Theme.Body, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(172, 92), Box = UDim2.new(1, -400, 0, 40) })
 	rows[key] = {
 		Icon = icon,
-		Button = Kit.button(card, { W = 200, H = 100, Paint = "Lime", Text = "ON", TextSize = 48, At = UDim2.new(1, -22, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Switch" }, function()
+		Button = Kit.button(card, { W = 208, H = 104, Paint = "Lime", Text = "ON", TextSize = 62, At = UDim2.new(1, -24, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Switch" }, function()
 			local set = Store.Profile.Set
 			set[key] = not set[key]
 			Net.send("Set", key, set[key])
@@ -25,15 +28,15 @@ local function row(key: string, name: string, y: number)
 		end),
 	}
 end
-row("Music", "Music", 4)
-row("Sound", "Sound", 164)
+row("Music", "Music", "Songs", "Purple", 6)
+row("Sound", "Sound", "Animals and hits", "Blue", 184)
 
 function Settings.apply(set: any)
 	Audio.set(set.Music, set.Sound)
 	for key, item in rows do
 		local on = set[key]
 		item.Button.Say(if on then "ON" else "OFF")
-		item.Button.Paint(if on then "Lime" else "Grey")
+		item.Button.Paint(if on then "Lime" else "Red")
 		Icons.set(item.Icon, key .. (if on then "On" else "Off"))
 	end
 end

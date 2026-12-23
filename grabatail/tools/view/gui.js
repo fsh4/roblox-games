@@ -2,8 +2,11 @@ const css = (c, a = 1) => `rgba(${c.map(v => Math.round(Math.max(0, Math.min(1, 
 const kid = (n, c) => n.k2.find(k => k.c === c);
 const fix = n => { if (!Array.isArray(n.k2)) n.k2 = []; n.k2.forEach(fix); };
 const pen = document.createElement('canvas').getContext('2d');
-const fontOf = k => /Fredoka/.test(k.font || '') ? 'Fredoka' : 'Builder';
-const wide = (k, size) => { pen.font = `${size}px ${fontOf(k)}`; return pen.measureText(k.x).width; };
+const fontOf = k => /Montserrat/.test(k.font || '') ? 'Mont' : /Fredoka/.test(k.font || '') ? 'Fredoka' : 'Builder';
+const weight = k => /Montserrat/.test(k.font || '') ? (/ExtraBold/.test(k.font) ? 800 : 900) : 400;
+const EM = k => /Montserrat/.test(k.font || '') ? .82 : 1;
+const plain = x => x.replace(/<[^>]+>/g, '');
+const wide = (k, size) => { pen.font = `${weight(k)} ${size * EM(k)}px ${fontOf(k)}`; return pen.measureText(plain(k.x)).width; };
 const sizes = {};
 const url = img => '/img/' + img.replace('file:', '') + '.png';
 
@@ -129,9 +132,9 @@ function text(e, k, w, h) {
   const d = document.createElement('div');
   const jx = { Left: 'flex-start', Center: 'center', Right: 'flex-end' }[k.xa], jy = { Top: 'flex-start', Center: 'center', Bottom: 'flex-end' }[k.ya];
   const th = o && o.fit ? o.th * f : o ? o.th / (e.closest('[data-board]') ? 1 : (window.guiScale || 1)) : 0;
-  d.style.cssText = `position:absolute;inset:0;display:flex;align-items:${jy};justify-content:${jx};font-family:${fam};font-size:${f}px;line-height:1.05;color:${css(k.tc)};opacity:${1 - k.tt};white-space:${k.w ? 'normal' : 'nowrap'};text-align:${k.xa.toLowerCase()};${th > 0 && o.t < 1 ? `-webkit-text-stroke:${th * 2}px ${css(o.k)};paint-order:stroke fill;` : ''}`;
+  d.style.cssText = `position:absolute;inset:0;display:flex;align-items:${jy};justify-content:${jx};font-family:${fam};font-weight:${weight(k)};font-size:${f * EM(k)}px;line-height:1.05;color:${css(k.tc)};opacity:${1 - k.tt};white-space:${k.w ? 'normal' : 'nowrap'};text-align:${k.xa.toLowerCase()};${th > 0 && o.t < 1 ? `-webkit-text-stroke:${th * 2}px ${css(o.k)};paint-order:stroke fill;` : ''}`;
   const sp = document.createElement('span');
-  sp.textContent = k.x;
+  if (k.rich) sp.innerHTML = k.x.replace(/<font color="(#[0-9a-fA-F]{6})">/g, '<span style="color:$1">').replace(/<\/font>/g, '</span>'); else sp.textContent = k.x;
   d.appendChild(sp);
   e.appendChild(d);
   const gr = kid(k, 'UIGradient');

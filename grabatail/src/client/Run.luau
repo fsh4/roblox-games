@@ -111,7 +111,7 @@ local function take(mount: Sim.Mount, given: Beast.Beast?): Beast.Beast
 	return beast :: Beast.Beast
 end
 
-local names = { "GOOD", "NICE", "GREAT", "SICK", "WILD", "INSANE", "UNREAL" }
+local names = { "Good", "Nice", "Great", "Sick", "Wild", "Insane", "Unreal" }
 
 local function walk(on: boolean)
 	local character = me.Character
@@ -159,12 +159,12 @@ local function handle(self: Sim.Sim, event: { any })
 			Audio.play("Perfect", 0.94 + b * 0.08)
 			Fx.burst("Star", r.Catch, 14 + b * 4, HEAT[b])
 			Fx.burst("Spark", r.Catch, 18, HEAT[b])
-			Hud.pop("PERFECT x" .. b .. "!", HEAT[b], 1.15 + b * 0.12)
+			Hud.pop("Perfect x" .. b .. "!", HEAT[b], 1.15 + b * 0.12)
 		elseif a == "Good" then
 			Fx.burst("Ring", r.Catch, 10)
-			Hud.pop("GOOD x" .. b .. "!", HEAT[b], 1.05)
+			Hud.pop("Good x" .. b .. "!", HEAT[b], 1.05)
 		else
-			Hud.pop(if a == "Late" then "IT WOKE UP!" else "SLIPPED!", "fff4dc", 0.95)
+			Hud.pop(if a == "Late" then "It woke up!" else "Slipped!", "fff4dc", 0.95)
 		end
 	elseif kind == "Bolt" then
 		local fast = self.Power
@@ -223,12 +223,12 @@ local function handle(self: Sim.Sim, event: { any })
 			Fx.burst("Spark", here, 14, "d8ff9a")
 			Fx.shake(0.5)
 			stop = 0.07
-			Hud.pop("PERFECT!", "8ee53f", 1.25)
+			Hud.pop("Perfect!", "8ee53f", 1.25)
 		else
 			Audio.play("Land", 0.95 + math.random() * 0.1)
 			Fx.shake(0.42)
 			stop = 0.04
-			Hud.pop(if b == "Scramble" then "PHEW!" else names[math.clamp(self.Combo, 1, #names)], if b == "Scramble" then "7ad3ff" else "fff4dc", 1)
+			Hud.pop(if b == "Scramble" then "Phew!" else names[math.clamp(self.Combo, 1, #names)], if b == "Scramble" then "7ad3ff" else "fff4dc", 1)
 		end
 		Audio.voice(a.Name)
 		Hud.combo(self:multiplier(), self.Combo)
@@ -246,19 +246,19 @@ local function handle(self: Sim.Sim, event: { any })
 		end
 	elseif kind == "Warn" then
 		Audio.play("Warn")
-		Hud.pop("LEAP!", "ff9d3c", 0.8)
+		Hud.pop("Leap!", "ff9d3c", 0.8)
 	elseif kind == "Mad" then
 		Audio.play("Mad")
 		Audio.voice(a.Name, 1.1, 1.1)
 		Fx.shake(0.45)
-		Hud.pop(string.upper(a.Info.Show) .. " IS MAD!", "ff6b5e", 1)
+		Hud.pop(a.Info.Show .. " is mad!", "ff6b5e", 1)
 	elseif kind == "Tumble" then
 		Audio.play("Tumble")
 		r:mount(nil)
 		Hud.combo(1, 0)
 		Fx.burst("Dust", here, 14, Worlds.List[self.World].Dust)
 		Hud.hurt()
-		Hud.pop(if Input.Kind == "Touch" then "TAP! GRAB A TAIL!" elseif Input.Kind == "Pad" then "A: GRAB A TAIL!" else "SPACE: GRAB A TAIL!", "ffcf4a", 1)
+		Hud.pop(if Input.Kind == "Touch" then "Tap! Grab a tail!" elseif Input.Kind == "Pad" then "A: Grab a tail!" else "SPACE: Grab a tail!", "ffcf4a", 1)
 	elseif kind == "Take" then
 		local at = RoadView.take(a.Key)
 		if a.Kind == "Coin" then
@@ -269,7 +269,7 @@ local function handle(self: Sim.Sim, event: { any })
 		elseif a.Kind == "Honey" then
 			Audio.play("Honey")
 			Fx.burst("Star", here + Vector3.new(0, 1, 0), 10, "ffc23c")
-			Hud.pop("STICKY HANDS!", "ffc23c", 1)
+			Hud.pop("Sticky hands!", "ffc23c", 1)
 		elseif a.Kind == "Hitch" then
 			Audio.play("Hitch")
 			Audio.play("Hello", 1.2 + math.random() * 0.25, 0.7)
@@ -296,7 +296,7 @@ local function handle(self: Sim.Sim, event: { any })
 			Audio.play("Bonk")
 			Fx.shake(0.75)
 			stop = 0.05
-			Hud.pop("BONK!", "ff6b5e", 1.15)
+			Hud.pop("Bonk!", "ff6b5e", 1.15)
 			Hud.hurt()
 		end
 		if at == nil then
@@ -316,7 +316,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Audio.voice(a.Name)
 		Hud.run(false)
 		Hud.hint("", 0)
-		Hud.pop("HOME SAFE!", "8dff3a", 1.3)
+		Hud.pop("Home safe!", "8dff3a", 1.3)
 		Fx.burst("Star", here + Vector3.new(0, 3, 0), 26, "8dff3a")
 		Fx.burst("Heart", here + Vector3.new(0, 4, 0), 8)
 		Fx.burst("Confetti", here + Vector3.new(0, 7, 0), 48)

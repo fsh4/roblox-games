@@ -5,12 +5,13 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Gloves = require(Shared.Gloves)
+local Layout = require(Shared.Pens)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local Audio = require(script.Parent.Parent.Sound)
 local Input = require(script.Parent.Parent.Input)
 local Store = require(script.Parent.Parent.Store)
-local Cards = require(script.Parent.Cards)
 local Gift = require(script.Parent.Gift)
 local Icons = require(script.Parent.Icons)
 local Index = require(script.Parent.Index)
@@ -26,59 +27,67 @@ local Menu = {}
 Menu.Go = nil :: ((string) -> ())?
 
 local touch = UserInputService.TouchEnabled
-local TILE, WIDE, HIGH = 128, 150, 166
-local side = Kit.group("Side", Vector2.new(0, 0.5), UDim2.new(0, 22, if touch then 0.36 else 0.46, 0), WIDE + TILE, HIGH + TILE)
-local places = Kit.group("Places", Vector2.new(1, 0.5), UDim2.new(1, -22, if touch then 0.36 else 0.5, 0), TILE, HIGH * 2 + TILE)
-local function tile(parent: Frame, name: string, icon: string, look: string, x: number, y: number, press: () -> ()): Kit.Button
-	return Kit.tile(parent, name, icon, look, UDim2.fromOffset(x * WIDE, y * HIGH), TILE, press)
+local TAB_W, TAB_H, TAB_GAP, OVER, TILE, STEP = 238, 100, 12, 30, 118, 136
+type Tab = { Button: Kit.Button, Tail: Frame, Badge: Frame, On: boolean, Shift: number }
+local TABS = { { "PEN", "Pen", "Barn", "Blue", "TailCow" }, { "ROAD", "Road", "Road", "Lime", "TailZebra" }, { "SHOP", "Shop", "Shop", "Pink", "TailPig" }, { "SELL", "Sell", "Tag", "Orange", "TailLion" } }
+local top = Kit.group("Places", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), #TABS * (TAB_W + TAB_GAP) - TAB_GAP, TAB_H)
+local tabs: { [string]: Tab } = {}
+for index, row in TABS do
+	local x = (index - 1) * (TAB_W + TAB_GAP)
+	local tail = Kit.new("Frame", { Name = "Tail", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x + TAB_W - 60, TAB_H - 14), Size = UDim2.fromOffset(120, 240), ZIndex = 1, Parent = top })
+	Kit.icon(tail, row[5], 120, UDim2.fromScale(0, 0.5), Vector2.zero, 1)
+	local button = Kit.button(top, {
+		W = TAB_W, H = TAB_H + OVER, Paint = row[4], Text = row[2], TextSize = 58, Icon = row[3], IconSize = 92, IconAt = UDim2.fromOffset(52, OVER + 44), TextAt = UDim2.fromOffset(92, OVER - 4), TextBox = UDim2.new(1, -104, 1, -OVER),
+		At = UDim2.fromOffset(x, -OVER), Name = row[1], Radius = 22, Lip = 9,
+	}, function()
+		local fn = Menu.Go
+		if fn then
+			fn(row[1])
+		end
+	end)
+	tabs[row[1]] = { Button = button, Tail = tail, Badge = Kit.badge(button.Root, "!", 44, UDim2.new(1, -8, 1, -10)), On = false, Shift = index * 1.7 }
 end
-local shopTile = tile(side, "SHOP", "Shop", "Pink", 0, 0, function()
-	Shop.open("Gloves")
+
+local side = Kit.group("Side", Vector2.new(0, 0.5), UDim2.new(0, 22, if touch then 0.46 else 0.5, 0), TILE, STEP * 2 + TILE)
+local function tile(name: string, icon: string, look: string, row: number, press: () -> ()): Kit.Button
+	return Kit.tile(side, name, icon, look, UDim2.fromOffset(0, row * STEP), TILE, press)
+end
+tile("Pets", "PawHeart", "Orange", 0, function()
+	Pets.open()
 end)
-tile(side, "INDEX", "Book", "Blue", 1, 0, function()
+tile("Index", "Book", "Purple", 1, function()
 	Index.open()
 end)
-local giftTile = tile(side, "GIFT", "Gift", "Yellow", 0, 1, function()
+local giftTile = tile("Gift", "Gifts", "Teal", 2, function()
 	Gift.open()
 end)
-tile(side, "SOUND", "MusicOn", "Purple", 1, 1, function()
-	Settings.open()
-end)
-local giftDot = Kit.badge(giftTile.Root, "!", 40, UDim2.new(1, -6, 0, 6))
-Shine.sweep(shopTile.Face, TILE * 0.24, 6, 3)
+local giftDot = Kit.badge(giftTile.Root, "!", 44, UDim2.new(1, -4, 0, 4))
 Shine.wag(giftTile.Icon :: ImageLabel, function()
 	return giftDot.Visible
 end, 0)
 
-tile(places, "ANIMALS", "Paw", "Teal", 0, 0, function()
-	Pets.open()
+local gear = Kit.group("Options", Vector2.new(0, 0), UDim2.new(0, 22, 0, if Kit.Phone then 58 else 64), 78, 78)
+Kit.button(gear, { W = 78, H = 78, Paint = "Grey", Icon = "Gear", IconSize = 70, IconAt = UDim2.fromScale(0.5, 0.5), Name = "Settings", Lip = 6, Radius = 16 }, function()
+	Settings.open()
 end)
-local function place(name: string, icon: string, look: string, y: number)
-	tile(places, name, icon, look, 0, y, function()
-		local fn = Menu.Go
-		if fn then
-			fn(name)
-		end
-	end)
-end
-place("PEN", "Barn", "Orange", 1)
-place("ROAD", "Road", "Lime", 2)
 
-local stats = Kit.group("Stats", Vector2.new(0, 1), UDim2.new(0, 22, 1, -14), 520, 168)
-local function stat(icon: string, y: number, h: number, size: number, color: Color3, x: number): (TextLabel, ImageLabel)
-	local image = Kit.icon(stats, icon, h * 1.12, UDim2.fromOffset(x + h * 0.52, y + h / 2))
-	return Kit.text(stats, { Text = "", Size = size, Color = color, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(x + h * 1.16, y), Box = UDim2.fromOffset(360, h), Drop = if size > 50 then 3 else nil, Name = icon }), image
+local stats = Kit.group("Stats", Vector2.new(0, 1), UDim2.new(0, 22, 1, -12), 520, 200)
+local function stat(icon: string, y: number, h: number, size: number, color: Color3): (TextLabel, ImageLabel)
+	local image = Kit.icon(stats, icon, h * 1.2, UDim2.fromOffset(38, y + h / 2))
+	return Kit.text(stats, { Text = "", Size = size, Color = color, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(84, y), Box = UDim2.fromOffset(360, h), Name = icon }), image
 end
-local gripText = stat("Grip", 0, 44, 36, Theme.White, 3)
-local tailText = stat("Tails", 0, 44, 36, Theme.White, 172)
-local rateText = stat("Cash", 49, 46, 38, Theme.Cash, 2)
-local coinText, coinIcon = stat("Coin", 100, 66, 58, Theme.Gold, 0)
-local coinUnder = stats:FindFirstChild("Under") :: TextLabel
+local gripText = stat("Grip", 0, 60, 56, Theme.Hand)
+local tailText = stat("Tails", 64, 60, 56, Theme.Tail)
+local coinText, coinIcon = stat("Coin", 130, 70, 74, Theme.Gold)
+local rateText = Kit.text(coinText, { Text = "", Size = 42, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.new(1, 14, 0, 6), Box = UDim2.fromScale(1, 1) })
+coinText.Size, coinText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticSize.X
+rateText.Size, rateText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticSize.X
 
-local wild = Kit.group("Stampede", Vector2.new(1, 1), UDim2.new(1, -22, if touch then 0.7 else 1, if touch then 0 else -20), 236, 84)
-local wildIcon = Kit.icon(wild, "Bull", 84, UDim2.fromOffset(42, 42))
-local wildName = Kit.text(wild, { Text = "STAMPEDE", Size = 30, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(90, 6), Box = UDim2.fromOffset(160, 34) })
-local wildTime = Kit.text(wild, { Text = "", Size = 40, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(90, 38), Box = UDim2.fromOffset(160, 42) })
+local wild = Kit.group("Stampede", Vector2.new(1, 1), UDim2.new(1, -22, if touch then 0.62 else 1, if touch then 0 else -22), 190, 150)
+local wildIcon = Kit.icon(wild, "Bull", 112, UDim2.fromOffset(95, 52))
+local wildTime = Kit.text(wild, { Text = "", Size = 50, At = UDim2.fromOffset(0, 96), Box = UDim2.new(1, 0, 0, 50), Z = 5 })
+local wildName = Kit.text(wild, { Text = "2x Luck!", Size = 44, Color = Theme.Clover, At = UDim2.fromOffset(-20, -34), Box = UDim2.new(1, 40, 0, 46), Z = 5 })
+wildName.Visible = false
 
 local ask = Kit.group("Ask", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -40), 460, 130)
 local askPress: (() -> ())?
@@ -89,9 +98,9 @@ local function fire()
 		askPress()
 	end
 end
-local askButton = Kit.button(ask, { W = 420, H = 116, Paint = "Lime", Text = "GRAB!", TextSize = 62, Icon = "Grip", IconSize = 124, IconAt = UDim2.fromOffset(44, 48), TextAt = UDim2.fromOffset(100, -2), TextBox = UDim2.new(1, -122, 1, 0), At = UDim2.fromScale(0.5, 0.5), Anchor = Vector2.new(0.5, 0.5), Name = "AskButton", Radius = 34, Lip = 12, Line = 6, Shine = 3.4 }, fire)
-local askKey = Kit.card(askButton.Root, Theme.White, 13, 5, { Name = "Key", Size = UDim2.fromOffset(52, 52), Position = UDim2.new(1, -16, 0, -18), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 9 })
-local askLetter = Kit.text(askKey, { Text = "E", Size = 36, Color = Theme.Ink, Line = 0, Z = 10 })
+local askButton = Kit.button(ask, { W = 420, H = 116, Paint = "Lime", Text = "Grab!", TextSize = 76, Icon = "Grip", IconSize = 136, IconAt = UDim2.fromOffset(40, 48), TextAt = UDim2.fromOffset(98, -2), TextBox = UDim2.new(1, -112, 1, 0), At = UDim2.fromScale(0.5, 0.5), Anchor = Vector2.new(0.5, 0.5), Name = "AskButton", Radius = 24, Lip = 11, Line = 6, Shine = 3.4 }, fire)
+local askKey = Kit.card(askButton.Root, Theme.White, 12, 5, { Name = "Key", Size = UDim2.fromOffset(52, 52), Position = UDim2.new(1, -16, 0, -18), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 9 })
+local askLetter = Kit.text(askKey, { Text = "E", Size = 44, Color = Theme.Ink, Line = 0, Z = 10 })
 ask.Visible = false
 local askShown = ""
 
@@ -109,7 +118,7 @@ function Menu.ask(text: string?, look: string?, icon: string?, press: (() -> ())
 		askShown = key
 		local label = askButton.Label :: TextLabel
 		label.Text = text
-		label.TextSize = math.min(62, 298 / math.max(#text, 1) * 1.72)
+		label.TextSize = math.min(76, 306 / math.max(#text, 1) * 1.86)
 		askButton.Paint(look or "Lime")
 		Icons.set(askButton.Icon :: ImageLabel, icon or "Grip")
 		if not ask.Visible then
@@ -130,7 +139,7 @@ local hub = false
 local covered = false
 local function show()
 	local on = hub and not covered
-	for _, item in { side, places, stats, wild } do
+	for _, item in { top, side, gear, stats, wild } do
 		item.Visible = on
 	end
 	if not on then
@@ -155,19 +164,52 @@ end
 local wasWild = false
 local slow = 0
 local had = -1
+local function lure(name: string, on: boolean)
+	local tab = tabs[name]
+	if tab.On ~= on then
+		tab.On = on
+		tab.Badge.Visible = on
+		if on then
+			Kit.pop(tab.Badge, 0.2)
+		end
+	end
+end
+
+local function offers(profile: any, coins: number)
+	local price = Layout.price(profile.Slots)
+	lure("PEN", price ~= nil and coins >= price)
+	local gift = false
+	for _, glove in Gloves.List do
+		if not profile.Gloves[glove.Id] and coins >= glove.Price then
+			gift = true
+		end
+	end
+	lure("SHOP", gift)
+	local spare = 0
+	for _, pet in profile.Pets do
+		spare += if pet.Barn then 1 else 0
+	end
+	lure("SELL", spare >= 5)
+end
+
+local clock = 0
 local function tick(dt: number)
 	if not stats.Visible or not Store.Profile then
 		return
 	end
+	clock += dt
+	for _, tab in tabs do
+		local t = clock + tab.Shift
+		tab.Tail.Rotation = if tab.On and t % 2.4 < 1.2 then math.sin(t * 19) * 16 else math.sin(t * 2.1) * 9
+	end
 	local coins = math.floor(Store.coins())
 	local text = Util.short(coins)
 	if coinText.Text ~= text then
-		coinText.Text, coinUnder.Text = text, text
+		coinText.Text = text
 	end
 	if had >= 0 and coins - had > math.max(20, Store.Profile.Income * 3) then
 		Kit.pop(coinIcon, 1.5, 0.4)
-		Kit.pop(coinText, 1.18, 0.3)
-	end
+			end
 	had = coins
 	slow += dt
 	if slow < 0.2 then
@@ -175,9 +217,9 @@ local function tick(dt: number)
 	end
 	slow = 0
 	local on, left = Stampede.at(Workspace:GetServerTimeNow())
-	wildName.Text = if on then "2X LUCK" else "STAMPEDE"
-	wildName.TextColor3 = if on then Theme.Clover else Theme.White
-	wildTime.TextColor3 = if on then Theme.Clover else Theme.Gold
+	offers(Store.Profile, coins)
+	wildName.Visible = on
+	wildTime.TextColor3 = if on then Theme.Clover else Theme.White
 	wildTime.Text = string.format("%d:%02d", left // 60, math.floor(left % 60))
 	wildIcon.Rotation = if on then math.sin(os.clock() * 14) * 10 else 0
 	if on ~= wasWild then
@@ -187,6 +229,9 @@ local function tick(dt: number)
 end
 
 function Menu.start()
+	for _, tab in tabs do
+		tab.Badge.Visible = false
+	end
 	Shop.start()
 	Index.start()
 	Pets.start()
@@ -211,7 +256,7 @@ function Menu.start()
 			end
 		end
 		tailText.Text = tostring(count)
-		rateText.Text = Cards.rate(profile.Income)
+		rateText.Text = if profile.Income > 0 then "+" .. Util.short(profile.Income) .. "/s" else ""
 		giftDot.Visible = profile.Gift.Open
 	end)
 	RunService.PreRender:Connect(tick)

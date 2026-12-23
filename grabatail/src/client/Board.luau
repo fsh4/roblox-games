@@ -20,20 +20,20 @@ local faces: { [string]: { Face } } = {}
 local MEDAL = { "ffc928", "cfd8ea", "e8935a" }
 
 local kinds = {
-	{ Key = "Best", Prop = "LedgerBest", Title = "FARTHEST RIDES", Icon = "Road", Show = function(value: number): string
+	{ Key = "Best", Prop = "LedgerBest", Title = "Farthest Rides", Icon = "Road", Show = function(value: number): string
 		return Util.comma(value) .. " m"
 	end },
-	{ Key = "Luck", Prop = "LedgerLuck", Title = "LUCKIEST CATCH", Icon = "Clover", Show = function(value: number): string
+	{ Key = "Luck", Prop = "LedgerLuck", Title = "Luckiest Catch", Icon = "Clover", Show = function(value: number): string
 		return "1 in " .. Util.short(value)
 	end },
-	{ Key = "Pen", Prop = "LedgerPen", Title = "RICHEST PENS", Icon = "Cash", Show = function(value: number): string
+	{ Key = "Pen", Prop = "LedgerPen", Title = "Richest Pens", Icon = "Cash", Show = function(value: number): string
 		return "$" .. Util.short(value) .. "/s"
 	end },
 }
 
 local function label(parent: Instance, text: string, size: number, color: Color3, at: UDim2, box: UDim2, x: Enum.TextXAlignment): TextLabel
-	local item = Kit.new("TextLabel", { Text = text, Font = Theme.Title, TextSize = size, TextColor3 = color, TextXAlignment = x, TextTruncate = Enum.TextTruncate.AtEnd, Position = at, Size = box, ZIndex = 3, Parent = parent })
-	Kit.new("UIStroke", { Color = Theme.Ink, Thickness = size * 0.09, LineJoinMode = Enum.LineJoinMode.Round, Parent = item })
+	local item = Kit.new("TextLabel", { Text = text, FontFace = Theme.Title, TextSize = size * 1.12, TextColor3 = color, TextXAlignment = x, TextTruncate = Enum.TextTruncate.AtEnd, Position = at, Size = box, ZIndex = 3, Parent = parent })
+	Kit.new("UIStroke", { Color = Theme.Ink, Thickness = size * 0.12, LineJoinMode = Enum.LineJoinMode.Bevel, Parent = item })
 	return item
 end
 
@@ -41,13 +41,14 @@ local function face(at: CFrame, kind: any, scale: number, parent: Instance): Fac
 	local gui = Signs.screen(at, 19 * scale, 14.2 * scale, PX / scale, parent)
 	local w = 19 * PX
 	local head = Kit.new("Frame", { BackgroundColor3 = Theme.White, Size = UDim2.fromOffset(w, 82), Parent = gui })
-	Kit.fade(head, Theme.Paint.Lime.Top, Theme.Paint.Lime.Face, 0.46)
+	Kit.fade(head, Theme.Paint.Lime.Top, Theme.Paint.Lime.Face)
+	Kit.studs(head, 40, 0.72, 1)
 	local icon = Kit.new("ImageLabel", { Size = UDim2.fromOffset(92, 92), Position = UDim2.fromOffset(10, -5), ZIndex = 4, Parent = head })
 	Icons.set(icon, kind.Icon)
 	label(head, kind.Title, 54, Theme.White, UDim2.fromOffset(104, 0), UDim2.new(1, -112, 1, 0), Enum.TextXAlignment.Center)
 	local lines = {}
 	for index = 1, ROWS do
-		local back = Kit.new("Frame", { BackgroundColor3 = if index % 2 == 0 then Theme.Panel else Theme.Card, Size = UDim2.fromOffset(w - 28, 44), Position = UDim2.fromOffset(14, 92 + (index - 1) * 48), Parent = gui })
+		local back = Kit.new("Frame", { BackgroundColor3 = if index % 2 == 0 then Color3.fromHex("d6ecff") else Color3.fromHex("f2f8ff"), Size = UDim2.fromOffset(w - 28, 44), Position = UDim2.fromOffset(14, 92 + (index - 1) * 48), Parent = gui })
 		Kit.round(back, 12)
 		local tint = Util.hex(MEDAL[index] or "ffffff")
 		lines[index] = {

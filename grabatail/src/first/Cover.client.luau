@@ -8,7 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Pictures: { [string]: string } = require(script.Parent:WaitForChild("Pictures")) :: any
 local player = Players.LocalPlayer
-local INK, CREAM, ORANGE = Color3.fromHex("1d1633"), Color3.fromHex("fff1d6"), Color3.fromHex("ff8a2a")
+local INK, CREAM, ORANGE = Color3.fromHex("000000"), Color3.fromHex("fff1d6"), Color3.fromHex("ff8a2a")
 local SKY, HAZE, ROAD, DUST = Color3.fromHex("a9e6ff"), Color3.fromHex("d8f4ff"), Color3.fromHex("d0a566"), Color3.fromHex("fff0cd")
 local STRIPES = 15
 local SHAPE = 2340 / 1080
@@ -17,7 +17,7 @@ local TIPS = {
 	"Leap to a rarer animal before your grip runs out",
 	"The animal you hold last comes home with you",
 	"Animals in your pen earn coins, even while you ride",
-	"Press HOME to bring your catch back safely",
+	"Press Home to bring your catch back safely",
 	"The farther you ride, the luckier your crate",
 	"Hold a friend's tail to ride together",
 }

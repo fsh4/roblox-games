@@ -8,7 +8,6 @@ local Audio = require(script.Parent.Parent.Sound)
 local Input = require(script.Parent.Parent.Input)
 local Store = require(script.Parent.Parent.Store)
 local Util = require(ReplicatedStorage:WaitForChild("Shared").Util)
-local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
 
@@ -23,8 +22,9 @@ blur.Enabled = false
 blur.Parent = Lighting
 
 local shade = Kit.new("TextButton", { Name = "Shade", Text = "", AutoButtonColor = false, BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, Size = UDim2.fromScale(1.4, 1.4), Position = UDim2.fromScale(-0.2, -0.2), ZIndex = 1, Visible = false, Selectable = false, Parent = Kit.Top })
-local dark = 0.45
+local dark = 0.62
 local opened = 0
+local REST = 22
 
 local function tell(on: boolean)
 	for _, fn in Modal.Watch do
@@ -32,41 +32,44 @@ local function tell(on: boolean)
 	end
 end
 
-function Modal.new(name: string, title: string, icon: string, look: string, w: number, h: number, bare: boolean?): Panel
-	local paint = Theme.Paint[look]
-	local root = Kit.group(name, Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, if bare then 0 else 14), w, h, "Panel", Kit.Top)
+local GUESTS: { [string]: { string } } = {
+	Shop = { "Pig", "TailPig" },
+	Pets = { "Cow", "TailCow" },
+	Index = { "Lion", "TailLion" },
+	Gift = { "Unicorn", "TailUnicorn" },
+	Settings = { "Zebra", "TailZebra" },
+	Second = { "TRex", "TailDino" },
+}
+local HIDE, PEEK, LEAN = 40, -66, 66
+
+function Modal.new(name: string, title: string, icon: string, w: number, h: number, bare: boolean?): Panel
+	local root = Kit.group(name, Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, REST), w, h, "Panel", Kit.Top)
 	root.ZIndex = 20
 	root.Visible = false
 	root.Active = true
-	local tail = Kit.new("ImageLabel", { Name = "Tail", Size = UDim2.fromOffset(520, 520), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -30, 1, -70), ZIndex = 0, Parent = root })
-	Icons.whole(tail, "Swish")
-	Kit.card(root, paint.Lip, 40, 8, { Name = "Base", Size = UDim2.new(1, 0, 1, 14), ZIndex = 1 })
-	local plate = Kit.card(root, Theme.White, 40, 0, { Name = "Plate", Size = UDim2.fromScale(1, 1), ZIndex = 2, ClipsDescendants = true })
-	Kit.fade(plate, Theme.Panel, Theme.Deep)
-	Kit.round(Kit.studs(plate, 58, 0.93, 1), 40)
-	local head = Kit.new("Frame", { Name = "Head", BackgroundColor3 = Theme.White, Size = UDim2.new(1, 0, 0, 92), ZIndex = 3, Parent = root })
-	Kit.round(head, 40)
-	Kit.fade(head, paint.Top, paint.Face, 0.46)
-	local foot = Kit.new("Frame", { BackgroundColor3 = paint.Face, Size = UDim2.new(1, 0, 0, 44), Position = UDim2.new(0, 0, 1, -44), ZIndex = 1, Parent = head })
-	local line = Kit.new("Frame", { BackgroundColor3 = Theme.Ink, Size = UDim2.new(1, 0, 0, 8), Position = UDim2.fromScale(0, 1), ZIndex = 2, Parent = head })
-	Kit.sheen(head, 40, 2)
-	foot.Name, line.Name = "Foot", "Line"
-	local badge = Kit.icon(head, icon, 128, UDim2.fromOffset(74, 36), nil, 6)
-	badge.Rotation = -8
-	local label = Kit.text(head, { Text = title, Size = 58, Line = 6, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(148, 0), Box = UDim2.new(1, -300, 1, -2), Z = 5, Name = "Title", Drop = 4 })
-	local under = head:FindFirstChild("Under") :: TextLabel
-	local body = Kit.new("Frame", { Name = "Body", Position = UDim2.fromOffset(34, 122), Size = UDim2.new(1, -68, 1, -148), ZIndex = 4, Parent = root })
+	local guest = GUESTS[name]
+	local head = Kit.icon(root, guest[1] .. ":N", 216, UDim2.new(0.64, 0, 0, HIDE), nil, 1)
+	head.Name = "Guest"
+	local tail = Kit.new("Frame", { Name = "Tail", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 14, 1, -150), Size = UDim2.fromOffset(170, 340), ZIndex = 1, Parent = root })
+	Kit.icon(tail, guest[2], 170, UDim2.fromScale(0, 0.5), Vector2.zero, 1)
+	local sheet = Kit.card(root, Theme.Sheet, 24, 6, { Name = "Sheet", Size = UDim2.fromScale(1, 1), ZIndex = 2 })
+	Kit.round(Kit.studs(sheet, 40, 0.86, 1), 24)
+	Kit.icon(root, icon, 132, UDim2.fromOffset(34, 14), nil, 8).Rotation = -8
+	local label = Kit.text(root, { Text = title, Size = 84, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(106, -50), Box = UDim2.fromOffset(w - 420, 96), Z = 7, Name = "Title" })
+	local body = Kit.new("Frame", { Name = "Body", Position = UDim2.fromOffset(28, 64), Size = UDim2.new(1, -56, 1, -92), ZIndex = 4, Parent = root })
 	local panel: any
-	Kit.button(root, { W = 84, H = 84, Paint = "Red", Icon = "Cross", IconSize = 54, IconAt = UDim2.fromScale(0.5, 0.5), At = UDim2.new(1, 20, 0, -20), Anchor = Vector2.new(1, 0), Radius = 24, Lip = 9, Name = "Close", Z = 8, Line = 6, Quiet = true }, function()
-		panel.Close()
-	end)
+	if not bare then
+		Kit.button(root, { W = 104, H = 104, Paint = "Red", Text = "X", TextSize = 84, At = UDim2.new(1, 30, 0, -34), Anchor = Vector2.new(1, 0), Lip = 8, Name = "Close", Z = 9, Line = 6, Quiet = true, Plain = true }, function()
+			panel.Close()
+		end)
+	end
 	local clock = 0
 	local made: any = {
 		Root = root,
 		Body = body,
 		Shown = false,
 		Title = function(text: string)
-			label.Text, under.Text = text, text
+			label.Text = text
 		end,
 		Open = function()
 			if panel.Shown then
@@ -83,7 +86,13 @@ function Modal.new(name: string, title: string, icon: string, look: string, w: n
 			blur.Enabled = true
 			Kit.tween(blur, 0.2, { Size = 14 })
 			Kit.tween(shade, 0.2, { BackgroundTransparency = dark })
-			Kit.pop(root, 0.85)
+			panel.Root.Position = UDim2.new(0.5, 0, 0.5, REST - 50)
+			Kit.tween(root, 0.28, { Position = UDim2.new(0.5, 0, 0.5, REST) }, Enum.EasingStyle.Back)
+			Kit.pop(root, 0.72, 0.28)
+			head.Position = UDim2.new(0.64, 0, 0, HIDE)
+			task.delay(0.2, function()
+				Kit.tween(head, 0.34, { Position = UDim2.new(0.64, 0, 0, PEEK) }, Enum.EasingStyle.Back)
+			end)
 			Audio.play("Open")
 			if Input.Kind == "Pad" and panel.First then
 				GuiService.SelectedObject = panel.First
@@ -93,7 +102,9 @@ function Modal.new(name: string, title: string, icon: string, look: string, w: n
 			task.spawn(function()
 				while panel.Shown and opened == mine do
 					clock += task.wait()
-					tail.Rotation = math.sin(clock * 2.6) * 9 + math.sin(clock * 6.1) * 2
+					local fast = clock % 5 < 1.1
+					tail.Rotation = LEAN + math.sin(clock * (if fast then 15 else 2.6)) * (if fast then 13 else 9)
+					head.Rotation = math.sin(clock * 1.7) * 4
 				end
 			end)
 		end,
@@ -136,10 +147,9 @@ function Modal.new(name: string, title: string, icon: string, look: string, w: n
 end
 
 function Modal.purse(panel: Panel)
-	local head = panel.Root:FindFirstChild("Head") :: Frame
-	local pill = Kit.card(head, Theme.Slot, 30, 5, { Name = "Purse", Size = UDim2.fromOffset(236, 60), Position = UDim2.new(1, -96, 0.5, -1), AnchorPoint = Vector2.new(1, 0.5), ZIndex = 5 })
-	Kit.icon(pill, "Coin", 78, UDim2.new(0, 14, 0.5, 0), nil, 7)
-	local label = Kit.text(pill, { Text = "0", Size = 40, Color = Theme.Gold, At = UDim2.fromOffset(44, 0), Box = UDim2.new(1, -56, 1, -1), Z = 6 })
+	local label = Kit.text(panel.Root, { Text = "0", Size = 62, Color = Theme.Gold, X = Enum.TextXAlignment.Right, At = UDim2.new(1, -92, 0, -37), Anchor = Vector2.new(1, 0), Box = UDim2.fromOffset(0, 74), Z = 7, Name = "Purse" })
+	label.AutomaticSize = Enum.AutomaticSize.X
+	Kit.icon(label, "Coin", 84, UDim2.new(0, -46, 0.5, 0), nil, 7)
 	local shown = ""
 	RunService.PreRender:Connect(function()
 		if panel.Shown then

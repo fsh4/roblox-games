@@ -11,30 +11,41 @@ local Store = require(script.Parent.Parent.Store)
 local Cards = require(script.Parent.Cards)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
+local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
 local Toast = require(script.Parent.Toast)
 
 local Pets = {}
-local panel = Modal.new("Pets", "MY PEN", "Fence", "Orange", 1240, 820)
+local panel = Modal.new("Pets", "My Pets", "PawHeart", 1240, 800)
 local body = panel.Body
 local chosen = 0
-Modal.purse(panel)
+local selling = false
 local sure = 0
+Modal.purse(panel)
 
-local head = Kit.new("Frame", { Name = "Head", Size = UDim2.new(1, 0, 0, 80), ZIndex = 5, Parent = body })
-local count = Kit.text(head, { Text = "", Size = 44, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(6, 0), Box = UDim2.fromOffset(250, 78) })
-local rate = Kit.text(head, { Text = "", Size = 44, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(236, 0), Box = UDim2.fromOffset(300, 78) })
-local spotButton = Kit.button(head, { W = 372, H = 80, Paint = "Lime", Text = "", TextSize = 34, Icon = "Fence", IconSize = 74, IconAt = UDim2.fromOffset(50, 36), TextAt = UDim2.fromOffset(86, -1), TextBox = UDim2.new(1, -94, 1, 0), At = UDim2.new(1, -4, 0, 0), Anchor = Vector2.new(1, 0), Name = "Spot", Radius = 22, Lip = 8, Quiet = true }, function()
+local head = Kit.new("Frame", { Name = "Head", Size = UDim2.new(1, 0, 0, 84), ZIndex = 5, Parent = body })
+local count = Kit.text(head, { Text = "", Size = 60, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(8, 0), Box = UDim2.fromOffset(330, 80) })
+local rate = Kit.text(head, { Text = "", Size = 60, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(350, 0), Box = UDim2.fromOffset(280, 80) })
+local spotButton = Kit.button(head, { W = 350, H = 84, Paint = "Lime", Text = "", TextSize = 40, Icon = "Up", IconSize = 84, IconAt = UDim2.fromOffset(42, 38), TextAt = UDim2.fromOffset(76, -1), TextBox = UDim2.new(1, -84, 1, 0), At = UDim2.new(1, -2, 0, 0), Anchor = Vector2.new(1, 0), Name = "Spot", Quiet = true }, function()
 	Pets.build()
 end)
-Kit.button(head, { W = 220, H = 80, Paint = "Blue", Text = "BEST", TextSize = 38, Icon = "Up", IconSize = 60, IconAt = UDim2.fromOffset(46, 36), TextAt = UDim2.fromOffset(74, -1), TextBox = UDim2.new(1, -84, 1, 0), At = UDim2.new(1, -392, 0, 0), Anchor = Vector2.new(1, 0), Name = "Best", Radius = 22, Lip = 8 }, function()
+local bestButton = Kit.button(head, { W = 190, H = 84, Paint = "Blue", Text = "Best", TextSize = 50, At = UDim2.new(1, -370, 0, 0), Anchor = Vector2.new(1, 0), Name = "Best" }, function()
 	Net.send("Best")
 end)
+local sweepButton = Kit.button(head, { W = 480, H = 84, Paint = "Lime", Text = "", TextSize = 42, Icon = "Barn", IconSize = 88, IconAt = UDim2.fromOffset(46, 36), TextAt = UDim2.fromOffset(84, -1), TextBox = UDim2.new(1, -92, 1, 0), At = UDim2.new(1, -2, 0, 0), Anchor = Vector2.new(1, 0), Name = "SellBarn", Quiet = true }, function()
+	Net.send("SellBarn", 99)
+	Audio.play("Sell")
+	Audio.play("Coins")
+end)
 
-local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Position = UDim2.fromOffset(0, 90), Size = UDim2.new(0, 776, 1, -90) })
-Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(172, 204), CellPadding = UDim2.fromOffset(16, 18), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
-Kit.pad(list, 8, 10, 16, 16)
-local side = Kit.new("Frame", { Name = "Side", Position = UDim2.new(1, -374, 0, 98), Size = UDim2.new(0, 370, 1, -104), ZIndex = 4, Parent = body })
+local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Position = UDim2.fromOffset(0, 98), Size = UDim2.new(0, 798, 1, -98) })
+Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(176, 194), CellPadding = UDim2.fromOffset(16, 17), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+Kit.pad(list, 7, 8, 16, 14)
+local side = Kit.new("Frame", { Name = "Side", Position = UDim2.new(1, -372, 0, 106), Size = UDim2.new(0, 368, 1, -110), ZIndex = 4, Parent = body })
+
+local function plain(pet: any): boolean
+	return pet.Barn == true and pet.Variant == 1 and pet.Size == 1 and Cards.rank(pet.Name).Pay <= 3
+end
 
 function Pets.build()
 	local profile = Store.Profile
@@ -62,9 +73,10 @@ local function find(profile: any): Catch.Pet?
 end
 
 local function empty(profile: any)
-	local card = Kit.card(side, Theme.Card, 32, 7, { Size = UDim2.fromScale(1, 1) })
-	Kit.icon(card, "Crate", 220, UDim2.new(0.5, 0, 0, 170))
-	Kit.text(card, { Text = if #profile.Pets == 0 then "Go for a ride. The animal you bring home lives here." else "Pick an animal", Size = 34, Font = Theme.Body, Wrap = true, Y = Enum.TextYAlignment.Top, At = UDim2.fromOffset(24, 300), Box = UDim2.new(1, -48, 0, 160) })
+	local card = Kit.card(side, Theme.White, 20, 5, { Size = UDim2.fromScale(1, 1) })
+	Kit.fade(card, Theme.Paint.Grey.Top, Theme.Paint.Grey.Face)
+	Kit.icon(card, "Paw", 230, UDim2.new(0.5, 0, 0, 180))
+	Kit.text(card, { Text = if #profile.Pets == 0 then "Go for a ride! The animal you bring home lives here." else "Pick an animal", Size = 42, Wrap = true, Y = Enum.TextYAlignment.Top, At = UDim2.fromOffset(20, 310), Box = UDim2.new(1, -40, 0, 220) })
 end
 
 local function detail(profile: any)
@@ -75,23 +87,25 @@ local function detail(profile: any)
 		return
 	end
 	local rank = Cards.rank(pet.Name)
-	local card = Cards.plate(side, rank, 32, { Size = UDim2.fromScale(1, 1), Line = 7 })
-	Kit.art(card, "Rays", 420, UDim2.new(0.5, 0, 0, 128), Theme.White, 0.72, 1)
+	local card = Cards.plate(side, rank, 20, { Size = UDim2.fromScale(1, 1) })
+	Shine.spin(Kit.art(card, "Rays", 360, UDim2.new(0.5, 0, 0, 132), Theme.White, 0.5, 2), 0)
 	local title = Catch.title(pet)
-	local long = #title > 17
-	Cards.animal(card, pet.Name, pet.Variant, if long then 204 else 226, UDim2.new(0.5, 0, 0, if long then 104 else 118), true, 4)
-	local label = Cards.title(card, pet, if long then 36 else math.min(44, 620 / #title), UDim2.fromOffset(6, if long then 198 else 224), UDim2.new(1, -12, 0, if long then 74 else 50), nil, 5)
+	local long = #title > 15
+	Cards.animal(card, pet.Name, pet.Variant, 226, UDim2.new(0.5, 0, 0, 126), true, 4)
+	Kit.text(card, { Text = rank.Name, Size = 36, Color = Util.hex(rank.Top), X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(14, 8), Box = UDim2.new(1, -20, 0, 38), Z = 6 })
+	local label = Cards.title(card, pet, if long then 42 else math.min(54, 640 / #title), UDim2.fromOffset(6, 232), UDim2.new(1, -12, 0, if long then 88 else 56), nil, 5)
 	label.TextWrapped = long
-	Kit.text(card, { Text = Cards.odds(pet.Odds), Size = 32, Color = Theme.White, At = UDim2.fromOffset(6, 270), Box = UDim2.new(1, -12, 0, 34), Z = 5 })
-	Kit.text(card, { Text = Cards.rate(Catch.income(pet)), Size = 48, Color = Theme.Cash, At = UDim2.fromOffset(6, 306), Box = UDim2.new(1, -12, 0, 50), Z = 5 })
-	Kit.button(card, { W = 320, H = 80, Paint = "Blue", Text = if pet.Barn then "PUT IN PEN" else "TO THE BARN", TextSize = 36, At = UDim2.new(0.5, 0, 1, -106), Anchor = Vector2.new(0.5, 1), Name = "Move" }, function()
+	local y = if long then 322 else 292
+	Kit.text(card, { Text = Cards.odds(pet.Odds), Size = 40, At = UDim2.fromOffset(6, y), Box = UDim2.new(1, -12, 0, 42), Z = 5 })
+	Kit.text(card, { Text = Cards.rate(Catch.income(pet)), Size = 60, Color = Theme.Cash, At = UDim2.fromOffset(6, y + 40), Box = UDim2.new(1, -12, 0, 62), Z = 5 })
+	Kit.button(card, { W = 330, H = 80, Paint = "Purple", Text = if pet.Barn then "Put in pen" else "To the barn", TextSize = 46, At = UDim2.new(0.5, 0, 1, if selling then -18 else -110), Anchor = Vector2.new(0.5, 1), Name = "Move" }, function()
 		Net.send("Place", pet.Id)
 	end)
 	local sell: Kit.Button
-	sell = Kit.button(card, { W = 320, H = 80, Paint = "Lime", Text = if sure == pet.Id then "SURE?" else "SELL " .. Util.short(Catch.price(pet)), TextSize = 36, At = UDim2.new(0.5, 0, 1, -16), Anchor = Vector2.new(0.5, 1), Name = "Sell", Quiet = true }, function()
+	sell = Kit.button(card, { W = 330, H = 82, Paint = "Lime", Text = if sure == pet.Id then "Sure?" else "Sell " .. Util.short(Catch.price(pet)), TextSize = 50, At = UDim2.new(0.5, 0, 1, if selling then -108 else -18), Anchor = Vector2.new(0.5, 1), Name = "Sell", Quiet = true }, function()
 		if sure ~= pet.Id and (rank.Name ~= "Common" or pet.Size > 2 or pet.Variant > 1) then
 			sure = pet.Id
-			sell.Say("SURE?")
+			sell.Say("Sure?")
 			sell.Paint("Orange")
 			Audio.play("Click")
 			return
@@ -115,7 +129,7 @@ fill = function()
 	local rows: { any } = table.clone(profile.Pets)
 	table.sort(rows, function(a: any, b: any)
 		if (a.Barn == true) ~= (b.Barn == true) then
-			return not a.Barn
+			return (a.Barn == true) == selling
 		end
 		local x, y = Catch.income(a), Catch.income(b)
 		return if x == y then (a.Id :: number) < (b.Id :: number) else x > y
@@ -125,40 +139,62 @@ fill = function()
 	end
 	for index, pet in rows do
 		local spot = Kit.new("TextButton", { Name = "Pet" .. pet.Id, Text = "", AutoButtonColor = false, LayoutOrder = index, ZIndex = 4, Parent = list })
-		local plate = Cards.plate(spot, Cards.rank(pet.Name), 26, { Size = UDim2.fromScale(1, 1) })
+		local plate = Cards.plate(spot, Cards.rank(pet.Name), 18, { Size = UDim2.fromScale(1, 1), Lip = 7 })
 		if chosen == pet.Id then
-			Kit.round(spot, 26)
-			Kit.stroke(spot, 5, Theme.White, true)
+			Kit.round(spot, 18)
+			Kit.stroke(spot, 11, Theme.Gold, true)
 		end
-		Cards.animal(plate, pet.Name, pet.Variant, 160, UDim2.new(0.5, 0, 0, 82), true, 4)
+		Cards.animal(plate, pet.Name, pet.Variant, 158, UDim2.new(0.5, 0, 0, 78), true, 4)
 		if pet.Size > 1 then
 			local size = Catch.Sizes[pet.Size]
-			Kit.text(plate, { Text = string.upper(size.Name), Size = 25, Color = Util.hex(size.Color), X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(10, 4), Box = UDim2.new(1, -12, 0, 32), Z = 6 })
+			Kit.text(plate, { Text = size.Name, Size = 32, Color = Util.hex(size.Color), X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(9, 2), Box = UDim2.new(1, -12, 0, 34), Z = 6 })
 		end
-		Kit.icon(plate, if pet.Barn then "Barn" else "Fence", 48, UDim2.new(1, -24, 0, 24), nil, 6)
-		Kit.text(plate, { Text = Cards.rate(Catch.income(pet)), Size = 34, Color = if pet.Barn then Theme.Soft else Theme.Cash, At = UDim2.new(0, 2, 1, -44), Box = UDim2.new(1, -4, 0, 38), Z = 5 })
+		if pet.Barn then
+			Kit.icon(plate, "Barn", 58, UDim2.new(1, -24, 0, 24), nil, 6)
+		end
+		Kit.text(plate, { Text = if selling then Util.short(Catch.price(pet)) else Cards.rate(Catch.income(pet)), Size = 42, Color = if selling then Theme.Gold elseif pet.Barn then Theme.Soft else Theme.Cash, At = UDim2.new(0, 2, 1, -54), Box = UDim2.new(1, -4, 0, 44), Z = 5 })
 		spot.Activated:Connect(function()
 			chosen, sure = pet.Id, 0
 			Audio.play("Click")
 			fill()
 		end)
 	end
-	count.Text = placed .. " / " .. profile.Slots
+	count.Text = "Pets " .. placed .. "/" .. profile.Slots
 	rate.Text = Cards.rate(profile.Income)
 	local price = Layout.price(profile.Slots)
-	spotButton.Root.Visible = price ~= nil
+	spotButton.Root.Visible = price ~= nil and not selling
+	bestButton.Root.Visible = not selling
+	sweepButton.Root.Visible = selling
 	if price then
-		spotButton.Say("LEVEL UP " .. Util.short(price))
+		spotButton.Say("Max " .. Layout.grow(profile.Slots) .. " for " .. Util.short(price))
 		spotButton.Paint(if Store.coins() >= price then "Lime" else "Grey")
 	end
+	local sum = 0
+	for _, pet in rows do
+		if plain(pet) then
+			sum += Catch.price(pet)
+		end
+	end
+	sweepButton.Say(if sum > 0 then "Sell barn " .. Util.short(sum) else "Barn is empty")
+	sweepButton.Paint(if sum > 0 then "Lime" else "Grey")
 	detail(profile)
 end
 
-function Pets.open(id: number?)
-	chosen, sure = id or 0, 0
+local function show(sell: boolean, id: number?)
+	chosen, sure, selling = id or 0, 0, sell
+	panel.Title(if sell then "Sell Pets" else "My Pets")
+	list.CanvasPosition = Vector2.zero
 	fill()
 	panel.Open()
 	Kit.cascade(list)
+end
+
+function Pets.open(id: number?)
+	show(false, id)
+end
+
+function Pets.sell()
+	show(true)
 end
 
 function Pets.start()

@@ -25,9 +25,16 @@ function Cards.odds(value: number): string
 end
 
 function Cards.plate(parent: Instance, rank: Rarity.Rank, radius: number, props: { [string]: any }): Frame
-	local frame = Kit.card(parent, Theme.White, radius, props.Line or 5, { Size = props.Size, Position = props.Position, LayoutOrder = props.LayoutOrder or 0, ZIndex = props.ZIndex or 3, AnchorPoint = props.AnchorPoint or Vector2.zero, Name = props.Name or "Plate" })
-	Kit.fade(frame, Util.hex(rank.Top), Util.hex(rank.Low))
-	Kit.round(Kit.studs(frame, 46, 0.86, 1), radius)
+	local lip = props.Lip or 0
+	local frame = Kit.card(parent, if lip > 0 then Util.hex(rank.Dark) else Theme.White, radius, props.Line or 5, { Size = props.Size, Position = props.Position, LayoutOrder = props.LayoutOrder or 0, ZIndex = props.ZIndex or 3, AnchorPoint = props.AnchorPoint or Vector2.zero, Name = props.Name or "Plate" })
+	local face = frame
+	if lip > 0 then
+		face = Kit.card(frame, Theme.White, radius, 0, { Name = "Face", Size = UDim2.new(1, 0, 1, -lip), ZIndex = 1 })
+	end
+	Kit.fade(face, Util.hex(rank.Top), Util.hex(rank.Low))
+	if lip > 0 then
+		Kit.round(Kit.studs(face, 40, 0.74, 1), radius)
+	end
 	return frame
 end
 
@@ -66,7 +73,7 @@ end
 function Cards.chip(parent: Instance, icon: string, text: string, color: Color3, h: number, order: number?): (Frame, TextLabel)
 	local chip = Kit.new("Frame", { Name = "Chip" .. icon, Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order or 0, ZIndex = 4, Parent = parent })
 	Kit.icon(chip, icon, h * 1.12, UDim2.new(0, h * 0.5, 0.5, 0), nil, 4)
-	local label = Kit.text(chip, { Text = text, Size = h * 0.82, Color = color, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(h * 1.1, 0), Box = UDim2.new(0, 0, 1, 0), Z = 4 })
+	local label = Kit.text(chip, { Text = text, Size = h * 0.9, Color = color, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(h * 1.1, 0), Box = UDim2.new(0, 0, 1, 0), Z = 4 })
 	label.AutomaticSize = Enum.AutomaticSize.X
 	return chip, label
 end

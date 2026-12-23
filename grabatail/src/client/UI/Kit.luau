@@ -10,7 +10,8 @@ local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
 
 local Kit = {}
-local PANEL_W, PANEL_H = 1290, 850
+local PANEL_W, PANEL_H = 1660, 890
+local STUD = 40
 
 local function screen(name: string, order: number): ScreenGui
 	local gui = Instance.new("ScreenGui")
@@ -38,7 +39,7 @@ local function measure()
 	Kit.Phone = view.Y < 520
 	local base = math.min(view.Y / 1080, view.X / 1720)
 	sizes.Hud = math.clamp(if Kit.Phone then base elseif UserInputService.TouchEnabled then base * 0.8 else base * 0.66, 0.3, 1.6)
-	sizes.Panel = math.clamp(math.min(view.Y * (if Kit.Phone then 0.88 else 0.67) / PANEL_H, view.X * 0.9 / PANEL_W), 0.25, 1.8)
+	sizes.Panel = math.clamp(math.min(view.Y * (if Kit.Phone then 0.93 else 0.72) / PANEL_H, view.X * 0.98 / PANEL_W), 0.25, 1.8)
 end
 
 local function resize()
@@ -91,7 +92,7 @@ function Kit.stroke(item: Instance, thick: number, color: Color3?, border: boole
 	local stroke: UIStroke = Kit.new("UIStroke", {
 		Color = color or Theme.Ink,
 		Thickness = thick * sizes[kind],
-		LineJoinMode = Enum.LineJoinMode.Round,
+		LineJoinMode = if border then Enum.LineJoinMode.Round else Enum.LineJoinMode.Bevel,
 		ApplyStrokeMode = if border then Enum.ApplyStrokeMode.Border else Enum.ApplyStrokeMode.Contextual,
 		Parent = item,
 	})
@@ -117,21 +118,9 @@ function Kit.fade(item: Instance, top: Color3, low: Color3, split: number?): UIG
 	return Kit.new("UIGradient", { Color = color, Rotation = 90, Parent = item })
 end
 
-function Kit.sheen(parent: Instance, radius: number, z: number?): Frame
-	local frame = Kit.new("Frame", { Name = "Sheen", BackgroundColor3 = Theme.White, Size = UDim2.fromScale(1, 1), ZIndex = z or 2, Parent = parent })
-	Kit.round(frame, radius)
-	local n = NumberSequenceKeypoint.new
-	Kit.new("UIGradient", {
-		Rotation = 24,
-		Transparency = NumberSequence.new({ n(0, 1), n(0.08, 1), n(0.081, 0.84), n(0.17, 0.84), n(0.171, 1), n(0.2, 1), n(0.201, 0.88), n(0.225, 0.88), n(0.226, 1), n(0.56, 1), n(0.561, 0.86), n(0.68, 0.86), n(0.681, 1), n(1, 1) }),
-		Parent = frame,
-	})
-	return frame
-end
-
 function Kit.studs(parent: Instance, size: number, alpha: number, z: number?): ImageLabel
 	local image = Kit.new("ImageLabel", { Name = "Studs", Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(size, size), ImageTransparency = alpha, ZIndex = z or 1, Parent = parent })
-	Icons.whole(image, "Stud")
+	Icons.whole(image, "Brick")
 	return image
 end
 
@@ -144,10 +133,10 @@ function Kit.group(name: string, anchor: Vector2, position: UDim2, w: number, h:
 	return frame
 end
 
-export type Text = { Text: string, Size: number, Color: Color3?, Line: number?, Font: Enum.Font?, X: Enum.TextXAlignment?, Y: Enum.TextYAlignment?, At: UDim2?, Box: UDim2?, Anchor: Vector2?, Wrap: boolean?, Z: number?, Name: string?, Drop: number? }
+export type Text = { Text: string, Size: number, Color: Color3?, Line: number?, Font: Font?, X: Enum.TextXAlignment?, Y: Enum.TextYAlignment?, At: UDim2?, Box: UDim2?, Anchor: Vector2?, Wrap: boolean?, Z: number?, Name: string?, Drop: number?, Rich: boolean? }
 
 local function outline(size: number): number
-	return if size >= 80 then 7 elseif size >= 56 then 6 elseif size >= 44 then 5 elseif size >= 34 then 4 else 3.2
+	return math.clamp(size * 0.105, 3, 9)
 end
 
 function Kit.text(parent: Instance, o: Text): TextLabel
@@ -157,7 +146,8 @@ function Kit.text(parent: Instance, o: Text): TextLabel
 			Name = name,
 			Text = o.Text,
 			TextSize = o.Size,
-			Font = o.Font or Theme.Title,
+			FontFace = o.Font or Theme.Title,
+			RichText = o.Rich or false,
 			TextColor3 = color,
 			TextXAlignment = o.X or Enum.TextXAlignment.Center,
 			TextYAlignment = o.Y or Enum.TextYAlignment.Center,
@@ -208,40 +198,31 @@ function Kit.card(parent: Instance, color: Color3, radius: number, line: number,
 end
 
 function Kit.badge(parent: Instance, text: string, size: number, at: UDim2): Frame
-	local dot = Kit.card(parent, Color3.fromHex("ff2d3b"), size, 4, { Name = "Badge", Size = UDim2.fromOffset(size, size), Position = at, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 12 })
-	Kit.text(dot, { Text = text, Size = size * 0.8, Line = 0, Z = 13, At = UDim2.fromOffset(0, -1) })
+	local dot = Kit.card(parent, Color3.fromHex("f3141f"), size * 0.32, 4, { Name = "Badge", Size = UDim2.fromOffset(size, size), Position = at, AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 12 })
+	Kit.text(dot, { Text = text, Size = size * 0.68, Line = 0, Z = 13, At = UDim2.fromOffset(0, -1) })
 	return dot
 end
 
 export type Button = { Root: TextButton, Face: Frame, Label: TextLabel?, Icon: ImageLabel?, Paint: (string) -> (), Say: (string) -> (), Enabled: boolean }
-export type ButtonSpec = { W: number, H: number, Paint: string, Text: string?, TextSize: number?, TextAt: UDim2?, TextBox: UDim2?, TextX: Enum.TextXAlignment?, Icon: string?, IconSize: number?, IconAt: UDim2?, At: UDim2?, Anchor: Vector2?, Radius: number?, Name: string?, Lip: number?, Order: number?, Z: number?, Line: number?, Quiet: boolean?, Shine: number? }
-
-local function gloss(face: Frame, w: number, h: number, radius: number)
-	local inset = math.max(radius * 0.72, 10)
-	local edge = Kit.new("Frame", { Name = "Edge", BackgroundColor3 = Theme.White, BackgroundTransparency = 0.25, Position = UDim2.fromOffset(inset, h * 0.05), Size = UDim2.new(1, -inset * 2, 0, math.clamp(h * 0.045, 3, 6)), ZIndex = 2, Parent = face })
-	Kit.circle(edge)
-	Kit.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.62, 0.1), NumberSequenceKeypoint.new(1, 1) }), Parent = edge })
-	if w >= 90 and h >= 60 then
-		local dot = Kit.new("Frame", { Name = "Dot", BackgroundColor3 = Theme.White, BackgroundTransparency = 0.12, Position = UDim2.new(1, -inset - h * 0.02, 0, h * 0.1), Size = UDim2.fromOffset(h * 0.1, h * 0.065), Rotation = 32, ZIndex = 2, Parent = face })
-		Kit.circle(dot)
-	end
-end
+export type ButtonSpec = { W: number, H: number, Paint: string, Text: string?, TextSize: number?, TextAt: UDim2?, TextBox: UDim2?, TextX: Enum.TextXAlignment?, Icon: string?, IconSize: number?, IconAt: UDim2?, At: UDim2?, Anchor: Vector2?, Radius: number?, Name: string?, Lip: number?, Order: number?, Z: number?, Line: number?, Quiet: boolean?, Shine: number?, Plain: boolean? }
 
 function Kit.button(parent: Instance, o: ButtonSpec, press: () -> ()): Button
-	local lip = o.Lip or math.max(8, math.floor(o.H * 0.1))
-	local radius = o.Radius or math.min(30, o.H * 0.26)
+	local lip = o.Lip or math.max(6, math.floor(o.H * 0.075))
+	local radius = o.Radius or math.clamp(o.H * 0.19, 12, 22)
 	local look = Theme.Paint[o.Paint]
 	local root = Kit.new("TextButton", {
 		Name = o.Name or "Button", Text = "", AutoButtonColor = false, Size = UDim2.fromOffset(o.W, o.H), Position = o.At or UDim2.new(), AnchorPoint = o.Anchor or Vector2.zero, LayoutOrder = o.Order or 0,
 		BackgroundColor3 = look.Lip, ZIndex = o.Z or 4, Parent = parent,
 	})
 	Kit.round(root, radius)
-	Kit.stroke(root, o.Line or (if o.H >= 120 then 7 else 5), nil, true)
+	Kit.stroke(root, o.Line or 5, nil, true)
 	local squash = Kit.new("UIScale", { Name = "Press", Parent = root })
 	local face = Kit.new("Frame", { Name = "Face", BackgroundColor3 = Theme.White, Size = UDim2.new(1, 0, 1, -lip), ZIndex = 1, Parent = root })
 	Kit.round(face, radius)
-	local shade = Kit.fade(face, look.Top, look.Face, 0.46)
-	gloss(face, o.W, o.H, radius)
+	local shade = Kit.fade(face, look.Top, look.Face)
+	if not o.Plain then
+		Kit.round(Kit.studs(face, STUD, 0.72, 2), radius)
+	end
 	if o.Shine then
 		Shine.sweep(face, radius, o.Shine, 3)
 	end
@@ -263,7 +244,7 @@ function Kit.button(parent: Instance, o: ButtonSpec, press: () -> ()): Button
 		isDown = on
 		face.Position = UDim2.fromOffset(0, if on then lip * 0.7 else 0)
 		if on then
-			Kit.tween(squash, 0.05, { Scale = 0.92 })
+			Kit.tween(squash, 0.05, { Scale = 0.94 })
 		else
 			Kit.tween(squash, 0.28, { Scale = if over then 1.06 else 1 }, Enum.EasingStyle.Back)
 		end
@@ -314,7 +295,7 @@ function Kit.button(parent: Instance, o: ButtonSpec, press: () -> ()): Button
 		Paint = function(name: string)
 			local p = Theme.Paint[name]
 			root.BackgroundColor3 = p.Lip
-			shade.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, p.Top), ColorSequenceKeypoint.new(0.46, p.Top), ColorSequenceKeypoint.new(0.48, p.Face), ColorSequenceKeypoint.new(1, p.Face) })
+			shade.Color = ColorSequence.new(p.Top, p.Face)
 		end,
 		Say = function(text: string)
 			if label then
@@ -326,17 +307,19 @@ function Kit.button(parent: Instance, o: ButtonSpec, press: () -> ()): Button
 end
 
 function Kit.tile(parent: Instance, name: string, icon: string, look: string, at: UDim2, w: number, press: () -> ()): Button
-	local button = Kit.button(parent, { W = w, H = w, Paint = look, Radius = w * 0.24, Lip = w * 0.08, Icon = icon, IconSize = w * 0.8, IconAt = UDim2.fromScale(0.5, 0.42), At = at, Name = name, Line = 5 }, press)
-	button.Label = Kit.text(button.Root, { Text = name, Size = w * 0.27, Line = 5, At = UDim2.new(0, -24, 1, -w * 0.27), Box = UDim2.new(1, 48, 0, w * 0.32), Z = 6 })
+	local button = Kit.button(parent, { W = w, H = w, Paint = look, Radius = w * 0.17, Lip = w * 0.06, Icon = icon, IconSize = w * 0.84, IconAt = UDim2.fromScale(0.5, 0.42), At = at, Name = name, Line = 5 }, press)
+	button.Label = Kit.text(button.Root, { Text = name, Size = w * 0.25, Line = 4.4, At = UDim2.new(0, -24, 1, -w * 0.3), Box = UDim2.new(1, 48, 0, w * 0.32), Z = 6 })
 	return button
 end
 
 export type Bar = { Root: Frame, Fill: Frame, Set: (number) -> (), Paint: (Color3) -> () }
 
 function Kit.bar(parent: Instance, w: number, h: number, at: UDim2, color: Color3, anchor: Vector2?): Bar
-	local root = Kit.card(parent, Theme.Slot, h / 2, 5, { Name = "Bar", Size = UDim2.fromOffset(w, h), Position = at, AnchorPoint = anchor or Vector2.zero, ZIndex = 3 })
-	local fill = Kit.card(root, color, h / 2, 0, { Name = "Fill", Size = UDim2.fromScale(0, 1), ZIndex = 2 })
-	Kit.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Theme.White), ColorSequenceKeypoint.new(0.42, Theme.White), ColorSequenceKeypoint.new(0.44, Color3.fromHex("d6d0e4")), ColorSequenceKeypoint.new(1, Color3.fromHex("d6d0e4")) }), Parent = fill })
+	local radius = math.min(12, h * 0.3)
+	local root = Kit.card(parent, Theme.Empty, radius, 5, { Name = "Bar", Size = UDim2.fromOffset(w, h), Position = at, AnchorPoint = anchor or Vector2.zero, ZIndex = 3 })
+	local fill = Kit.card(root, color, radius, 0, { Name = "Fill", Size = UDim2.fromScale(0, 1), ZIndex = 2 })
+	Kit.fade(fill, Theme.White, Color3.fromHex("c9cbd8"))
+	Kit.new("Frame", { Name = "End", BackgroundColor3 = Theme.Ink, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 5, 1, 0), ZIndex = 3, Parent = fill })
 	return {
 		Root = root,
 		Fill = fill,
@@ -360,7 +343,7 @@ end
 
 function Kit.scroll(parent: Instance, props: { [string]: any }): ScrollingFrame
 	local all = {
-		Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 12, ScrollBarImageColor3 = Theme.Soft, ScrollingDirection = Enum.ScrollingDirection.Y,
+		Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 12, ScrollBarImageColor3 = Theme.Ink, ScrollBarImageTransparency = 0.55, ScrollingDirection = Enum.ScrollingDirection.Y,
 		ElasticBehavior = Enum.ElasticBehavior.WhenScrollable, ZIndex = 4, Parent = parent,
 	} :: { [string]: any }
 	for key, value in props do

@@ -392,9 +392,10 @@ local function dumpGui(item)
 		out.w = item.TextWrapped
 		out.sc = item.TextScaled
 		local ok, font = pcall(function()
-			return item.Font.Name
+			return string.match(item.FontFace.Family, "families/(%a+)") .. item.FontFace.Weight.Name
 		end)
 		out.font = if ok then font else ""
+		out.rich = item.RichText or nil
 	elseif class == "ImageLabel" then
 		local o, z = item.ImageRectOffset, item.ImageRectSize
 		out.img = fileOf(item.Image)

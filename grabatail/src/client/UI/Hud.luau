@@ -12,6 +12,7 @@ local Cards = require(script.Parent.Cards)
 local Chance = require(script.Parent.Chance)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
+local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
 
 local Hud = {}
@@ -31,69 +32,61 @@ local edges = {
 	edge("HurtD", UDim2.fromScale(-0.1, 0.78), UDim2.fromScale(1.2, 0.32), 270),
 }
 
-local top = Kit.group("Distance", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 10), 620, 150)
-local far = Kit.text(top, { Text = "0 m", Size = 82, Box = UDim2.new(1, 0, 0, 84), Drop = 5 })
-local track = Kit.bar(top, 420, 36, UDim2.fromOffset(100, 94), Theme.Gold)
+local top = Kit.group("Distance", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 6), 620, 150)
+local far = Kit.text(top, { Text = "0 m", Size = 92, Box = UDim2.new(1, 0, 0, 88) })
+local track = Kit.bar(top, 430, 40, UDim2.fromOffset(95, 94), Theme.Gold)
 local flag = Kit.new("Frame", { Name = "Best", BackgroundColor3 = Color3.fromHex("ff3d8b"), Size = UDim2.new(0, 9, 1, 14), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), ZIndex = 5, Visible = false, Parent = track.Root })
-Kit.round(flag, 5)
-Kit.stroke(flag, 3, nil, true)
-local hereIcon = Kit.icon(top, "Cow:N", 86, UDim2.fromOffset(78, 108), nil, 6)
-local nextIcon = Kit.icon(top, "Lock", 86, UDim2.fromOffset(542, 108), nil, 6)
-local nextText = Kit.text(track.Root, { Text = "", Size = 28, Z = 5 })
+Kit.stroke(flag, 4, nil, true)
+local hereIcon = Kit.icon(top, "Cow:N", 100, UDim2.fromOffset(76, 110), nil, 6)
+local nextIcon = Kit.icon(top, "Lock", 100, UDim2.fromOffset(544, 110), nil, 6)
+local nextText = Kit.text(track.Root, { Text = "", Size = 36, Z = 5 })
 
-local held = Kit.group("Held", Vector2.new(1, 0), UDim2.new(1, -20, 0, 18), 430, 148)
-local heldCard = Kit.card(held, Theme.White, 30, 6, { Size = UDim2.fromScale(1, 1) })
-Kit.fade(heldCard, Theme.Panel, Theme.Deep)
-local heldPlate = Kit.card(heldCard, Theme.White, 24, 5, { Size = UDim2.fromOffset(128, 128), Position = UDim2.fromOffset(10, 10) })
-local heldShade = Kit.fade(heldPlate, Theme.White, Theme.White)
-local heldIcon = Kit.icon(heldPlate, "Pig:N", 140, UDim2.fromScale(0.5, 0.46), nil, 5)
-local heldName = Kit.text(heldCard, { Text = "", Size = 42, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(154, 14), Box = UDim2.new(1, -164, 0, 44) })
-local heldRow = Kit.new("Frame", { Position = UDim2.fromOffset(150, 74), Size = UDim2.new(1, -156, 0, 50), ZIndex = 4, Parent = heldCard })
-Kit.row(heldRow, 14, true)
-local _, luckText = Cards.chip(heldRow, "Clover", "1.00X", Theme.Clover, 48, 1)
-local _, coinText = Cards.chip(heldRow, "Coin", "0", Theme.Gold, 48, 2)
+local held = Kit.group("Held", Vector2.new(1, 0), UDim2.new(1, -22, 0, 14), 470, 150)
+local heldRays = Kit.art(held, "Rays", 190, UDim2.fromOffset(396, 76), Theme.White, 0.35, 2)
+Shine.spin(heldRays, 0)
+local heldIcon = Kit.icon(held, "Pig:N", 168, UDim2.fromOffset(396, 74), nil, 5)
+local heldName = Kit.text(held, { Text = "", Size = 50, X = Enum.TextXAlignment.Right, At = UDim2.fromOffset(0, 12), Box = UDim2.fromOffset(312, 54) })
+local heldRow = Kit.new("Frame", { Position = UDim2.fromOffset(0, 74), Size = UDim2.fromOffset(312, 54), ZIndex = 4, Parent = held })
+Kit.row(heldRow, 16, true, Enum.HorizontalAlignment.Right)
+local _, luckText = Cards.chip(heldRow, "Clover", "1.00x", Theme.Clover, 52, 1)
+local _, coinText = Cards.chip(heldRow, "Coin", "0", Theme.Gold, 52, 2)
 
-local bar = Kit.group("Grip", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18), 640, 84)
-local barBack = Kit.card(bar, Theme.Slot, 27, 6, { Position = UDim2.fromOffset(48, 16), Size = UDim2.fromOffset(582, 54) })
-local barRoom = Kit.new("Frame", { Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), ZIndex = 2, Parent = barBack })
-local barLag = Kit.card(barRoom, Theme.White, 22, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 2 })
-local barFill = Kit.card(barRoom, Theme.Cash, 22, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
-Kit.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Theme.White), ColorSequenceKeypoint.new(0.44, Theme.White), ColorSequenceKeypoint.new(0.46, Color3.fromHex("d2cae6")), ColorSequenceKeypoint.new(1, Color3.fromHex("d2cae6")) }), Parent = barFill })
-local barText = Kit.text(barBack, { Text = "GRIP", Size = 36, Z = 6 })
-local barIcon = Kit.icon(bar, "Grip", 96, UDim2.fromOffset(46, 42), nil, 7)
+local bar = Kit.group("Grip", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -16), 660, 92)
+local barBack = Kit.card(bar, Theme.Empty, 14, 6, { Position = UDim2.fromOffset(52, 18), Size = UDim2.fromOffset(596, 58) })
+local barLag = Kit.card(barBack, Theme.White, 14, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 2 })
+local barFill = Kit.card(barBack, Theme.Cash, 14, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
+Kit.fade(barFill, Theme.White, Color3.fromHex("bfc2cf"))
+Kit.new("Frame", { Name = "End", BackgroundColor3 = Theme.Ink, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 6, 1, 0), ZIndex = 4, Parent = barFill })
+local barText = Kit.text(barBack, { Text = "", Size = 50, Z = 6 })
+local barIcon = Kit.icon(bar, "Grip", 118, UDim2.fromOffset(50, 44), nil, 7)
 
-local streak = Kit.group("Combo", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -108), 520, 66)
-local streakText = Kit.text(streak, { Text = "", Size = 50, Color = Theme.Gold, Drop = 4 })
-local streakUnder = streak:FindFirstChild("Under") :: TextLabel
+local streak = Kit.group("Combo", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -112), 520, 66)
+local streakText = Kit.text(streak, { Text = "", Size = 60, Color = Theme.Gold })
 
 local popper = Kit.group("Pops", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.37), 1000, 130)
-local hintBox = Kit.group("Hint", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0.205, 0), 1000, 88)
-local hintCard = Kit.card(hintBox, Theme.Deep, 34, 6, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X })
-Kit.pad(hintCard, 36, 0, 36, 0)
-local hintText = Kit.text(hintCard, { Text = "", Size = 46, Box = UDim2.new(0, 0, 1, 0) })
-hintText.AutomaticSize = Enum.AutomaticSize.X
+local hintBox = Kit.group("Hint", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0.205, 0), 1500, 84)
+local hintText = Kit.text(hintBox, { Text = "", Size = 66, Rich = true })
 hintBox.Visible = false
 
 local OUT, IN = UDim2.new(1, 520, 0, 190), UDim2.new(1, -20, 0, 190)
 local news = Kit.group("NewTail", Vector2.new(1, 0), OUT, 430, 134)
-local newsCard = Kit.card(news, Theme.White, 30, 6, { Size = UDim2.fromScale(1, 1) })
-Kit.fade(newsCard, Theme.Paint.Lime.Top, Theme.Paint.Lime.Face, 0.46)
-Kit.sheen(newsCard, 30, 2)
-local newsIcon = Kit.icon(newsCard, "Trophy", 156, UDim2.fromOffset(64, 58), nil, 5)
-local newsTop = Kit.text(newsCard, { Text = "NEW TAIL!", Size = 44, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(146, 14), Box = UDim2.fromOffset(270, 46) })
-local newsLine = Kit.text(newsCard, { Text = "", Size = 36, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(146, 68), Box = UDim2.fromOffset(270, 42) })
+local newsCard = Kit.card(news, Theme.White, 20, 6, { Size = UDim2.fromScale(1, 1) })
+Kit.fade(newsCard, Theme.Paint.Lime.Top, Theme.Paint.Lime.Face)
+Kit.round(Kit.studs(newsCard, 40, 0.72, 1), 20)
+local newsIcon = Kit.icon(newsCard, "Trophy", 168, UDim2.fromOffset(62, 58), nil, 5)
+local newsTop = Kit.text(newsCard, { Text = "New tail!", Size = 52, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(148, 14), Box = UDim2.fromOffset(270, 54) })
+local newsLine = Kit.text(newsCard, { Text = "", Size = 42, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(148, 70), Box = UDim2.fromOffset(270, 46) })
 
 local banner = Kit.group("World", Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.3, 0), 1100, 200)
-local bannerText = Kit.text(banner, { Text = "", Size = 124, Line = 9, Drop = 7 })
-local bannerUnder = banner:FindFirstChild("Under") :: TextLabel
+local bannerText = Kit.text(banner, { Text = "", Size = 140, Line = 11 })
 banner.Visible = false
 
 local leap = Kit.group("Leap", Vector2.new(1, 1), UDim2.new(1, -40, 1, -34), 220, 220)
-local leapButton = Kit.button(leap, { W = 216, H = 216, Paint = "Grey", Radius = 108, Lip = 15, Icon = "Leap", IconSize = 138, IconAt = UDim2.fromScale(0.5, 0.46), Name = "LeapButton", Line = 7, Quiet = true }, function() end)
+local leapButton = Kit.button(leap, { W = 216, H = 216, Paint = "Grey", Radius = 108, Lip = 15, Icon = "Leap", IconSize = 158, IconAt = UDim2.fromScale(0.5, 0.46), Name = "LeapButton", Line = 7, Quiet = true }, function() end)
 local veil = Kit.new("Frame", { Name = "Veil", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), ClipsDescendants = true, ZIndex = 7, Parent = leapButton.Root })
 local veilDisc = Kit.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromOffset(216, 216), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.45, Parent = veil })
 Kit.circle(veilDisc)
-local leapKey = Kit.text(leap, { Text = "SPACE", Size = 44, At = UDim2.new(0, 0, 1, -46), Box = UDim2.new(1, 0, 0, 46), Z = 9 })
+local leapKey = Kit.text(leap, { Text = "SPACE", Size = 48, At = UDim2.new(0, 0, 1, -46), Box = UDim2.new(1, 0, 0, 46), Z = 9 })
 leapButton.Root.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 		Input.press()
@@ -101,7 +94,7 @@ leapButton.Root.InputBegan:Connect(function(input)
 end)
 
 local home = Kit.group("GoHome", Vector2.new(1, 1), UDim2.new(1, -72, 1, -304), 176, 176)
-local homeButton = Kit.tile(home, "HOME", "Home", "Orange", UDim2.new(), 172, function()
+local homeButton = Kit.tile(home, "Home", "Home", "Orange", UDim2.new(), 172, function()
 	local fn = Hud.Home
 	if fn then
 		fn()
@@ -187,12 +180,12 @@ function Hud.held(mount: any)
 	shownHeld = key
 	local rank = Cards.rank(mount.Name)
 	Icons.set(heldIcon, Icons.animal(mount.Name, mount.Variant))
-	heldShade.Color = ColorSequence.new(Util.hex(rank.Top), Util.hex(rank.Low))
+	heldRays.ImageColor3 = Util.hex(rank.Top)
 	local title = Animals.title(mount.Name, mount.Variant)
 	heldName.Text = title
-	heldName.TextSize = if #title > 15 then 29 elseif #title > 11 then 35 else 42
+	heldName.TextSize = math.min(50, 560 / #title)
 	Cards.dye(heldName, { Id = 0, Name = mount.Name, Variant = mount.Variant, Size = 1, Odds = 2 })
-	Kit.pop(heldPlate, 0.6)
+	Kit.pop(heldIcon, 0.5)
 end
 
 local function distance(s: number)
@@ -201,8 +194,7 @@ local function distance(s: number)
 		return
 	end
 	shownFar = meters
-	far.Text = Util.comma(meters) .. " m";
-	(top:FindFirstChild("Under") :: TextLabel).Text = far.Text
+	far.Text = Util.comma(meters) .. " m"
 	far.TextColor3 = if meters > best and best > 0 then Theme.Gold else Theme.White
 	local index = Worlds.at(meters)
 	local here, after = Worlds.List[index], Worlds.List[index + 1]
@@ -221,7 +213,7 @@ local function distance(s: number)
 		nextText.Text = after.Show .. " " .. Util.comma(after.From - meters) .. " m"
 	else
 		track.Set(1)
-		nextText.Text = "TO INFINITY"
+		nextText.Text = "To infinity"
 	end
 end
 
@@ -236,7 +228,7 @@ function Hud.live(sim: any, dt: number)
 	local luck = math.floor(sim:luck() * 100)
 	if luck ~= shownLuck then
 		shownLuck = luck
-		luckText.Text = string.format("%.2fX", luck / 100)
+		luckText.Text = string.format("%.2fx", luck / 100)
 	end
 	local part = math.clamp(sim.Grip / sim.Max, 0, 1)
 	lag = if lag > part then math.max(part, lag - dt * 0.55) else part
@@ -274,8 +266,7 @@ function Hud.hurt()
 end
 
 function Hud.combo(multiplier: number, count: number)
-	streakText.Text = if count >= 2 then "x" .. string.format("%.1f", multiplier) .. " COMBO" else ""
-	streakUnder.Text = streakText.Text
+	streakText.Text = if count >= 2 then "x" .. string.format("%.1f", multiplier) .. " Combo" else ""
 	if count >= 2 then
 		Kit.pop(streak, 1.35)
 	end
@@ -293,7 +284,7 @@ function Hud.pop(text: string, color: string, size: number)
 		end
 	end
 	local box = Kit.new("Frame", { Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = math.random(-4, 4), Parent = popper })
-	Kit.text(box, { Text = text, Size = 78 * size, Color = Util.hex(color), Z = 6, Drop = 6 })
+	Kit.text(box, { Text = text, Size = 78 * size, Color = Util.hex(color), Z = 6 })
 	Kit.pop(box, 0.3)
 	table.insert(pops, box)
 	task.delay(0.75, function()
@@ -339,7 +330,7 @@ local function showTail()
 		local row = table.remove(queue, 1) :: { any }
 		local name, variant = row[1], row[2]
 		Icons.set(newsIcon, Icons.animal(name, variant))
-		newsTop.Text = if variant > 1 then string.upper(Animals.Variants[variant].Name) .. "!" else "NEW TAIL!"
+		newsTop.Text = if variant > 1 then Animals.Variants[variant].Name .. "!" else "New tail!"
 		newsLine.Text = "+" .. string.format("%.4g", Animals.bonus(name, variant) / 4) .. "% grip"
 		Kit.tween(news, 0.3, { Position = IN }, Enum.EasingStyle.Back)
 		task.wait(if #queue > 1 then 0.9 else 1.5)
@@ -356,7 +347,7 @@ end
 
 function Hud.world(index: number)
 	local world = Worlds.List[index]
-	bannerText.Text, bannerUnder.Text = world.Show, world.Show
+	bannerText.Text = world.Show
 	bannerText.TextColor3 = Util.hex(world.Color):Lerp(Theme.White, 0.3)
 	banner.Visible = true
 	Kit.pop(banner, 0.3)
@@ -389,7 +380,7 @@ function Hud.pull()
 	pulls += 1
 	Kit.pop(leapButton.Root, 0.8, 0.12)
 	if pulls % 4 == 1 then
-		Hud.pop("PULL!", "8dff3a", 0.8)
+		Hud.pop("Pull!", "8dff3a", 0.8)
 	end
 end
 
@@ -397,7 +388,7 @@ local thanked = 0
 function Hud.helped(name: string)
 	if os.clock() - thanked > 2.5 then
 		thanked = os.clock()
-		Hud.pop(name .. " HELPS!", "7fd6ff", 0.7)
+		Hud.pop(name .. " helps!", "7fd6ff", 0.7)
 	end
 end
 

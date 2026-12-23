@@ -138,14 +138,14 @@ local function name(yard: Yard)
 	local player = if yard.Owner ~= 0 then Players:GetPlayerByUserId(yard.Owner) else nil
 	yard.Plate.Enabled = player ~= nil
 	yard.Face.Image = if player then string.format(PRAISE, player.UserId) else ""
-	yard.Names.Text = if not player then "" elseif player == me then "MY PEN" else player.DisplayName
+	yard.Names.Text = if not player then "" elseif player == me then "My Pen" else player.DisplayName
 	yard.Names.TextColor3 = if player == me then Theme.Gold else Theme.White
 	yard.Rates.Text = if player then Cards.rate(yard.Rate) else ""
-	yard.Pets.Text = if player then "PETS" else "FREE PEN"
+	yard.Pets.Text = if player then "Pets" else "Free Pen"
 	yard.Count.Text = if player then count(yard) .. " / " .. yard.Slots else ""
 	yard.Count.TextColor3 = if count(yard) >= yard.Slots then Theme.Gold else Theme.White
-	yard.Levels.Text = if player then "LEVEL " .. Layout.level(yard.Slots) else ""
-	yard.Costs.Text = if player == me then "MAX LEVEL" else ""
+	yard.Levels.Text = if player then "Level " .. Layout.level(yard.Slots) else ""
+	yard.Costs.Text = if player == me then "Max Level" else ""
 	yard.Costs.TextColor3 = Theme.Gold
 	if yard.Call then
 		(yard.Call.Parent :: Instance):Destroy()
@@ -153,7 +153,7 @@ local function name(yard: Yard)
 	end
 	local price = if player == me then Layout.price(yard.Slots) else nil
 	if price then
-		yard.Levels.Text = "MAX PETS " .. Layout.grow(yard.Slots)
+		yard.Levels.Text = "Max Pets " .. Layout.grow(yard.Slots)
 		yard.Costs.Text = "$" .. Util.short(price)
 		local gui = Signs.bill(Layout.at(yard.Index) * Vector3.new(-Layout.Board.x, 8.6, 0), 3.4, 3.4, 90, yard.Folder, nil, 40)
 		local arrow = Instance.new("ImageLabel")

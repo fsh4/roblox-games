@@ -55,7 +55,7 @@ function Signs.line(gui: Instance, y: number, tall: number, color: Color3, x: nu
 	label.BackgroundTransparency = 1
 	label.Position = UDim2.fromScale(x or 0, y)
 	label.Size = UDim2.fromScale(wide or 1, tall)
-	label.Font = Theme.Title
+	label.FontFace = Theme.Title
 	label.TextScaled = true
 	label.TextColor3 = color
 	label.Text = ""

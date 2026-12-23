@@ -191,9 +191,9 @@ function Lobby.start()
 	weather()
 	Water.start(folder)
 	people()
-	title("ShopGloves", 34.5, "GLOVES", "Better grip and luck", Theme.Paint.Pink.Top)
-	title("ShopTrade", 35.5, "TRADER", "Sell your animals", Theme.Paint.Blue.Top)
-	Lobby.Cannon = title("Cannon", 16, "RIDE TOGETHER", "", Theme.Gold)
+	title("ShopGloves", 34.5, "Gloves", "Better grip and luck", Theme.Paint.Pink.Top)
+	title("ShopTrade", 35.5, "Trader", "Sell your animals", Theme.Paint.Blue.Top)
+	Lobby.Cannon = title("Cannon", 16, "Ride Together", "", Theme.Gold)
 	for _, row in Data.Hub.props do
 		if row[1] == "Zone" then
 			table.insert(rings, { Part = Signs.spot(CFrame.new(row[2], row[3], row[4]), folder), At = Vector3.new(row[2], row[3] + 0.6, row[4]) })

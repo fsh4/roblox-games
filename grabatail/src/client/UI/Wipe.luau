@@ -12,7 +12,7 @@ gui.DisplayOrder = 50
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local COUNT = 9
-local INK = Color3.fromHex("18122a")
+local INK = Color3.fromHex("000000")
 local COLORS = { Color3.fromHex("ff8a3c"), Color3.fromHex("fff0d2") }
 local sheet = Instance.new("Frame")
 sheet.Name = "Tail"

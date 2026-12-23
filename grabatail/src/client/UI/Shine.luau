@@ -86,6 +86,12 @@ function Shine.stars(parent: GuiObject, count: number, size: number, z: number)
 	end
 end
 
+function Shine.spin(item: GuiObject, shift: number)
+	run(item, function(clock)
+		item.Rotation = (clock * 22 + shift * 40) % 360
+	end)
+end
+
 function Shine.wag(item: GuiObject, on: () -> boolean, base: number)
 	run(item, function(clock)
 		local t = clock % 2.6

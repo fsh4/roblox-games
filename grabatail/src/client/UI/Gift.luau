@@ -13,11 +13,11 @@ local Theme = require(script.Parent.Theme)
 local Toast = require(script.Parent.Toast)
 
 local Gift = {}
-local panel = Modal.new("Gift", "DAILY GIFT", "Gift", "Purple", 1200, 580)
-local days = Kit.new("Frame", { Name = "Days", Size = UDim2.new(1, 0, 0, 280), ZIndex = 4, Parent = panel.Body })
-Kit.row(days, 14, true, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+local panel = Modal.new("Gift", "Daily Gift", "Gifts", 1240, 560)
+local days = Kit.new("Frame", { Name = "Days", Size = UDim2.new(1, 0, 0, 318), ZIndex = 4, Parent = panel.Body })
+Kit.row(days, 18, true, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
 local claim: Kit.Button
-claim = Kit.button(panel.Body, { W = 460, H = 108, Paint = "Lime", Text = "OPEN", TextSize = 54, At = UDim2.new(0.5, 0, 1, -2), Anchor = Vector2.new(0.5, 1), Name = "Claim", Shine = 3 }, function()
+claim = Kit.button(panel.Body, { W = 520, H = 118, Paint = "Lime", Text = "Open!", TextSize = 72, At = UDim2.new(0.5, 0, 1, -2), Anchor = Vector2.new(0.5, 1), Name = "Claim", Shine = 3 }, function()
 	local profile = Store.Profile
 	if profile and profile.Gift.Open then
 		Net.send("Gift")
@@ -34,21 +34,22 @@ local function fill(profile: any)
 	for index, amount in info.Days do
 		local past = index < info.Streak or (index == info.Streak and not info.Open)
 		local today = index == info.Streak and info.Open
-		local look = Theme.Paint[if today then "Lime" elseif past then "Dark" elseif index == 7 then "Yellow" else "Purple"]
-		local card = Kit.card(days, Theme.White, 28, if today then 8 else 6, { Size = UDim2.fromOffset(148, if today then 268 else 244), LayoutOrder = index })
-		Kit.fade(card, look.Top, look.Face, 0.5)
-		Kit.round(Kit.studs(card, 46, 0.88, 1), 28)
+		local look = Theme.Paint[if today then "Lime" elseif past then "Grey" elseif index == 7 then "Yellow" else "Purple"]
+		local card = Kit.card(days, Theme.White, 20, 5, { Size = UDim2.fromOffset(152, if today then 312 else 280), LayoutOrder = index })
+		Kit.fade(card, look.Top, look.Face)
 		if today then
-			Shine.stars(card, 3, 44, 7)
+			Kit.round(Kit.studs(card, 40, 0.72, 1), 20)
+			Shine.spin(Kit.art(card, "Rays", 220, UDim2.fromScale(0.5, 0.5), Theme.White, 0.45, 2), index)
+			Shine.stars(card, 3, 48, 7)
 		end
-		Kit.text(card, { Text = "DAY " .. index, Size = 34, At = UDim2.fromOffset(0, 10), Box = UDim2.new(1, 0, 0, 36) })
-		Kit.icon(card, if past then "Check" elseif index == 7 then "Gift" else "Coin", 116, UDim2.fromScale(0.5, 0.5))
-		Kit.text(card, { Text = Util.short(amount * info.Scale), Size = 38, Color = Theme.Gold, At = UDim2.new(0, 0, 1, -58), Box = UDim2.new(1, 0, 0, 44) })
+		Kit.text(card, { Text = "Day " .. index, Size = 42, At = UDim2.fromOffset(0, 12), Box = UDim2.new(1, 0, 0, 44) })
+		Kit.icon(card, if past then "Check" elseif index == 7 then "Gifts" else "CoinPile", if index == 7 then 146 else 124, UDim2.fromScale(0.5, 0.5))
+		Kit.text(card, { Text = Util.short(amount * info.Scale), Size = 48, Color = Theme.Gold, At = UDim2.new(0, 0, 1, -64), Box = UDim2.new(1, 0, 0, 50) })
 	end
-	claim.Say(if info.Open then "OPEN" else "BACK TOMORROW")
+	claim.Say(if info.Open then "Open!" else "Back tomorrow")
 	claim.Paint(if info.Open then "Lime" else "Grey")
 	if claim.Label then
-		claim.Label.TextSize = if info.Open then 56 else 42
+		claim.Label.TextSize = if info.Open then 72 else 54
 	end
 end
 

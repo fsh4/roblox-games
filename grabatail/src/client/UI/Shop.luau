@@ -19,10 +19,11 @@ local Toast = require(script.Parent.Toast)
 
 local Shop = {}
 local me = Players.LocalPlayer
-local panel = Modal.new("Shop", "SHOP", "Shop", "Pink", 1240, 820)
-local body = panel.Body
-local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 12, 1, -96) })
+local panel = Modal.new("Shop", "Shop", "Shop", 1240, 790)
+local list: ScrollingFrame = Kit.scroll(panel.Body, { Name = "List", Size = UDim2.new(1, 14, 1, 0) })
 local page = "Gloves"
+local TITLES = { Gloves = "Glove Shop", Passes = "Passes", Coins = "Coins" }
+local LOOKS = { Bare = "Grey", Garden = "Lime", Cowboy = "Orange", Boxing = "Red", Goo = "Teal", Claw = "Blue", King = "Yellow", Rainbow = "Purple" }
 Modal.purse(panel)
 
 local function robux(price: number): string
@@ -36,28 +37,37 @@ end
 
 local function clear()
 	list:ClearAllChildren()
-	Kit.pad(list, 8, 8, 22, 22)
+	Kit.pad(list, 6, 8, 22, 18)
+end
+
+local function face(look: string, order: number, name: string): Frame
+	local paint = Theme.Paint[look]
+	local card = Kit.card(list, paint.Lip, 20, 5, { LayoutOrder = order, Name = name })
+	local front = Kit.card(card, Theme.White, 20, 0, { Name = "Face", Size = UDim2.new(1, 0, 1, -8), ZIndex = 1 })
+	Kit.fade(front, paint.Top, paint.Face)
+	Kit.round(Kit.studs(front, 40, 0.74, 1), 20)
+	return card
 end
 
 local function gloves(profile: any)
-	grid(268, 366, 20)
+	grid(272, 322, 22)
 	for index, glove in Gloves.List do
 		local has = profile.Gloves[glove.Id] == true
 		local on = profile.Glove == glove.Id
 		local rich = Store.coins() >= glove.Price
-		local card = Kit.card(list, if on then Color3.fromHex("3f7a2a") else Theme.Card, 28, 6, { LayoutOrder = index, Name = glove.Id })
-		Kit.art(card, "Glow", 250, UDim2.fromOffset(134, 88), if on then Theme.Cash else Theme.Soft, 0.6, 1)
-		Kit.icon(card, "Glove" .. glove.Id, 176, UDim2.fromOffset(134, 88))
-		Kit.text(card, { Text = glove.Name, Size = 34, At = UDim2.fromOffset(4, 176), Box = UDim2.new(1, -8, 0, 36) })
-		local lines = Kit.new("Frame", { Position = UDim2.fromOffset(0, 214), Size = UDim2.new(1, 0, 0, 60), Parent = card })
-		Kit.row(lines, 0, false, Enum.HorizontalAlignment.Center)
-		Kit.text(lines, { Text = if glove.Save > 0 then "+" .. math.floor(glove.Save * 100 + 0.5) .. "% grip" else "No bonus", Size = 28, Font = Theme.Body, Color = Theme.Gold, Box = UDim2.new(1, 0, 0, 30) })
+		local card = face(LOOKS[glove.Id], index, glove.Id)
+		Shine.spin(Kit.art(card, "Rays", 250, UDim2.fromOffset(136, 122), Theme.White, 0.55, 2), index)
+		Kit.icon(card, "Glove" .. glove.Id, 168, UDim2.fromOffset(136, 124), nil, 3)
+		Kit.text(card, { Text = glove.Name, Size = 34, At = UDim2.fromOffset(4, 8), Box = UDim2.new(1, -8, 0, 36), Z = 5 })
+		if glove.Save > 0 then
+			Kit.text(card, { Text = "+" .. math.floor(glove.Save * 100 + 0.5) .. "% Grip", Size = 32, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(16, 176), Box = UDim2.new(1, -20, 0, 32), Z = 5 })
+		end
 		if glove.Luck > 0 then
-			Kit.text(lines, { Text = "+" .. math.floor(glove.Luck * 100 + 0.5) .. "% luck", Size = 28, Font = Theme.Body, Color = Theme.Clover, Box = UDim2.new(1, 0, 0, 30) })
+			Kit.text(card, { Text = "+" .. math.floor(glove.Luck * 100 + 0.5) .. "% Luck", Size = 32, Color = Theme.Clover, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(16, 206), Box = UDim2.new(1, -20, 0, 32), Z = 5 })
 		end
 		local button = Kit.button(card, {
-			W = 236, H = 78, Paint = if on then "Grey" elseif has then "Blue" elseif rich then "Lime" else "Grey", Text = if on then "WEARING" elseif has then "WEAR" else Util.short(glove.Price), TextSize = if on then 34 else 40,
-			TextAt = if has then nil else UDim2.fromOffset(26, -1), At = UDim2.new(0.5, 0, 1, -14), Anchor = Vector2.new(0.5, 1), Icon = if has then nil else "Coin", IconSize = 58, IconAt = UDim2.fromScale(0.17, 0.5), Quiet = true,
+			W = 240, H = 68, Paint = if on then "White" elseif has then "Blue" elseif rich then "Lime" else "Grey", Text = if on then "Wearing" elseif has then "Wear" else Util.short(glove.Price), TextSize = 44,
+			TextAt = if has then nil else UDim2.fromOffset(24, -1), At = UDim2.new(0.5, 0, 1, -20), Anchor = Vector2.new(0.5, 1), Icon = if has then nil else "Coin", IconSize = 62, IconAt = UDim2.fromScale(0.2, 0.5), Quiet = true, Plain = on,
 		}, function()
 			if on then
 				return
@@ -70,55 +80,65 @@ local function gloves(profile: any)
 				Toast.say("You need " .. Util.short(glove.Price - Store.coins()) .. " more coins", true)
 			end
 		end)
-		if not has and not rich and button.Label then
-			button.Label.TextColor3 = Color3.fromHex("ffb3ad")
+		if on then
+			Kit.icon(card, "Check", 74, UDim2.new(1, -36, 0, 74), nil, 7).Rotation = 8
+		elseif not has and not rich and button.Label then
+			button.Label.TextColor3 = Color3.fromHex("ffd0cc")
 		end
 	end
 end
 
-local function big(index: number, icon: string, look: string, title: string, line: string, button: string, paint: string, ribbon: string?, press: () -> ())
-	local paints = Theme.Paint[look]
-	local card = Kit.card(list, Theme.White, 34, 7, { LayoutOrder = index })
-	Kit.fade(card, paints.Face, paints.Lip)
-	Kit.round(Kit.studs(card, 58, 0.9, 1), 34)
-	Kit.art(card, "Rays", 420, UDim2.new(0.5, 0, 0, 140), Theme.White, 0.7, 1)
-	Kit.icon(card, icon, 236, UDim2.new(0.5, 0, 0, 142), nil, 4)
-	Kit.text(card, { Text = title, Size = 54, At = UDim2.fromOffset(8, 262), Box = UDim2.new(1, -16, 0, 56), Z = 5 })
-	Kit.text(card, { Text = line, Size = 30, Font = Theme.Body, Wrap = true, Y = Enum.TextYAlignment.Top, At = UDim2.fromOffset(26, 324), Box = UDim2.new(1, -52, 0, 100), Z = 5 })
-	Kit.button(card, { W = 310, H = 96, Paint = paint, Text = button, TextSize = 46, At = UDim2.new(0.5, 0, 1, -18), Anchor = Vector2.new(0.5, 1), Shine = 4 }, press)
-	if ribbon then
-		Shine.stars(card, 4, 54, 7)
-		local tag = Kit.card(card, Color3.fromHex("ff2d3b"), 16, 5, { Size = UDim2.fromOffset(190, 58), Position = UDim2.new(1, -168, 0, -8), Rotation = 5, ZIndex = 8 })
-		Kit.text(tag, { Text = ribbon, Size = 34, Z = 9 })
-	end
+local function buy(card: Frame, w: number, at: UDim2, anchor: Vector2, text: string, paint: string, press: () -> ())
+	Kit.button(card, { W = w, H = 92, Paint = paint, Text = text, TextSize = 58, At = at, Anchor = anchor, Shine = if paint == "Lime" then 4 else nil, Z = 6 }, press)
 end
 
 local function passes(profile: any)
-	grid(366, 536, 24)
+	Kit.new("UIListLayout", { Padding = UDim.new(0, 20), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	local looks = { "Orange", "Yellow", "Teal" }
 	for index, pass in Products.Passes do
 		local has = profile.Passes[pass.Key] == true
-		big(index, "Pass" .. pass.Key, looks[index], pass.Name, pass.Line, if has then "OWNED" else robux(pass.Price), if has then "Grey" else "Lime", if pass.Key == "Luck" and not has then "2X LUCK" else nil, function()
+		local card = face(looks[index], index, pass.Key)
+		card.Size = UDim2.new(1, 0, 0, 208)
+		Shine.spin(Kit.art(card, "Rays", 330, UDim2.fromOffset(130, 100), Theme.White, 0.55, 2), index)
+		Kit.icon(card, "Pass" .. pass.Key, 200, UDim2.fromOffset(130, 98), nil, 4)
+		Kit.text(card, { Text = pass.Name, Size = 72, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(262, 26), Box = UDim2.fromOffset(560, 74), Z = 5 })
+		Kit.text(card, { Text = pass.Line, Size = 38, Font = Theme.Body, Wrap = true, X = Enum.TextXAlignment.Left, Y = Enum.TextYAlignment.Top, At = UDim2.fromOffset(264, 104), Box = UDim2.fromOffset(540, 84), Z = 5 })
+		buy(card, 268, UDim2.new(1, -28, 0.5, 8), Vector2.new(1, 0.5), if has then "Owned" else robux(pass.Price), if has then "White" else "Lime", function()
 			if not has and pass.Id > 0 then
 				MarketplaceService:PromptGamePassPurchase(me, pass.Id)
 			end
 		end)
+		if pass.Key == "Luck" and not has then
+			Shine.stars(card, 4, 50, 7)
+			Kit.text(card, { Text = "OP!", Size = 54, Color = Theme.Bad, At = UDim2.new(1, -100, 0, 0), Box = UDim2.fromOffset(100, 56), Z = 7 }).Rotation = 9
+		end
 	end
 end
 
 local function coins(profile: any)
-	grid(366, 536, 24)
+	grid(368, 672, 22)
 	local looks = { "Blue", "Purple", "Pink" }
 	local count = 0
 	for _, item in Products.Items do
 		if item.Coins then
 			count += 1
 			local amount = math.max(item.Coins, math.floor((profile.Income or 0) * (item.Minutes or 0) * 60))
-			big(count, item.Key, looks[count], Util.short(amount), item.Name, robux(item.Price), "Lime", if count == 3 then "BEST" else nil, function()
+			local card = face(looks[count], count, item.Key)
+			Kit.text(card, { Text = item.Name, Size = 54, At = UDim2.fromOffset(4, 20), Box = UDim2.new(1, -8, 0, 58), Z = 5 })
+			Shine.spin(Kit.art(card, "Rays", 470, UDim2.fromOffset(184, 262), Theme.White, 0.5, 2), count)
+			Kit.icon(card, item.Key, 300, UDim2.fromOffset(184, 262), nil, 4)
+			Kit.text(card, { Text = Util.short(amount), Size = 100, Color = Theme.Gold, At = UDim2.fromOffset(4, 410), Box = UDim2.new(1, -8, 0, 104), Z = 5 })
+			Kit.text(card, { Text = "coins", Size = 40, At = UDim2.fromOffset(4, 496), Box = UDim2.new(1, -8, 0, 42), Z = 5 })
+			buy(card, 316, UDim2.new(0.5, 0, 1, -28), Vector2.new(0.5, 1), robux(item.Price), "Lime", function()
 				if item.Id > 0 then
 					MarketplaceService:PromptProductPurchase(me, item.Id)
 				end
 			end)
+			if count == 3 then
+				Shine.stars(card, 4, 54, 7)
+				local tag = Kit.card(card, Color3.fromHex("f3141f"), 12, 5, { Size = UDim2.fromOffset(176, 56), Position = UDim2.new(1, -150, 0, 84), Rotation = 7, ZIndex = 8 })
+				Kit.text(tag, { Text = "Best!", Size = 46, Z = 9 })
+			end
 		end
 	end
 end
@@ -131,9 +151,14 @@ local function fill()
 	list.CanvasPosition = y
 end
 
-local tabs = Tabs.new(body, { { "Gloves", "GLOVES", "GloveCowboy" }, { "Passes", "PASSES", "PassLuck" }, { "Coins", "COINS", "Coin" } }, 300, 80, function(key)
+local tabs = Tabs.new(panel.Root, {
+	{ Key = "Gloves", Text = "Gloves", Icon = "GloveCowboy", Paint = "Orange" },
+	{ Key = "Passes", Text = "Passes", Icon = "PassLuck", Paint = "Lime" },
+	{ Key = "Coins", Text = "Coins", Icon = "CoinPile", Paint = "Yellow" },
+}, function(key)
 	page = key
 	list.CanvasPosition = Vector2.zero
+	panel.Title(TITLES[key])
 	fill()
 	Kit.cascade(list)
 end)
@@ -143,6 +168,7 @@ function Shop.open(key: string?)
 		page = key
 	end
 	tabs.Set(page)
+	panel.Title(TITLES[page])
 	fill()
 	panel.Open()
 	Kit.cascade(list)

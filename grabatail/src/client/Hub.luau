@@ -76,11 +76,11 @@ local function within(name: string): boolean
 end
 
 local zones: { Zone } = {
-	{ Name = "Gloves", Text = "SHOP", Paint = "Pink", Icon = "GloveCowboy", Host = 1, Pitch = 0.8, In = false, Seen = false, Open = function()
+	{ Name = "Gloves", Text = "Shop", Paint = "Pink", Icon = "GloveCowboy", Host = 1, Pitch = 0.8, In = false, Seen = false, Open = function()
 		Shop.open("Gloves")
 	end },
-	{ Name = "Trade", Text = "SELL", Paint = "Blue", Icon = "Tag", Host = 2, Pitch = 1.25, In = false, Seen = false, Open = function()
-		Pets.open()
+	{ Name = "Trade", Text = "Sell", Paint = "Blue", Icon = "Tag", Host = 2, Pitch = 1.25, In = false, Seen = false, Open = function()
+		Pets.sell()
 	end },
 }
 
@@ -117,7 +117,7 @@ local function build()
 	gates[1].Board.Enabled = false
 	local gui = Signs.bill(STATUE.Position + Vector3.new(0, 15.5 * STAND, 0), 10, 2.9, 110, folder, nil, 60)
 	local top = Signs.line(gui, 0, 0.52, Theme.Gold)
-	top.Text = "ANIMAL OF THE DAY"
+	top.Text = "Animal of the Day"
 	statueLine = Signs.line(gui, 0.52, 0.42, Theme.White)
 end
 
@@ -167,7 +167,7 @@ local function refresh()
 		beast:face("Run")
 		statue = beast
 		if statueLine then
-			statueLine.Text = info.Show .. "  5X GOLDEN"
+			statueLine.Text = info.Show .. "  5x Golden"
 		end
 	end
 end
@@ -190,7 +190,7 @@ local function choose()
 	if pick then
 		asking = "Gate" .. pick.World
 		local index = pick.World
-		Menu.ask("GRAB!", "Lime", "Grip", function()
+		Menu.ask("Grab!", "Lime", "Grip", function()
 			Run.begin(index)
 		end)
 		return
@@ -198,7 +198,7 @@ local function choose()
 	for _, gate in gates do
 		if gate.Shut and near(gate.At.Position) < GRAB then
 			asking = ""
-			Menu.ask("REACH " .. Util.comma(Worlds.List[gate.World].From) .. " m", "Grey", "Lock", function()
+			Menu.ask("Reach " .. Util.comma(Worlds.List[gate.World].From) .. " m", "Grey", "Lock", function()
 				Audio.play("No")
 				Toast.say("Reach " .. Util.comma(Worlds.List[gate.World].From) .. " m in one ride", true)
 			end)
@@ -217,12 +217,12 @@ local function choose()
 		local id = Others.best()
 		local player = if id then Players:GetPlayerByUserId(id) else nil
 		if player and id then
-			Menu.ask("JOIN " .. string.upper(player.DisplayName), "Orange", "Friends", function()
+			Menu.ask("Join " .. player.DisplayName, "Orange", "Friends", function()
 				Audio.play("Cannon")
 				Run.follow(id)
 			end)
 		else
-			Menu.ask("NOBODY IS RIDING", "Grey", "Friends", function()
+			Menu.ask("Nobody is riding", "Grey", "Friends", function()
 				Audio.play("No")
 			end)
 		end
@@ -234,11 +234,11 @@ local function choose()
 	local slots = Store.Profile.Slots
 	local price = Layout.price(slots)
 	if mine and price and near(Layout.sign(mine)) < 5.5 then
-		Menu.ask("UPGRADE " .. Util.short(price), if Store.coins() >= price then "Lime" else "Grey", "Up", Pets.build)
+		Menu.ask("Max pets " .. Util.short(price), if Store.coins() >= price then "Lime" else "Grey", "Up", Pets.build)
 		return
 	end
 	if mine and part and Layout.inside(mine, slots, part.CFrame.Position) then
-		Menu.ask("MY PEN", "Teal", "Paw", function()
+		Menu.ask("My pets", "Teal", "PawHeart", function()
 			Pets.open()
 		end)
 		return
