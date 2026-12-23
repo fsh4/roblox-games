@@ -137,7 +137,7 @@ def upload(filt=None):
     ids = json.load(open(IDS)) if os.path.exists(IDS) else {}
     todo = []
     for f in sorted(os.listdir(TMP)):
-        if not f.endswith(".glb") or not (f[:2] in ("A_", "W_", "P_", "H_")):
+        if not f.endswith(".glb") or f[:2] not in ("A_", "W_", "P_", "H_"):
             continue
         n = f[:-4]
         if filt and filt not in n:

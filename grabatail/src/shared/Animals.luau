@@ -1,4 +1,6 @@
 --!strict
+local Rarity = require(script.Parent.Rarity)
+
 export type Info = {
 	Name: string,
 	Show: string,
@@ -20,10 +22,34 @@ export type Info = {
 	Line: string,
 	Pitch: number?,
 	Voice: string,
+	Rarity: number,
+	Income: number,
 }
 
+local ranks = {
+	Common = "Chicken Pig Zebra Crocodile Penguin Raptor",
+	Uncommon = "Duck Sheep Ostrich Giraffe Capybara RedPanda ArcticFox Moose Triceratops",
+	Rare = "Goat Rhino Peacock PolarBear Ankylosaurus Stegosaurus",
+	Epic = "Cow Lion Gorilla SnowLeopard",
+	Legendary = "Elephant Tiger Mammoth TRex",
+	Mythic = "Dragon",
+	Secret = "Unicorn",
+}
+local rankOf: { [string]: number } = {}
+for rank, names in ranks do
+	for _, name in string.split(names, " ") do
+		rankOf[name] = Rarity.Index[rank]
+	end
+end
+local base = { Meadow = 1, Savanna = 8, Jungle = 45, Snow = 220, Dino = 1000, Any = 7 }
+
+local function round(value: number): number
+	local step = 10 ^ math.max(0, math.floor(math.log10(value)) - 1)
+	return math.floor(value / step + 0.5) * step
+end
+
 local function a(name: string, show: string, world: string, speed: number, patience: number, pull: number, bonus: number, rope: number, gait: string, voice: string, tail: { string }, line: string, extra: { [string]: any }?): Info
-	local info: any = { Name = name, Show = show, World = world, Speed = speed, Patience = patience, Pull = pull, Bonus = bonus, Rope = rope, Gait = gait, Voice = voice, Tail = tail, Line = line }
+	local info: any = { Name = name, Show = show, World = world, Speed = speed, Patience = patience, Pull = pull, Bonus = bonus, Rope = rope, Gait = gait, Voice = voice, Tail = tail, Line = line, Rarity = rankOf[name], Income = round(base[world] * Rarity.List[rankOf[name]].Pay) }
 	for key, value in extra or {} do
 		info[key] = value
 	end
@@ -61,7 +87,7 @@ local list: { Info } = {
 	a("Triceratops", "Triceratops", "Dino", 68, 12, 1.4, 17, 9, "Trot", "Grunt", { "8a72d8", "5d46a8" }, "Three horns, no brakes.", { Smash = true }),
 	a("TRex", "T-Rex", "Dino", 78, 7, 1.6, 20, 11, "Biped", "Roar", { "d9583f", "8a2f25" }, "Tiny arms. It cannot reach you.", { Smash = true }),
 	a("Dragon", "Dragon", "Dino", 84, 9, 1.5, 25, 11, "Fly", "Roar", { "3f6bff", "ffc53a" }, "It flies. You fly too.", { Fly = 10 }),
-	a("Unicorn", "Unicorn", "Any", 82, 14, 0.7, 40, 7, "Gallop", "Neigh", { "ff8fd0", "8fd8ff" }, "One in three hundred.", { Coins = true, Rare = true }),
+	a("Unicorn", "Unicorn", "Any", 82, 14, 0.7, 40, 7, "Gallop", "Neigh", { "ff8fd0", "8fd8ff" }, "Nobody will believe you.", { Coins = true, Rare = true }),
 }
 
 local Animals = { List = list, ByName = {} :: { [string]: Info }, Index = {} :: { [string]: number } }
@@ -71,10 +97,10 @@ for index, info in list do
 end
 
 Animals.Variants = {
-	{ Id = "N", Suffix = "", Name = "", Power = 1, Coins = 1, Odds = 0, Color = "ffffff" },
-	{ Id = "G", Suffix = "_G", Name = "Golden", Power = 2, Coins = 5, Odds = 1 / 22, Color = "ffcf2e" },
-	{ Id = "D", Suffix = "_D", Name = "Diamond", Power = 4, Coins = 15, Odds = 1 / 110, Color = "6fdcff" },
-	{ Id = "R", Suffix = "_R", Name = "Rainbow", Power = 8, Coins = 50, Odds = 1 / 550, Color = "ff7fe0" },
+	{ Id = "N", Suffix = "", Name = "", Power = 1, Coins = 1, Pay = 1, Odds = 0, Color = "ffffff" },
+	{ Id = "G", Suffix = "_G", Name = "Golden", Power = 2, Coins = 5, Pay = 3, Odds = 1 / 25, Color = "ffcf2e" },
+	{ Id = "D", Suffix = "_D", Name = "Diamond", Power = 4, Coins = 15, Pay = 8, Odds = 1 / 120, Color = "6fdcff" },
+	{ Id = "R", Suffix = "_R", Name = "Rainbow", Power = 8, Coins = 50, Pay = 25, Odds = 1 / 600, Color = "ff7fe0" },
 }
 
 function Animals.title(name: string, variant: number): string

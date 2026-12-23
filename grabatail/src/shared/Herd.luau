@@ -1,39 +1,67 @@
 --!strict
 local Animals = require(script.Parent.Animals)
+local Rarity = require(script.Parent.Rarity)
 local Worlds = require(script.Parent.Worlds)
 
 local Herd = {}
 
-local pools: { { string } } = {}
+export type Entry = { Name: string, Weight: number, Rank: number }
+export type Luck = { Boost: number, Gold: string?, First: boolean?, Stampede: boolean? }
+
+local BEFORE, AFTER, SECRET = 0.22, 0.05, 1 / 700
+
+local pools: { { Entry } } = {}
+local sums: { number } = {}
 for index, world in Worlds.List do
-	local pool = {}
+	local pool, sum = {}, 0
 	for _, info in Animals.List do
 		if not info.Rare then
 			local home = Worlds.Index[info.World]
-			if world.Any then
-				table.insert(pool, info.Name)
-			elseif home == index then
-				for _ = 1, 4 do
-					table.insert(pool, info.Name)
-				end
-			elseif home == index - 1 then
-				table.insert(pool, info.Name)
+			local share = if world.Any then (home / 5) ^ 2 elseif home == index then 1 elseif home == index - 1 then BEFORE elseif home == index + 1 then AFTER else 0
+			if share > 0 then
+				local weight = Rarity.List[info.Rarity].Weight * share
+				sum += weight
+				table.insert(pool, { Name = info.Name, Weight = weight, Rank = info.Rarity })
 			end
 		end
 	end
-	pools[index] = pool
+	pools[index], sums[index] = pool, sum
 end
 Herd.Pools = pools
 
-export type Luck = { Boost: number, Gold: string?, First: boolean? }
+function Herd.chance(name: string, world: number): number
+	if Animals.ByName[name].Rare then
+		return SECRET
+	end
+	for _, entry in pools[world] do
+		if entry.Name == name then
+			return entry.Weight / sums[world]
+		end
+	end
+	return pools[world][1].Weight / sums[world]
+end
+
+local function draw(pool: { Entry }, roll: number, boost: number): string
+	local sum = 0
+	for _, entry in pool do
+		sum += entry.Weight * (if entry.Rank >= 4 then boost else 1)
+	end
+	local at = roll * sum
+	for _, entry in pool do
+		at -= entry.Weight * (if entry.Rank >= 4 then boost else 1)
+		if at < 0 then
+			return entry.Name
+		end
+	end
+	return pool[#pool].Name
+end
 
 function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string, number)
 	local rng = Random.new(seed * 5 + k * 613)
-	local pool = pools[world]
-	local name = pool[rng:NextInteger(1, #pool)]
+	local name = draw(pools[world], rng:NextNumber(), luck.Boost)
 	local rare = rng:NextNumber()
 	local roll = rng:NextNumber()
-	if k > 2 and rare < luck.Boost / 300 then
+	if k > 2 and rare < SECRET * luck.Boost then
 		name = "Unicorn"
 	end
 	local variant = 1
@@ -42,6 +70,9 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 		local odds = Animals.Variants[index].Odds * luck.Boost
 		if index == 2 and luck.Gold == name then
 			odds *= 5
+		end
+		if luck.Stampede then
+			odds *= 3
 		end
 		if world > 5 then
 			odds *= 2

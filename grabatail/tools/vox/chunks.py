@@ -7,6 +7,7 @@ from vox import mix, mul, pack
 LEN = 200
 BEND = 32
 HILL = 12
+WIDE = 8
 RIVER = (68, 132)
 
 
@@ -66,22 +67,23 @@ BIOMES = dict(
 
 def canon(a):
     """height of the valley side by distance from the road centre, the same at every joint of every biome"""
+    a = a - WIDE
     return np.select([a < 25, a < 33, a < 41, a < 49, a < 57, a < 67, a < 79], [0, 1, 2, 4, 7, 16, 26], 34).astype(float)
 
 
 def chunk(biome, kind, seed):
     s = BIOMES[biome]
-    lo = -88 + (-BEND if kind == "C" else 0)
-    hi = 88 + (BEND if kind == "B" else 0)
+    lo = -96 + (-BEND if kind == "C" else 0)
+    hi = 96 + (BEND if kind == "B" else 0)
     f = Field(lo, hi, -LEN, 0)
     X, D = f.X.astype(float), -f.Z.astype(float)
-    A0 = np.abs(X - centre(kind, D))
+    A0 = np.abs(X - centre(kind, D)) - WIDE
     big = A0 > 30
     huge = A0 > 60
     X = np.where(huge, np.floor(X / 8) * 8 + 4, np.where(big, np.floor(X / 4) * 4 + 2, X))
     D = np.where(huge, np.floor(D / 8) * 8 + 4, np.where(big, np.floor(D / 4) * 4 + 2, D))
     R = X - centre(kind, D)
-    A = np.where(A0 < 26, A0, np.maximum(np.abs(R), 26))
+    A = np.where(A0 < 26, A0, np.maximum(np.abs(R) - WIDE, 26))
     S = np.where(R > 0, 1, -1)
     w = smooth((np.minimum(D, LEN - D) - 4) / 26)
     n1 = fbm(X, D, 46, seed + 1)
@@ -98,14 +100,14 @@ def chunk(biome, kind, seed):
         for q in range(5):
             cx = (12 + q * 41 + seed * 7) % LEN
             sx = 1 if (q + seed) % 2 else -1
-            px = centre(kind, np.array(cx, float)) + sx * (46 + (q * 17) % 22)
+            px = centre(kind, np.array(cx, float)) + sx * (54 + (q * 17) % 22)
             r = np.sqrt((X - px) ** 2 + (D - cx) ** 2)
             rr = 9 + (q * 5) % 7
             custom = custom + np.where(r < rr, -4, np.where(r < rr + 4, 3, 0)) * (A > 26)
     else:
         amp = dict(Meadow=13, Jungle=15, Snow=18, Dino=20).get(biome, 12)
         custom = ramp + np.where(wide > 58, (cell - .35) * amp + (cell2 - .5) * 3, (n2 - .4) * 2 * np.clip((wide - 24) / 14, 0, 1))
-    h = canon(A) * (1 - w) + custom * w
+    h = canon(A + WIDE) * (1 - w) + custom * w
     h = np.where(A < 24, 0, np.maximum(h, 0))
     water = None
     road = A < 21
@@ -114,7 +116,7 @@ def chunk(biome, kind, seed):
     h = h + up * np.where(A < 24, 1, ease)
     pond = np.zeros(X.shape, bool)
     if kind == "A":
-        cx, cd = -56 if seed % 2 else 56, 104
+        cx, cd = -64 if seed % 2 else 64, 104
         r = np.sqrt(((X - cx) / 22) ** 2 + ((D - cd) / 44) ** 2) + (n2 - .5) * .5
         side = S == np.sign(cx)
         pond = side & (r < 1) & (A > 27)
@@ -131,7 +133,7 @@ def chunk(biome, kind, seed):
         bank = (off >= half) & (off < half + 5) & (A > 24)
         h = np.where(bank & (h < 12), np.minimum(h, 1 + up * .4), h)
         h = np.where(pond, -5, h)
-        water = dict(x=0, d=mid, sx=176, sd=78, y=-1.4)
+        water = dict(x=0, d=mid, sx=192, sd=78, y=-1.4)
     H = np.where(h > 13, np.round(h / 3) * 3, np.round(h)).astype(int)
     H = np.where((A > 84 + 8) & (H < 30), 30, H)
     f.H = np.where(A < 24, np.where(pond, H, np.round(up).astype(int)), H)
@@ -154,7 +156,7 @@ def chunk(biome, kind, seed):
     T = np.where(A < 24, np.where((A < 22 + wob) & (A >= 20 + wob), re, T), T)
     T = np.where(rd, np.where(n3 > .56, r1, r0), T)
     for lane in (-1, 1):
-        rut = np.abs(R - lane * 7 - np.sin(D * .05) * 1.2) < 1
+        rut = np.abs(R - lane * 10 - np.sin(D * .05) * 1.2) < 1
         T = np.where(rd & rut & (np.floor(D / 6) % 5 != 0), r1, T)
     shore = pack(s["shore"])
     if kind in "AD":

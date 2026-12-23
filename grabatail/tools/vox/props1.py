@@ -26,32 +26,83 @@ def blob(p, blobs, cols, seed=1, sc=2):
     p.put(d, c)
 
 
-def tree(name, cols, seed=1, h=9, spread=1.0):
+def clump(p, c, r, cols, seed=0):
+    """one leaf ball with its own light: dark below, bright on top"""
+    r = r if isinstance(r, tuple) else (r, r * .84, r)
+    d = p.ell(c, r)
+    n = hash3(np.floor(p.X / 2), np.floor(p.Y / 2), np.floor(p.Z / 2), seed)
+    t = (p.Y - c[1]) / r[1] + (n - .5) * .34
+    col = np.select([t < -.42, t < .12, t < .6], [pack(cols[0]), pack(cols[1]), pack(cols[2])], pack(cols[3]))
+    p.put(d + (n > .9) * .8, col)
+
+
+def base(p, r, cols=("5fae3c", "74c54a"), tufts=7, seed=1):
+    """mossy disc under a prop, one brick high, with a few grass tufts"""
+    q = np.sqrt(p.X ** 2 + p.Z ** 2) + np.sin(np.arctan2(p.Z, p.X) * 5 + seed) * .7
+    p.put((q < r) & (p.Y < 1), cols[0])
+    p.paint((q < r - 1.6) & (p.Y < 1), cols[1])
+    g = np.random.RandomState(seed)
+    for _ in range(tufts):
+        a, k = g.uniform(0, 6.28), g.uniform(r * .55, r - 1.4)
+        x, z = int(math.cos(a) * k), int(math.sin(a) * k)
+        p.put(p.box(x, x + 1, 1, 2 + g.randint(0, 2), z, z + 1) & (p.v == 0), cols[1], True)
+
+
+def trunk(p, h, r0, r1, cols, seed=1, lean=0):
+    """round tapered trunk with a wide flare at the foot, bark rows and five roots"""
+    q = np.sqrt((p.X - lean * p.Y / h) ** 2 + p.Z ** 2)
+    an = np.arctan2(p.Z, p.X)
+    foot = np.clip(1 - p.Y / (r0 * 2.2), 0, 1) ** 2
+    rad = r0 + (r1 - r0) * np.clip(p.Y / h, 0, 1) + foot * r0 * (.55 + .4 * np.cos(an * 5 + seed))
+    k = (q < rad) & (p.Y < h) & (p.Y > 0)
+    p.put(k, cols[0])
+    row = np.floor(p.Y / 2)
+    v = hash3(np.floor(an * 2.4 + row * .5), row, 0, seed)
+    p.paint(k & (row % 2 == 0), cols[1])
+    p.paint(k & (v > .8), cols[2])
+
+
+def tree(name, cols, seed=1, h=11, spread=1.0):
+    cols = cols if len(cols) == 4 else (mul(cols[0], .78),) + tuple(cols)
+
     def f():
-        m, p = one(name, 1.0, (-13, 0, -13), (13, 34, 13))
-        p.put(p.chain([(0, 0, 0), (.4, h * .6, 0), (0, h + 3, .4)], (2.3, 1.6, 1.4)), BARK)
-        p.put(p.cap((0, 0, 0), (2.8, 0, 1.6), 1.4, .8) , BARK)
-        p.put(p.cap((0, 0, 0), (-2.6, 0, -1.2), 1.4, .8), BARK2)
-        p.paint((np.floor(p.X + p.Z) % 3 == 0) & (p.Y < h), BARK2)
+        m, p = one(name, .85, (-16, 0, -16), (16, 38, 16))
+        base(p, 7.4, seed=seed)
         r = np.random.RandomState(seed)
-        b = [((0, h + 7, 0), 7.2 * spread), ((4.6 * spread, h + 4.5, 2), 5.0), ((-4.8 * spread, h + 5, -1.6), 5.2), ((1, h + 4, -5), 4.6), ((-1.4, h + 11.5, 1), 5.0)]
-        b = [((c[0] + r.uniform(-.8, .8), c[1] + r.uniform(-.8, .8), c[2] + r.uniform(-.8, .8)), q) for c, q in b]
-        blob(p, b, cols, seed)
+        s = spread
+        trunk(p, h + 5, 2.5, 1.7, (BARK, BARK2, "9a6842"), seed, .6)
+        turn = r.uniform(0, 6.28)
+        for i in range(5):
+            a = turn + i * 2 * math.pi / 5 + r.uniform(-.16, .16)
+            q = r.uniform(4.8, 5.9)
+            y = h + (5.6 if i % 2 else 3.8) + r.uniform(-.4, .4)
+            if i % 2 == 0:
+                p.put(p.cap((0, h - 2.4, 0), (math.cos(a) * 5 * s, y - 1, math.sin(a) * 5 * s), 1.05, .9), BARK2)
+            clump(p, (math.cos(a) * 7.4 * s, y, math.sin(a) * 7.4 * s), (q, q * .84, q), cols, seed + i)
+        clump(p, (0, h + 9.4, 0), (7.6 * s, 6.4, 7.6 * s), cols, seed + 7)
+        clump(p, (r.uniform(-2, 2), h + 15.4, r.uniform(-2, 2)), (5.0 * s, 4.4, 5.0 * s), cols, seed + 9)
         return m
     return f
 
 
 def pine(name, cols, snow=None):
     def f():
-        m, p = one(name, 1.0, (-11, 0, -11), (11, 34, 11))
-        p.put(p.cap((0, 0, 0), (0, 8, 0), 1.5, 1.3), BARK)
-        for i, (y, r, h) in enumerate(((5, 8.4, 9), (12, 6.6, 8.5), (18.5, 4.8, 8), (25, 2.8, 7))):
+        m, p = one(name, .9, (-11, 0, -11), (11, 40, 11))
+        base(p, 5.6, ("dbe8f5", "f6fbff") if snow else ("4f9c46", "66b451"), 0 if snow else 5, 3)
+        trunk(p, 30, 1.7, .8, (BARK, BARK2, "9a6842"), 2)
+        q = np.sqrt(p.X ** 2 + p.Z ** 2)
+        an = np.arctan2(p.Z, p.X)
+        dark = mul(cols[0], .74)
+        for i, (y, r, h) in enumerate(((6, 9, 7), (12, 7.6, 7), (18, 6, 7), (24, 4.4, 6), (29.5, 2.8, 6))):
             t = (p.Y - y) / h
-            q = np.sqrt(p.X ** 2 + p.Z ** 2) + np.sin(np.arctan2(p.Z, p.X) * 8) * .5
-            k = (t > 0) & (t < 1) & (q < r * (1 - np.floor(t * 4) / 4 * .82))
-            p.put(k, cols[i % len(cols)])
+            edge = r * (1 - np.clip(t, 0, 1) ** .8 * .86) + np.where(np.sin(an * 9 + i * 1.7) > 0, .7, -.5) * (1 - t)
+            k = (t > 0) & (t < 1) & (q < edge) & ((t > .16) | (q > r * .34))
+            p.put(k, cols[1])
+            p.paint(k & (t < .3), cols[0])
+            p.paint(k & (t < .16), dark)
             if snow:
-                p.paint(k & (np.floor(t * 4 + .01) != np.floor((p.Y + 1 - y) / h * 4 + .01)), snow)
+                p.paint(k & (t > .3) & (q > edge - 1.8), snow)
+                p.paint(k & (t > .72), snow)
         return m
     return f
 

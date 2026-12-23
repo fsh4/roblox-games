@@ -9,10 +9,11 @@ import chunks
 import hub
 import props1
 import props2
+import props3
 import vox
-from chunks import BIOMES, LEN, centre, chunk, rise
+from chunks import BIOMES, LEN, WIDE, centre, chunk, rise
 
-PROPS = dict(props1.ALL, **props2.ALL)
+PROPS = {**props1.ALL, **props2.ALL, **props3.ALL}
 PIECES = dict(A1=("A", 3), A2=("A", 8), B=("B", 4), C=("C", 6), D=("D", 5))
 # near the road / in the fields / on the cliffs / one landmark: name -> weight, scale range
 DECO = dict(
@@ -45,19 +46,19 @@ def lay(biome, piece, f, water):
     def put(n, x, z, yaw, sc, rad=None):
         y = min(f.at(x, z), f.at(x + 1.5, z), f.at(x - 1.5, z), f.at(x, z + 1.5), f.at(x, z - 1.5))
         out.append((n, round(float(x), 1), int(y), round(float(z), 1), int(yaw), round(float(sc), 2)))
-        taken.append((x, z, (rad if rad is not None else BIG.get(n, 4) * sc) * .8))
+        taken.append((x, z, (rad if rad is not None else BIG.get(n, 4) * sc) * .95))
 
     def spot(lo, hi, rad, hmin=-1, hmax=12, side=None, tries=40):
         for _ in range(tries):
             dd = r.uniform(8, LEN - 8)
             s = side or (1 if r.rand() < .5 else -1)
             a = r.uniform(lo, hi)
-            x = float(centre(kind, np.array(dd))) + s * a
+            x = float(centre(kind, np.array(dd))) + s * (a + WIDE)
             z = -dd
             if a - rad * .8 < 23.5:
                 continue
             h = f.at(x, z)
-            if hmin <= h <= hmax and h >= 0 and ok(x, z, rad * .8) and abs(f.at(x + 3, z) - h) < 6 and abs(f.at(x - 3, z) - h) < 6:
+            if hmin <= h <= hmax and h >= 0 and ok(x, z, rad * .95) and abs(f.at(x + 3, z) - h) < 6 and abs(f.at(x - 3, z) - h) < 6:
                 return x, z
         return None
     n, sc = d["mark"][piece]
@@ -69,7 +70,7 @@ def lay(biome, piece, f, water):
             out[-1] = out[-1][:2] + (out[-1][2] + 6,) + out[-1][3:]
     if d.get("ribs") and piece in ("A1", "D"):
         q = 40 if piece == "A1" else 24
-        out.append((d["ribs"], round(float(centre(kind, np.array(float(q)))), 1), int(rise(kind, np.array(float(q)))), -q, 0, 2.1))
+        out.append((d["ribs"], round(float(centre(kind, np.array(float(q)))), 1), int(rise(kind, np.array(float(q)))), -q, 0, 2.7))
     if d.get("fence") and piece in ("A1", "A2", "B", "C"):
         for s in (1, -1):
             a = r.randint(8, 60)
@@ -78,7 +79,7 @@ def lay(biome, piece, f, water):
                 if dd < LEN - 8:
                     x0, x1 = float(centre(kind, np.array(dd - 5.7))), float(centre(kind, np.array(dd + 5.7)))
                     yaw = 90 + math.degrees(math.atan2(-(x1 - x0), 11.4)) * 1
-                    out.append(("Fence", round((x0 + x1) / 2 + s * 23.6, 1), 0, round(-dd, 1), int(round(yaw)), .95))
+                    out.append(("Fence", round((x0 + x1) / 2 + s * (23.6 + WIDE), 1), 0, round(-dd, 1), int(round(yaw)), .95))
     for zone, count, lo, hi, hm, hx in (("mid", 13, 32, 62, -1, 11), ("near", 11, 26, 40, -1, 6), ("top", 6, 62, 84, 13, 60)):
         for _ in range(count):
             n = pick(r, d[zone])
@@ -110,7 +111,7 @@ def prop(n):
     return n, ms, rig
 
 
-GROUPS = 4
+GROUPS = 5
 
 
 def build(pool, tmp, write_rigs):
@@ -139,9 +140,16 @@ def build(pool, tmp, write_rigs):
     ms = hub.split(f, sides)
     vox.write_glb(f"{tmp}/H_Hub.glb", ms)
     data["Hub"]["parts"] = {m["name"]: dict(size=[round(float(v), 2) for v in (m["P"].max(0) - m["P"].min(0))], centre=[round(float(v), 2) for v in (m["P"].max(0) + m["P"].min(0)) / 2]) for m in ms}
-    data["Hub"]["props"] = [[a[0], a[1], a[5] if len(a) > 5 else f.at(a[1], a[2]), a[2], a[3], a[4]] for a in hub.PLACES] + [["Gate" + w, x, f.at(x, z), z, yaw, .52] for w, (x, z, yaw) in hub.GATES.items()]
+    size = hub.shapes({n: PROPS[n]() for n in {r[0] for r in hub.PLACES} | {"PenGold"}})
+    clash = hub.audit(f, size)
+    if clash:
+        raise SystemExit(f"props inside each other: {clash}")
+    data["Hub"]["props"] = [list(r) for r in hub.layout(f)]
     data["Hub"]["gates"] = {w: dict(x=x, z=z, yaw=yaw) for w, (x, z, yaw) in hub.GATES.items()}
+    data["Hub"]["pens"] = [dict(x=x, z=z, yaw=yaw) for x, z, yaw in hub.PENS]
+    data["Hub"]["fall"] = dict(x=hub.FALL[0], w=hub.FALL[1] * 2, z=hub.BACK + 4, y=28)
     data["Hub"]["boxes"] = [list(b) for b in hub.boxes(f)]
+    data["Hub"]["solids"] = hub.solids(f, size)
     write_rigs("World", data)
     return data
 

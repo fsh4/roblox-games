@@ -133,24 +133,24 @@ def ramp():
 
 
 def arch(name, cols, topper):
-    """gate: two posts and a beam, 44 studs wide, painted per world; the sign text is added in the game"""
+    """gate: two posts and a beam, 60 studs wide, painted per world; the sign text is added in the game"""
     def f():
-        m, p = one(name, 1.2, (-23, 0, -5), (23, 32, 5))
+        m, p = one(name, 1.2, (-33, 0, -5), (33, 32, 5))
         a, b, c = cols
-        p.put(p.box2(17, 22, 0, 22, -2, 3), a)
+        p.put(p.box2(27, 32, 0, 22, -2, 3), a)
         p.paint((np.floor(p.Y / 3) % 2 == 0), b)
-        p.put(p.box2(16, 23, 0, 3, -3, 4), c)
-        p.put(p.box2(16, 23, 20, 23, -3, 4), c)
-        arc = 23 + 3.4 * np.cos(p.X / 22 * 1.4)
-        p.put((p.A < 21) & (p.Y > arc - 7.4) & (p.Y < arc + .6) & (p.Z > -2) & (p.Z < 3), c)
-        p.put((p.A < 16.4) & (p.Y > arc - 6.2) & (p.Y < arc - .8) & (((p.Z > -3) & (p.Z < 0)) | ((p.Z > 2) & (p.Z < 4))), a)
+        p.put(p.box2(26, 33, 0, 3, -3, 4), c)
+        p.put(p.box2(26, 33, 20, 23, -3, 4), c)
+        arc = 23 + 3.4 * np.cos(p.X / 32 * 1.4)
+        p.put((p.A < 31) & (p.Y > arc - 7.4) & (p.Y < arc + .6) & (p.Z > -2) & (p.Z < 3), c)
+        p.put((p.A < 26.4) & (p.Y > arc - 6.2) & (p.Y < arc - .8) & (((p.Z > -3) & (p.Z < 0)) | ((p.Z > 2) & (p.Z < 4))), a)
         topper(p)
         return m
     return f
 
 
 def top_meadow(p):
-    for i, x in enumerate((-19.5, 19.5)):
+    for i, x in enumerate((-29.5, 29.5)):
         for a in range(6):
             t = a * math.pi / 3
             p.put(p.ell((x + math.cos(t) * 2.4, 26.4 + math.sin(t) * 2.4, .5), (1.5, 1.5, 1.4)), "ffffff")
@@ -158,43 +158,43 @@ def top_meadow(p):
 
 
 def top_savanna(p):
-    for x in (-19.5, 19.5):
+    for x in (-29.5, 29.5):
         p.put(p.ell((x, 25.6, .5), (3, 3, 3)), "ffb52e")
         p.put(p.ell((x, 25.6, .5), (4.4, .8, .8)), "ff8a1f")
         p.put(p.ell((x, 25.6, .5), (.8, 4.4, .8)), "ff8a1f")
 
 
 def top_jungle(p):
-    for x in (-19.5, 19.5):
+    for x in (-29.5, 29.5):
         for i in range(6):
             a = i * math.pi / 3
             for q in range(7):
                 t = q / 6
                 p.put(p.ell((x + math.cos(a) * 5 * t, 23 + 3.6 * math.sin(t * 2.4), .5 + math.sin(a) * 4 * t), (1.3 - t * .6, .8, 1.3 - t * .6)), "3fb457" if i % 2 else "2f9a45")
-    p.put((p.A < 16) & (p.Y > 13 + 3 * np.sin(p.X * 1.1)) & (p.Y < 18.6) & (np.floor(p.X) % 4 == 0) & (p.Z > -2) & (p.Z < -1), "46b95c", True)
+    p.put((p.A < 26) & (p.Y > 13 + 3 * np.sin(p.X * 1.1)) & (p.Y < 18.6) & (np.floor(p.X) % 4 == 0) & (p.Z > -2) & (p.Z < -1), "46b95c", True)
 
 
 def top_snow(p):
-    for x in (-19.5, 19.5):
+    for x in (-29.5, 29.5):
         p.put(p.ell((x, 24.6, .5), (4, 3, 3.6)), "ffffff")
-    arc = 23 + 3.4 * np.cos(p.X / 22 * 1.4)
-    p.put((p.A < 21) & (p.Y > arc) & (p.Y < arc + 2) & (p.Z > -3) & (p.Z < 4), "ffffff")
+    arc = 23 + 3.4 * np.cos(p.X / 32 * 1.4)
+    p.put((p.A < 31) & (p.Y > arc) & (p.Y < arc + 2) & (p.Z > -3) & (p.Z < 4), "ffffff")
     d = 2 + 2.6 * np.abs(np.sin(p.X * .9))
-    p.put((p.A < 16) & (p.Y > arc - 7.4 - d) & (p.Y < arc - 7) & (p.Z > 0) & (p.Z < 1), "d6f2ff", True)
+    p.put((p.A < 26) & (p.Y > arc - 7.4 - d) & (p.Y < arc - 7) & (p.Z > 0) & (p.Z < 1), "d6f2ff", True)
 
 
 def top_dino(p):
-    for x in (-19.5, 19.5):
+    for x in (-29.5, 29.5):
         p.put(p.ell((x, 26, 0), (3, 2.8, 3)), "fff1d8")
         p.put(p.ell((x, 24.2, -1.6), (2.2, 1.6, 2)), "fff1d8")
         for d in (-1.2, 1.2):
             p.paint(p.ell((x + d, 26, -2.4), (.9, .9, 1.4)), "3a2f44", True)
-    for x in range(-14, 15, 4):
+    for x in range(-22, 23, 4):
         p.put(p.cap((x, 14.5, .5), (x, 18, .5), .4, 1.3), "fff1d8")
 
 
 def top_moon(p):
-    for x in (-19.5, 19.5):
+    for x in (-29.5, 29.5):
         p.put(p.ell((x, 26, .5), (3, 3, 3)), "ffe14a")
         p.cut(p.ell((x + (1.8 if x < 0 else -1.8), 27, .5), (2.6, 2.6, 4)))
 
@@ -216,16 +216,16 @@ def bridge():
 def roadbridge(name, a, b, c):
     """deck over the river of a D road piece; origin = middle of the piece at road level 0"""
     def f():
-        m, p = one(name, 1.0, (-26, -6, -25), (26, 20, 25))
+        m, p = one(name, 1.0, (-34, -6, -25), (34, 20, 25))
         deck = np.round(12 * np.sin(math.pi * np.clip((100 - p.Z) / 200, 0, 1)) ** 2)
         k = np.abs(p.Z) < 24
-        p.put(k & (p.A < 22) & (p.Y < deck) & (p.Y > deck - 2), a)
+        p.put(k & (p.A < 30) & (p.Y < deck) & (p.Y > deck - 2), a)
         p.paint(np.floor(p.Z / 2) % 2 == 0, b)
-        p.put(k & (p.A > 21) & (p.A < 23) & (p.Y > deck - 3) & (p.Y < deck + 1), c)
-        p.put(k & (p.A > 21) & (p.A < 23) & (p.Y > deck + 4) & (p.Y < deck + 5.1), c)
+        p.put(k & (p.A > 29) & (p.A < 31) & (p.Y > deck - 3) & (p.Y < deck + 1), c)
+        p.put(k & (p.A > 29) & (p.A < 31) & (p.Y > deck + 4) & (p.Y < deck + 5.1), c)
         for z in (-22, -11, 0, 11, 22):
-            p.put((p.A > 20.6) & (p.A < 23.6) & (np.abs(p.Z - z) < 1.6) & (p.Y < deck + 7), b)
-            p.put((p.A > 20) & (p.A < 24) & (np.abs(p.Z - z) < 2) & (p.Y > deck + 6) & (p.Y < deck + 8), "ffcf4a")
+            p.put((p.A > 28.6) & (p.A < 31.6) & (np.abs(p.Z - z) < 1.6) & (p.Y < deck + 7), b)
+            p.put((p.A > 28) & (p.A < 32) & (np.abs(p.Z - z) < 2) & (p.Y > deck + 6) & (p.Y < deck + 8), "ffcf4a")
         return m
     return f
 

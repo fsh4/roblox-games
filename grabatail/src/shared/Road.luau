@@ -72,7 +72,7 @@ local function add(list: { Item }, index: number, kind: string, s: number, u: nu
 end
 
 local function lane(rng: Random): number
-	return rng:NextInteger(-2, 2) * 6.5
+	return rng:NextInteger(-2, 2) * 9.5
 end
 
 function Road.items(self: Road, index: number): { Item }
@@ -99,31 +99,31 @@ function Road.items(self: Road, index: number): { Item }
 		end
 		local function row(at: number, u: number, bend: number)
 			for i = 0, 5 do
-				add(list, index, "Coin", at + i * 5, math.clamp(u + math.sin(i / 5 * math.pi) * bend, -16, 16), 0, 0)
+				add(list, index, "Coin", at + i * 5, math.clamp(u + math.sin(i / 5 * math.pi) * bend, -23, 23), 0, 0)
 			end
 		end
 		if early and slot < 3 then
-			row(s, if slot == 0 then 0 elseif slot == 1 then -7 else 7, 0)
+			row(s, if slot == 0 then 0 elseif slot == 1 then -9 else 9, 0)
 		elseif early and slot == 3 then
 			add(list, index, "Hitch", s, 0, 0, 0, nil, rng:NextInteger(1, 12))
 		elseif roll < 0.3 * world.Rocks then
 			local u = lane(rng)
 			rock(s, u)
-			local other = if u > 0 then u - 13 else u + 13
+			local other = if u > 0 then u - 16 else u + 16
 			if rng:NextNumber() < 0.25 * piece.World then
-				rock(s + rng:NextNumber(-2, 2), if math.abs(u) < 1 then 13 else -u)
+				rock(s + rng:NextNumber(-2, 2), if math.abs(u) < 1 then 18 else -u)
 			end
 			row(s - 12, other, 0)
 		elseif roll < 0.42 * world.Rocks then
 			local u = rng:NextInteger(0, 1) * 2 - 1
-			rock(s, u * 9.5)
-			rock(s + 2, u * -1.5)
-			row(s - 10, u * -13, 0)
+			rock(s, u * 14)
+			rock(s + 2, u * 1)
+			row(s - 10, u * -16, 0)
 		elseif roll < 0.6 then
-			row(s, lane(rng), rng:NextInteger(-1, 1) * 9)
+			row(s, lane(rng), rng:NextInteger(-1, 1) * 10)
 		elseif roll < 0.7 and piece.Kind ~= "D" and not ramp and slot < 4 then
 			ramp = true
-			local u = rng:NextInteger(-1, 1) * 8
+			local u = rng:NextInteger(-1, 1) * 12
 			add(list, index, "Ramp", s, u, 0, 7.5, "Ramp")
 			for i = 1, 7 do
 				local t = i / 8

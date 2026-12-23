@@ -5,7 +5,7 @@ local Instance, CFrame, Vector3 = roblox.Instance, roblox.CFrame, roblox.Vector3
 
 local data = luau.load(fs.readFile("src/shared/Data/World.luau"), { environment = { Vector3 = Vector3 } })()
 local props = {}
-for _, n in { "P_1", "P_2", "P_3", "P_4", "H_Hub" } do
+for _, n in { "P_1", "P_2", "P_3", "P_4", "P_5", "H_Hub" } do
 	for _, folder in roblox.deserializeModel(fs.readFile("assets/models/" .. n .. ".rbxm")) do
 		for _, part in folder:GetChildren() do
 			props[part.Name] = part
@@ -30,16 +30,21 @@ for _, row in data.Hub.props do
 	part.CastShadow = part.Size.Y > 5
 	part.Parent = hub
 end
-local water = Instance.new("Part")
-water.Name = "Pond"
-water.Anchored = true
-water.CanCollide, water.CanTouch, water.CanQuery, water.CastShadow = false, false, false, false
-water.Size = Vector3.new(96, 1, 96)
-water.CFrame = CFrame.new(66, -1.9, 110)
-water.Color = roblox.Color3.fromHex("2fc6d8")
-water.Transparency = 0.2
-water.Reflectance = 0.12
-water.Parent = hub
+local function sheet(name: string, size, at, color: string, clear: number, shine: number)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
+	part.Size = size
+	part.CFrame = CFrame.new(at)
+	part.Color = roblox.Color3.fromHex(color)
+	part.Transparency = clear
+	part.Reflectance = shine
+	part.Parent = hub
+end
+local fall = data.Hub.fall
+sheet("Pond", Vector3.new(146, 1, 74), Vector3.new(0, -1.9, 280), "2fc6d8", 0.2, 0.12)
+sheet("Fall", Vector3.new(fall.w - 0.4, fall.y + 1.6, 1), Vector3.new(fall.x, fall.y / 2 - 0.6, fall.z - 0.6), "7fe3f2", 0.12, 0)
 fs.writeDir("build")
 fs.writeFile("build/hub.rbxm", roblox.serializeModel({ hub }))
 print("hub", #hub:GetChildren())
