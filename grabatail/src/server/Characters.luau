@@ -1,14 +1,17 @@
 --!strict
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local Pens = require(ReplicatedStorage:WaitForChild("Shared").Pens)
 
 local Characters = {}
 
 local looks: { [number]: HumanoidDescription } = {}
-local SPAWN = Vector3.new(0, 3.2, 52)
+local SPAWN = Vector3.new(0, 3.2, 76)
 
 function Characters.spot(): CFrame
-	local at = SPAWN + Vector3.new(math.random(-60, 60) / 10, 0, math.random(-20, 60) / 10)
+	local at = SPAWN + Vector3.new(math.random(-80, 80) / 10, 0, math.random(-20, 40) / 10)
 	return CFrame.lookAt(at, at + Vector3.new(0, 0, -1))
 end
 
@@ -85,6 +88,11 @@ function Characters.spawn(player: Player)
 	end
 end
 
+function Characters.home(player: Player): CFrame
+	local index = player:GetAttribute("Pen")
+	return if type(index) == "number" then Pens.stand(index) else Characters.spot()
+end
+
 function Characters.hold(player: Player, on: boolean)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -94,7 +102,7 @@ function Characters.hold(player: Player, on: boolean)
 	if on then
 		root.Anchored = true
 	else
-		character:PivotTo(Characters.spot())
+		character:PivotTo(Characters.home(player))
 		root.Anchored = false
 	end
 end

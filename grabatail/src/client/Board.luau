@@ -1,0 +1,96 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Data = require(Shared.Data.World) :: any
+local Util = require(Shared.Util)
+local Net = require(script.Parent.Net)
+local Signs = require(script.Parent.Signs)
+local Icons = require(script.Parent.UI.Icons)
+local Kit = require(script.Parent.UI.Kit)
+local Theme = require(script.Parent.UI.Theme)
+
+local Board = {}
+local ROWS = 8
+local PX = 34
+type Line = { Back: Frame, Rank: TextLabel, Who: TextLabel, Value: TextLabel }
+type Face = { Lines: { Line } }
+local faces: { [string]: { Face } } = {}
+local MEDAL = { "ffc928", "cfd8ea", "e8935a" }
+
+local kinds = {
+	{ Key = "Best", Prop = "LedgerBest", Title = "FARTHEST RIDES", Icon = "Road", Show = function(value: number): string
+		return Util.comma(value) .. " m"
+	end },
+	{ Key = "Luck", Prop = "LedgerLuck", Title = "LUCKIEST CATCH", Icon = "Clover", Show = function(value: number): string
+		return "1 in " .. Util.short(value)
+	end },
+	{ Key = "Pen", Prop = "LedgerPen", Title = "RICHEST PENS", Icon = "Cash", Show = function(value: number): string
+		return "$" .. Util.short(value) .. "/s"
+	end },
+}
+
+local function label(parent: Instance, text: string, size: number, color: Color3, at: UDim2, box: UDim2, x: Enum.TextXAlignment): TextLabel
+	local item = Kit.new("TextLabel", { Text = text, Font = Theme.Title, TextSize = size, TextColor3 = color, TextXAlignment = x, TextTruncate = Enum.TextTruncate.AtEnd, Position = at, Size = box, ZIndex = 3, Parent = parent })
+	Kit.new("UIStroke", { Color = Theme.Ink, Thickness = size * 0.09, LineJoinMode = Enum.LineJoinMode.Round, Parent = item })
+	return item
+end
+
+local function face(at: CFrame, kind: any, parent: Instance): Face
+	local gui = Signs.screen(at, 19, 14.2, PX, parent)
+	local w = 19 * PX
+	local head = Kit.new("Frame", { BackgroundColor3 = Theme.White, Size = UDim2.fromOffset(w, 82), Parent = gui })
+	Kit.fade(head, Theme.Paint.Lime.Top, Theme.Paint.Lime.Face, 0.46)
+	local icon = Kit.new("ImageLabel", { Size = UDim2.fromOffset(92, 92), Position = UDim2.fromOffset(10, -5), ZIndex = 4, Parent = head })
+	Icons.set(icon, kind.Icon)
+	label(head, kind.Title, 54, Theme.White, UDim2.fromOffset(104, 0), UDim2.new(1, -112, 1, 0), Enum.TextXAlignment.Center)
+	local lines = {}
+	for index = 1, ROWS do
+		local back = Kit.new("Frame", { BackgroundColor3 = if index % 2 == 0 then Theme.Panel else Theme.Card, Size = UDim2.fromOffset(w - 28, 44), Position = UDim2.fromOffset(14, 92 + (index - 1) * 48), Parent = gui })
+		Kit.round(back, 12)
+		local tint = Util.hex(MEDAL[index] or "ffffff")
+		lines[index] = {
+			Back = back,
+			Rank = label(back, tostring(index), 34, tint, UDim2.fromOffset(4, 0), UDim2.new(0, 46, 1, 0), Enum.TextXAlignment.Center),
+			Who = label(back, "", 32, tint, UDim2.fromOffset(58, 0), UDim2.new(1, -270, 1, 0), Enum.TextXAlignment.Left),
+			Value = label(back, "", 32, Theme.Gold, UDim2.new(1, -206, 0, 0), UDim2.new(0, 196, 1, 0), Enum.TextXAlignment.Right),
+		}
+	end
+	return { Lines = lines }
+end
+
+local function fill(kind: any, rows: { any })
+	for _, item in faces[kind.Key] do
+		for index, line in item.Lines do
+			local row = rows[index]
+			line.Who.Text = if row then row[1] else ""
+			line.Value.Text = if row then kind.Show(row[2]) else ""
+			line.Rank.TextTransparency = if row then 0 else 0.6
+		end
+	end
+end
+
+function Board.start()
+	local folder = Instance.new("Folder")
+	folder.Name = "Boards"
+	folder.Parent = Workspace
+	for _, kind in kinds do
+		faces[kind.Key] = {}
+		for _, row in Data.Hub.props do
+			if row[1] == kind.Prop then
+				local at = CFrame.new(row[2], row[3], row[4]) * CFrame.Angles(0, math.rad(row[5]), 0)
+				table.insert(faces[kind.Key], face(at * CFrame.new(0, 13.6, -0.9), kind, folder))
+				table.insert(faces[kind.Key], face(at * CFrame.new(0, 13.6, 0.9) * CFrame.Angles(0, math.pi, 0), kind, folder))
+			end
+		end
+		fill(kind, {})
+	end
+	Net.on("Boards", function(data)
+		for _, kind in kinds do
+			fill(kind, data[kind.Key] or {})
+		end
+	end)
+end
+
+return Board

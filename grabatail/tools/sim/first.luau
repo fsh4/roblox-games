@@ -1,5 +1,6 @@
 local process = require("@lune/process")
 local World = require("./world")
+local roblox = require("@lune/roblox")
 local Engine = World.Engine
 local phone = process.args[1] == "phone"
 World.load("build/game.rbxl", if phone then { 844, 390 } else nil, phone)
@@ -9,12 +10,17 @@ local p1 = World.join(1, "Farx")
 World.run(0.6)
 local c1 = World.client(p1)
 World.run(2)
+local Run = World.module(c1, "Run")
 local function say(tag)
-	local Run = World.module(c1, "Run")
 	print(tag, string.format("t %.1f", Engine.Time), Run.State, "problems", World.problems())
 end
 say("hub")
 World.snapshot("hub", p1)
+local humanoid = p1.Character:FindFirstChildOfClass("Humanoid")
+Engine.data(humanoid).goal = roblox.Vector3.new(0, 3, 38)
+World.run(3)
+say("near")
+World.snapshot("near", p1)
 if phone then
 	World.button(c1, "Tails.Ask.AskButton")
 else
@@ -23,19 +29,11 @@ end
 World.run(0.5)
 say("grab")
 World.snapshot("wake", p1)
-local roblox = require("@lune/roblox")
-local function close(name, x, y, z)
-	local at = p1.Character.UpperTorso.CFrame.Position
-	World.snapshot(name, p1, { bare = true, fov = 50, cf = roblox.CFrame.lookAt(at + roblox.Vector3.new(x, y, z), at + roblox.Vector3.new(0, 0, -2)) })
-end
-close("c1", 7, 3, -3)
 World.run(1)
 World.snapshot("yank", p1)
 World.run(2.5)
 say("ride")
 World.snapshot("ride", p1)
-close("c2", 7, 4, 1)
-close("c3", 1.5, 6, 8)
 if phone then
 	local finger = {}
 	World.touch(c1, "InputBegan", finger, 420, 200)
@@ -46,8 +44,42 @@ else
 end
 World.run(0.6)
 World.snapshot("leap", p1)
-World.run(3)
+World.run(2.4)
 say("after leap")
 World.snapshot("after", p1)
-close("c4", -7, 3, -4)
+local waited = 0
+World.run(12, 30, function()
+	waited += 1
+	local sim = Run.now()
+	if not sim or sim.Phase == "Over" then
+		return false
+	end
+	if sim.Phase == "Drag" and sim.Lock and math.abs(sim.Lock.U - sim.U) < 5 and sim.T > 1 and sim.Top - sim.Start < 330 then
+		sim:tap()
+	end
+	return not (sim.Top - sim.Start > 340 and sim.Phase == "Drag")
+end)
+say("far")
+World.snapshot("far", p1)
+World.within(c1, Run.back)
+World.run(0.5)
+World.snapshot("safe", p1)
+World.run(1.75)
+say("wipe")
+World.snapshot("wipe", p1)
+World.run(0.9)
+World.snapshot("drop", p1)
+World.run(0.8)
+World.snapshot("shake", p1)
+World.run(0.8)
+World.snapshot("burst", p1)
+World.run(1)
+World.snapshot("reveal", p1)
+World.run(2)
+say("result")
+World.snapshot("result", p1)
+World.button(c1, "Tails.Result.Home")
+World.run(1.5)
+say("home")
+World.snapshot("home", p1)
 World.write(if phone then "build/mfirst.json" else "build/first.json")

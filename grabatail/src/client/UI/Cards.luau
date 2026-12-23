@@ -1,0 +1,74 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
+local Catch = require(Shared.Catch)
+local Rarity = require(Shared.Rarity)
+local Util = require(Shared.Util)
+local Icons = require(script.Parent.Icons)
+local Kit = require(script.Parent.Kit)
+local Theme = require(script.Parent.Theme)
+
+local Cards = {}
+
+function Cards.rank(name: string): Rarity.Rank
+	return Rarity.List[Animals.ByName[name].Rarity]
+end
+
+function Cards.rate(value: number): string
+	return "$" .. Util.short(value) .. "/s"
+end
+
+function Cards.odds(value: number): string
+	return "1 in " .. Util.short(value)
+end
+
+function Cards.plate(parent: Instance, rank: Rarity.Rank, radius: number, props: { [string]: any }): Frame
+	local frame = Kit.card(parent, Theme.White, radius, props.Line or 5, { Size = props.Size, Position = props.Position, LayoutOrder = props.LayoutOrder or 0, ZIndex = props.ZIndex or 3, AnchorPoint = props.AnchorPoint or Vector2.zero, Name = props.Name or "Plate" })
+	Kit.fade(frame, Util.hex(rank.Top), Util.hex(rank.Low))
+	Kit.round(Kit.studs(frame, 46, 0.86, 1), radius)
+	return frame
+end
+
+function Cards.animal(parent: Instance, name: string, variant: number, size: number, at: UDim2, known: boolean, z: number?): ImageLabel
+	local image = Kit.icon(parent, Icons.animal(name, variant), size, at, nil, z)
+	if not known then
+		image.ImageColor3 = Util.hex(Cards.rank(name).Dark):Lerp(Theme.Ink, 0.55)
+	end
+	return image
+end
+
+function Cards.title(parent: Instance, pet: Catch.Pet, size: number, at: UDim2, box: UDim2, x: Enum.TextXAlignment?, z: number?): TextLabel
+	local label = Kit.text(parent, { Text = Catch.title(pet), Size = size, At = at, Box = box, X = x, Z = z })
+	if pet.Variant > 1 then
+		Cards.dye(label, pet)
+	end
+	return label
+end
+
+function Cards.dye(label: TextLabel, pet: Catch.Pet)
+	local old = label:FindFirstChildOfClass("UIGradient")
+	if old then
+		old:Destroy()
+	end
+	if pet.Variant == 4 then
+		local k = ColorSequenceKeypoint.new
+		Kit.new("UIGradient", { Color = ColorSequence.new({ k(0, Color3.fromHex("ff6b7c")), k(0.25, Color3.fromHex("ffc94a")), k(0.5, Color3.fromHex("8dff5a")), k(0.75, Color3.fromHex("5fd0ff")), k(1, Color3.fromHex("d18bff")) }), Parent = label })
+	elseif pet.Variant > 1 then
+		Kit.fade(label, Theme.White, Util.hex(Animals.Variants[pet.Variant].Color))
+	else
+		local rank = Cards.rank(pet.Name)
+		Kit.fade(label, Util.hex(rank.Top), Util.hex(rank.Low):Lerp(Util.hex(rank.Top), 0.35))
+	end
+end
+
+function Cards.chip(parent: Instance, icon: string, text: string, color: Color3, h: number, order: number?): (Frame, TextLabel)
+	local chip = Kit.new("Frame", { Name = "Chip" .. icon, Size = UDim2.fromOffset(0, h), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = order or 0, ZIndex = 4, Parent = parent })
+	Kit.icon(chip, icon, h * 1.12, UDim2.new(0, h * 0.5, 0.5, 0), nil, 4)
+	local label = Kit.text(chip, { Text = text, Size = h * 0.82, Color = color, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(h * 1.1, 0), Box = UDim2.new(0, 0, 1, 0), Z = 4 })
+	label.AutomaticSize = Enum.AutomaticSize.X
+	return chip, label
+end
+
+return Cards

@@ -26,6 +26,7 @@ for name in infos do
 	end
 end
 parts.Windmill = { "Windmill", "Windmill_Sails" }
+parts.Crate = { "Crate", "Crate_Lid" }
 parts.Cannon = { "Cannon", "Cannon_Barrel" }
 Models.Infos = infos
 Models.Parts = parts

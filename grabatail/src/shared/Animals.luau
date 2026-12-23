@@ -26,7 +26,7 @@ export type Info = {
 	Income: number,
 }
 
-local ranks = {
+local ranks: { [string]: string } = {
 	Common = "Chicken Pig Zebra Crocodile Penguin Raptor",
 	Uncommon = "Duck Sheep Ostrich Giraffe Capybara RedPanda ArcticFox Moose Triceratops",
 	Rare = "Goat Rhino Peacock PolarBear Ankylosaurus Stegosaurus",
@@ -41,7 +41,7 @@ for rank, names in ranks do
 		rankOf[name] = Rarity.Index[rank]
 	end
 end
-local base = { Meadow = 1, Savanna = 8, Jungle = 45, Snow = 220, Dino = 1000, Any = 7 }
+local base: { [string]: number } = { Meadow = 1, Savanna = 8, Jungle = 45, Snow = 220, Dino = 1000, Any = 7 }
 
 local function round(value: number): number
 	local step = 10 ^ math.max(0, math.floor(math.log10(value)) - 1)

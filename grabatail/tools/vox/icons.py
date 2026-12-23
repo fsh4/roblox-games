@@ -7,6 +7,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
+import icons2
 import props2
 import vox
 from props1 import one
@@ -14,7 +15,7 @@ from sheet import TMP, cf, shoot
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMAGES = os.path.join(HERE, "../../assets/images")
-NAVY = (43, 35, 80)
+NAVY = icons2.INK
 DIGITS = {"2": ["01110", "10001", "00001", "00110", "01000", "10000", "11111"], "X": ["10001", "01010", "01010", "00100", "01010", "01010", "10001"]}
 
 
@@ -391,6 +392,9 @@ MAKE = dict(Coin=coin, Honey=props2.honey, Grip=grip, Tails=tails, Shop=shop, Gi
             GloveKing=hand("ffd23c", "ffffff", "e59a14", x_king), GloveRainbow=hand("ffffff", "fff4dc", "e8e2f4", x_rainbow), PassGrip=passgrip, PassCoins=passcoins, PassLuck=luck, Chance=chance, Coins1=coins(1), Coins2=coins(2), Coins3=coins(3), Heart=props2.heart)
 
 
+MAKE.update(icons2.MAKE)
+
+
 def outline(im, width, color=NAVY, soft=1.2):
     a = im.getchannel("A")
     big = a
@@ -451,6 +455,28 @@ def sheet(names, file):
     P.convert("RGB").save(f"{TMP}/shots/{file}.png")
 
 
+def swish():
+    model = MAKE["Swish"]()
+    for part in model.parts.values():
+        part.v, part.flat = part.v[::-1].copy(), part.flat[::-1].copy()
+    ms = model.mesh()
+    path = f"{TMP}/glb/I_Swish.glb"
+    vox.write_glb(path, ms)
+    P = np.concatenate([q["P"] for q in ms])
+    lo, hi = P.min(0), P.max(0)
+    mid = [float(v) for v in (lo + hi) / 2]
+    size = float(np.linalg.norm(hi - lo))
+    shoot([dict(name="_i_Swish", w=900, h=900, clear=True, items=[dict(glb=path, cf=cf())], parts=[], cam=dict(p=[mid[0], mid[1] + size * .25, mid[2] - size * 2.4], t=mid, fov=28), shadow=size, sunDir=[-.5, .9, -.75], sunPower=2.0, amb=2.1, ambTop="#ffffff", ambBottom="#cbb7d8")], TMP)
+    im = outline(fit(punch(Image.open(f"{TMP}/_i_Swish.png")), 620, 30), 16)
+    a = np.asarray(im.getchannel("A")) > 128
+    xs = np.where(a.any(axis=0))[0]
+    ys = np.where(a[:, xs[0] + 20])[0]
+    root = (int(xs[0]) + 30, int(ys.mean()))
+    S = Image.new("RGBA", (1240, 1240), (0, 0, 0, 0))
+    S.paste(im, (620 - root[0], 620 - root[1]))
+    S.resize((768, 768), Image.LANCZOS).save(f"{IMAGES}/Swish.png")
+
+
 def animals():
     scenes = json.load(open(HERE + "/../../build/cards.json"))
     for s in scenes:
@@ -465,9 +491,9 @@ def animals():
         v, i = s["name"].split("_")[2:]
         i = int(i)
         im = punch(Image.open(f"{TMP}/{s['name']}.png"), 1.1, 1.05)
-        im = outline(fit(im, 408, 22), 11).resize((204, 204), Image.LANCZOS)
-        S = sheets.setdefault(v, Image.new("RGBA", (1024, 1024), (0, 0, 0, 0)))
-        S.paste(im, (i % 5 * 204, i // 5 * 204))
+        im = outline(fit(im, 512, 28), 13).resize((256, 256), Image.LANCZOS)
+        S = sheets.setdefault(v + str(i // 16 + 1), Image.new("RGBA", (1024, 1024), (0, 0, 0, 0)))
+        S.paste(im, (i % 4 * 256, i % 16 // 4 * 256))
     for v, S in sheets.items():
         S.save(f"{IMAGES}/Animals{v}.png")
 
@@ -553,6 +579,11 @@ if __name__ == "__main__":
             sheet(ICONS, "Icons")
         elif what == "animals":
             animals()
+        elif what == "more":
+            sheet(icons2.MORE, "More")
+        elif what == "art":
+            icons2.art(IMAGES)
+            swish()
         elif what == "gear":
             sheet(GEAR, "Gear")
         else:

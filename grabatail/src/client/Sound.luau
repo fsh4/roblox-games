@@ -103,6 +103,27 @@ function Audio.loop(name: string, level: number, pitch: number?)
 	end
 end
 
+function Audio.place(name: string, at: Vector3, loud: number, far: number, parent: Instance): Sound?
+	local sound = make(name)
+	if sound then
+		local spot = Instance.new("Part")
+		spot.Name = "Voice"
+		spot.Anchored = true
+		spot.CanCollide, spot.CanTouch, spot.CanQuery, spot.CastShadow = false, false, false, false
+		spot.Transparency = 1
+		spot.Size = Vector3.one
+		spot.CFrame = CFrame.new(at)
+		spot.Parent = parent
+		sound.Looped = true
+		sound.Volume = loud
+		sound.RollOffMode = Enum.RollOffMode.InverseTapered
+		sound.RollOffMinDistance = far * 0.12
+		sound.RollOffMaxDistance = far
+		sound.Parent = spot
+	end
+	return sound
+end
+
 local songs: { [string]: Sound } = {}
 
 function Audio.song(name: string)

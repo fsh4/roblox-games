@@ -2,7 +2,7 @@
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
-local Wipe = {}
+local Wipe = { Busy = false }
 local gui = Instance.new("ScreenGui")
 gui.Name = "Wipe"
 gui.ResetOnSpawn = false
@@ -11,46 +11,57 @@ gui.ScreenInsets = Enum.ScreenInsets.None
 gui.DisplayOrder = 50
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
+local COUNT = 9
+local INK = Color3.fromHex("18122a")
+local COLORS = { Color3.fromHex("ff8a3c"), Color3.fromHex("fff0d2") }
+local sheet = Instance.new("Frame")
+sheet.Name = "Tail"
+sheet.AnchorPoint = Vector2.new(0.5, 0.5)
+sheet.Position = UDim2.fromScale(0.5, 0.5)
+sheet.Size = UDim2.fromScale(1.5, 2.2)
+sheet.Rotation = 14
+sheet.BackgroundTransparency = 1
+sheet.Visible = false
+sheet.Parent = gui
+
 local bars: { Frame } = {}
-local COLORS = { Color3.fromHex("ff5fa2"), Color3.fromHex("fff4dc") }
-for index = 1, 8 do
+for index = 1, COUNT do
 	local bar = Instance.new("Frame")
 	bar.BorderSizePixel = 0
 	bar.BackgroundColor3 = COLORS[index % 2 + 1]
-	bar.Size = UDim2.new(1 / 8, 2, 1, 80)
-	bar.Position = UDim2.new((index - 1) / 8, -1, -1.3, -80)
-	bar.Visible = false
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = bar
-	bar.Parent = gui
+	bar.Size = UDim2.new(1 / COUNT, 2, 1, 0)
+	bar.Parent = sheet
+	local edge = Instance.new("UIStroke")
+	edge.Color = INK
+	edge.Thickness = 5
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Parent = bar
 	bars[index] = bar
 end
 
-local busy = false
+local function slide(time: number, from: number, to: number, style: Enum.EasingDirection)
+	for index, bar in bars do
+		local x = (index - 1) / COUNT
+		bar.Position = UDim2.new(x, -1, from, 0)
+		TweenService:Create(bar, TweenInfo.new(time, Enum.EasingStyle.Quad, style, 0, false, (index - 1) * 0.018), { Position = UDim2.new(x, -1, to, 0) }):Play()
+	end
+end
 
 function Wipe.close(middle: () -> ())
-	if busy then
+	if Wipe.Busy then
 		middle()
 		return
 	end
-	busy = true
-	for index, bar in bars do
-		bar.Visible = true
-		bar.Position = UDim2.new((index - 1) / 8, -1, -1.3, -80)
-		TweenService:Create(bar, TweenInfo.new(0.26, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, (index % 2) * 0.05), { Position = UDim2.new((index - 1) / 8, -1, 0, -40) }):Play()
-	end
-	task.delay(0.36, function()
+	Wipe.Busy = true
+	sheet.Visible = true
+	slide(0.24, -1.05, 0, Enum.EasingDirection.Out)
+	task.delay(0.42, function()
 		middle()
-		task.wait(0.12)
-		for index, bar in bars do
-			TweenService:Create(bar, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, (index % 2) * 0.05), { Position = UDim2.new((index - 1) / 8, -1, 1.3, 40) }):Play()
-		end
-		task.wait(0.4)
-		for _, bar in bars do
-			bar.Visible = false
-		end
-		busy = false
+		task.wait(0.1)
+		slide(0.28, 0, 1.05, Enum.EasingDirection.In)
+		task.wait(0.46)
+		sheet.Visible = false
+		Wipe.Busy = false
 	end)
 end
 

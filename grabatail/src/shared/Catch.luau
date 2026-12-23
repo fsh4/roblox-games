@@ -74,7 +74,7 @@ function Catch.title(pet: Pet): string
 	return table.concat(parts, " ")
 end
 
-function Catch.total(pets: { Pet }): number
+function Catch.total(pets: { any }): number
 	local sum = 0
 	for _, pet in pets do
 		if not pet.Barn then

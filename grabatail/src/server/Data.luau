@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 
+local Catch = require(Shared.Catch)
+
 export type Profile = {
 	Version: number,
 	Coins: number,
@@ -24,6 +26,12 @@ export type Profile = {
 	Chances: number,
 	Friends: number,
 	Joined: number,
+	Pets: { Catch.Pet },
+	NextId: number,
+	Slots: number,
+	Luckiest: number,
+	Seen: number,
+	Caught: number,
 }
 
 local Data = {}
@@ -32,8 +40,9 @@ local AUTO = 120
 
 local function fresh(): Profile
 	return {
-		Version = 1, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Grabs = 0,
+		Version = 2, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Grabs = 0,
 		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Friends = 0, Joined = os.time(),
+		Pets = {}, NextId = 1, Slots = 4, Luckiest = 0, Seen = os.time(), Caught = 0,
 	}
 end
 
@@ -67,6 +76,7 @@ local function write(player: Player, release: boolean): boolean
 		return false
 	end
 	local key = "u" .. player.UserId
+	slot.Profile.Seen = os.time()
 	for try = 1, 4 do
 		local ok, result = pcall(function()
 			return (store :: DataStore):UpdateAsync(key, function(old: any)

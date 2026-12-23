@@ -7,203 +7,77 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Data = require(Shared.Data.World) :: any
+local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Beast = require(script.Parent.Beast)
+local Board = require(script.Parent.Board)
+local Camera = require(script.Parent.Camera)
+local Crate = require(script.Parent.Crate)
 local Fx = require(script.Parent.Fx)
+local Lobby = require(script.Parent.Lobby)
 local Marks = require(script.Parent.Marks)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
-local Net = require(script.Parent.Net)
 local Others = require(script.Parent.Others)
+local Pen = require(script.Parent.Pen)
 local RoadView = require(script.Parent.RoadView)
 local Run = require(script.Parent.Run)
+local Signs = require(script.Parent.Signs)
+local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
-local Kit = require(script.Parent.UI.Kit)
 local Menu = require(script.Parent.UI.Menu)
-local Panels = require(script.Parent.UI.Panels)
+local Pets = require(script.Parent.UI.Pets)
+local Result = require(script.Parent.UI.Result)
+local Shop = require(script.Parent.UI.Shop)
+local Theme = require(script.Parent.UI.Theme)
+local Toast = require(script.Parent.UI.Toast)
 
 local Hub = {}
 local me = Players.LocalPlayer
+local GRAB = 11
+local STATUE = CFrame.new(0, 4, 118)
 
 local folder = Instance.new("Folder")
 folder.Name = "HubLive"
 folder.Parent = Workspace
 
-type Pad = { World: number, At: CFrame, Beast: Beast.Beast?, Board: BillboardGui, Title: TextLabel, Line: TextLabel, Name: string }
-local pads: { Pad } = {}
+type Gate = { World: number, At: CFrame, Beast: Beast.Beast?, Title: TextLabel, Line: TextLabel, Board: BillboardGui, Name: string, Shut: MeshPart?, Mouth: CFrame }
+local gates: { Gate } = {}
 local statue: Beast.Beast?
+local statueLine: TextLabel?
 local clock = 0
 local nap = 0
-local CANNON = Vector3.new(-31, 1, 15)
-local STALL = Vector3.new(35, 1, 19)
 
-local function spot(name: string): { any }
-	for _, row in Data.Hub.props do
-		if row[1] == name then
-			return row
-		end
-	end
-	return { name, 0, 0, 0, 0, 1 }
+local function root(): BasePart?
+	local character = me.Character
+	return if character then character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 end
 
-local function base(row: { any }): CFrame
-	return CFrame.new(row[2], row[3], row[4]) * CFrame.Angles(0, math.rad(row[5]), 0)
-end
-
-local function place(name: string): MeshPart
-	local part = Models.clone(name)
-	part.Parent = folder
-	return part
-end
-
-local function sign(at: Vector3, w: number, h: number): (BillboardGui, TextLabel, TextLabel)
-	local holder = Instance.new("Part")
-	holder.Anchored = true
-	holder.CanCollide, holder.CanTouch, holder.CanQuery, holder.CastShadow = false, false, false, false
-	holder.Transparency = 1
-	holder.Size = Vector3.one
-	holder.CFrame = CFrame.new(at)
-	holder.Parent = folder
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(w, h)
-	gui.LightInfluence = 0
-	gui.MaxDistance = 170
-	gui.Adornee = holder
-	gui.Parent = holder
-	local function line(y: number, tall: number, color: Color3): TextLabel
-		local label = Instance.new("TextLabel")
-		label.BackgroundTransparency = 1
-		label.Position = UDim2.fromScale(0, y)
-		label.Size = UDim2.fromScale(1, tall)
-		label.Font = Kit.Title
-		label.TextScaled = true
-		label.TextColor3 = color
-		label.Text = ""
-		label.Parent = gui
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = Kit.Navy
-		stroke.Thickness = 3
-		stroke.LineJoinMode = Enum.LineJoinMode.Round
-		stroke.Parent = label
-		return label
-	end
-	return gui, line(0, 0.58, Kit.White), line(0.58, 0.42, Kit.Yellow)
-end
-
-local function board(row: { any }, title: string): Frame
-	local scale = row[6]
-	local part = Instance.new("Part")
-	part.Name = "Screen"
-	part.Anchored = true
-	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
-	part.Transparency = 1
-	part.Size = Vector3.new(16 * 1.1 * scale, 12.8 * 1.1 * scale, 0.2)
-	part.CFrame = base(row) * CFrame.new(0, 10.4 * scale, -0.55 * scale)
-	part.Parent = folder
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-	gui.CanvasSize = Vector2.new(660, 528)
-	gui.LightInfluence = 0
-	gui.Adornee = part
-	gui.Parent = part
-	local list = Kit.new("Frame", { Position = UDim2.fromOffset(24, 84), Size = UDim2.new(1, -48, 1, -96), Parent = gui })
-	local head = Kit.new("TextLabel", { Text = title, Font = Kit.Title, TextSize = 58, TextColor3 = Kit.Yellow, Size = UDim2.new(1, 0, 0, 80), Position = UDim2.fromOffset(0, 6), Parent = gui })
-	local _ = head
-	return list
-end
-
-local boards: { [string]: Frame } = {}
-
-local function fill(list: Frame, rows: { any }, unit: string)
-	for _, item in list:GetChildren() do
-		item:Destroy()
-	end
-	for index = 1, 8 do
-		local row = rows[index]
-		local y = (index - 1) * 53
-		local color = if index == 1 then Kit.Yellow elseif index == 2 then Color3.fromHex("dfe6f5") elseif index == 3 then Color3.fromHex("f0a56a") else Kit.White
-		Kit.new("TextLabel", { Text = tostring(index), Font = Kit.Title, TextSize = 38, TextColor3 = color, Size = UDim2.fromOffset(50, 50), Position = UDim2.fromOffset(0, y), Parent = list })
-		Kit.new("TextLabel", { Text = if row then row[1] else "...", Font = Kit.Title, TextSize = 36, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.fromOffset(340, 50), Position = UDim2.fromOffset(62, y), Parent = list })
-		Kit.new("TextLabel", { Text = if row then Util.comma(row[2]) .. unit else "", Font = Kit.Title, TextSize = 36, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Right, Size = UDim2.fromOffset(200, 50), Position = UDim2.new(1, -200, 0, y), Parent = list })
-	end
-end
-
-local spin: { { Part: MeshPart, Step: (number) -> CFrame } } = {}
-local statueLine: TextLabel
-local cannonLine: TextLabel
-
-local function moving()
-	local mill = base(spot("Windmill"))
-	local sails = place("Windmill_Sails")
-	local hub = Models.Infos.Windmill_Sails
-	table.insert(spin, { Part = sails, Step = function(t: number)
-		return mill * CFrame.new(hub.pivot) * CFrame.Angles(0, 0, t * 0.7) * CFrame.new(hub.centre)
-	end })
-	local ferris = base(spot("Ferris"))
-	local wheel = place("Ferris_Wheel")
-	local axle = Models.Infos.Ferris_Wheel
-	table.insert(spin, { Part = wheel, Step = function(t: number)
-		return ferris * CFrame.new(axle.pivot) * CFrame.Angles(0, 0, t * 0.22) * CFrame.new(axle.centre)
-	end })
-	local cabinInfo = Models.Infos.Ferris_Cabin
-	for index = 1, 8 do
-		local cabin = place("Ferris_Cabin")
-		table.insert(spin, { Part = cabin, Step = function(t: number)
-			local a = t * 0.22 + (index - 1) * math.pi / 4
-			return ferris * CFrame.new(axle.pivot + Vector3.new(math.cos(a), math.sin(a), 0) * 22.8) * CFrame.Angles(0, 0, math.sin(t * 1.3 + index) * 0.06) * CFrame.new(cabinInfo.centre)
-		end })
-	end
-	local cannon = base(spot("Cannon"))
-	local barrel = place("Cannon_Barrel")
-	local tube = Models.Infos.Cannon_Barrel
-	table.insert(spin, { Part = barrel, Step = function(t: number)
-		return cannon * CFrame.new(tube.pivot) * CFrame.Angles(0.55 + math.sin(t * 0.8) * 0.05, math.sin(t * 0.5) * 0.12, 0) * CFrame.new(tube.centre)
-	end })
-	local balloon = place("Balloon")
-	local air = Models.Infos.Balloon
-	table.insert(spin, { Part = balloon, Step = function(t: number)
-		return CFrame.new(22 + math.sin(t * 0.11) * 8, 46 + math.sin(t * 0.5) * 2.4, 128) * CFrame.Angles(0, t * 0.08, math.sin(t * 0.4) * 0.03) * CFrame.new(air.centre)
-	end })
+local function near(at: Vector3): number
+	local part = root()
+	return if part then ((part.CFrame.Position - at) * Vector3.new(1, 0, 1)).Magnitude else math.huge
 end
 
 local function build()
-	moving()
 	for index, world in Worlds.List do
-		local at: CFrame
-		if index == 1 then
-			at = CFrame.new(0, 0, 34)
-		else
+		local at, mouth, high = CFrame.new(0, 0, 30), CFrame.new(), 13
+		if index > 1 then
 			local gate = Data.Hub.gates[world.Name]
-			local front = CFrame.new(gate.x, 0, gate.z) * CFrame.Angles(0, math.rad(gate.yaw), 0)
-			local one = front * CFrame.new(0, 0, -13)
-			local two = front * CFrame.new(0, 0, 13)
-			local middle = Vector3.new(0, 0, 96)
-			at = if (one.Position - middle).Magnitude < (two.Position - middle).Magnitude then one * CFrame.Angles(0, math.pi, 0) else two
+			mouth = CFrame.new(gate.x, 0, gate.z) * CFrame.Angles(0, math.rad(gate.yaw), 0)
+			at = CFrame.new(mouth * Vector3.new(0, 0, -15)) * CFrame.Angles(0, math.rad(gate.yaw) + math.pi, 0)
+			high = 26
 		end
-		local gui, title, line = sign(at.Position + Vector3.new(0, if index == 1 then 13 else 12, 0), 15, 4.6)
-		pads[index] = { World = index, At = at, Board = gui, Title = title, Line = line, Name = "" }
+		local gui = Signs.bill(if index == 1 then at.Position + Vector3.new(0, high, 0) else mouth * Vector3.new(0, high, -4), 20, 6, 220, folder)
+		local title = Signs.line(gui, 0, 0.6, Theme.White)
+		local line = Signs.line(gui, 0.6, 0.4, Theme.Gold)
+		gates[index] = { World = index, At = at, Title = title, Line = line, Board = gui, Name = "", Mouth = mouth }
 	end
-	pads[1].Board.Enabled = false
-	local _, podium, sub = sign(Vector3.new(0, 17, 78), 17, 4.8)
-	podium.Text = "GOLDEN ANIMAL OF THE DAY"
-	podium.TextColor3 = Kit.Yellow
-	sub.TextColor3 = Kit.White
-	statueLine = sub
-	local _, cannonTitle, cannonSub = sign(CANNON + Vector3.new(0, 9.5, 0), 14, 4.2)
-	cannonTitle.Text = "RIDE TOGETHER"
-	cannonLine = cannonSub
-	local rows = {}
-	for _, row in Data.Hub.props do
-		if row[1] == "Board" then
-			table.insert(rows, row)
-		end
-	end
-	boards.Best = board(rows[1], "FARTHEST RIDES")
-	boards.Tails = board(rows[2], "MOST TAILS")
-	fill(boards.Best, {}, "")
-	fill(boards.Tails, {}, "")
+	gates[1].Board.Enabled = false
+	local gui = Signs.bill(STATUE.Position + Vector3.new(0, 14, 0), 19, 5.4, 170, folder)
+	local top = Signs.line(gui, 0, 0.52, Theme.Gold)
+	top.Text = "ANIMAL OF THE DAY"
+	statueLine = Signs.line(gui, 0.52, 0.42, Theme.White)
 end
 
 local function refresh()
@@ -211,26 +85,38 @@ local function refresh()
 	if not profile then
 		return
 	end
-	for index, pad in pads do
+	if Run.State == "Run" or Run.State == "Follow" then
+		return
+	end
+	for index, gate in gates do
 		local world = Worlds.List[index]
 		local open = index == 1 or profile.Best >= world.From
-		pad.Title.Text = world.Show
-		pad.Title.TextColor3 = Util.hex(world.Color):Lerp(Kit.White, 0.45)
-		pad.Line.Text = if open then "Start from " .. Util.comma(world.From) .. " m" else "Reach " .. Util.comma(world.From) .. " m to unlock"
-		pad.Line.TextColor3 = if open then Kit.Lime else Kit.Yellow
+		gate.Title.Text = world.Show
+		gate.Title.TextColor3 = Util.hex(world.Color):Lerp(Theme.White, 0.42)
+		gate.Line.Text = if open then "Start at " .. Util.comma(world.From) .. " m" else "Reach " .. Util.comma(world.From) .. " m"
+		gate.Line.TextColor3 = if open then Theme.Cash else Theme.Gold
+		if index > 1 and not open and not gate.Shut then
+			local boards = Models.clone("Shut")
+			boards.CFrame = gate.Mouth * CFrame.new(0, 1, -0.6) * Models.offset("Shut", 1)
+			boards.Parent = folder
+			gate.Shut = boards
+		elseif open and gate.Shut then
+			gate.Shut:Destroy()
+			gate.Shut = nil
+		end
 		local offer = if offers then offers[index] else nil
-		local want = if open and offer and Run.State ~= "Run" then offer.Name .. offer.Variant else ""
-		if pad.Name ~= want then
-			if pad.Beast then
-				pad.Beast:free()
-				pad.Beast = nil
+		local want = if open and offer then offer.Name .. offer.Variant else ""
+		if gate.Name ~= want then
+			if gate.Beast then
+				gate.Beast:free()
+				gate.Beast = nil
 			end
-			pad.Name = want
+			gate.Name = want
 			if want ~= "" and offer then
 				local beast = Beast.new(offer.Name, offer.Variant, folder)
 				beast:face("Sleep")
 				beast.Fold = 1
-				pad.Beast = beast
+				gate.Beast = beast
 			end
 		end
 	end
@@ -239,50 +125,96 @@ local function refresh()
 		local beast = Beast.new(profile.Gold, 2, folder)
 		beast:face("Run")
 		statue = beast
-		statueLine.Text = info.Show .. ": 5x golden chance"
+		if statueLine then
+			statueLine.Text = info.Show .. "  5X GOLDEN"
+		end
 	end
 end
 
-local function near(at: Vector3): number
-	local character = me.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	return if root then ((root.Position - at) * Vector3.new(1, 0, 1)).Magnitude else math.huge
-end
-
+local asking = ""
 local function choose()
 	if not Menu.free() or Run.State ~= "Hub" then
+		asking = ""
 		return
 	end
-	local best, pick = 38, nil
-	for _, pad in pads do
-		if pad.Beast then
-			local far = near(pad.At.Position) + (if pad.World == 1 then 0 else 21)
+	local best, pick = GRAB, nil
+	for _, gate in gates do
+		if gate.Beast then
+			local far = near(gate.At.Position)
 			if far < best then
-				best, pick = far, pad
+				best, pick = far, gate
 			end
 		end
 	end
 	if pick then
+		asking = "Gate" .. pick.World
 		local index = pick.World
-		Menu.ask("GRAB!", Kit.Lime, function()
+		Menu.ask("GRAB!", "Lime", "Grip", function()
 			Run.begin(index)
 		end)
 		return
 	end
-	if near(CANNON) < 14 then
+	for _, gate in gates do
+		if gate.Shut and near(gate.At.Position) < GRAB then
+			asking = ""
+			Menu.ask("LOCKED", "Grey", "Lock", function()
+				Audio.play("No")
+				Toast.say("Reach " .. Util.comma(Worlds.List[gate.World].From) .. " m in one ride", true)
+			end)
+			return
+		end
+	end
+	if near(Vector3.new(-47, 0, 48)) < 9 then
+		if asking ~= "Gloves" then
+			asking = "Gloves"
+			Lobby.greet(1)
+			Audio.play("Hello", 0.8)
+		end
+		Menu.ask("GLOVES", "Pink", "GloveCowboy", function()
+			Shop.open("Gloves")
+		end)
+		return
+	end
+	if near(Vector3.new(47, 0, 48)) < 9 then
+		if asking ~= "Trade" then
+			asking = "Trade"
+			Lobby.greet(2)
+			Audio.play("Hello", 1.25)
+		end
+		Menu.ask("SELL", "Blue", "Tag", function()
+			Pets.open()
+		end)
+		return
+	end
+	if near(Vector3.new(129, 0, 56)) < 9 then
+		asking = "Cannon"
 		local id = Others.best()
 		local player = if id then Players:GetPlayerByUserId(id) else nil
 		if player and id then
-			Menu.ask("RIDE WITH " .. string.upper(player.DisplayName), Kit.Pink, function()
+			Menu.ask("JOIN " .. string.upper(player.DisplayName), "Orange", "Friends", function()
+				Audio.play("Cannon")
 				Run.follow(id)
 			end)
 		else
-			Menu.ask("NOBODY IS RIDING", Kit.Grey, function() end)
+			Menu.ask("NOBODY IS RIDING", "Grey", "Friends", function()
+				Audio.play("No")
+			end)
 		end
 		return
 	end
-	if near(STALL) < 13 then
-		Menu.ask("OPEN SHOP", Kit.Pink, Panels.openShop)
+	asking = ""
+	local mine = Pen.mine()
+	local part = root()
+	if mine and part and Layout.inside(mine, part.CFrame.Position) then
+		local slots = Store.Profile.Slots
+		local price = Layout.price(slots)
+		if price and near(Layout.pad(mine, slots + 1).Position) < 7 then
+			Menu.ask("NEW SPOT " .. Util.short(price), if Store.coins() >= price then "Lime" else "Grey", "Coin", Pets.build)
+			return
+		end
+		Menu.ask("ANIMALS", "Teal", "Paw", function()
+			Pets.open()
+		end)
 		return
 	end
 	Menu.ask(nil)
@@ -290,51 +222,111 @@ end
 
 local function step(dt: number)
 	clock += dt
-	for _, item in spin do
-		Mover.put(item.Part, item.Step(clock))
-	end
+	Lobby.step(dt)
+	Pen.step(dt)
 	nap -= dt
 	local puff = nap <= 0
 	if puff then
 		nap = 1.1
 	end
-	for _, pad in pads do
-		local beast = pad.Beast
+	for _, gate in gates do
+		local beast = gate.Beast
 		if beast then
-			beast:pose(pad.At, 0, 0, 0, dt)
-			if puff and near(pad.At.Position) < 90 then
+			beast:pose(gate.At, 0, 0, 0, dt)
+			if puff and near(gate.At.Position) < 90 then
 				Fx.burst("Sleep", beast.Head.Position + Vector3.new(0, 1.5, 0), 1)
 			end
 		end
 	end
 	if statue then
-		statue:pose(CFrame.new(0, 3.2, 78) * CFrame.Angles(0, clock * 0.6, 0), 9, 0, 0, dt)
+		statue:pose(STATUE * CFrame.Angles(0, clock * 0.6, 0), 9, 0, 0, dt)
 		if puff then
-			Fx.burst("Glow", Vector3.new(0, 8, 78) + Vector3.new(math.random(-4, 4), math.random(-3, 4), math.random(-4, 4)), 2, "ffe27a")
+			Fx.burst("Glow", STATUE.Position + Vector3.new(math.random(-5, 5), math.random(1, 8), math.random(-5, 5)), 3, "ffe27a")
 		end
 	end
-	local first = pads[1].Beast
-	if first and Run.State == "Hub" and Menu.free() then
-		Marks.target(first, true, dt)
+	if Run.State == "Hub" and Menu.free() then
+		local spot, target = nil, nil
+		for _, gate in gates do
+			if gate.Beast and near(gate.At.Position) < 34 then
+				spot, target = gate.At, gate.Beast
+			end
+		end
+		if not target and Store.Profile.Runs == 0 then
+			target = gates[1].Beast
+		end
+		if spot then
+			Marks.ring(spot * CFrame.new(0, 0.3, 0), string.sub(asking, 1, 4) == "Gate", dt)
+		else
+			Marks.ring(CFrame.new(0, -4000, 0), false, dt)
+		end
+		Marks.target(target, true, dt)
+	else
+		Marks.hide()
 	end
 	Others.step(Run.road(), -60, dt)
 	RoadView.step(0, dt)
+	Crate.step(dt)
 	Fx.step(dt)
 	Mover.flush()
 end
 
+local jumped = 0
+local function go(name: string)
+	local part = root()
+	if not part or os.clock() - jumped < 0.8 or Run.State ~= "Hub" then
+		return
+	end
+	jumped = os.clock()
+	local mine = Pen.mine()
+	local goal = if name == "PEN" and mine then Layout.stand(mine) else CFrame.new(0, 3.2, 46)
+	Fx.burst("Ring", part.CFrame.Position, 12)
+	local character = me.Character :: Model
+	character:PivotTo(goal)
+	Audio.play("Leap", 1.2, 0.7)
+	Fx.burst("Ring", goal.Position, 12)
+	local look = goal.LookVector;
+	(Workspace.CurrentCamera :: Camera).CFrame = CFrame.lookAt(goal.Position - look * 15 + Vector3.new(0, 7, 0), goal.Position + look * 6)
+end
+
+local function arrive(result: any, world: number, guest: boolean)
+	if guest or not result.Catch then
+		local mine = Pen.mine()
+		local at = if mine then Layout.at(mine) else CFrame.new(0, 0, 46)
+		Camera.cut()
+		Camera.step({ Eye = at * Vector3.new(16, 15, -40), Aim = at * Vector3.new(0, 4, -4), Fov = 62, Rate = 6 }, 0.016, Vector3.zero)
+		Result.show(result, world, true)
+		return
+	end
+	Crate.play(result.Catch, function()
+		Result.show(result, world, false)
+	end)
+end
+
 function Hub.start()
 	build()
+	Lobby.start()
+	Pen.start()
+	Board.start()
+	Menu.Go = go
+	Run.Arrive = arrive
+	Run.Leave = function()
+		Result.hide()
+		Crate.clear()
+	end
+	Run.Catch = function(id: number)
+		Pen.Hide = id
+		Pen.refresh()
+	end
 	Run.Sleeper = function(index: number)
-		local pad = pads[index]
-		local beast = pad.Beast
-		pad.Beast = nil
-		pad.Name = ""
+		local gate = gates[index]
+		local beast = gate.Beast
+		gate.Beast = nil
+		gate.Name = ""
 		return beast
 	end
 	table.insert(Run.Changed, function(state)
-		local on = state == "Hub"
-		Menu.show(on)
+		Menu.show(state == "Hub" and me:GetAttribute("Loaded") == 1)
+		Lobby.sound(state == "Hub" or state == "Result")
 		refresh()
 	end)
 	Store.watch(function(_, keys)
@@ -345,26 +337,26 @@ function Hub.start()
 		end
 		refresh()
 	end)
-	Net.on("Boards", function(data)
-		fill(boards.Best, data.Best or {}, " m")
-		fill(boards.Tails, data.Tails or {}, "")
-	end)
 	RunService.PreRender:Connect(function(dt)
-		if Run.State == "Hub" and Store.Profile then
+		if Store.Profile and Run.Lobby() then
 			step(math.min(dt, 0.1))
-			local r = Run.road()
-			RoadView.sync(r, 0, {})
+			RoadView.sync(Run.road(), 0, {})
 		end
 	end)
 	task.spawn(function()
+		while me:GetAttribute("Loaded") ~= 1 do
+			task.wait(0.1)
+		end
+		Menu.show(Run.State == "Hub")
 		while true do
-			task.wait(0.12)
+			task.wait(0.1)
 			choose()
-			local label = cannonLine
-			if Run.State == "Hub" then
+			Pen.next(Store.coins())
+			local label = Lobby.Cannon
+			if label and Run.State == "Hub" then
 				local id = Others.best()
 				local player = if id then Players:GetPlayerByUserId(id) else nil
-				label.Text = if player then player.DisplayName .. " is at " .. Util.comma(math.max(0, (Others.Views[id :: number] :: any).S)) .. " m" else "Nobody is riding right now"
+				label.Text = if player then player.DisplayName .. " is at " .. Util.comma(math.max(0, math.floor((Others.Views[id :: number] :: any).S))) .. " m" else "Nobody is riding"
 			end
 		end
 	end)

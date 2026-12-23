@@ -605,6 +605,15 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		if self.Phase == "Tumble" and (self.T > limit or self.Grip <= 0 and self.T > 0.5) then
 			self:over(if self.Grip <= 0 then "Grip" else "Miss")
 		end
+	elseif phase == "Over" and self.Safe and mount then
+		mount.V = Util.approach(mount.V, 0, 2.1, dt)
+		mount.VU = Util.approach(mount.VU, 0, 5, dt)
+		mount.S += mount.V * dt
+		mount.Y = Util.approach(mount.Y, 0, 4, dt)
+		self.S = math.max(self.S, mount.S - mount.Rear - self.Rope)
+		self.VS = (self.S - before) / math.max(dt, 1e-3)
+		self.U, self.VU = Util.spring(self.U, self.VU, mount.U, 34, 6.4, dt)
+		self.Y = Util.approach(self.Y, 0, 6, dt)
 	elseif phase == "Over" then
 		self.VS = Util.approach(self.VS, 0, 2.2, dt)
 		self.S += self.VS * dt

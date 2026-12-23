@@ -8,6 +8,7 @@ Input.Steer = 0
 Input.Kind = "Key" :: string
 Input.On = false
 Input.Tap = nil :: (() -> ())?
+Input.Home = nil :: (() -> ())?
 Input.Changed = {} :: { (string) -> () }
 
 local keys = { Left = false, Right = false }
@@ -115,6 +116,11 @@ function Input.start()
 			keys.Right = true
 		elseif taps[input.KeyCode] then
 			tap()
+		elseif input.KeyCode == Enum.KeyCode.H or input.KeyCode == Enum.KeyCode.ButtonY then
+			local fn = Input.Home
+			if fn then
+				fn()
+			end
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input)

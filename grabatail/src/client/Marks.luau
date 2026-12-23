@@ -4,10 +4,14 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Util = require(Shared.Util)
+local Animals = require(Shared.Animals)
 local Assets = require(script.Parent.Assets)
 local Mover = require(script.Parent.Mover)
+local Signs = require(script.Parent.Signs)
+local Cards = require(script.Parent.UI.Cards)
+local Theme = require(script.Parent.UI.Theme)
 
-local Marks = {}
+local Marks = { Tags = 3 }
 local away = CFrame.new(0, -4000, 0)
 local LIME, CREAM = Util.hex("a6f24a"), Util.hex("ffffff")
 local clock = 0
@@ -73,7 +77,55 @@ function Marks.target(beast: any, ok: boolean, dt: number)
 	Mover.put(holder, CFrame.new(beast.Core.Position + Vector3.new(0, beast.Tall * 0.55 + 4 + math.sin(clock * 9) * 0.5, 0)))
 end
 
+type Tag = { Gui: BillboardGui, Name: TextLabel, Rank: TextLabel, Arrow: ImageLabel, Key: string }
+local pool: { Tag } = {}
+
+local function make(): Tag
+	local gui = Signs.bill(Vector3.new(0, -4000, 0), 13, 7.4, 1000, Workspace)
+	gui.Name = "Rare"
+	gui.AlwaysOnTop = true
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.AnchorPoint = Vector2.new(0.5, 1)
+	image.Position = UDim2.fromScale(0.5, 1)
+	image.Size = UDim2.fromScale(3 / 13, 3 / 7.4)
+	image.Image = Assets.Images.Point or ""
+	image.Parent = gui
+	return { Gui = gui, Name = Signs.line(gui, 0, 0.33, Theme.White), Rank = Signs.line(gui, 0.33, 0.24, Theme.White), Arrow = image, Key = "" }
+end
+
+function Marks.tag(list: { { Beast: any, Name: string, Variant: number } })
+	for index = 1, math.max(#list, #pool) do
+		local row = list[index]
+		local tag = pool[index]
+		if row then
+			if not tag then
+				tag = make()
+				pool[index] = tag
+			end
+			local key = row.Name .. row.Variant
+			if tag.Key ~= key then
+				tag.Key = key
+				local rank = Cards.rank(row.Name)
+				tag.Name.Text = Animals.title(row.Name, row.Variant)
+				Cards.dye(tag.Name, { Id = 0, Name = row.Name, Variant = row.Variant, Size = 1, Odds = 2 })
+				tag.Rank.Text = string.upper(rank.Name)
+				tag.Rank.TextColor3 = Util.hex(rank.Top)
+				tag.Arrow.ImageColor3 = Util.hex(rank.Top):Lerp(Util.hex(rank.Low), 0.4)
+			end
+			tag.Gui.Enabled = true
+			local beast = row.Beast
+			Mover.put(tag.Gui.Adornee :: BasePart, CFrame.new(beast.Core.Position + Vector3.new(0, beast.Tall * 0.55 + 8 + math.sin(clock * 5 + index) * 0.4, 0)))
+		elseif tag then
+			tag.Gui.Enabled = false
+		end
+	end
+end
+
 function Marks.hide()
+	for _, tag in pool do
+		tag.Gui.Enabled = false
+	end
 	if shown then
 		shown = false
 		arrow.Enabled = false

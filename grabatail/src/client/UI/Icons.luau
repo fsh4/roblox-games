@@ -18,13 +18,19 @@ local function sheet(name: string, columns: number, list: { string })
 end
 
 sheet("Icons", 4, { "Coin", "Grip", "Tails", "Shop", "Gift", "Trophy", "Lock", "Home", "Again", "Honey", "SoundOn", "SoundOff", "MusicOn", "MusicOff", "Check", "Leap" })
-sheet("Gear", 4, { "GloveBare", "GloveGarden", "GloveCowboy", "GloveBoxing", "GloveGoo", "GloveClaw", "GloveKing", "GloveRainbow", "PassGrip", "PassCoins", "PassLuck", "Chance", "Coins1", "Coins2", "Coins3", "Cannon" })
+sheet("Gear", 4, { "GloveBare", "GloveGarden", "GloveCowboy", "GloveBoxing", "GloveGoo", "GloveClaw", "GloveKing", "GloveRainbow", "PassGrip", "PassCoins", "PassLuck", "Chance", "Coins1", "Coins2", "Coins3", "Heart" })
+sheet("More", 4, { "Paw", "Book", "Clover", "Cash", "Bull", "Barn", "Tag", "Crate", "Friends", "Cog", "Flag", "Fence", "Up", "Road", "Swap", "Spark" })
 for _, variant in Animals.Variants do
-	local list = {}
-	for index, info in Animals.List do
-		list[index] = info.Name .. ":" .. variant.Id
+	for page = 1, math.ceil(#Animals.List / 16) do
+		local list = {}
+		for index = 1, 16 do
+			local info = Animals.List[(page - 1) * 16 + index]
+			if info then
+				list[index] = info.Name .. ":" .. variant.Id
+			end
+		end
+		sheet("Animals" .. variant.Id .. page, 4, list)
 	end
-	sheet("Animals" .. variant.Id, 5, list)
 end
 
 function Icons.set(image: ImageLabel, name: string)

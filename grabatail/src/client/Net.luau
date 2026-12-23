@@ -55,6 +55,7 @@ function Net.open()
 	table.clear(early)
 	Net.send("Hello")
 	Net.send("Boards")
+	Net.send("Pens")
 end
 
 return Net

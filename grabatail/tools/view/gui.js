@@ -37,6 +37,11 @@ function tint(name, rect, color) {
 }
 export { tint };
 
+function shade(g, base, alpha) {
+  const at = (rows, t) => { let a = rows[0], b = rows[rows.length - 1]; for (let i = 0; i < rows.length - 1; i++) if (t >= rows[i][0] && t <= rows[i + 1][0]) { a = rows[i]; b = rows[i + 1]; } const k = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0; return Array.isArray(a[1]) ? a[1].map((v, i) => v + (b[1][i] - v) * k) : a[1] + (b[1] - a[1]) * k; };
+  const times = [...new Set([...g.gc.map(v => v[0]), ...g.gt.map(v => v[0])])].sort((a, b) => a - b);
+  return `linear-gradient(${(g.gr || 0) + 90}deg,${times.map(t => { const c = at(g.gc, t); return css(c.map((v, i) => v * base[i]), alpha * (1 - at(g.gt, t))) + ' ' + t * 100 + '%'; }).join(',')})`;
+}
 function auto(k) {
   if (!k.auto || k.auto === 'None') return [0, 0];
   const pad = kid(k, 'UIPadding')?.pad || [0, 0, 0, 0];
@@ -92,13 +97,12 @@ export function layout(host, node, w, h) {
     const e = document.createElement('div');
     const sc = k.k2.filter(q => q.c === 'UIScale').reduce((a, q) => a * q.scale, 1);
     let st = `position:absolute;box-sizing:border-box;left:${x}px;top:${y}px;width:${sw}px;height:${sh}px;z-index:${k.z};`;
-    let tr = '';
-    if (sc !== 1) tr += `scale(${sc}) `;
-    if (k.r) tr += `rotate(${k.r}deg)`;
-    if (tr) st += `transform:${tr};transform-origin:${flow ? 50 : k.a[0] * 100}% ${flow ? 50 : k.a[1] * 100}%;`;
+    const ax = flow ? 0 : k.a[0] - .5, ay = flow ? 0 : k.a[1] - .5;
+    if (sc !== 1 || k.r) st += `transform:translate(${ax * sw * (1 - sc)}px,${ay * sh * (1 - sc)}px) scale(${sc}) rotate(${k.r || 0}deg);transform-origin:50% 50%;`;
     const cr = kid(k, 'UICorner');
     if (cr) st += `border-radius:${Math.min(cr.rad[0] * Math.min(sw, sh) + cr.rad[1], Math.min(sw, sh) / 2)}px;`;
-    if (k.t < 1 && k.c !== 'TextLabel') st += `background:${css(k.b, 1 - k.t)};`;
+    const gr = kid(k, 'UIGradient');
+    if (k.t < 1 && k.c !== 'TextLabel') st += `background:${gr ? shade(gr, k.b, 1 - k.t) : css(k.b, 1 - k.t)};`;
     const bs = k.k2.find(q => q.c === 'UIStroke' && q.m === 'Border');
     if (bs) st += `box-shadow:0 0 0 ${bs.th / (window.guiScale || 1)}px ${css(bs.k, 1 - bs.t)};`;
     if (k.clip || k.c === 'ScrollingFrame') st += 'overflow:hidden;';
@@ -124,12 +128,21 @@ function text(e, k, w, h) {
   if (!k.sc && !k.w && !/X/.test(k.auto) && wide(k, f) > w + 2) console.log('text overflow:', k.x, Math.round(wide(k, f)), '>', Math.round(w));
   const d = document.createElement('div');
   const jx = { Left: 'flex-start', Center: 'center', Right: 'flex-end' }[k.xa], jy = { Top: 'flex-start', Center: 'center', Bottom: 'flex-end' }[k.ya];
-  const th = o ? o.th / (e.closest('[data-board]') ? 1 : (window.guiScale || 1)) : 0;
+  const th = o && o.fit ? o.th * f : o ? o.th / (e.closest('[data-board]') ? 1 : (window.guiScale || 1)) : 0;
   d.style.cssText = `position:absolute;inset:0;display:flex;align-items:${jy};justify-content:${jx};font-family:${fam};font-size:${f}px;line-height:1.05;color:${css(k.tc)};opacity:${1 - k.tt};white-space:${k.w ? 'normal' : 'nowrap'};text-align:${k.xa.toLowerCase()};${th > 0 && o.t < 1 ? `-webkit-text-stroke:${th * 2}px ${css(o.k)};paint-order:stroke fill;` : ''}`;
   const sp = document.createElement('span');
   sp.textContent = k.x;
   d.appendChild(sp);
   e.appendChild(d);
+  const gr = kid(k, 'UIGradient');
+  if (gr) {
+    const top = d.cloneNode(true);
+    top.style.webkitTextStroke = '0';
+    top.style.background = shade(gr, k.tc, 1);
+    top.style.webkitBackgroundClip = 'text';
+    top.style.color = 'transparent';
+    e.appendChild(top);
+  }
 }
 export function drawGui(root, screens, W, H) {
   screens.forEach(fix);

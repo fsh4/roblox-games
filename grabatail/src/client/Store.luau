@@ -8,6 +8,7 @@ local Store = {
 	Offers = nil :: { Offer }?,
 	Running = false,
 }
+local since = os.clock()
 local watchers: { (any, { [string]: boolean }) -> () } = {}
 
 function Store.watch(fn: (any, { [string]: boolean }) -> ())
@@ -32,12 +33,21 @@ function Store.patch(data: { [string]: any })
 		Store.Profile[key] = value
 		keys[key] = true
 	end
+	if data.Coins then
+		since = os.clock()
+	end
 	changed(keys)
+end
+
+function Store.coins(): number
+	local profile = Store.Profile
+	return if profile then profile.Coins + (profile.Income or 0) * math.min(os.clock() - since, 12) else 0
 end
 
 function Store.start()
 	Net.on("Profile", function(profile)
 		Store.Profile = profile
+		since = os.clock()
 		changed({ All = true })
 	end)
 	Net.on("Patch", Store.patch)

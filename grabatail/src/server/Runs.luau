@@ -3,15 +3,20 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
+local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Gloves = require(Shared.Gloves)
 local Grip = require(Shared.Grip)
 local Herd = require(Shared.Herd)
+local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Badges = require(script.Parent.Badges)
 local Characters = require(script.Parent.Characters)
 local Data = require(script.Parent.Data)
+local Money = require(script.Parent.Money)
+local Pens = require(script.Parent.Pens)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
 
@@ -36,10 +41,15 @@ export type Run = {
 	Pulls: number,
 	PullAt: number,
 	Pay: number,
-	Double: boolean,
+	Held: { Name: string, Variant: number, World: number },
+	Perfects: number,
+	Safe: boolean,
+	First: boolean,
 }
 
 local Runs = {}
+local NEWS = 1000
+local dice = Random.new()
 local live: { [Player]: Run } = {}
 local offers: { [Player]: { any } } = {}
 Runs.Live = live
@@ -59,7 +69,8 @@ local function offer(player: Player)
 		return
 	end
 	local list = {}
-	local luck: Herd.Luck = { Boost = if player:GetAttribute("Luck") then 2 else 1, Gold = Runs.gold(), First = profile.Runs == 0 }
+	local wild = Stampede.at(workspace:GetServerTimeNow())
+	local luck: Herd.Luck = { Boost = if player:GetAttribute("Luck") then 2 else 1, Gold = Runs.gold(), First = profile.Runs == 0, Stampede = wild }
 	for index, world in Worlds.List do
 		local seed = math.random(1, 2 ^ 26)
 		local name, variant = Herd.pick(seed, 0, index, luck)
@@ -93,7 +104,8 @@ local function begin(player: Player, world: number, lead: Player?): Run?
 	local o = mine[world]
 	local run: Run = {
 		Seed = o.Seed, World = world, Start = o.Start, Luck = o.Luck, At = os.clock(), S = o.Start, Top = o.Start, Coins = 0, Grabs = 0, Hitch = 0, New = {}, Seen = {}, LastGrab = 0,
-		Lead = lead, Joined = 0, Chance = false, Over = false, Pulls = 0, PullAt = 0, Pay = multiplier(player, profile), Double = false,
+		Lead = lead, Joined = 0, Chance = false, Over = false, Pulls = 0, PullAt = 0, Pay = multiplier(player, profile),
+		Held = { Name = o.Name, Variant = o.Variant, World = world }, Perfects = 0, Safe = false, First = profile.Runs == 0,
 	}
 	live[player] = run
 	Characters.hold(player, true)
@@ -108,14 +120,48 @@ local function learn(player: Player, profile: Data.Profile, run: Run, name: stri
 		table.insert(run.New, { name, variant })
 		Badges.give(player, "Tail")
 		Tell.to(player, "Patch", { Tails = profile.Tails, Max = Runs.max(player) })
-		if variant >= 3 or name == "Unicorn" then
-			Tell.others(player, "News", player.DisplayName, name, variant)
-		end
 	end
 end
 
 local function limit(run: Run): number
 	return run.Start + (os.clock() - run.At) * Config.Speed.Limit + Config.Speed.Slack
+end
+
+local function friends(player: Player): number
+	local count = 0
+	for _, other in Players:GetPlayers() do
+		if other ~= player and player:GetAttribute("Friend" .. other.UserId) then
+			count += 1
+		end
+	end
+	return count
+end
+
+function Runs.count(player: Player, metres: number, perfects: number, wild: boolean, fell: boolean): Catch.Count
+	local profile = Data.get(player)
+	return {
+		Metres = metres, Perfects = perfects, Glove = if profile then Gloves.ByName[profile.Glove].Luck else 0, Friends = friends(player),
+		Pass = player:GetAttribute("Luck") == true, Stampede = wild, Fell = fell,
+	}
+end
+
+local function catch(player: Player, profile: Data.Profile, run: Run): any
+	local held = run.Held
+	local count = Runs.count(player, math.max(run.Top - run.Start, 0), math.min(run.Perfects, run.Grabs), run.Luck.Stampede == true, not run.Safe)
+	local luck = Catch.luck(count)
+	local pet = Catch.open(dice, profile.NextId, held.Name, held.Variant, held.World, luck, run.First)
+	profile.NextId += 1
+	local how, sold = Pens.add(player, pet)
+	if pet.Variant > held.Variant then
+		learn(player, profile, run, pet.Name, pet.Variant)
+	end
+	Track.event(player, "Catch", Animals.ByName[pet.Name].Rarity)
+	if pet.Odds >= NEWS then
+		task.delay(3, function()
+			Tell.others(player, "News", player.DisplayName, pet)
+		end)
+	end
+	return { Pet = pet, Luck = luck, Count = count, How = how, Sold = sold, Income = Catch.income(pet) }
 end
 
 local function finish(player: Player, quiet: boolean?)
@@ -147,7 +193,7 @@ local function finish(player: Player, quiet: boolean?)
 	trained *= share
 	local coins = math.floor(run.Coins * run.Pay * share + 0.5)
 	profile.Trained += trained
-	profile.Coins += coins
+	Money.add(player, coins, "Run")
 	if not run.Lead then
 		profile.Runs += 1
 	end
@@ -159,7 +205,6 @@ local function finish(player: Player, quiet: boolean?)
 	if run.Lead then
 		profile.Friends += 1
 	end
-	Track.coins(player, coins, profile.Coins, "Run")
 	Track.event(player, "RunEnd", math.floor(top))
 	Track.step(player, "FirstEnd")
 	if run.Lead then
@@ -173,13 +218,15 @@ local function finish(player: Player, quiet: boolean?)
 		Track.step(player, "Savanna")
 		Badges.reached(player, profile.Best)
 	end
+	local prize = if run.Lead then nil else catch(player, profile, run)
 	Runs.stats(player)
 	if quiet then
 		return
 	end
+	Pens.changed(player)
 	Tell.others(player, "Stop", player.UserId)
 	Tell.to(player, "Result", {
-		Top = math.floor(top), Best = profile.Best, Before = bestBefore, Record = record, Coins = coins, New = run.New, Grip = Runs.max(player), Was = before, World = run.World,
+		Top = math.floor(top), Best = profile.Best, Before = bestBefore, Record = record, Coins = coins, New = run.New, Grip = Runs.max(player), Was = before, World = run.World, Safe = run.Safe, Catch = prize,
 		Profile = { Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Runs = profile.Runs, Max = Runs.max(player) },
 	})
 	offer(player)
@@ -199,7 +246,7 @@ function Runs.stats(player: Player)
 	if not stats then
 		stats = Instance.new("Folder")
 		stats.Name = "leaderstats"
-		for _, name in { "Best", "Tails" } do
+		for _, name in { "Best", "Coins/s" } do
 			local value = Instance.new("IntValue")
 			value.Name = name
 			value.Parent = stats
@@ -207,9 +254,9 @@ function Runs.stats(player: Player)
 		stats.Parent = player
 	end
 	local folder = stats :: Instance
-	local best, tails = folder:FindFirstChild("Best") :: IntValue, folder:FindFirstChild("Tails") :: IntValue
+	local best, income = folder:FindFirstChild("Best") :: IntValue, folder:FindFirstChild("Coins/s") :: IntValue
 	best.Value = profile.Best
-	tails.Value = (Grip.count(profile.Tails))
+	income.Value = math.floor(Money.rate(player))
 end
 
 function Runs.revive(player: Player): boolean
@@ -242,7 +289,7 @@ function Runs.start()
 			Tell.others(player, "Go", player.UserId, o.Name, o.Variant, o.Start)
 		end
 	end)
-	Tell.on("Grab", function(player, k: any, s: any, how: any, home: any)
+	Tell.on("Grab", function(player, k: any, s: any, how: any, home: any, perfect: any)
 		local run = live[player]
 		local profile = Data.get(player)
 		if not run or not profile or run.Lead or run.Over or type(k) ~= "number" or k ~= k or k % 1 ~= 0 or k < 1 or k > 4000 or run.Seen[k] then
@@ -261,6 +308,10 @@ function Runs.start()
 			world = home
 		end
 		local name, variant = Herd.pick(run.Seed, k, world, run.Luck)
+		run.Held = { Name = name, Variant = variant, World = world }
+		if how == "Land" and perfect == true then
+			run.Perfects += 1
+		end
 		if how == "Land" then
 			Track.step(player, "Leaped")
 			Track.step(player, "Landed")
@@ -301,7 +352,7 @@ function Runs.start()
 			run.Over = true
 		end
 	end)
-	Tell.on("End", function(player, top: any, coins: any)
+	Tell.on("End", function(player, top: any, coins: any, how: any)
 		local run = live[player]
 		if not run then
 			return
@@ -313,6 +364,7 @@ function Runs.start()
 			local world = Worlds.List[Worlds.at(run.Top)]
 			local most = (span / 200 * 40 + run.Grabs * 60 + 40) * 10 * world.Coin
 			run.Coins = Util.clean(coins, 0, most) or 0
+			run.Safe = how == "Home" and not run.Over and span >= Config.Home.Metres - 30
 			for other, theirs in live do
 				if theirs.Lead == player then
 					theirs.Top = run.Top
@@ -362,6 +414,39 @@ function Runs.start()
 		run.PullAt = now
 		run.Pulls += 1
 		Tell.to(run.Lead, "Pull", player.UserId)
+	end)
+	local wild = Stampede.at(workspace:GetServerTimeNow())
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			local now = Stampede.at(workspace:GetServerTimeNow())
+			if now ~= wild then
+				wild = now
+				for _, player in Players:GetPlayers() do
+					if offers[player] and not live[player] then
+						offer(player)
+					end
+				end
+			end
+		end
+	end)
+	local function meet(a: Player, b: Player)
+		task.spawn(function()
+			local ok, yes = pcall(function()
+				return a:IsFriendsWithAsync(b.UserId)
+			end)
+			if ok and yes then
+				a:SetAttribute("Friend" .. b.UserId, true)
+				b:SetAttribute("Friend" .. a.UserId, true)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(function(player)
+		for _, other in Players:GetPlayers() do
+			if other ~= player then
+				meet(player, other)
+			end
+		end
 	end)
 	table.insert(Data.Leaving, function(player)
 		local run = live[player]

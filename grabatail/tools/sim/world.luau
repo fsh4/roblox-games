@@ -342,7 +342,7 @@ end
 function World.button(context, path)
 	local item = context.player:FindFirstChildOfClass("PlayerGui")
 	for _, name in string.split(path, ".") do
-		item = item[name]
+		item = item:FindFirstChild(name, true) or error("no button " .. path)
 	end
 	for _, row in table.clone(Engine.signal(item, "Activated").list) do
 		if row.ctx == context then
@@ -404,6 +404,18 @@ local function dumpGui(item)
 		out.tile = if item.ScaleType.Name == "Tile" then { item.TileSize.X.Offset, item.TileSize.Y.Offset } else nil
 	elseif class == "UIStroke" then
 		out.th, out.k, out.t, out.m = item.Thickness, color(item.Color), item.Transparency, item.ApplyStrokeMode.Name
+		pcall(function()
+			out.fit = item.StrokeSizingMode.Name == "ScaledSize"
+		end)
+	elseif class == "UIGradient" then
+		local colors, clear = {}, {}
+		for _, key in item.Color.Keypoints do
+			table.insert(colors, { key.Time, color(key.Value) })
+		end
+		for _, key in item.Transparency.Keypoints do
+			table.insert(clear, { key.Time, key.Value })
+		end
+		out.gc, out.gt, out.gr = colors, clear, item.Rotation
 	elseif class == "UICorner" then
 		out.rad = { item.CornerRadius.Scale, item.CornerRadius.Offset }
 	elseif class == "UIScale" then

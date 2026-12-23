@@ -5,10 +5,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
+local Catch = require(Shared.Catch)
 local Gloves = require(Shared.Gloves)
 local Grip = require(Shared.Grip)
 local Products = require(Shared.Products)
+local Util = require(Shared.Util)
 local Data = require(script.Parent.Data)
+local Money = require(script.Parent.Money)
+local Pens = require(script.Parent.Pens)
 local Runs = require(script.Parent.Runs)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
@@ -35,7 +39,11 @@ local function gift(profile: Data.Profile): (boolean, number)
 end
 
 local function scale(profile: Data.Profile): number
-	return math.max(1, math.floor(1 + profile.Best / 2500))
+	return math.max(1, math.floor(1 + profile.Best / 2500), math.floor(Catch.total(profile.Pets) * 600 / DAILY[#DAILY]))
+end
+
+local function pack(player: Player, item: Products.Item): number
+	return math.max(item.Coins or 0, math.floor(Money.rate(player) * (item.Minutes or 0) * 60))
 end
 
 function Shop.send(player: Player)
@@ -43,17 +51,24 @@ function Shop.send(player: Player)
 	if not profile then
 		return
 	end
+	Money.settle(player)
+	local away = Pens.away(player)
+	if away > 0 then
+		Money.add(player, away, "Away")
+	end
 	local open, streak = gift(profile)
 	Tell.to(player, "Profile", {
 		Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Worn = profile.Worn, Gloves = profile.Gloves, Glove = profile.Glove, Runs = profile.Runs,
+		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away,
 		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = scale(profile), Days = DAILY }, Gold = Runs.gold(), Road = Runs.Road,
 		Passes = { Grip = player:GetAttribute("Grip") == true, Coins = player:GetAttribute("Coins") == true, Luck = player:GetAttribute("Luck") == true },
 	})
 end
 
 local function pass(player: Player, key: string)
+	Money.settle(player)
 	player:SetAttribute(key, true)
-	Tell.to(player, "Patch", { Passes = { Grip = player:GetAttribute("Grip") == true, Coins = player:GetAttribute("Coins") == true, Luck = player:GetAttribute("Luck") == true }, Max = Runs.max(player) })
+	Tell.to(player, "Patch", { Passes = { Grip = player:GetAttribute("Grip") == true, Coins = player:GetAttribute("Coins") == true, Luck = player:GetAttribute("Luck") == true }, Max = Runs.max(player), Income = Money.rate(player) })
 end
 
 local function receipt(info: any): Enum.ProductPurchaseDecision
@@ -73,14 +88,14 @@ local function receipt(info: any): Enum.ProductPurchaseDecision
 		if item.Id == info.ProductId then
 			if item.Key == "Chance" then
 				if not Runs.revive(player) then
-					profile.Coins += 1500
-					Tell.to(player, "Patch", { Coins = profile.Coins })
-					Tell.to(player, "Toast", "Too late to jump back in. Here are 1,500 coins instead.")
+					local instead = math.max(1500, math.floor(Money.rate(player) * 600))
+					Money.add(player, instead, "Pack")
+					Money.tell(player)
+					Tell.to(player, "Toast", "Too late to jump back in. Here are " .. Util.comma(instead) .. " coins instead.")
 				end
 			else
-				profile.Coins += item.Coins or 0
-				Track.coins(player, item.Coins or 0, profile.Coins, "Pack")
-				Tell.to(player, "Patch", { Coins = profile.Coins, Buy = item.Key })
+				Money.add(player, pack(player, item), "Pack")
+				Money.tell(player, { Buy = item.Key })
 			end
 			profile.Bought[id] = true
 			if Data.save(player) then
@@ -127,17 +142,15 @@ function Shop.start()
 			return
 		end
 		if not profile.Gloves[id] then
-			if profile.Coins < glove.Price then
+			if not Money.take(player, glove.Price, id) then
 				return
 			end
-			profile.Coins -= glove.Price
 			profile.Gloves[id] = true
-			Track.coins(player, -glove.Price, profile.Coins, id)
 			Track.event(player, "Glove" .. id)
 		end
 		profile.Glove = id
 		look(player)
-		Tell.to(player, "Patch", { Coins = profile.Coins, Gloves = profile.Gloves, Glove = id })
+		Money.tell(player, { Gloves = profile.Gloves, Glove = id })
 	end)
 	Tell.on("Wear", function(player, key: any)
 		local profile = Data.get(player)
@@ -174,9 +187,8 @@ function Shop.start()
 		local amount = DAILY[streak] * scale(profile)
 		profile.Gift.Day = Runs.day()
 		profile.Gift.Streak = streak
-		profile.Coins += amount
-		Track.coins(player, amount, profile.Coins, "Gift")
-		Tell.to(player, "Patch", { Coins = profile.Coins, Gift = { Open = false, Streak = streak, Scale = scale(profile), Days = DAILY }, Won = amount })
+		Money.add(player, amount, "Gift")
+		Money.tell(player, { Gift = { Open = false, Streak = streak, Scale = scale(profile), Days = DAILY }, Won = amount })
 	end)
 	Tell.on("Set", function(player, key: any, value: any)
 		local profile = Data.get(player)

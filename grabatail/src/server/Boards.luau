@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
-local Grip = require(Shared.Grip)
+local Catch = require(Shared.Catch)
 local Data = require(script.Parent.Data)
 local Tell = require(script.Parent.Tell)
 
@@ -41,10 +41,10 @@ local function push(player: Player)
 	if not profile or not Data.live(player) or player.UserId <= 0 then
 		return
 	end
-	local rows: { [string]: number } = { Best = profile.Best, Tails = (Grip.count(profile.Tails)) }
+	local rows: { [string]: number } = { Best = profile.Best, Luck = profile.Luckiest, Pen = Catch.total(profile.Pets) }
 	for key, value in rows do
 		local s = store(key)
-		if s and value > 0 then
+		if s and value >= 1 then
 			pcall(function()
 				s:SetAsync(tostring(player.UserId), math.floor(value))
 			end)
@@ -53,7 +53,7 @@ local function push(player: Player)
 end
 
 local function read()
-	for _, key in { "Best", "Tails" } do
+	for _, key in { "Best", "Luck", "Pen" } do
 		local s = store(key)
 		if s then
 			local ok, pages = pcall(function()
