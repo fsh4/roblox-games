@@ -71,7 +71,7 @@ function Result.show(data: any, index: number, guest: boolean)
 		end
 	end
 	if #data.New > 0 then
-		local more = Kit.text(tails, { Text = if #data.New > 5 then "+" .. #data.New - 5 else "New", Size = 42, Color = Theme.Cash, Box = UDim2.fromOffset(80, 50) })
+		local more = Kit.text(tails, { Text = if #data.New > 5 then "+" .. #data.New - 5 else "New", Size = 42, Color = Theme.Cash, Box = UDim2.fromOffset(96, 50) })
 		more.LayoutOrder = 9
 	end
 	local record = data.Record and data.Before > 0

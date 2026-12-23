@@ -16,7 +16,8 @@ local Beast = {}
 Beast.__index = Beast
 
 local store: { [string]: { [string]: MeshPart } } = {}
-local pool: { [string]: { any } } = {}
+local resting: { any } = {}
+local REST = 36
 local away = CFrame.new(0, -4000, 0)
 local SHOWN: { [string]: string } = { Sleep = "EyesShut", Mad = "EyesMad" }
 local STROLL: { [string]: string } = { Gallop = "Trot", Lope = "Trot", Slide = "Waddle" }
@@ -30,12 +31,20 @@ local function library(name: string): { [string]: MeshPart }
 	return found
 end
 
+local function wake(key: string): any
+	for index = #resting, 1, -1 do
+		if resting[index].Key == key then
+			return table.remove(resting, index)
+		end
+	end
+	return nil
+end
+
 function Beast.new(name: string, variant: number, parent: Instance, scale: number?)
 	local size = scale or 1
 	local key = name .. variant .. ":" .. size
-	local ready = pool[key]
-	if ready and #ready > 0 then
-		local old = table.remove(ready)
+	local old = wake(key)
+	if old then
 		old.Folder.Parent = parent
 		old.Pitch, old.Jump, old.Fold, old.Lean, old.LeanV = 0, 0, 0, 0, 0
 		old.Stroll, old.Nod, old.Look = false, 0, 0
@@ -342,20 +351,14 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 end
 
 function Beast.free(self: Beast)
-	local list = pool[self.Key]
-	if not list then
-		list = {}
-		pool[self.Key] = list
-	end
-	if #list >= 4 then
-		self.Folder:Destroy()
-		return
-	end
 	for _, joint in self.Joints do
 		Mover.put(joint.Part, away)
 	end
 	Shade.hide(self.Shade)
-	table.insert(list, self)
+	table.insert(resting, self)
+	if #resting > REST then
+		table.remove(resting, 1).Folder:Destroy()
+	end
 end
 
 return Beast

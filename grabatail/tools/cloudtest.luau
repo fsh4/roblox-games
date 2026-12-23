@@ -120,7 +120,7 @@ try("sound engine", function()
 	Audio.chain(4)
 	Audio.loop("Wind", 0.5)
 	Audio.song("Meadow", 0.5)
-	Audio.muffle(true, 0.2)
+	Audio.muffle(1, 0.2)
 	local n = 0
 	for _, info in Animals.List do
 		assert(Voices[info.Name] or (Voices.List and Voices.List[info.Name]) or pcall(Audio.voice, info.Name, 1), info.Name)

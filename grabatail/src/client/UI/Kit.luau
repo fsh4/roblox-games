@@ -10,7 +10,7 @@ local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
 
 local Kit = {}
-local PANEL_W, PANEL_H = 1660, 890
+local PANEL_W, PANEL_H = 1730, 890
 local STUD = 40
 
 local function screen(name: string, order: number): ScreenGui

@@ -27,17 +27,25 @@ Steal a Brainrot: 8 bases, 10 spots each, more floors by rebirth. Grow a Garden:
 8. First minutes: one short line at the top, chevrons on the ground, hand on the button, HUD parts appear when they are needed.
 Discovery (creator docs, June 2026): play-through rate and first play bounce count most, then play days in 28 days. So the first grab must happen in the first 20 seconds.
 
+### Built in this round
+- `Dial.luau`: the start meter is the sleepy face of the animal, its own tail is the needle, the mouth is the gauge.
+- `Guide.luau`: lobby steps read from the profile (grab, new pet, first glove, ride), ends by itself. Side buttons and the upper tabs stay hidden until the first ride is over.
+- `Zones`: shop and trader open when you walk up, stay shut after closing until you leave (`tools/sim/zones.luau`).
+- Own avatar waits next to the crate and cheers, pets play in the pen, shopkeepers look at you.
+- Resting animals on the client are capped at 36, so long sessions stay flat.
+- Live as place version 15, server size 6.
+
 ## Reference systems (videos + guides)
 - Throw an Egg: strength -> height -> luck; zone bar I/II/III; reveal with "1 in N"; pets in a fenced pen pay per second; one big orange button; server timer bottom right.
 - Snipe For Animals: 3-6 animals in view, marker over each; hit -> dice multiply the luck; size (Large, Huge, Massive) and mutation; pen with $/s, slot sign "8 > 10 $20K", yellow ground arrows, server banner for rare catches.
 - Steal a Brainrot: one thing at a time, commons heavily weighted, timed server luck windows.
 
 ## Loop v9
-1. Own pen in the lobby (8 pens, 8 players). Walk to the sleeping animals at the road, GRAB appears only when close.
+1. Own pen in the lobby (6 pens, 6 players). Walk to the sleeping animals at the road, GRAB appears only when close.
 2. Drag run: wider road, fewer animals, leap from one to the next. Every metre, perfect grab and rare tail raises LUCK (clover card, top right).
 3. The run ends when the grip is gone, on a fall, or with HOME. You always bring home the animal you held last. HOME keeps the full luck, a fall halves it (push your luck, but nobody leaves with nothing).
 4. Crate drops into the own pen: shakes, silhouette, size roll and skin roll, "1 in N", name.
-5. It walks in the pen and pays coins per second. Slots 4 -> 16. Barn for the rest, sell in the panel.
+5. It walks in the pen and pays coins per second. Max pets 6 -> 18 in 7 pen levels. Barn for the rest, sell in the panel.
 6. Coins -> gloves (grip, reach, luck), slots. Further worlds -> rarer animals.
 7. Every 8 minutes 90 s Lucky Stampede for all servers (small timer, bottom right): luck x2, golden odds x3.
 
@@ -72,8 +80,8 @@ Leap 0.9 s after a landing (button shows the ring), missed swipe 0.6 s and costs
 37 animals with the Unicorn, 4 looks each: 148 tails in the album.
 
 ## Money
-Income is settled on the server from the time that passed, the client only shows it. Pen 4 -> 16 spots, prices 500 ... 6B, barn 60, sell = 45 s of income.
-Gloves 0 / 250 / 2,500 / 25K / 300K / 4M / 50M / 800M. Pace of a simulated player: 5 min $10-430/s, 4 h $1.8-4.5M/s with 16 spots and the last glove.
+Income is settled on the server from the time that passed, the client only shows it. Pen 6 -> 18 pets, level prices 0 / 900 / 25K / 400K / 8M / 200M / 5B, barn 60, sell = 45 s of income.
+Gloves 0 / 250 / 2,500 / 25K / 300K / 4M / 50M / 800M. Pace of a simulated player: 5 min $10-430/s, 4 h $4.7-9.5M/s with 18 pets and the last glove.
 
 ## Tech
 - Avatars are R15 with one fixed height and width; every pose is written on the joints before physics.
