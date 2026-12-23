@@ -67,7 +67,7 @@ local function receipt(info: any): Enum.ProductPurchaseDecision
 	end
 	local id = tostring(info.PurchaseId)
 	if profile.Bought[id] then
-		return Enum.ProductPurchaseDecision.PurchaseGranted
+		return if Data.save(player) then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	for _, item in Products.Items do
 		if item.Id == info.ProductId then
@@ -94,19 +94,19 @@ end
 
 function Shop.start()
 	local function join(player: Player, _profile: any)
+		look(player)
+		Runs.stats(player)
+		Track.step(player, "Joined")
 		for _, item in Products.Passes do
 			if item.Id > 0 then
 				local ok, owns = pcall(function()
 					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, item.Id)
 				end)
 				if ok and owns then
-					player:SetAttribute(item.Key, true)
+					pass(player, item.Key)
 				end
 			end
 		end
-		look(player)
-		Runs.stats(player)
-		Track.step(player, "Joined")
 	end
 	Data.Ready:Connect(join)
 	Tell.on("Hello", function(player)

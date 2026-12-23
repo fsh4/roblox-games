@@ -8,9 +8,9 @@ mkdir -p "$OUT"
 ALL=""
 [ -z "$NOBUILD" ] && tools/build.sh 12 | grep -v "Building\|Built\|WARN\|^hub"
 for job in "$@"; do
-  file=${job%%:*}; names=${job#*:}; ALL="$ALL $names"; json=${PHONE:+m}$file
+  file=${job%%:*}; names=${job#*:}; arg=${file#*,}; [ "$arg" = "$file" ] && arg=""; file=${file%%,*}; ALL="$ALL $names"; json=${PHONE:+m}$file$arg
   (
-    lune run tools/sim/$file.luau ${PHONE:+phone} 2>&1 | head -${LINES_MAX:-40}
+    lune run tools/sim/$file.luau $arg ${PHONE:+phone} 2>&1 | head -${LINES_MAX:-40}
     ONLY="^($(echo $names | tr ' ' '|'))$" node tools/view/shoot.js $PWD/build/$json.json $OUT ${SCALE:-1} 2>&1 | sort | uniq -c | grep -v "smoke_main\|404" | head -12
   ) &
 done

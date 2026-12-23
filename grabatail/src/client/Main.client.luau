@@ -4,12 +4,17 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
 local folder = script.Parent
 local Avatar = require(folder.Avatar)
 local Hub = require(folder.Hub)
 local Input = require(folder.Input)
 local Net = require(folder.Net)
 local Others = require(folder.Others)
+local Preload = require(folder.Preload)
 local Run = require(folder.Run)
 local Sky = require(folder.Sky)
 local Audio = require(folder.Sound)
@@ -25,6 +30,7 @@ Run.start()
 Panels.start()
 Menu.start()
 Hub.start()
+Preload.start()
 
 Panels.Again = function(world)
 	Run.begin(world, true)
@@ -58,7 +64,10 @@ Audio.song("Fair")
 local function greet()
 	local profile = Store.Profile
 	if profile and profile.Runs > 0 and profile.Gift.Open then
-		task.wait(1.2)
+		while Players.LocalPlayer:GetAttribute("Loaded") ~= 1 do
+			task.wait(0.1)
+		end
+		task.wait(1.6)
 		if Run.State == "Hub" and Menu.free() then
 			Panels.openGift()
 		end
@@ -71,4 +80,3 @@ Store.watch(function(_, keys)
 		task.spawn(greet)
 	end
 end)
-local _ = Players

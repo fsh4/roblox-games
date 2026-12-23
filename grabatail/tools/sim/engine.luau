@@ -155,7 +155,7 @@ local events = {
 	MarketplaceService = { "PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished" },
 	DataModel = { "Loaded" },
 	BasePart = { "Touched" },
-	Instance = { "DescendantAdded", "AncestryChanged" },
+	Instance = { "DescendantAdded", "AncestryChanged", "Destroying" },
 }
 for class, list in events do
 	for _, name in list do
@@ -177,9 +177,19 @@ end
 roblox.implementProperty("Players", "LocalPlayer", function()
 	return Engine.Context and Engine.Context.player
 end)
-roblox.implementProperty("Workspace", "CurrentCamera", function(inst)
-	return inst:FindFirstChild("Camera")
-end)
+function Engine.camera(context)
+	local main = Engine.game:GetService("Workspace"):FindFirstChild("Camera")
+	if not context or not context.player then
+		return main
+	end
+	if not context.camera then
+		local copy = main:Clone()
+		copy.Name = "Camera" .. context.player.UserId
+		copy.Parent = nil
+		context.camera = copy
+	end
+	return context.camera
+end
 
 roblox.implementProperty("MarketplaceService", "ProcessReceipt", function(inst)
 	return data(inst).receipt
@@ -208,10 +218,21 @@ method("Instance", "WaitForChild", function(inst, name, limit)
 end)
 method("Instance", "SoftDestroy", function(inst)
 	for _, item in inst:GetDescendants() do
+		signal(item, "Destroying"):Fire()
 		item.Parent = nil
 	end
+	signal(inst, "Destroying"):Fire()
 	inst.Parent = nil
 end)
+Engine.Preloads = {}
+method("ContentProvider", "PreloadAsync", function(_, list)
+	for _, item in list do
+		assert(typeof(item) == "Instance" or (type(item) == "string" and item ~= ""), "PreloadAsync needs instances or ids")
+		table.insert(Engine.Preloads, item)
+	end
+	task.wait(0.1)
+end)
+method("ReplicatedFirst", "RemoveDefaultLoadingScreen", function() end)
 method("Instance", "GetPropertyChangedSignal", function(inst, name)
 	return signal(inst, "Changed_" .. name)
 end)
@@ -607,6 +628,9 @@ end
 local InstanceShim = {
 	new = function(class, parent)
 		local item = Engine.fresh(class)
+		if Engine.Context and Engine.Context.player then
+			data(item).owner = Engine.Context.player
+		end
 		if parent then
 			item.Parent = parent
 		end
@@ -623,6 +647,7 @@ local function adapt(source)
 	end
 	source = string.gsub(source, ":Destroy%(%)", ":SoftDestroy()")
 	source = string.gsub(source, "Players%.LocalPlayer", "LOCAL_PLAYER")
+	source = string.gsub(source, "Workspace%.CurrentCamera", "CURRENT_CAMERA()")
 	source = string.gsub(source, "%.IsPlaying", ":GetAttribute('Playing')")
 	return source
 end
@@ -669,6 +694,9 @@ function Engine.run(module)
 	end
 	env.os = clock
 	env.LOCAL_PLAYER = Engine.Context.player
+	env.CURRENT_CAMERA = function()
+		return Engine.camera(Engine.Context)
+	end
 	env._CONTROLS = function(on)
 		Engine.Controls = on
 	end

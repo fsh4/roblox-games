@@ -1,0 +1,26 @@
+local process = require("@lune/process")
+local World = require("./world")
+local Engine = World.Engine
+local phone = process.args[1] == "phone"
+World.load("build/game.rbxl", if phone then { 844, 390 } else nil, phone)
+World.boot()
+World.run(0.3)
+local p = World.join(1, "Farx")
+World.run(0.4)
+local copy = World.game:GetService("ReplicatedFirst").First:Clone()
+copy.Parent = p:FindFirstChildOfClass("PlayerScripts")
+local context = { side = "client", key = "first", player = p, folder = copy }
+World.Clients[p] = context
+Engine.in_(context, function()
+	Engine.run(copy.Cover)
+end)
+World.run(1.1)
+World.snapshot("cover", p)
+World.client(p)
+World.run(0.55)
+World.snapshot("cover2", p)
+World.run(0.35)
+World.snapshot("cover3", p)
+World.run(2)
+World.write(if phone then "build/mcover.json" else "build/cover.json")
+print("gone", p.PlayerGui:FindFirstChild("Cover") == nil, "preloads", #Engine.Preloads, "problems", World.problems())

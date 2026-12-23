@@ -27,6 +27,7 @@ local Sky = require(script.Parent.Sky)
 local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.UI.Hud)
+local Kit = require(script.Parent.UI.Kit)
 local Wipe = require(script.Parent.UI.Wipe)
 
 local Run = {}
@@ -146,7 +147,7 @@ local function handle(self: Sim.Sim, event: { any })
 			beast = take(a)
 		end
 		r:mount(beast)
-		Net.send("Grab", a.K, self.S, b)
+		Net.send("Grab", a.K, self.S, b, a.World)
 		Fx.burst("Ring", here, 10)
 		if info.Perfect then
 			Audio.play("Perfect", 1 + math.min(self.Combo, 12) * 0.05)
@@ -187,7 +188,7 @@ local function handle(self: Sim.Sim, event: { any })
 		r:mount(nil)
 		Hud.combo(1, 0)
 		Fx.burst("Dust", here, 14, Worlds.List[self.World].Dust)
-		Hud.pop(if Input.Kind == "Touch" then "TAP A TAIL!" elseif Input.Kind == "Pad" then "PRESS A NEAR A TAIL!" else "SPACE NEAR A TAIL!", "ffcf4a", 1)
+		Hud.pop(if Input.Kind == "Touch" then "TAP! GRAB A TAIL!" elseif Input.Kind == "Pad" then "A: GRAB A TAIL!" else "SPACE: GRAB A TAIL!", "ffcf4a", 1)
 	elseif kind == "Take" then
 		local at = RoadView.take(a.Key)
 		if a.Kind == "Coin" then
@@ -277,6 +278,8 @@ local function camera(dt: number, travel: Vector3)
 	elseif self.Phase == "Over" then
 		local at = (rider :: Rider.Rider).Root.Position
 		Camera.step({ Eye = at + Vector3.new(6, 7, -13), Aim = at + Vector3.new(0, 1.5, 0), Fov = 60, Rate = 2.6 }, dt, travel * 0.6)
+	elseif self.Phase == "Tumble" then
+		Camera.step({ Eye = r:point(self.S - 19, self.U * 0.7, 23), Aim = r:point(self.S + 5, self.U * 0.85, 0), Fov = 74, Rate = 5 }, dt, travel)
 	else
 		local eye, aim, fov = lead()
 		Camera.step({ Eye = eye, Aim = aim, Fov = fov, Rate = 7, Roll = -self.VU * 0.0011 }, dt, travel)
@@ -328,6 +331,9 @@ local function step(dt: number)
 	end
 	local moving = dt * pace
 	local after = r:point(self.S, self.U)
+	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
+	local sight = after + Vector3.new(0, 2, 0) - eye
+	local far = math.max(sight.Magnitude, 1)
 	local made = 0
 	for _, mount in self.Herd do
 		local beast = herd[mount]
@@ -338,6 +344,11 @@ local function step(dt: number)
 		if beast and mount ~= self.Mount then
 			beast:face(if self.Phase == "Wake" then "Idle" elseif mount.Mad then "Mad" else "Run")
 			beast:pose(r:frame(mount.S, mount.U, mount.Y), mount.V, mount.VU, mount.Y, moving)
+			local offset = beast.Core.Position - eye
+			local along = offset:Dot(sight) / far
+			local beside = (offset - sight / far * along).Magnitude
+			local wide = beast.Tall * 0.55 + 3
+			beast:fade(if along > -beast.Long * 0.6 and along < far - 3 and beside < wide then 0.8 else 0, dt)
 		end
 	end
 	local m = self.Mount
@@ -346,6 +357,9 @@ local function step(dt: number)
 		Mount = if m then { S = m.S, U = m.U, Y = m.Y, V = m.V, VU = m.VU, Mad = m.Mad, Name = m.Name, Variant = m.Variant, Hot = m.Age / m.Info.Patience } else nil,
 	}
 	local ride = rider :: Rider.Rider
+	if ride.Beast then
+		ride.Beast:fade(0, dt)
+	end
 	ride:crew(self.Hitch, true)
 	ride:step(r, view, moving)
 	if me.Character then
@@ -448,12 +462,13 @@ function Run.begin(index: number, quick: boolean?)
 	local wiped = quick or index > 1
 	state("Run")
 	world = index
-	ended, asked = false, false
-	rate, want, stop, lesson = 1, 1, 0, 0
+	ended, asked = true, true
 	local r = getRoad()
 	local profile = Store.Profile
 	local function go()
 		release()
+		ended, asked = false, false
+		rate, want, stop, lesson = 1, 1, 0, 0
 		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails } :: any)
 		sim = s
 		local ride = Rider.new(folder)
@@ -520,6 +535,10 @@ function Run.home()
 	end)
 end
 
+function Run.now(): Sim.Sim?
+	return sim
+end
+
 function Run.tap()
 	if Run.State == "Follow" then
 		Net.send("Pull")
@@ -550,6 +569,7 @@ function Run.start()
 	end)
 	Net.on("Join", function(id, leadId, _place, at)
 		if id == me.UserId then
+			Kit.shut()
 			follow = leadId
 			joined = at
 			state("Follow")

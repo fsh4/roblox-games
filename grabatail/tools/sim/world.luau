@@ -21,7 +21,6 @@ function World.load(path, view, touch)
 	camera.CFrame = CFrame.new(0, 12, 74)
 	camera.FieldOfView = 70
 	camera.ViewportSize = roblox.Vector2.new(view and view[1] or 1280, view and view[2] or 720)
-	workspace.CurrentCamera = camera
 	game.JobId = "job-1"
 	local input = game:GetService("UserInputService")
 	input.TouchEnabled, input.KeyboardEnabled, input.MouseEnabled, input.GamepadEnabled = touch == true, not touch, not touch, false
@@ -469,14 +468,27 @@ function World.snapshot(name, player, options)
 	World.settle()
 	local workspace = game:GetService("Workspace")
 	local lighting = game:GetService("Lighting")
-	local camera = workspace:FindFirstChild("Camera")
+	local camera = Engine.camera(World.Clients[player])
+	local function mine(item)
+		local owner = Engine.data(item).owner
+		return owner == nil or player == nil or owner == player
+	end
+	local everything = {}
+	for _, item in workspace:GetChildren() do
+		if mine(item) then
+			table.insert(everything, item)
+			for _, child in item:GetDescendants() do
+				table.insert(everything, child)
+			end
+		end
+	end
 	if player and camera.CameraType.Name ~= "Scriptable" and player.Character then
 		local at = player.Character.HumanoidRootPart.CFrame.Position + Vector3.new(0, 1.5, 0)
 		camera.CFrame = CFrame.lookAt(at + (options.orbit or Vector3.new(0, 4.4, 12)), at)
 	end
 	local cf = options.cf or camera.CFrame
 	local boards, plates, decals = {}, {}, {}
-	for _, item in workspace:GetDescendants() do
+	for _, item in everything do
 		if item.ClassName == "BillboardGui" and item.Enabled then
 			local at = item.Parent.CFrame.Position + item.StudsOffset + item.StudsOffsetWorldSpace
 			local kids = {}
@@ -547,7 +559,7 @@ function World.snapshot(name, player, options)
 	end
 	local roots = {}
 	for _, item in workspace:GetChildren() do
-		if item.Name ~= "Walk" then
+		if item.Name ~= "Walk" and mine(item) then
 			table.insert(roots, item)
 		end
 	end

@@ -278,6 +278,7 @@ function Panels.result(data: any, world: number, guest: boolean)
 	lastWorld = world
 	local title = result.Root:FindFirstChild("Title") :: TextLabel
 	title.Text = if guest then "GREAT HELP!" elseif data.Record and data.Before > 0 then "NEW RECORD!" else "RIDE OVER"
+	(again.Label :: TextLabel).Text = if guest then "MY TURN" else "AGAIN"
 	clear(rTails)
 	for index, row in data.New do
 		if index <= 7 then

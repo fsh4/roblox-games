@@ -146,7 +146,9 @@ local function finish(player: Player, quiet: boolean?)
 	local coins = math.floor(run.Coins * run.Pay * share + 0.5)
 	profile.Trained += trained
 	profile.Coins += coins
-	profile.Runs += 1
+	if not run.Lead then
+		profile.Runs += 1
+	end
 	local record = not run.Lead and top > profile.Best
 	local bestBefore = profile.Best
 	if record then
@@ -158,7 +160,9 @@ local function finish(player: Player, quiet: boolean?)
 	Track.coins(player, coins, profile.Coins, "Run")
 	Track.event(player, "RunEnd", math.floor(top))
 	Track.step(player, "FirstEnd")
-	if profile.Runs == 2 then
+	if run.Lead then
+		Track.event(player, "RodeAlong")
+	elseif profile.Runs == 2 then
 		Track.step(player, "SecondRun")
 	elseif profile.Runs == 5 then
 		Track.step(player, "FifthRun")
@@ -235,7 +239,7 @@ function Runs.start()
 			Tell.others(player, "Go", player.UserId, o.Name, o.Variant, o.Start)
 		end
 	end)
-	Tell.on("Grab", function(player, k: any, s: any, how: any)
+	Tell.on("Grab", function(player, k: any, s: any, how: any, home: any)
 		local run = live[player]
 		local profile = Data.get(player)
 		if not run or not profile or run.Lead or run.Over or type(k) ~= "number" or k ~= k or k % 1 ~= 0 or k < 1 or k > 4000 or run.Seen[k] then
@@ -250,6 +254,9 @@ function Runs.start()
 		run.LastGrab = now
 		run.Grabs += 1
 		local world = Worlds.at(at)
+		if (home == world - 1 and Worlds.at(at - 3000) == home) or (home == world + 1 and Worlds.at(at + 400) == home) then
+			world = home
+		end
 		local name, variant = Herd.pick(run.Seed, k, world, run.Luck)
 		if how == "Land" then
 			Track.step(player, "Leaped")

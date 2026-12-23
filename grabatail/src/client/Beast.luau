@@ -17,6 +17,7 @@ Beast.__index = Beast
 local store: { [string]: { [string]: MeshPart } } = {}
 local pool: { [string]: { any } } = {}
 local away = CFrame.new(0, -4000, 0)
+local SHOWN: { [string]: string } = { Sleep = "EyesShut", Mad = "EyesMad" }
 
 local function library(name: string): { [string]: MeshPart }
 	local found = store[name]
@@ -36,6 +37,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		old.Folder.Parent = parent
 		old.Pitch, old.Jump, old.Fold, old.Lean, old.LeanV = 0, 0, 0, 0, 0
 		old:hold(false)
+		old:fade(0, 1)
 		old:face("Run")
 		return old
 	end
@@ -93,6 +95,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		Clock = math.random() * 9,
 		Mood = "" :: string,
 		Held = false,
+		Ghost = 0,
 		Lean = 0,
 		LeanV = 0,
 		Pitch = 0,
@@ -117,11 +120,11 @@ function Beast.face(self: Beast, mood: Mood)
 		return
 	end
 	self.Mood = mood
-	local shown = if mood == "Sleep" then "EyesShut" elseif mood == "Mad" then "EyesMad" else "EyesOpen"
+	local shown = SHOWN[mood] or "EyesOpen"
 	for _, key in { "EyesOpen", "EyesShut", "EyesMad" } do
 		local joint = self.Joints[key]
 		if joint then
-			joint.Part.Transparency = if key == shown then 0 else 1
+			joint.Part.Transparency = if key == shown then self.Ghost else 1
 		end
 	end
 end
@@ -136,11 +139,20 @@ function Beast.hold(self: Beast, on: boolean)
 	end
 end
 
-function Beast.look(self: Beast, transparency: number)
+function Beast.fade(self: Beast, goal: number, dt: number)
+	local value = Util.toward(self.Ghost, goal, dt * 5)
+	if value == self.Ghost then
+		return
+	end
+	self.Ghost = value
 	for key, joint in self.Joints do
-		if string.sub(key, 1, 4) ~= "Eyes" and not (key == "Tail" and self.Held) then
-			joint.Part.Transparency = transparency
+		if key ~= "Tail" and string.sub(key, 1, 4) ~= "Eyes" then
+			joint.Part.Transparency = value
 		end
+	end
+	local eyes = self.Joints[SHOWN[self.Mood] or "EyesOpen"]
+	if eyes then
+		eyes.Part.Transparency = value
 	end
 end
 

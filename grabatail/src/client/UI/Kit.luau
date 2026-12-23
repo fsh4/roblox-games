@@ -34,7 +34,7 @@ gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 Kit.Gui = gui
 
 local scales: { UIScale } = {}
-local strokes: { { Item: UIStroke, Base: number } } = {}
+local strokes: { [UIStroke]: number } = {}
 Kit.Scale = 1
 
 local function measure(): number
@@ -51,8 +51,8 @@ local function resize()
 	for _, item in scales do
 		item.Scale = Kit.Scale
 	end
-	for _, row in strokes do
-		row.Item.Thickness = row.Base * Kit.Scale
+	for stroke, base in strokes do
+		stroke.Thickness = base * Kit.Scale
 	end
 end
 
@@ -80,14 +80,17 @@ function Kit.new(class: string, props: { [string]: any }): any
 end
 
 function Kit.stroke(item: Instance, thick: number, color: Color3?, border: boolean?): UIStroke
-	local stroke = Kit.new("UIStroke", {
+	local stroke: UIStroke = Kit.new("UIStroke", {
 		Color = color or Kit.Navy,
 		Thickness = thick * Kit.Scale,
 		LineJoinMode = Enum.LineJoinMode.Round,
 		ApplyStrokeMode = if border then Enum.ApplyStrokeMode.Border else Enum.ApplyStrokeMode.Contextual,
 		Parent = item,
 	})
-	table.insert(strokes, { Item = stroke, Base = thick })
+	strokes[stroke] = thick
+	stroke.Destroying:Once(function()
+		strokes[stroke] = nil
+	end)
 	return stroke
 end
 

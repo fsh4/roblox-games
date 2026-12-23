@@ -48,7 +48,7 @@ local hintText = Kit.text(hintCard, { Text = "", Size = 32, Color = Kit.White, B
 hintText.AutomaticSize = Enum.AutomaticSize.X
 hintBox.Visible = false
 
-local news = Kit.group("NewTail", Vector2.new(1, 0.5), UDim2.new(1, 420, 0.4, 0), 360, 116)
+local news = Kit.group("NewTail", Vector2.new(1, 0.5), UDim2.new(1, 420, 0.235, 0), 360, 116)
 local newsCard = Kit.card(news, Kit.Cream, 26, 5, { Size = UDim2.fromScale(1, 1) })
 local newsIcon = Kit.icon(newsCard, "Trophy", 128, UDim2.fromOffset(62, 52))
 local newsTop = Kit.text(newsCard, { Text = "NEW TAIL!", Size = 32, Line = 4, Color = Kit.Lime, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(130, 12), Box = UDim2.fromOffset(220, 34) })
@@ -250,9 +250,9 @@ local function showTail()
 		newsTop.TextColor3 = if variant > 1 then Util.hex(Animals.Variants[variant].Color) else Kit.Lime
 		newsName.Text = Animals.ByName[name].Show
 		newsLine.Text = "+" .. string.format("%.4g", Animals.bonus(name, variant) / 4) .. "% grip forever"
-		Kit.tween(news, 0.3, { Position = UDim2.new(1, -20, 0.4, 0) }, Enum.EasingStyle.Back)
+		Kit.tween(news, 0.3, { Position = UDim2.new(1, -20, 0.235, 0) }, Enum.EasingStyle.Back)
 		task.wait(if #queue > 1 then 0.9 else 1.5)
-		Kit.tween(news, 0.2, { Position = UDim2.new(1, 420, 0.4, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		Kit.tween(news, 0.2, { Position = UDim2.new(1, 420, 0.235, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.wait(0.22)
 	end
 	showing = false

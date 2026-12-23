@@ -13,6 +13,10 @@
         "State": { "$className": "UnreliableRemoteEvent" }
       }
     },
+    "ReplicatedFirst": {
+      "$className": "ReplicatedFirst",
+      "First": { "$path": "src/first" }
+    },
     "ServerScriptService": {
       "$className": "ServerScriptService",
       "Server": { "$path": "src/server" }

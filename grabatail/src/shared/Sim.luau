@@ -29,6 +29,7 @@ export type Mount = {
 	Front: number,
 	Tall: number,
 	Hop: number,
+	World: number,
 	Free: boolean?,
 	Rescue: boolean?,
 }
@@ -51,18 +52,18 @@ Sim.__index = Sim
 local WAKE, BOLT = 0.95, 1.5
 local RAMP, RISE = 58, 13
 
-function Sim.mount(k: number, name: string, variant: number, s: number, u: number): Mount
+function Sim.mount(k: number, name: string, variant: number, s: number, u: number, world: number): Mount
 	local info = Animals.ByName[name]
 	local rig = Rigs[name]
 	local body = rig.parts.Body
 	return {
 		K = k, Name = name, Variant = variant, Info = info, S = s, U = u, V = 0, VU = 0, Y = 0, Age = 0, Mad = false, Warned = false, Close = 12, Lane = u, Beat = k * 1.7,
-		Rear = rig.marks.TailPivot.Z, Front = body.size.Z / 2 + 2, Tall = body.pivot.Y + body.centre.Y + body.size.Y / 2, Hop = 0,
+		Rear = rig.marks.TailPivot.Z, Front = body.size.Z / 2 + 2, Tall = body.pivot.Y + body.centre.Y + body.size.Y / 2, Hop = 0, World = world,
 	}
 end
 
 function Sim.new(o: Options)
-	local mount = Sim.mount(0, o.Name, o.Variant, o.Start, 0)
+	local mount = Sim.mount(0, o.Name, o.Variant, o.Start, 0, Worlds.at(o.Start))
 	local self = setmetatable({
 		Road = o.Road,
 		Seed = o.Seed,
@@ -139,8 +140,9 @@ function Sim.fill(self: Sim)
 			lane = 0
 		end
 		self.LastLane = lane
-		local name, variant = Herd.pick(self.Seed, self.K, Worlds.at(self.Edge), self.Luck)
-		local mount = Sim.mount(self.K, name, variant, self.Edge, lane)
+		local home = Worlds.at(self.Edge)
+		local name, variant = Herd.pick(self.Seed, self.K, home, self.Luck)
+		local mount = Sim.mount(self.K, name, variant, self.Edge, lane, home)
 		mount.Close = rng:NextNumber(9, 14)
 		mount.V = if self.Phase == "Wake" then 0 else self.Flow - mount.Close
 		table.insert(self.Herd, mount)
@@ -291,7 +293,7 @@ function Sim.rescue(self: Sim)
 	self.K += 1
 	local rng = Random.new(self.Seed + self.K * 71)
 	local name, variant = Herd.pick(self.Seed, self.K, self.World, self.Luck)
-	local mount = Sim.mount(self.K, name, variant, self.S - 52, math.clamp(self.U + rng:NextNumber(-7, 7), -14, 14))
+	local mount = Sim.mount(self.K, name, variant, self.S - 52, math.clamp(self.U + rng:NextNumber(-7, 7), -14, 14), self.World)
 	mount.V = self.VS + 42
 	mount.Rescue = true
 	mount.Lane = mount.U
