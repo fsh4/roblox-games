@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
+import check
 import vox
 
 TMP = os.environ.get("GAT_TMP", "/tmp/claude-0/s/948013194697/scratchpad/gat") + "/glb"
@@ -58,16 +59,12 @@ VARIANTS = dict(G=gold, D=diamond)
 
 
 def animals():
-    out = {}
-    for k in range(1, 6):
-        out.update(importlib.import_module(f"animals{k}").ALL)
-    return out
+    return check.zoo()
 
 
 def build_animal(args):
-    name, k = args
-    fn = importlib.import_module(f"animals{k}").ALL[name]
-    m = fn()
+    name, module = args
+    m = importlib.import_module(module).ALL[name]()
     base = m.mesh()
     rig = m.rig(base)
     groups = list(base)
@@ -117,7 +114,7 @@ def write_rigs(name, rigs):
 
 def build(what=None):
     os.makedirs(TMP, exist_ok=True)
-    jobs = [(n, k) for k in range(1, 6) for n in importlib.import_module(f"animals{k}").ALL]
+    jobs = [(n, k) for k in check.MODULES for n in importlib.import_module(k).ALL]
     from multiprocessing import Pool
     with Pool(4) as p:
         if not what or what == "animals":

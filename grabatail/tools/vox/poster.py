@@ -7,9 +7,9 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
+import check
 import vox
 from icons import outline, punch
-from kit import eyes
 from sheet import TMP, shoot
 from vox import Model
 
@@ -48,11 +48,7 @@ def save(model):
 
 
 def animal(name, root, pose=None, mood="EyesOpen", tail=True, face=None):
-    for k in (1, 2, 3, 4, 5):
-        made = importlib.import_module(f"animals{k}").ALL
-        if name in made:
-            m = made[name]()
-            break
+    m = check.zoo()[name]()
     if face:
         face(m)
         m.name += "X"

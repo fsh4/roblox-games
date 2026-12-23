@@ -94,23 +94,31 @@ function Engine.Body()
 	humanoid.MaxHealth = 100
 	humanoid.PlatformStand = false
 	humanoid.MoveDirection = Vector3.zero
-	humanoid.RigType = roblox.Enum.HumanoidRigType.R6
+	humanoid.RigType = roblox.Enum.HumanoidRigType.R15
 	Instance.new("Animator").Parent = humanoid
-	local torso = part(model, "Torso", Vector3.new(2, 2, 1), at, shirt)
-	local head = part(model, "Head", Vector3.new(1.25, 1.2, 1.2), at, skin)
-	local flip = CFrame.new(0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0)
-	motor(root, "RootJoint", root, torso, flip, flip)
-	motor(torso, "Neck", torso, head, CFrame.new(0, 1, 0) * flip.Rotation, CFrame.new(0, -0.5, 0) * flip.Rotation)
-	local quarter = math.pi / 2
-	local right, left = CFrame.Angles(0, quarter, 0), CFrame.Angles(0, -quarter, 0)
-	local ra = part(model, "Right Arm", Vector3.new(1, 2, 1), at, skin)
-	local la = part(model, "Left Arm", Vector3.new(1, 2, 1), at, skin)
-	local rl = part(model, "Right Leg", Vector3.new(1, 2, 1), at, pants)
-	local ll = part(model, "Left Leg", Vector3.new(1, 2, 1), at, pants)
-	motor(torso, "Right Shoulder", torso, ra, CFrame.new(1, 0.5, 0) * right, CFrame.new(-0.5, 0.5, 0) * right)
-	motor(torso, "Left Shoulder", torso, la, CFrame.new(-1, 0.5, 0) * left, CFrame.new(0.5, 0.5, 0) * left)
-	motor(torso, "Right Hip", torso, rl, CFrame.new(1, -1, 0) * right, CFrame.new(0.5, 1, 0) * right)
-	motor(torso, "Left Hip", torso, ll, CFrame.new(-1, -1, 0) * left, CFrame.new(-0.5, 1, 0) * left)
+	local made = { HumanoidRootPart = root }
+	for _, r in {
+		{ "LowerTorso", 1.98, 0.4, 0.98, pants, "Root", "HumanoidRootPart", 0, -1, 0, -0.2 },
+		{ "UpperTorso", 2, 1.6, 1, shirt, "Waist", "LowerTorso", 0, 0.2, 0, -0.8 },
+		{ "Head", 1.2, 1.2, 1.2, skin, "Neck", "UpperTorso", 0, 0.8, 0, -0.586 },
+		{ "RightUpperArm", 0.98, 1.1, 0.98, shirt, "RightShoulder", "UpperTorso", 1, 0.563, -0.5, 0.394 },
+		{ "RightLowerArm", 0.94, 1.0, 0.94, skin, "RightElbow", "RightUpperArm", 0, -0.334, 0, 0.259 },
+		{ "RightHand", 0.9, 0.3, 0.9, skin, "RightWrist", "RightLowerArm", 0, -0.501, 0, 0.125 },
+		{ "LeftUpperArm", 0.98, 1.1, 0.98, shirt, "LeftShoulder", "UpperTorso", -1, 0.563, 0.5, 0.394 },
+		{ "LeftLowerArm", 0.94, 1.0, 0.94, skin, "LeftElbow", "LeftUpperArm", 0, -0.334, 0, 0.259 },
+		{ "LeftHand", 0.9, 0.3, 0.9, skin, "LeftWrist", "LeftLowerArm", 0, -0.501, 0, 0.125 },
+		{ "RightUpperLeg", 0.97, 1.2, 0.97, pants, "RightHip", "LowerTorso", 0.5, -0.2, 0, 0.421 },
+		{ "RightLowerLeg", 0.93, 1.19, 0.93, pants, "RightKnee", "RightUpperLeg", 0, -0.401, 0, 0.379 },
+		{ "RightFoot", 0.95, 0.3, 1, hair, "RightAnkle", "RightLowerLeg", 0, -0.547, 0, 0.102 },
+		{ "LeftUpperLeg", 0.97, 1.2, 0.97, pants, "LeftHip", "LowerTorso", -0.5, -0.2, 0, 0.421 },
+		{ "LeftLowerLeg", 0.93, 1.19, 0.93, pants, "LeftKnee", "LeftUpperLeg", 0, -0.401, 0, 0.379 },
+		{ "LeftFoot", 0.95, 0.3, 1, hair, "LeftAnkle", "LeftLowerLeg", 0, -0.547, 0, 0.102 },
+	} do
+		local limb = part(model, r[1], Vector3.new(r[2], r[3], r[4]), at, r[5])
+		made[r[1]] = limb
+		motor(limb, r[6], made[r[7]], limb, CFrame.new(r[8], r[9], 0), CFrame.new(r[10], r[11], 0))
+	end
+	local head = made.Head
 	local function deco(size, offset, color)
 		local item = part(model, "Hair", size, head.CFrame * offset, color)
 		Engine.data(item).offset = offset
@@ -142,7 +150,7 @@ local function flex(model)
 		return
 	end
 	local done = { [root] = true }
-	for _ = 1, 3 do
+	for _ = 1, 6 do
 		for _, item in cache.motors do
 			local a, b = item.Part0, item.Part1
 			if done[a] and not done[b] then

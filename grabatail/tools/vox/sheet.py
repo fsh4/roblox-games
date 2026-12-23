@@ -58,15 +58,9 @@ def shoot(scenes, out):
 GROUND = dict(t="box", s=[400, 2, 400], c=[0, -1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1], k=[.42, .74, .32])
 
 if __name__ == "__main__":
-    import importlib
+    from check import zoo
     from PIL import Image
-    allf = {}
-    for k in (1, 2, 3, 4, 5):
-        try:
-            allf.update(importlib.import_module(f"animals{k}").ALL)
-        except ModuleNotFoundError as e:
-            if f"animals{k}" not in str(e):
-                raise
+    allf = zoo()
     out, names = sys.argv[1], sys.argv[2:] or list(allf)
     scenes = []
     for n in names:
@@ -78,7 +72,7 @@ if __name__ == "__main__":
         size = float(max(hi[1] - lo[1], (hi[2] - lo[2]) * .8, 3))
         print(n, "size", np.round(hi - lo, 1), "tris", sum(tris.values()), tris)
         mid = [0, float(hi[1]) * .5, float(lo[2] + hi[2]) / 2 + size * .08]
-        for tag, d, mood in (("a", (-.75, .42, -1), "EyesOpen"), ("b", (1, .16, 0.0), "EyesMad"), ("c", (.62, .5, 1), "EyesShut")):
+        for tag, d, mood in (("a", (-.62, .34, -1), "EyesOpen"), ("b", (.25, .12, -1), "EyesMad"), ("c", (.8, .45, .9), "EyesShut")):
             k = size * 1.75 / np.linalg.norm(d)
             scenes.append(dict(name=f"_{n}_{tag}", w=460, h=400, items=items(m, path, mood=mood), parts=[GROUND], cam=dict(p=[mid[i] + d[i] * k for i in range(3)], t=mid, fov=40), shadow=size * 2, sky="#a9e2ff"))
     shoot(scenes, TMP)

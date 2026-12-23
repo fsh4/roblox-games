@@ -28,6 +28,19 @@ local looks: { Look } = {
 }
 Buddy.Looks = looks
 
+local shapes: { { any } } = {
+	{ "UpperTorso", Vector3.new(2, 1.56, 1), "Shirt", CFrame.new(0, 0.02, 0) },
+	{ "LowerTorso", Vector3.new(1.98, 0.46, 0.98), "Legs", CFrame.new() },
+	{ "RightUpperArm", Vector3.new(0.98, 1.1, 0.98), "Sleeve", CFrame.new(0, 0.03, 0) },
+	{ "LeftUpperArm", Vector3.new(0.98, 1.1, 0.98), "Sleeve", CFrame.new(0, 0.03, 0) },
+	{ "RightLowerArm", Vector3.new(0.92, 1.24, 0.92), "Skin", CFrame.new(0, -0.15, 0) },
+	{ "LeftLowerArm", Vector3.new(0.92, 1.24, 0.92), "Skin", CFrame.new(0, -0.15, 0) },
+	{ "RightUpperLeg", Vector3.new(0.98, 1.12, 0.96), "Legs", CFrame.new(0.01, -0.02, 0) },
+	{ "LeftUpperLeg", Vector3.new(0.98, 1.12, 0.96), "Legs", CFrame.new(-0.01, -0.02, 0) },
+	{ "RightLowerLeg", Vector3.new(0.92, 1.44, 0.9), "Legs", CFrame.new(0, -0.08, 0) },
+	{ "LeftLowerLeg", Vector3.new(0.92, 1.44, 0.9), "Legs", CFrame.new(0, -0.08, 0) },
+}
+
 local away = CFrame.new(0, -4000, 0)
 
 function Buddy.new(who: number, parent: Instance)
@@ -50,11 +63,9 @@ function Buddy.new(who: number, parent: Instance)
 		parts[name] = part
 		return part
 	end
-	block("Torso", Vector3.new(2, 2, 1), look.Shirt)
-	block("Right Arm", Vector3.new(1, 2, 1), look.Sleeve)
-	block("Left Arm", Vector3.new(1, 2, 1), look.Sleeve)
-	block("Right Leg", Vector3.new(1, 2, 1), look.Legs)
-	block("Left Leg", Vector3.new(1, 2, 1), look.Legs)
+	for _, row in shapes do
+		block(row[1], row[2], (look :: any)[row[3]])
+	end
 	local head = block("Head", Vector3.new(2, 1, 1), look.Skin)
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.Head
@@ -73,16 +84,15 @@ end
 
 export type Buddy = typeof(Buddy.new(1, workspace))
 
-function Buddy.pose(self: Buddy, torso: CFrame, pose: Pose.Pose)
-	self.Core = torso
-	Mover.put(self.Parts.Torso, torso)
-	for _, row in Pose.Rig do
-		local cf = torso * (row[3] :: CFrame) * (pose :: any)[row[2] :: string] * (row[4] :: CFrame)
-		Mover.put(self.Parts[row[1] :: string], cf)
-		if row[1] == "Head" then
-			Mover.put(self.Hat, cf * self.Fit)
-		end
+function Buddy.pose(self: Buddy, root: CFrame, pose: Pose.Pose)
+	self.Core = root
+	local at = Pose.place(root, pose)
+	for _, row in shapes do
+		Mover.put(self.Parts[row[1]], at[row[1]] * row[4])
 	end
+	local head = at.Head * CFrame.new(0, -0.05, 0)
+	Mover.put(self.Parts.Head, head)
+	Mover.put(self.Hat, head * self.Fit)
 end
 
 function Buddy.free(self: Buddy)

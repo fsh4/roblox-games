@@ -15,12 +15,12 @@ local me = Players.LocalPlayer
 
 type Tail = { Weld: Weld, Base: CFrame, Seed: number, Centre: CFrame }
 type Wear = { Folder: Folder, Tails: { Tail }, Worn: string, Glove: string }
-type Body = { Joints: { [string]: Motor6D }, Root: BasePart, Pose: Pose.Pose?, At: CFrame? }
+type Body = { Joints: { [string]: any }, Root: BasePart, Pose: Pose.Pose?, At: CFrame? }
 
 local wears: { [Model]: Wear } = {}
 local bodies: { [Model]: Body } = {}
 
-local ids: { [string]: string } = { Idle = "rbxassetid://180435571", Run = "rbxassetid://180426354", Jump = "rbxassetid://125750702", Fall = "rbxassetid://180436148" }
+local ids: { [string]: string } = { Idle = "rbxassetid://507766388", Run = "rbxassetid://507767714", Jump = "rbxassetid://507765000", Fall = "rbxassetid://507767968" }
 
 local function weld(part: BasePart, to: BasePart, offset: CFrame): Weld
 	part.Anchored = false
@@ -34,7 +34,7 @@ local function weld(part: BasePart, to: BasePart, offset: CFrame): Weld
 end
 
 local function dress(player: Player, character: Model)
-	local torso = character:FindFirstChild("Torso") :: BasePart?
+	local torso = character:FindFirstChild("LowerTorso") :: BasePart?
 	if not torso then
 		return
 	end
@@ -52,12 +52,12 @@ local function dress(player: Player, character: Model)
 	local wear: Wear = { Folder = folder, Tails = {}, Worn = worn, Glove = glove }
 	wears[character] = wear
 	if glove ~= "Bare" and Models.Infos["Glove" .. glove] then
-		for _, side in { "Right Arm", "Left Arm" } do
+		for _, side in { "RightHand", "LeftHand" } do
 			local arm = character:FindFirstChild(side) :: BasePart?
 			if arm then
 				local part = Models.clone("Glove" .. glove)
 				part.CFrame = arm.CFrame
-				weld(part, arm, Models.offset("Glove" .. glove, 1))
+				weld(part, arm, CFrame.new(0, 0.85, 0) * Models.offset("Glove" .. glove, 1))
 				part.Parent = folder
 			end
 		end
@@ -80,7 +80,7 @@ local function dress(player: Player, character: Model)
 				part.Size = size * scale
 				part.CFrame = torso.CFrame
 				local spread = if #list == 1 then 0 else (index - (#list + 1) / 2) / (#list - 1) * 2
-				local base = CFrame.new(spread * 0.7, -0.75 + (1 - math.abs(spread)) * 0.25, 0.45) * CFrame.Angles(0, 0, -spread * 0.9) * CFrame.Angles(0.45, 0, 0)
+				local base = CFrame.new(spread * 0.7, 0.05 + (1 - math.abs(spread)) * 0.25, 0.45) * CFrame.Angles(0, 0, -spread * 0.9) * CFrame.Angles(0.45, 0, 0)
 				local joint = weld(part, torso, base * CFrame.new(spec.centre * scale))
 				part.Parent = folder
 				table.insert(wear.Tails, { Weld = joint, Base = base, Seed = index, Centre = CFrame.new(spec.centre * scale) })
@@ -177,7 +177,7 @@ function Avatar.start()
 		local function character(model: Model)
 			task.wait()
 			bodies[model] = nil
-			model:WaitForChild("Torso", 10)
+			model:WaitForChild("LowerTorso", 10)
 			dress(player, model)
 			if player == me then
 				walk(model)
@@ -242,7 +242,7 @@ function Avatar.start()
 		elseif state == Enum.HumanoidStateType.Freefall then
 			play("Fall", 1)
 		elseif humanoid.MoveDirection.Magnitude > 0.1 then
-			play("Run", humanoid.WalkSpeed / 14.5)
+			play("Run", humanoid.WalkSpeed / 15)
 		else
 			play("Idle", 1)
 		end

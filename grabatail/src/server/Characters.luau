@@ -12,6 +12,13 @@ function Characters.spot(): CFrame
 	return CFrame.lookAt(at, at + Vector3.new(0, 0, -1))
 end
 
+local function fit(look: HumanoidDescription): HumanoidDescription
+	look.HeightScale, look.WidthScale, look.DepthScale, look.HeadScale = 1, 1, 1, 1
+	look.BodyTypeScale, look.ProportionScale = 0, 0
+	look.Torso, look.LeftArm, look.RightArm, look.LeftLeg, look.RightLeg = 0, 0, 0, 0, 0
+	return look
+end
+
 local function description(player: Player): HumanoidDescription
 	local cached = looks[player.UserId]
 	if cached then
@@ -28,7 +35,7 @@ local function description(player: Player): HumanoidDescription
 		end
 		task.wait(0.5)
 	end
-	local look = found or Instance.new("HumanoidDescription")
+	local look = fit(found or Instance.new("HumanoidDescription"))
 	looks[player.UserId] = look
 	return look
 end
@@ -39,11 +46,11 @@ function Characters.spawn(player: Player)
 		return
 	end
 	local ok, model = pcall(function()
-		return Players:CreateHumanoidModelFromDescriptionAsync(look, Enum.HumanoidRigType.R6)
+		return Players:CreateHumanoidModelFromDescriptionAsync(look, Enum.HumanoidRigType.R15)
 	end)
 	if not ok or not model then
 		ok, model = pcall(function()
-			return Players:CreateHumanoidModelFromDescriptionAsync(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R6)
+			return Players:CreateHumanoidModelFromDescriptionAsync(fit(Instance.new("HumanoidDescription")), Enum.HumanoidRigType.R15)
 		end)
 	end
 	if not ok or not model then

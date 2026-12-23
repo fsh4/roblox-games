@@ -25,7 +25,7 @@ say("grab")
 World.snapshot("wake", p1)
 local roblox = require("@lune/roblox")
 local function close(name, x, y, z)
-	local at = p1.Character.Torso.CFrame.Position
+	local at = p1.Character.UpperTorso.CFrame.Position
 	World.snapshot(name, p1, { bare = true, fov = 50, cf = roblox.CFrame.lookAt(at + roblox.Vector3.new(x, y, z), at + roblox.Vector3.new(0, 0, -2)) })
 end
 close("c1", 7, 3, -3)

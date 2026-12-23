@@ -312,7 +312,7 @@ class Model:
             q = quads(p, ao, ground, self.tile)
             if not q:
                 continue
-            P = np.concatenate([a[0] for a in q]) * self.brick
+            P = np.concatenate([a[0] for a in q]) * self.brick + np.array(getattr(self, "shift", {}).get(p.name, (0, 0, 0)))
             N = np.repeat(np.array([a[1] for a in q]), 4, 0)
             C = np.repeat(np.array([a[2] for a in q]), 4, 0)
             U = np.concatenate([a[3] for a in q])

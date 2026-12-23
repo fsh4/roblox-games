@@ -25,6 +25,10 @@ export type View = {
 local Rider = {}
 Rider.__index = Rider
 
+local HOLD = Pose.grip(Pose.hang(0, 0))
+local STAND = -Pose.sole(Pose.brace(0))
+local BLEND = 0.16
+
 function Rider.new(parent: Instance)
 	return setmetatable({
 		Parent = parent,
@@ -40,6 +44,8 @@ function Rider.new(parent: Instance)
 		Pose = Pose.brace(0),
 		Guests = {} :: { { Set: (CFrame, Pose.Pose) -> () } },
 		Last = "",
+		From = nil :: Pose.Pose?,
+		Since = 0,
 		Hands = Vector3.zero,
 		Feet = CFrame.new(),
 	}, Rider)
@@ -105,10 +111,13 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 		end
 		beast:pose(ground, mount.V, mount.VU, mount.Y, dt)
 	end
+	self.Since += dt
 	if self.Last ~= phase then
 		if phase == "Leap" then
 			self.Spin = 0
 		end
+		self.From = if self.Last == "" then nil else self.Pose
+		self.Since = 0
 		self.Last = phase
 	end
 	self.Lay = Util.approach(self.Lay, if phase == "Wake" then 0 else 1, 11, dt)
@@ -117,14 +126,14 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 	local pose: Pose.Pose
 	if phase == "Wake" and self.Lay < 0.2 then
 		local shake = if view.T > 0.5 then math.sin(t * 60) * 0.05 else 0
-		root = CFrame.lookAlong(base + Vector3.new(shake, 3, 2.1), Vector3.new(0, 0, -1)) * CFrame.Angles(0.12 + view.T * 0.1, 0, 0)
+		root = CFrame.lookAlong(base + Vector3.new(shake, STAND, 2.1), Vector3.new(0, 0, -1)) * CFrame.Angles(0.12 + view.T * 0.1, 0, 0)
 		pose = Pose.brace(t)
 	elseif (phase == "Drag" or phase == "Wake") and mount and beast then
 		local force = math.clamp(view.VS / 70, 0, 1)
 		local tail = beast.Tail.Position
 		local lift = math.clamp((tail.Y - base.Y) * 0.2, 0, 2.6)
 		local flap = if mount.Mad then 1.6 + math.sin(t * 13) * 1.5 else math.abs(math.sin(t * 10.5)) * 0.35 * force
-		local hands = base + Vector3.new(0, 0.95 + lift + flap, 0)
+		local hands = base + Vector3.new(0, 0.62 + lift + flap, 0)
 		local goal = Vector3.new(tail.X, hands.Y, tail.Z)
 		local ahead = goal - hands
 		if ahead.Magnitude < 0.5 then
@@ -133,7 +142,7 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 		local facing = CFrame.lookAlong(hands, ahead.Unit)
 		local climb = math.asin(math.clamp((lift + flap * (if mount.Mad then -0.5 else 0.4)) / 4.4, -0.5, 0.8))
 		local lay = -math.pi / 2 + climb
-		root = facing * CFrame.Angles(lay * self.Lay, 0, 0) * CFrame.Angles(0, math.sin(t * 8) * 0.16 * force - view.VU * 0.012, 0) * CFrame.new(0, -2.15, 0)
+		root = facing * CFrame.Angles(lay * self.Lay, 0, 0) * CFrame.Angles(0, math.sin(t * 8) * 0.16 * force - view.VU * 0.012, 0) * CFrame.new(-HOLD)
 		pose = Pose.hang(t, force)
 	elseif phase == "Leap" then
 		local k = math.clamp(view.LeapT, 0, 1)
@@ -147,20 +156,25 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 	else
 		if view.T < 0.75 or view.VS > 14 then
 			self.Spin += dt * math.clamp(view.VS / 6, 0, 10)
-			root = CFrame.new(base + Vector3.new(0, 0.8, 0)) * CFrame.Angles(0, self.Spin * 0.4, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
+			root = CFrame.new(base + Vector3.new(0, 0.58, 0)) * CFrame.Angles(0, self.Spin * 0.4, 0) * CFrame.Angles(-math.pi / 2, 0, 0)
 			pose = Pose.splat()
 		else
-			root = CFrame.new(base + Vector3.new(0, 1.15, 0)) * CFrame.Angles(0, math.pi + 0.3, 0) * CFrame.Angles(math.sin(t * 2.4) * 0.05, 0, math.sin(t * 1.9) * 0.09)
+			root = CFrame.new(base + Vector3.new(0, 1.46, 0)) * CFrame.Angles(0, math.pi + 0.3, 0) * CFrame.Angles(math.sin(t * 2.4) * 0.05, 0, math.sin(t * 1.9) * 0.09)
 			pose = Pose.sit(t)
 		end
 	end
+	local from = self.From
+	if from then
+		if self.Since < BLEND then
+			pose = Pose.mix(from, pose, self.Since / BLEND)
+		else
+			self.From = nil
+		end
+	end
 	self.Root, self.Pose = root, pose
-	local hands = (root * CFrame.new(0, 2.15, 0)).Position
+	local hands = root * Pose.grip(pose)
 	self.Hands = hands
 	if mount and beast and (phase == "Drag" or phase == "Wake") then
-		if phase == "Wake" and self.Lay < 0.2 then
-			hands = (root * CFrame.new(0, 0.5, -1.5)).Position
-		end
 		local far = (beast.Tail.Position - hands).Magnitude
 		self.Rope:draw(beast.Tail.Position, hands, math.clamp(1.6 - far * 0.09 + (if mount.Mad then 0.8 else 0), 0.15, 1.6), dt)
 	else
@@ -196,7 +210,7 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 		elseif phase == "Tumble" then
 			set(cf * CFrame.new(0, 1, 0) * CFrame.Angles(-t * 9 - index, 0, 0), Pose.flail(t + index))
 		else
-			set(cf * CFrame.new(0, 0.3, 0) * CFrame.Angles(0, math.pi + index, 0), Pose.sit(t + index))
+			set(cf * CFrame.new(0, 0.66, 0) * CFrame.Angles(0, math.pi + index, 0), Pose.sit(t + index))
 		end
 	end
 	for _, guest in self.Guests do
