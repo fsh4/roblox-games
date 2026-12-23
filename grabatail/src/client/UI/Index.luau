@@ -135,6 +135,7 @@ function Index.open()
 	tabs.Set(world)
 	fill()
 	panel.Open()
+	Kit.cascade(list)
 end
 
 function Index.start()

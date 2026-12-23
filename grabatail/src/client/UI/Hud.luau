@@ -53,17 +53,17 @@ Kit.row(heldRow, 14, true)
 local _, luckText = Cards.chip(heldRow, "Clover", "1.00X", Theme.Clover, 48, 1)
 local _, coinText = Cards.chip(heldRow, "Coin", "0", Theme.Gold, 48, 2)
 
-local bar = Kit.group("Grip", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -22), 760, 100)
-local barBack = Kit.card(bar, Theme.Slot, 32, 7, { Position = UDim2.fromOffset(56, 20), Size = UDim2.fromOffset(690, 64) })
+local bar = Kit.group("Grip", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18), 640, 84)
+local barBack = Kit.card(bar, Theme.Slot, 27, 6, { Position = UDim2.fromOffset(48, 16), Size = UDim2.fromOffset(582, 54) })
 local barRoom = Kit.new("Frame", { Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 1, -10), ZIndex = 2, Parent = barBack })
-local barLag = Kit.card(barRoom, Theme.White, 27, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 2 })
-local barFill = Kit.card(barRoom, Theme.Cash, 27, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
+local barLag = Kit.card(barRoom, Theme.White, 22, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 2 })
+local barFill = Kit.card(barRoom, Theme.Cash, 22, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 Kit.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Theme.White), ColorSequenceKeypoint.new(0.44, Theme.White), ColorSequenceKeypoint.new(0.46, Color3.fromHex("d2cae6")), ColorSequenceKeypoint.new(1, Color3.fromHex("d2cae6")) }), Parent = barFill })
-local barText = Kit.text(barBack, { Text = "GRIP", Size = 42, Z = 6 })
-local barIcon = Kit.icon(bar, "Grip", 128, UDim2.fromOffset(52, 50), nil, 7)
+local barText = Kit.text(barBack, { Text = "GRIP", Size = 36, Z = 6 })
+local barIcon = Kit.icon(bar, "Grip", 96, UDim2.fromOffset(46, 42), nil, 7)
 
-local streak = Kit.group("Combo", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -128), 520, 74)
-local streakText = Kit.text(streak, { Text = "", Size = 58, Color = Theme.Gold, Drop = 4 })
+local streak = Kit.group("Combo", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -108), 520, 66)
+local streakText = Kit.text(streak, { Text = "", Size = 50, Color = Theme.Gold, Drop = 4 })
 local streakUnder = streak:FindFirstChild("Under") :: TextLabel
 
 local popper = Kit.group("Pops", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.37), 1000, 130)
@@ -84,14 +84,14 @@ local newsTop = Kit.text(newsCard, { Text = "NEW TAIL!", Size = 44, X = Enum.Tex
 local newsLine = Kit.text(newsCard, { Text = "", Size = 36, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(146, 68), Box = UDim2.fromOffset(270, 42) })
 
 local banner = Kit.group("World", Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.3, 0), 1100, 200)
-local bannerText = Kit.text(banner, { Text = "", Size = 150, Line = 11, Drop = 9 })
+local bannerText = Kit.text(banner, { Text = "", Size = 124, Line = 9, Drop = 7 })
 local bannerUnder = banner:FindFirstChild("Under") :: TextLabel
 banner.Visible = false
 
-local leap = Kit.group("Leap", Vector2.new(1, 1), UDim2.new(1, -40, 1, -34), 240, 240)
-local leapButton = Kit.button(leap, { W = 236, H = 236, Paint = "Grey", Radius = 118, Lip = 16, Icon = "Leap", IconSize = 184, IconAt = UDim2.fromScale(0.5, 0.46), Name = "LeapButton", Line = 8, Quiet = true }, function() end)
+local leap = Kit.group("Leap", Vector2.new(1, 1), UDim2.new(1, -40, 1, -34), 220, 220)
+local leapButton = Kit.button(leap, { W = 216, H = 216, Paint = "Grey", Radius = 108, Lip = 15, Icon = "Leap", IconSize = 138, IconAt = UDim2.fromScale(0.5, 0.46), Name = "LeapButton", Line = 7, Quiet = true }, function() end)
 local veil = Kit.new("Frame", { Name = "Veil", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), ClipsDescendants = true, ZIndex = 7, Parent = leapButton.Root })
-local veilDisc = Kit.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromOffset(236, 236), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.45, Parent = veil })
+local veilDisc = Kit.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromOffset(216, 216), BackgroundColor3 = Theme.Ink, BackgroundTransparency = 0.45, Parent = veil })
 Kit.circle(veilDisc)
 local leapKey = Kit.text(leap, { Text = "SPACE", Size = 44, At = UDim2.new(0, 0, 1, -46), Box = UDim2.new(1, 0, 0, 46), Z = 9 })
 leapButton.Root.InputBegan:Connect(function(input)
@@ -132,7 +132,7 @@ local function device(kind: string)
 	homeKey.Text = if kind == "Pad" then "Y" else "H"
 	local scale = leap:FindFirstChildOfClass("UIScale") :: UIScale
 	scale.Scale = Kit.size("Hud") * (if touch then 1 else 0.68)
-	local wide, tile = 240 * scale.Scale, 176 * Kit.size("Hud")
+	local wide, tile = 220 * scale.Scale, 176 * Kit.size("Hud")
 	leap.Position = UDim2.new(1, if touch then -34 else -28, 1, if touch then -28 else -24)
 	home.Position = UDim2.new(1, (if touch then -34 else -28) - (wide - tile) / 2, 1, (if touch then -28 else -24) - wide - 12)
 end
@@ -293,7 +293,7 @@ function Hud.pop(text: string, color: string, size: number)
 		end
 	end
 	local box = Kit.new("Frame", { Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = math.random(-4, 4), Parent = popper })
-	Kit.text(box, { Text = text, Size = 86 * size, Color = Util.hex(color), Z = 6, Drop = 6 })
+	Kit.text(box, { Text = text, Size = 78 * size, Color = Util.hex(color), Z = 6, Drop = 6 })
 	Kit.pop(box, 0.3)
 	table.insert(pops, box)
 	task.delay(0.75, function()

@@ -187,14 +187,17 @@ function Pens.start()
 		if not profile or not price or not quick(player) or not Money.take(player, price, "Slot") then
 			return
 		end
-		profile.Slots += 1
-		local best: Catch.Pet?
-		for _, pet in profile.Pets do
-			if pet.Barn and (not best or Catch.income(pet) > Catch.income(best)) then
-				best = pet
+		profile.Slots = Layout.grow(profile.Slots)
+		for _ = 1, profile.Slots - placed(profile) do
+			local best: Catch.Pet?
+			for _, pet in profile.Pets do
+				if pet.Barn and (not best or Catch.income(pet) > Catch.income(best)) then
+					best = pet
+				end
 			end
-		end
-		if best then
+			if not best then
+				break
+			end
 			best.Barn = nil
 		end
 		Track.event(player, "Slot", profile.Slots)

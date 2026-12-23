@@ -37,8 +37,8 @@ local function label(parent: Instance, text: string, size: number, color: Color3
 	return item
 end
 
-local function face(at: CFrame, kind: any, parent: Instance): Face
-	local gui = Signs.screen(at, 19, 14.2, PX, parent)
+local function face(at: CFrame, kind: any, scale: number, parent: Instance): Face
+	local gui = Signs.screen(at, 19 * scale, 14.2 * scale, PX / scale, parent)
 	local w = 19 * PX
 	local head = Kit.new("Frame", { BackgroundColor3 = Theme.White, Size = UDim2.fromOffset(w, 82), Parent = gui })
 	Kit.fade(head, Theme.Paint.Lime.Top, Theme.Paint.Lime.Face, 0.46)
@@ -79,9 +79,9 @@ function Board.start()
 		faces[kind.Key] = {}
 		for _, row in Data.Hub.props do
 			if row[1] == kind.Prop then
+				local scale = row[6]
 				local at = CFrame.new(row[2], row[3], row[4]) * CFrame.Angles(0, math.rad(row[5]), 0)
-				table.insert(faces[kind.Key], face(at * CFrame.new(0, 13.6, -0.9), kind, folder))
-				table.insert(faces[kind.Key], face(at * CFrame.new(0, 13.6, 0.9) * CFrame.Angles(0, math.pi, 0), kind, folder))
+				table.insert(faces[kind.Key], face(at * CFrame.new(0, 13.6 * scale, -0.86 * scale), kind, scale, folder))
 			end
 		end
 		fill(kind, {})

@@ -55,10 +55,10 @@ pa.Coins = 0
 pa.Pets = { pig, best, weak }
 pig.Barn, best.Barn, weak.Barn = nil, nil, true
 act(a, "Slot")
-check("no coins, no spot", pa.Slots == 4)
+check("no coins, no level", pa.Slots == 4)
 pa.Coins = Layout.price(4) + 5
 act(a, "Slot")
-check("a spot costs its price", pa.Slots == 5 and pa.Coins < 60 and la.Patch_Slots == 5, pa.Coins)
+check("a level costs its price and gives two places", pa.Slots == 6 and pa.Coins < 60 and la.Patch_Slots == 6, pa.Coins)
 check("the best barn animal walks out", weak.Barn == nil and #lb.Pen_1[4] == 3)
 
 act(a, "Place", weak.Id)
@@ -90,20 +90,32 @@ for _, pet in pa.Pets do
 		lowest = math.min(lowest, Catch.income(pet))
 	end
 end
-check("best fills every spot", out == 5 and not best.Barn and not rare.Barn and lowest == rate, out)
+check("best fills every spot", out == 6 and not best.Barn and not rare.Barn and lowest == rate, out)
 local plain = 0
 for _, pet in pa.Pets do
 	plain += if pet.Barn then 1 else 0
 end
 had = pa.Coins
 act(a, "SellBarn", 99)
-check("sell the plain ones", #pa.Pets == 5 and plain > 5 and pa.Coins - had >= plain * Catch.price(pig), #pa.Pets)
+check("sell the plain ones", #pa.Pets == 6 and plain > 4 and pa.Coins - had >= plain * Catch.price(pig), #pa.Pets)
 
 for index = 1, 70 do
 	give(a, "Sheep", 1, 1)
 end
 check("the barn has a limit", #pa.Pets <= pa.Slots + Config.Pen.Keep, #pa.Pets)
 
+pa.Slots = 5
+pa.Coins = 1e6
+act(a, "Slot")
+check("an old save with an odd count pays half to even out", pa.Slots == 6 and math.abs(1e6 - pa.Coins - Config.Pen.Levels[2] / 2) < 400, 1e6 - pa.Coins)
+local levels, prices, last = {}, true, 0
+for slots = 4, 16, 2 do
+	table.insert(levels, Layout.level(slots))
+	local price = Layout.price(slots)
+	prices = prices and (if slots == 16 then price == nil else (price :: number) > last)
+	last = price or last
+end
+check("seven levels, each dearer", table.concat(levels) == "1234567" and prices and Layout.grow(14) == 16)
 pa.Slots = 16
 pa.Coins = 1e15
 act(a, "Slot")

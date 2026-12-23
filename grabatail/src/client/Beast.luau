@@ -18,6 +18,7 @@ local store: { [string]: { [string]: MeshPart } } = {}
 local pool: { [string]: { any } } = {}
 local away = CFrame.new(0, -4000, 0)
 local SHOWN: { [string]: string } = { Sleep = "EyesShut", Mad = "EyesMad" }
+local STROLL: { [string]: string } = { Gallop = "Trot", Lope = "Trot", Slide = "Waddle" }
 
 local function library(name: string): { [string]: MeshPart }
 	local found = store[name]
@@ -36,6 +37,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		local old = table.remove(ready)
 		old.Folder.Parent = parent
 		old.Pitch, old.Jump, old.Fold, old.Lean, old.LeanV = 0, 0, 0, 0, 0
+		old.Stroll, old.Nod, old.Look = false, 0, 0
 		old:hold(false)
 		old:fade(0, 1)
 		old:face("Run")
@@ -108,6 +110,9 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		Pitch = 0,
 		Fold = 0,
 		Jump = 0,
+		Stroll = false,
+		Nod = 0,
+		Look = 0,
 		Tail = CFrame.new(),
 		Head = CFrame.new(),
 		Core = CFrame.new(),
@@ -167,7 +172,8 @@ local sin, cos, abs, max = math.sin, math.cos, math.abs, math.max
 
 function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: number, dt: number)
 	local info = self.Info
-	local gait = info.Gait
+	local stroll = self.Stroll
+	local gait = if stroll then STROLL[info.Gait] or info.Gait else info.Gait
 	local mood = self.Mood
 	self.Clock += dt
 	local t = self.Clock
@@ -180,7 +186,7 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	end
 	self.Phase += rate * dt
 	local p = self.Phase
-	local go = math.clamp(speed / 18, 0, 1)
+	local go = math.clamp(speed / (if stroll then 10 else 18), 0, 1)
 	self.Lean, self.LeanV = Util.spring(self.Lean, self.LeanV, math.clamp(turn / 26, -1, 1), 90, 13, dt)
 	local lean = self.Lean
 	local s = self.Scale
@@ -231,6 +237,12 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 		br, bl = -1 * go + sin(p) * 0.2, -1 * go - sin(p) * 0.2
 		headX = 1.1 * go
 		wing = 0.5 * go + sin(p) * 0.6 * go
+	elseif gait == "Waddle" then
+		br, bl = sin(p) * 0.6 * go, -sin(p) * 0.6 * go
+		roll += sin(p) * 0.16 * go
+		yaw += sin(p) * 0.12 * go
+		bob = abs(cos(p)) * 0.1 * self.Hip * go
+		wing = 0.3 * go
 	elseif gait == "Fly" then
 		fr, fl, br, bl = -0.7, -0.7, -0.9, -0.9
 		bob = -sin(p) * 0.45 * s
@@ -244,6 +256,11 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 		bob += sin(t * 2.2) * 0.05 * s * rest
 		headY += sin(t * 0.7) * 0.3 * rest
 		headX += sin(t * 1.1) * 0.06 * rest
+	end
+	headY += self.Look
+	if self.Nod > 0.01 then
+		headX -= (0.62 + sin(t * 6) * 0.07) * self.Nod
+		pitch -= 0.05 * self.Nod
 	end
 	self.Fold = Util.approach(self.Fold, if mood == "Sleep" then 1 else 0, if mood == "Sleep" then 6 else 16, dt)
 	if self.Fold > 0.01 then

@@ -2,6 +2,7 @@ local Random = require("./engine").Random
 local Pure = require("./pure")
 local shared = Pure.load()
 local Sim, Road, Herd, Grip, Worlds, Animals, Config = shared("Sim"), shared("Road"), shared("Herd"), shared("Grip"), shared("Worlds"), shared("Animals"), shared("Config")
+local Layout = shared("Pens")
 
 local function play(seed, skill, profile, start, first)
 	local road = Road.new(seed)
@@ -120,8 +121,8 @@ for _, skill in if MODE == "long" then { SKILL } else {} do
 		for i, g in gloves do
 			if g.Price <= p.coins and i == shared("Gloves").Index[p.glove] + 1 then p.coins -= g.Price; p.glove = g.Id; print(string.format("    glove %s: run %d, %s", g.Id, run, clock())) end
 		end
-		local cost = Config.Pen.Slots[p.slots + 1]
-		if cost and p.coins >= cost then p.coins -= cost; p.slots += 1; print(string.format("    slot %d: run %d, %s", p.slots, run, clock())) end
+		local cost = Layout.price(p.slots)
+		if cost and p.coins >= cost then p.coins -= cost; p.slots = Layout.grow(p.slots); print(string.format("    slot %d: run %d, %s", p.slots, run, clock())) end
 		if run <= 6 or run == 10 or run % 20 == 0 then
 			print(string.format("  run %d %s start %d to %d in %.0fs | grip %d coins %d (+%d) pen %d/s | %s luck %.1f 1 in %d", run, clock(), start, sim.Top, sim.Clock, Grip.max(p.trained, p.tails, false), p.coins, sim.Coins, Catch.total(p.pets), Catch.title(pet), sim:luck(), pet.Odds))
 		end

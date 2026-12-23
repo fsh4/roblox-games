@@ -12,6 +12,7 @@ local Net = require(script.Parent.Parent.Net)
 local Store = require(script.Parent.Parent.Store)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
+local Shine = require(script.Parent.Shine)
 local Tabs = require(script.Parent.Tabs)
 local Theme = require(script.Parent.Theme)
 local Toast = require(script.Parent.Toast)
@@ -22,6 +23,7 @@ local panel = Modal.new("Shop", "SHOP", "Shop", "Pink", 1240, 820)
 local body = panel.Body
 local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Position = UDim2.fromOffset(0, 96), Size = UDim2.new(1, 12, 1, -96) })
 local page = "Gloves"
+Modal.purse(panel)
 
 local function robux(price: number): string
 	return utf8.char(0xE002) .. " " .. price
@@ -83,8 +85,9 @@ local function big(index: number, icon: string, look: string, title: string, lin
 	Kit.icon(card, icon, 236, UDim2.new(0.5, 0, 0, 142), nil, 4)
 	Kit.text(card, { Text = title, Size = 54, At = UDim2.fromOffset(8, 262), Box = UDim2.new(1, -16, 0, 56), Z = 5 })
 	Kit.text(card, { Text = line, Size = 30, Font = Theme.Body, Wrap = true, Y = Enum.TextYAlignment.Top, At = UDim2.fromOffset(26, 324), Box = UDim2.new(1, -52, 0, 100), Z = 5 })
-	Kit.button(card, { W = 310, H = 96, Paint = paint, Text = button, TextSize = 46, At = UDim2.new(0.5, 0, 1, -18), Anchor = Vector2.new(0.5, 1) }, press)
+	Kit.button(card, { W = 310, H = 96, Paint = paint, Text = button, TextSize = 46, At = UDim2.new(0.5, 0, 1, -18), Anchor = Vector2.new(0.5, 1), Shine = 4 }, press)
 	if ribbon then
+		Shine.stars(card, 4, 54, 7)
 		local tag = Kit.card(card, Color3.fromHex("ff2d3b"), 16, 5, { Size = UDim2.fromOffset(190, 58), Position = UDim2.new(1, -168, 0, -8), Rotation = 5, ZIndex = 8 })
 		Kit.text(tag, { Text = ribbon, Size = 34, Z = 9 })
 	end
@@ -132,6 +135,7 @@ local tabs = Tabs.new(body, { { "Gloves", "GLOVES", "GloveCowboy" }, { "Passes",
 	page = key
 	list.CanvasPosition = Vector2.zero
 	fill()
+	Kit.cascade(list)
 end)
 
 function Shop.open(key: string?)
@@ -141,6 +145,7 @@ function Shop.open(key: string?)
 	tabs.Set(page)
 	fill()
 	panel.Open()
+	Kit.cascade(list)
 end
 
 function Shop.start()

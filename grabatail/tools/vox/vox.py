@@ -198,11 +198,6 @@ class Part:
         return self.v > 0
 
 
-def lin(c):
-    c = np.asarray(c, float) / 255
-    return np.where(c > .04045, ((c + .055) / 1.055) ** 2.4, c / 12.92)
-
-
 AXES = ((2, 1), (0, 2), (0, 1))
 
 
@@ -340,7 +335,8 @@ TURN = np.array([-1.0, 1.0, -1.0])
 
 
 def write_glb(path, groups, stud=STUD):
-    """groups: list of mesh dicts (name must be unique in the file). The Roblox importer turns models half a turn, so we undo it here."""
+    """groups: list of mesh dicts (name must be unique in the file). The Roblox importer turns models half a turn, so we undo it here.
+    Colours are written as they are (sRGB): Roblox shows vertex colours raw, linear values from the glTF rules come out far too dark."""
     blob = bytearray()
     views, accs, meshes, nodes = [], [], [], []
 
@@ -355,8 +351,7 @@ def write_glb(path, groups, stud=STUD):
         P = (g["P"] * TURN).astype("<f4")
         N = (g["N"] * TURN).astype("<f4")
         U = g["U"].astype("<f4")
-        L = np.concatenate((lin(g["C"]), np.ones((len(P), 1))), 1)
-        C = np.round(L * 65535).astype("<u2")
+        C = np.round(np.concatenate((g["C"], np.full((len(P), 1), 255)), 1) * 257).astype("<u2")
         big = len(P) > 65000
         I = g["I"].astype("<u4" if big else "<u2")
         at = {}

@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 
 local Audio = require(script.Parent.Parent.Sound)
 local Icons = require(script.Parent.Icons)
+local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
 
 local Kit = {}
@@ -36,8 +37,8 @@ local function measure()
 	local view = (Workspace.CurrentCamera :: Camera).ViewportSize
 	Kit.Phone = view.Y < 520
 	local base = math.min(view.Y / 1080, view.X / 1720)
-	sizes.Hud = math.clamp(if Kit.Phone then base * 1.27 elseif UserInputService.TouchEnabled then base * 1.08 else base, 0.3, 2)
-	sizes.Panel = math.clamp(math.min(view.Y * (if Kit.Phone then 0.88 else 0.74) / PANEL_H, view.X * 0.9 / PANEL_W), 0.25, 1.8)
+	sizes.Hud = math.clamp(if Kit.Phone then base elseif UserInputService.TouchEnabled then base * 0.8 else base * 0.66, 0.3, 1.6)
+	sizes.Panel = math.clamp(math.min(view.Y * (if Kit.Phone then 0.88 else 0.67) / PANEL_H, view.X * 0.9 / PANEL_W), 0.25, 1.8)
 end
 
 local function resize()
@@ -213,7 +214,18 @@ function Kit.badge(parent: Instance, text: string, size: number, at: UDim2): Fra
 end
 
 export type Button = { Root: TextButton, Face: Frame, Label: TextLabel?, Icon: ImageLabel?, Paint: (string) -> (), Say: (string) -> (), Enabled: boolean }
-export type ButtonSpec = { W: number, H: number, Paint: string, Text: string?, TextSize: number?, TextAt: UDim2?, TextBox: UDim2?, TextX: Enum.TextXAlignment?, Icon: string?, IconSize: number?, IconAt: UDim2?, At: UDim2?, Anchor: Vector2?, Radius: number?, Name: string?, Lip: number?, Order: number?, Z: number?, Line: number?, Quiet: boolean? }
+export type ButtonSpec = { W: number, H: number, Paint: string, Text: string?, TextSize: number?, TextAt: UDim2?, TextBox: UDim2?, TextX: Enum.TextXAlignment?, Icon: string?, IconSize: number?, IconAt: UDim2?, At: UDim2?, Anchor: Vector2?, Radius: number?, Name: string?, Lip: number?, Order: number?, Z: number?, Line: number?, Quiet: boolean?, Shine: number? }
+
+local function gloss(face: Frame, w: number, h: number, radius: number)
+	local inset = math.max(radius * 0.72, 10)
+	local edge = Kit.new("Frame", { Name = "Edge", BackgroundColor3 = Theme.White, BackgroundTransparency = 0.25, Position = UDim2.fromOffset(inset, h * 0.05), Size = UDim2.new(1, -inset * 2, 0, math.clamp(h * 0.045, 3, 6)), ZIndex = 2, Parent = face })
+	Kit.circle(edge)
+	Kit.new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.62, 0.1), NumberSequenceKeypoint.new(1, 1) }), Parent = edge })
+	if w >= 90 and h >= 60 then
+		local dot = Kit.new("Frame", { Name = "Dot", BackgroundColor3 = Theme.White, BackgroundTransparency = 0.12, Position = UDim2.new(1, -inset - h * 0.02, 0, h * 0.1), Size = UDim2.fromOffset(h * 0.1, h * 0.065), Rotation = 32, ZIndex = 2, Parent = face })
+		Kit.circle(dot)
+	end
+end
 
 function Kit.button(parent: Instance, o: ButtonSpec, press: () -> ()): Button
 	local lip = o.Lip or math.max(8, math.floor(o.H * 0.1))
@@ -229,6 +241,10 @@ function Kit.button(parent: Instance, o: ButtonSpec, press: () -> ()): Button
 	local face = Kit.new("Frame", { Name = "Face", BackgroundColor3 = Theme.White, Size = UDim2.new(1, 0, 1, -lip), ZIndex = 1, Parent = root })
 	Kit.round(face, radius)
 	local shade = Kit.fade(face, look.Top, look.Face, 0.46)
+	gloss(face, o.W, o.H, radius)
+	if o.Shine then
+		Shine.sweep(face, radius, o.Shine, 3)
+	end
 	local label: TextLabel?
 	if o.Text then
 		label = Kit.text(face, { Text = o.Text, Size = o.TextSize or o.H * 0.42, Z = 5, At = o.TextAt or UDim2.fromOffset(0, -1), Box = o.TextBox or UDim2.fromScale(1, 1), X = o.TextX })
@@ -238,14 +254,28 @@ function Kit.button(parent: Instance, o: ButtonSpec, press: () -> ()): Button
 		icon = Kit.icon(face, o.Icon, o.IconSize or o.H * 0.8, o.IconAt or UDim2.fromScale(0.5, 0.5), nil, 4)
 	end
 	local button: Button
-	local isDown = false
+	local isDown, over = false, false
+	local tilt = if icon then icon.Rotation else 0
 	local function down(on: boolean)
 		if on == isDown then
 			return
 		end
 		isDown = on
 		face.Position = UDim2.fromOffset(0, if on then lip * 0.7 else 0)
-		squash.Scale = if on then 0.96 else 1
+		if on then
+			Kit.tween(squash, 0.05, { Scale = 0.92 })
+		else
+			Kit.tween(squash, 0.28, { Scale = if over then 1.06 else 1 }, Enum.EasingStyle.Back)
+		end
+	end
+	local function hover(on: boolean)
+		over = on
+		if not isDown then
+			Kit.tween(squash, 0.16, { Scale = if on then 1.06 else 1 }, Enum.EasingStyle.Back)
+		end
+		if icon then
+			Kit.tween(icon, 0.2, { Rotation = if on then tilt - 9 else tilt }, Enum.EasingStyle.Back)
+		end
 	end
 	root.MouseButton1Down:Connect(function()
 		down(true)
@@ -254,13 +284,14 @@ function Kit.button(parent: Instance, o: ButtonSpec, press: () -> ()): Button
 		down(false)
 	end)
 	root.MouseEnter:Connect(function()
-		if UserInputService.MouseEnabled and not isDown then
-			TweenService:Create(squash, TweenInfo.new(0.1), { Scale = 1.05 }):Play()
+		if UserInputService.MouseEnabled then
+			hover(true)
+			Audio.play("Hover")
 		end
 	end)
 	root.MouseLeave:Connect(function()
 		down(false)
-		TweenService:Create(squash, TweenInfo.new(0.1), { Scale = 1 }):Play()
+		hover(false)
 	end)
 	root.InputEnded:Connect(function()
 		down(false)
@@ -295,8 +326,8 @@ function Kit.button(parent: Instance, o: ButtonSpec, press: () -> ()): Button
 end
 
 function Kit.tile(parent: Instance, name: string, icon: string, look: string, at: UDim2, w: number, press: () -> ()): Button
-	local button = Kit.button(parent, { W = w, H = w, Paint = look, Radius = w * 0.2, Lip = 10, Icon = icon, IconSize = w * 0.86, IconAt = UDim2.fromScale(0.5, 0.4), At = at, Name = name, Line = 6 }, press)
-	button.Label = Kit.text(button.Root, { Text = name, Size = w * 0.29, Line = 6, At = UDim2.new(0, -20, 1, -w * 0.35), Box = UDim2.new(1, 40, 0, w * 0.34), Z = 6 })
+	local button = Kit.button(parent, { W = w, H = w, Paint = look, Radius = w * 0.24, Lip = w * 0.08, Icon = icon, IconSize = w * 0.8, IconAt = UDim2.fromScale(0.5, 0.42), At = at, Name = name, Line = 5 }, press)
+	button.Label = Kit.text(button.Root, { Text = name, Size = w * 0.27, Line = 5, At = UDim2.new(0, -24, 1, -w * 0.27), Box = UDim2.new(1, 48, 0, w * 0.32), Z = 6 })
 	return button
 end
 
@@ -364,6 +395,24 @@ function Kit.pop(item: GuiObject, from: number?, time: number?)
 	local scale = wrap :: UIScale
 	scale.Scale = goal * (from or 0.6)
 	TweenService:Create(scale, info, { Scale = goal }):Play()
+end
+
+function Kit.cascade(parent: Instance)
+	local items: { GuiObject } = {}
+	for _, item in parent:GetChildren() do
+		if item:IsA("GuiObject") then
+			table.insert(items, item)
+		end
+	end
+	table.sort(items, function(a: GuiObject, b: GuiObject)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	for index = 1, math.min(#items, 12) do
+		local item = items[index]
+		local scale: UIScale = item:FindFirstChildOfClass("UIScale") or Kit.new("UIScale", { Parent = item })
+		scale.Scale = 0.55
+		TweenService:Create(scale, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, index * 0.022), { Scale = 1 }):Play()
+	end
 end
 
 function Kit.count(label: TextLabel, from: number, to: number, time: number, text: (number) -> string)

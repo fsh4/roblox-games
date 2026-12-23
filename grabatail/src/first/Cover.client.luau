@@ -65,7 +65,7 @@ for index = 1, STRIPES do
 	local band = make("Frame", { BorderSizePixel = 0, BackgroundColor3 = if index % 2 == 1 then ORANGE else CREAM, Position = UDim2.new((index - 1) / STRIPES, 0, -0.5, 0), Size = UDim2.new(1 / STRIPES, 1, 2, 0), Rotation = 14, ZIndex = 9, Parent = stripes })
 	make("Frame", { BorderSizePixel = 0, BackgroundColor3 = INK, BackgroundTransparency = 0.82, Position = UDim2.fromScale(0, 0.55), Size = UDim2.fromScale(1, 0.45), ZIndex = 10, Parent = band })
 end
-local hand = make("ImageLabel", { Name = "Hand", BackgroundTransparency = 1, Image = Pictures.Icons or "", ImageRectOffset = Vector2.new(256, 0), ImageRectSize = Vector2.new(256, 256), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 12, Parent = bar })
+local hand = make("ImageLabel", { Name = "Hand", BackgroundTransparency = 1, Image = Pictures.Gloss2 or "", ImageRectOffset = Vector2.new(512, 768), ImageRectSize = Vector2.new(256, 256), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 12, Parent = bar })
 
 local function line(name: string, color: Color3): (TextLabel, UIStroke)
 	local label = make("TextLabel", { Name = name, BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextColor3 = color, AnchorPoint = Vector2.new(0.5, 0.5), Text = "", ZIndex = 11, Parent = gui })

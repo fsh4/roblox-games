@@ -43,8 +43,9 @@ local function sheet(name: string, size, at, color: string, clear: number, shine
 	part.Parent = hub
 end
 local fall = data.Hub.fall
-sheet("Pond", Vector3.new(146, 1, 74), Vector3.new(0, -1.9, 280), "2fc6d8", 0.2, 0.12)
-sheet("Fall", Vector3.new(fall.w - 0.4, fall.y + 1.6, 1), Vector3.new(fall.x, fall.y / 2 - 0.6, fall.z - 0.6), "7fe3f2", 0.12, 0)
+local pond = data.Hub.pond
+sheet("Pond", Vector3.new(pond.w, 1, pond.d), Vector3.new(pond.x, -1.2, pond.z), "2fc6d8", 0.2, 0.12)
+sheet("Fall", Vector3.new(fall.w - 0.4, fall.y + 1.6, 1), Vector3.new(fall.x, fall.y / 2 - 0.6, fall.z - 0.5), "7fe3f2", 0.12, 0)
 fs.writeDir("build")
 fs.writeFile("build/hub.rbxm", roblox.serializeModel({ hub }))
 print("hub", #hub:GetChildren())

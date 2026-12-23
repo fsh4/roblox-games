@@ -1,6 +1,7 @@
 --!strict
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -16,10 +17,11 @@ local Net = require(script.Parent.Net)
 local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Cards = require(script.Parent.UI.Cards)
+local Icons = require(script.Parent.UI.Icons)
 local Theme = require(script.Parent.UI.Theme)
 
-type Guest = { Id: number, Beast: Beast.Beast, Slot: number, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Push: number }
-type Yard = { Index: number, Owner: number, Slots: number, Folder: Folder, Fence: string, Shell: MeshPart?, Pads: { MeshPart }, Next: MeshPart?, Price: BillboardGui?, PriceText: TextLabel?, Titles: { TextLabel }, Lines: { TextLabel }, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Call: number }
+type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Goal: Vector3?, Rest: number, Act: string, Round: number }
+type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Names: TextLabel, Rates: TextLabel, Levels: TextLabel, Costs: TextLabel, Call: BillboardGui?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
 
 local Pen = {}
 Pen.Hide = nil :: number?
@@ -29,88 +31,116 @@ local folder = Instance.new("Folder")
 folder.Name = "Pens"
 folder.Parent = Workspace
 
-local SHOW = { 1, 1.18, 1.36, 1.55 }
-local WALK = 17
+local SHOW = { 1, 1.16, 1.32, 1.5 }
+local WALK, TROT = 5.5, 13
+local FLAT = Vector3.new(1, 0, 1)
 local yards: { [number]: Yard } = {}
 local turn = 0
+local stage: Vector3?
 
-local function prop(name: string, at: CFrame, parent: Instance): MeshPart
-	local part = Models.clone(name)
-	part.CastShadow = part.Size.Y > 5
-	part.CFrame = at * Models.offset(name, 1)
-	part.Parent = parent
-	return part
+local function wall(yard: Yard, size: Vector3, at: Vector3)
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.Transparency = 1
+	part.CanTouch, part.CanQuery, part.CastShadow = false, false, false
+	part.Size = size
+	part.CFrame = Layout.at(yard.Index) * CFrame.new(at)
+	part.Parent = yard.Folder
+	table.insert(yard.Walls, part)
 end
 
-local function shell(yard: Yard, name: string)
-	if yard.Fence == name then
+local function shell(yard: Yard, slots: number, grow: boolean)
+	local level = Layout.level(slots)
+	if yard.Level == level then
 		return
 	end
+	yard.Level = level
 	if yard.Shell then
 		yard.Shell:Destroy()
 	end
-	yard.Fence = name
-	yard.Shell = prop(name, Layout.at(yard.Index), yard.Folder)
+	for _, part in yard.Walls do
+		part:Destroy()
+	end
+	table.clear(yard.Walls)
+	local name = Layout.shell(slots)
+	local part = Models.clone(name)
+	local home = Layout.at(yard.Index) * Models.offset(name, 1)
+	part.CastShadow = true
+	part.CFrame = if grow then home - Vector3.new(0, 7, 0) else home
+	part.Parent = yard.Folder
+	yard.Shell = part
+	if grow then
+		TweenService:Create(part, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = home }):Play()
+	end
+	local wide, deep, board = Layout.Wide / 2, Layout.deep(slots), Layout.Board
+	wall(yard, Vector3.new(1, 4.5, deep), Vector3.new(wide - 0.5, 2.25, deep / 2))
+	wall(yard, Vector3.new(1, 4.5, deep), Vector3.new(0.5 - wide, 2.25, deep / 2))
+	wall(yard, Vector3.new(wide * 2, 4.5, 1), Vector3.new(0, 2.25, deep - 0.5))
+	for _, side in { 1, -1 } do
+		wall(yard, Vector3.new(board.w + 1.4, 5.4, 1.4), Vector3.new(board.x * side, 2.7, 0.5))
+	end
 end
 
 local function build(index: number): Yard
 	local home = Instance.new("Folder")
 	home.Name = "Pen" .. index
 	home.Parent = folder
-	local yard: Yard = { Index = index, Owner = 0, Slots = 0, Folder = home, Fence = "", Pads = {}, Titles = {}, Lines = {}, Guests = {}, Rows = {}, Rate = 0, Rest = 0, Coin = math.random() * 3, Call = 1 + math.random() * 5 }
-	shell(yard, "PenWood")
-	local at = Layout.at(index)
-	for _, side in { at * CFrame.new(0, 16.1, -22.46), at * CFrame.new(0, 16.1, -19.94) * CFrame.Angles(0, math.pi, 0) } do
-		local gui = Signs.screen(side, 24.6, 6.4, 24, home)
-		table.insert(yard.Titles, Signs.line(gui, 0.06, 0.52, Theme.White, 0.03, 0.94))
-		table.insert(yard.Lines, Signs.line(gui, 0.58, 0.36, Theme.Cash, 0.1, 0.8))
-	end
+	local board = Layout.Board
+	local at = Layout.at(index) * CFrame.new(0, board.y, -0.06)
+	local left = Signs.screen(at * CFrame.new(board.x, 0, 0), board.w, board.h, 60, home)
+	local right = Signs.screen(at * CFrame.new(-board.x, 0, 0), board.w, board.h, 60, home)
+	local yard: Yard = {
+		Index = index, Owner = 0, Slots = 0, Level = 0, Folder = home, Walls = {}, Guests = {}, Rows = {}, Rate = 0, Rest = 0, Coin = math.random() * 3, Cry = 1 + math.random() * 5,
+		Names = Signs.line(left, 0.08, 0.46, Theme.White, 0.04, 0.92),
+		Rates = Signs.line(left, 0.56, 0.36, Theme.Cash, 0.04, 0.92),
+		Levels = Signs.line(right, 0.08, 0.46, Theme.White, 0.04, 0.92),
+		Costs = Signs.line(right, 0.56, 0.36, Theme.Gold, 0.04, 0.92),
+	}
+	shell(yard, 4, false)
 	yards[index] = yard
 	return yard
 end
 
-local function name(yard: Yard)
-	local player = if yard.Owner ~= 0 then Players:GetPlayerByUserId(yard.Owner) else nil
-	for _, label in yard.Titles do
-		label.Text = if not player then "FREE PEN" elseif player == me then "YOUR PEN" else player.DisplayName
-		label.TextColor3 = if not player then Theme.Soft elseif player == me then Theme.Gold else Theme.White
+local function count(yard: Yard): number
+	local sum = 0
+	for _ in yard.Rows do
+		sum += 1
 	end
-	for _, label in yard.Lines do
-		label.Text = if player then Cards.rate(yard.Rate) else ""
-	end
+	return sum
 end
 
-local function pads(yard: Yard)
-	while #yard.Pads < yard.Slots do
-		table.insert(yard.Pads, prop("PadOn", Layout.pad(yard.Index, #yard.Pads + 1), yard.Folder))
+local function name(yard: Yard)
+	local player = if yard.Owner ~= 0 then Players:GetPlayerByUserId(yard.Owner) else nil
+	yard.Names.Text = if not player then "FREE PEN" elseif player == me then "MY PEN" else player.DisplayName
+	yard.Names.TextColor3 = if not player then Theme.Soft elseif player == me then Theme.Gold else Theme.White
+	yard.Rates.Text = if player then Cards.rate(yard.Rate) else ""
+	yard.Levels.Text = if player then "LEVEL " .. Layout.level(yard.Slots) else ""
+	yard.Costs.Text = if player then count(yard) .. " / " .. yard.Slots else ""
+	yard.Costs.TextColor3 = Theme.White
+	if yard.Call then
+		(yard.Call.Parent :: Instance):Destroy()
+		yard.Call = nil
 	end
-	while #yard.Pads > yard.Slots do
-		(table.remove(yard.Pads) :: MeshPart):Destroy()
-	end
-	local price = if yard.Owner == me.UserId then Layout.price(yard.Slots) else nil
-	if yard.Next then
-		yard.Next:Destroy()
-		yard.Next = nil
-	end
-	if yard.Price then
-		(yard.Price.Parent :: Instance):Destroy()
-		yard.Price, yard.PriceText = nil, nil
-	end
+	local price = if player == me then Layout.price(yard.Slots) else nil
 	if price then
-		local at = Layout.pad(yard.Index, yard.Slots + 1)
-		yard.Next = prop("PadNext", at, yard.Folder)
-		local gui = Signs.bill(at.Position + Vector3.new(0, 3.6, 0), 7.2, 3.2, 70, yard.Folder)
-		Signs.line(gui, 0, 0.42, Theme.White).Text = "NEW SPOT"
-		local text = Signs.line(gui, 0.42, 0.58, Theme.Gold)
-		text.Text = Util.short(price)
-		yard.Price, yard.PriceText = gui, text
+		yard.Levels.Text = "UPGRADE"
+		yard.Costs.Text = Util.short(price)
+		local gui = Signs.bill(Layout.at(yard.Index) * Vector3.new(-Layout.Board.x, 7.4, 0.5), 3.4, 3.4, 90, yard.Folder, nil, 40)
+		local arrow = Instance.new("ImageLabel")
+		arrow.BackgroundTransparency = 1
+		arrow.Size = UDim2.fromScale(1, 1)
+		arrow.Rotation = 180
+		arrow.Parent = gui
+		Icons.set(arrow, "Up")
+		gui.Enabled = false
+		yard.Call = gui
 	end
 end
 
 local function tag(guest: Guest, high: number, parent: Instance): BillboardGui
 	local pet = guest.Pet
-	local gui = Signs.bill(Vector3.zero, 7.4, 2.5, 52, parent)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, high + 1.5, 0)
+	local gui = Signs.bill(Vector3.zero, 6, 2, 40, parent)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, high + 1.3, 0)
 	local top = Signs.line(gui, 0, 0.52, Theme.White)
 	top.Text = Catch.title(pet)
 	Cards.dye(top, pet)
@@ -119,18 +149,36 @@ local function tag(guest: Guest, high: number, parent: Instance): BillboardGui
 	return gui
 end
 
-local function spot(index: number, slot: number): (Vector3, number)
-	local pad = Layout.pad(index, slot)
-	local x = Layout.Pads[slot].X
-	local look = pad * CFrame.Angles(0, if x > 0 then 0.42 else -0.42, 0)
-	local _, yaw = look:ToOrientation()
-	return pad.Position + Vector3.new(0, 0.5, 0), yaw
-end
-
 local function size(pet: Catch.Pet): number
-	return Fit.scale(pet.Name, 7.2, 7.4, 6.6) * SHOW[pet.Size]
+	local even = Fit.scale(pet.Name, 7, 7, 6)
+	return math.min(even ^ 0.6 * SHOW[pet.Size], Fit.scale(pet.Name, 13, 12, 9))
 end
 Pen.size = size
+
+local function clear(yard: Yard, at: Vector3, guest: Guest?): number
+	local best = if stage and yard.Index == Pen.mine() then (at - stage).Magnitude - 6 else 99
+	for _, other: Guest in yard.Guests do
+		if other ~= guest then
+			best = math.min(best, (at - (other.Goal or other.At)).Magnitude, (at - other.At).Magnitude + 1)
+		end
+	end
+	return best
+end
+
+local function pick(yard: Yard, guest: Guest?): Vector3
+	local best, room = Vector3.zero, -math.huge
+	for _ = 1, 7 do
+		local at = Layout.spot(yard.Index, yard.Slots, math.random(), math.random())
+		local free = clear(yard, at, guest)
+		if free > room then
+			best, room = at, free
+		end
+		if room > 9 then
+			break
+		end
+	end
+	return best
+end
 
 local function drop(guest: Guest)
 	guest.Beast:free()
@@ -142,24 +190,16 @@ end
 
 local function fill(yard: Yard)
 	local seen: { [number]: boolean } = {}
-	local slot = 0
 	for _, row in yard.Rows do
 		local id = row[1]
 		if not (yard.Owner == me.UserId and Pen.Hide == id) then
-			slot += 1
 			seen[id] = true
-			local guest = yard.Guests[id]
-			if guest then
-				if guest.Slot ~= slot then
-					guest.Slot = slot
-					guest.Hop = 0.5
-				end
-			elseif slot <= #Layout.Pads then
+			if not yard.Guests[id] then
 				local pet: Catch.Pet = { Id = id, Name = Animals.List[row[2]].Name, Variant = row[3], Size = row[4], Odds = 2 }
 				local beast = Beast.new(pet.Name, pet.Variant, yard.Folder, size(pet))
 				beast:face("Idle")
-				local at, yaw = spot(yard.Index, slot)
-				local made = { Id = id, Beast = beast, Slot = slot, At = at, Yaw = yaw, Pet = pet, Hop = 0, Push = math.random() * 9 } :: any
+				beast.Stroll = true
+				local made = { Id = id, Beast = beast, At = pick(yard), Yaw = math.random() * 6.28, Pet = pet, Hop = 0, Rest = math.random() * 4, Act = "Look", Round = math.clamp(beast.Long * 0.42, 1.6, 4.6) } :: any
 				made.Tag = tag(made, beast.High, yard.Folder)
 				yard.Guests[id] = made
 			end
@@ -182,16 +222,21 @@ local function show(row: any)
 	end
 	local grew = yard.Owner == owner and slots > yard.Slots and yard.Slots > 0
 	yard.Owner, yard.Slots, yard.Rows, yard.Rate = owner, slots, rows, rate
-	shell(yard, Layout.tier(slots))
-	pads(yard)
+	shell(yard, slots, grew)
 	name(yard)
 	fill(yard)
 	if grew then
-		local at = Layout.pad(index, slots).Position
-		Fx.burst("Dust", at + Vector3.new(0, 1, 0), 18, "ffe7bd")
-		Fx.burst("Star", at + Vector3.new(0, 2, 0), 22, "ffe36b")
+		local at, wide, deep = Layout.at(index), Layout.Wide / 2, Layout.deep(slots)
+		for _, side in { 1, -1 } do
+			for k = 0, 3 do
+				Fx.burst("Dust", at * Vector3.new(wide * side, 0.8, deep * k / 3), 7, "ffe7bd")
+			end
+			Fx.burst("Star", at * Vector3.new(Layout.Board.x * side, 4, 0), 14, "ffe36b")
+		end
 		if owner == me.UserId then
+			Fx.burst("Confetti", at * Vector3.new(0, 9, 4), 30)
 			Audio.play("Build")
+			Audio.play("New", 1.12, 0.8)
 		end
 	end
 end
@@ -199,9 +244,8 @@ end
 local function empty(index: number)
 	local yard = yards[index]
 	if yard then
-		yard.Owner, yard.Slots, yard.Rows, yard.Rate = 0, 0, {}, 0
-		shell(yard, "PenWood")
-		pads(yard)
+		yard.Owner, yard.Slots, yard.Rows, yard.Rate = 0, 4, {}, 0
+		shell(yard, 4, false)
 		name(yard)
 		fill(yard)
 	end
@@ -224,48 +268,123 @@ function Pen.from(id: number, at: Vector3, yaw: number)
 	local guest = if index then yards[index].Guests[id] else nil
 	if guest then
 		guest.At, guest.Yaw, guest.Hop = at, yaw, 0
+		guest.Act, guest.Goal, guest.Rest = "Look", nil, 1.5
 	end
 end
 
-local function move(yard: Yard, guest: Guest, dt: number)
-	local goal, yaw = spot(yard.Index, guest.Slot)
-	local gap = (goal - guest.At) * Vector3.new(1, 0, 1)
-	local speed = 0
-	if gap.Magnitude > 0.3 then
-		speed = WALK
-		guest.At += gap.Unit * math.min(gap.Magnitude, WALK * dt)
-		yaw = math.atan2(-gap.X, -gap.Z)
+function Pen.stage(at: Vector3?)
+	stage = at
+	local index = Pen.mine()
+	local yard = if index then yards[index] else nil
+	if not yard then
+		return
+	end
+	for _, guest: Guest in yard.Guests do
+		if at and (guest.At - at).Magnitude < 9 + guest.Round then
+			guest.At = pick(yard, guest)
+			guest.Goal, guest.Rest, guest.Act = nil, 3 + math.random() * 3, "Look"
+		end
+	end
+end
+
+local ACTS = { "Look", "Graze", "Graze", "Look", "Nap" }
+local function think(yard: Yard, guest: Guest, friend: Vector3?)
+	if guest.Goal then
+		guest.Goal = nil
+		guest.Act = ACTS[math.random(#ACTS)]
+		guest.Rest = if guest.Act == "Nap" then 9 + math.random() * 8 else 2 + math.random() * 5
+	elseif friend and math.random() < 0.45 then
+		local away = (guest.At - friend) * FLAT
+		guest.Act = "Trot"
+		guest.Goal = Layout.keep(yard.Index, yard.Slots, friend + (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis) * (guest.Round + 3.5))
 	else
-		guest.At = goal
+		guest.Act = "Walk"
+		guest.Goal = pick(yard, guest)
 	end
+	guest.Beast:face(if guest.Act == "Nap" then "Sleep" else "Idle")
+end
+
+local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
+	local beast = guest.Beast
+	guest.Rest -= dt
+	if not guest.Goal and guest.Rest < 0 then
+		think(yard, guest, friend)
+	end
+	local speed, yaw, look = 0, guest.Yaw, 0
+	local goal = guest.Goal
+	if goal then
+		local gap = (goal - guest.At) * FLAT
+		if gap.Magnitude < 0.8 then
+			think(yard, guest, friend)
+		else
+			yaw = math.atan2(-gap.X, -gap.Z)
+			local off = math.abs((yaw - guest.Yaw + math.pi) % (math.pi * 2) - math.pi)
+			speed = (if guest.Act == "Trot" then TROT else WALK) * math.clamp(1.25 - off, 0.15, 1)
+			guest.At += CFrame.Angles(0, guest.Yaw, 0).LookVector * math.min(speed * dt, gap.Magnitude)
+		end
+	elseif friend and guest.Act == "Look" then
+		local gap = (friend - guest.At) * FLAT
+		if gap.Magnitude > 1 and gap.Magnitude < 16 then
+			local side = (math.atan2(-gap.X, -gap.Z) - guest.Yaw + math.pi) % (math.pi * 2) - math.pi
+			look = math.clamp(side, -0.7, 0.7)
+			if math.abs(side) > 1.1 then
+				yaw = guest.Yaw + side * 0.5
+			end
+		end
+	end
+	for _, other: Guest in yard.Guests do
+		if other ~= guest then
+			local gap = (guest.At - other.At) * FLAT
+			local over = guest.Round + other.Round - gap.Magnitude
+			if over > 0 then
+				guest.At += (if gap.Magnitude > 0.05 then gap.Unit else Vector3.new(math.cos(guest.Id), 0, math.sin(guest.Id))) * math.min(over, dt * 3.5)
+			end
+		end
+	end
+	guest.At = Layout.keep(yard.Index, yard.Slots, guest.At)
 	local swing = (yaw - guest.Yaw + math.pi) % (math.pi * 2) - math.pi
-	guest.Yaw += swing * math.min(1, dt * 8)
-	guest.Push -= dt
-	if guest.Push < 0 then
-		guest.Push = 5 + math.random() * 9
-		guest.Hop = 0.42
-	end
+	guest.Yaw += math.clamp(swing * 4, -2.6, 2.6) * dt
 	guest.Hop = math.max(0, guest.Hop - dt)
-	guest.Beast.Jump = math.sin(math.clamp(guest.Hop / 0.42, 0, 1) * math.pi) * 1.3
-	guest.Beast:pose(CFrame.new(guest.At) * CFrame.Angles(0, guest.Yaw, 0), speed, 0, 0, dt)
+	beast.Jump = math.sin(math.clamp(guest.Hop / 0.42, 0, 1) * math.pi) * 1.3
+	beast.Nod = Util.approach(beast.Nod, if guest.Act == "Graze" and not goal then 1 else 0, 5, dt)
+	beast.Look = Util.approach(beast.Look, look, 5, dt)
+	beast:pose(CFrame.new(guest.At) * CFrame.Angles(0, guest.Yaw, 0), speed, 0, 0, dt)
 	local holder = guest.Tag.Parent :: BasePart
 	if (holder.CFrame.Position - guest.At).Magnitude > 0.05 then
 		holder.CFrame = CFrame.new(guest.At)
 	end
 end
 
+local function call(yard: Yard, eye: Vector3)
+	local near: Guest?, gap = nil, 60
+	for _, guest: Guest in yard.Guests do
+		local away = (guest.At - eye).Magnitude * (0.6 + math.random() * 0.8)
+		if guest.Act ~= "Nap" and away < gap then
+			near, gap = guest, away
+		end
+	end
+	if near then
+		near.Hop = 0.42
+		Audio.at(near.Beast.Info.Voice, near.At + Vector3.new(0, 3, 0), 70, 1.02 + math.random() * 0.14, 0.7)
+	end
+end
+
 function Pen.step(dt: number)
 	turn += 1
 	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
+	local character = me.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local mine = Pen.mine()
 	for index, yard in yards do
 		yard.Rest += dt
-		local far = (Layout.at(index).Position - eye).Magnitude
+		local far = (Layout.at(index) * Vector3.new(0, 0, 14) - eye).Magnitude
 		local every = if far < 62 then 1 elseif far < 130 then 3 else 9
 		if (turn + index) % every == 0 then
 			local rest = math.min(yard.Rest, 0.4)
 			yard.Rest = 0
+			local friend = if root and index == mine and not Pen.Quiet and Layout.inside(index, yard.Slots, root.CFrame.Position) then root.CFrame.Position * FLAT else nil
 			for _, guest: Guest in yard.Guests do
-				move(yard, guest, rest)
+				move(yard, guest, friend, rest)
 			end
 		end
 		if far < 90 and next(yard.Guests) then
@@ -277,29 +396,24 @@ function Pen.step(dt: number)
 					table.insert(list, guest)
 				end
 				local guest = list[math.random(#list)]
-				Fx.burst("Coin", guest.At + Vector3.new(0, guest.Beast.Tall + 1, 0), 3)
-			end
-		end
-		if far < 60 and next(yard.Guests) and not Pen.Quiet then
-			yard.Call -= dt
-			if yard.Call < 0 then
-				yard.Call = 4 + math.random() * 7
-				local near: Guest?, gap = nil, 44
-				for _, guest: Guest in yard.Guests do
-					local away = (guest.At - eye).Magnitude * (0.6 + math.random() * 0.8)
-					if away < gap then
-						near, gap = guest, away
-					end
-				end
-				if near then
-					near.Hop = 0.42
-					Audio.at(near.Beast.Info.Voice, near.At + Vector3.new(0, 3, 0), 62, 1.02 + math.random() * 0.14, 0.7)
+				local top = guest.At + Vector3.new(0, guest.Beast.Tall + 1, 0)
+				if guest.Act == "Nap" then
+					Fx.burst("Sleep", top, 1)
+				else
+					Fx.burst("Coin", top, 3)
 				end
 			end
 		end
-		if yard.Price then
-			yard.Price.Enabled = not Pen.Quiet
-			yard.Price.StudsOffsetWorldSpace = Vector3.new(0, math.sin(os.clock() * 2.4) * 0.35, 0)
+		if far < 74 and next(yard.Guests) and not Pen.Quiet then
+			yard.Cry -= dt
+			if yard.Cry < 0 then
+				yard.Cry = 2.6 + math.random() * 5
+				call(yard, eye)
+			end
+		end
+		if yard.Call and yard.Call.Enabled then
+			yard.Call.MaxDistance = if far < 26 then 1 else 90
+			yard.Call.StudsOffsetWorldSpace = Vector3.new(0, math.abs(math.sin(os.clock() * 3.4)) * 0.9, 0)
 		end
 	end
 end
@@ -308,13 +422,15 @@ function Pen.next(coins: number)
 	local index = Pen.mine()
 	local yard = if index then yards[index] else nil
 	local price = if yard then Layout.price(yard.Slots) else nil
-	if yard and yard.PriceText and price then
-		yard.PriceText.TextColor3 = if coins >= price then Theme.Cash else Theme.Gold
+	if yard and yard.Call and price then
+		local rich = coins >= price
+		yard.Costs.TextColor3 = if rich then Theme.Cash else Theme.Gold
+		yard.Call.Enabled = rich and not Pen.Quiet
 	end
 end
 
 function Pen.slots(index: number): number
-	return if yards[index] then yards[index].Slots else 0
+	return if yards[index] then yards[index].Slots else 4
 end
 
 function Pen.start()

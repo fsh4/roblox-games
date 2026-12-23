@@ -24,7 +24,7 @@ return {
 	Herd = { Sight = 230, Near = 44, Far = 62, Slow = 15, Fast = 22, Lane = 19 },
 	Luck = { Metre = 1 / 1000, Perfect = 0.05, Friend = 0.1 },
 	Home = { Metres = 300, Wait = 1.5 },
-	Pen = { Sell = 45, Keep = 60, Away = 4 * 3600, AwayRate = 0.25, Slots = { 0, 0, 0, 0, 500, 2000, 8000, 30000, 120000, 500000, 2000000, 10000000, 50000000, 250000000, 1200000000, 6000000000 } },
+	Pen = { Sell = 45, Keep = 60, Away = 4 * 3600, AwayRate = 0.25, First = 4, Levels = { 0, 900, 25000, 400000, 8000000, 200000000, 5000000000 } },
 	Combo = { Step = 0.2, Max = 3 },
 	Speed = { Limit = 150, Slack = 260 },
 	Wear = 9,

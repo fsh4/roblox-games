@@ -19,6 +19,8 @@ return {
 		CoverL = "rbxassetid://80615027994756",
 		CoverR = "rbxassetid://76948493309682",
 		Gear = "rbxassetid://121310433030422",
+		Gloss = "rbxassetid://74711023926436",
+		Gloss2 = "rbxassetid://99114589665509",
 		Glow = "rbxassetid://134606924259259",
 		Heart = "rbxassetid://89469290039661",
 		Hoop = "rbxassetid://87869812311938",

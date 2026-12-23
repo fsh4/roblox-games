@@ -5,11 +5,17 @@ import { GLTFLoader } from '/three/examples/jsm/loaders/GLTFLoader.js';
 const scenes = await (await fetch('/scene.json')).json();
 const loader = new GLTFLoader();
 const cache = {};
+function linear(g) {
+  const a = g.attributes.color; if (!a) return;
+  const n = a.itemSize, c = new Float32Array(a.count * n), f = v => v > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92;
+  for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) { const v = a.getComponent(i, k); c[i * n + k] = k < 3 ? f(v) : v; }
+  g.setAttribute('color', new THREE.BufferAttribute(c, n));
+}
 async function glb(url) {
   if (!cache[url]) cache[url] = loader.loadAsync(url[0] === '/' ? '/file/' + url : '/glb/' + url + '.glb').then(g => {
     const map = {};
     g.scene.updateMatrixWorld(true);
-    g.scene.traverse(o => { if (o.isMesh) { o.geometry.rotateY(Math.PI); o.geometry.computeBoundingBox(); map[o.name] = o; } });
+    g.scene.traverse(o => { if (o.isMesh) { linear(o.geometry); o.geometry.rotateY(Math.PI); o.geometry.computeBoundingBox(); map[o.name] = o; } });
     return map;
   });
   return cache[url];

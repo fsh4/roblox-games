@@ -1,7 +1,7 @@
 local Pure = require("./pure")
 local need = Pure.load()
 local Random = require("./engine").Random
-local Animals, Catch, Config, Gloves, Herd = need("Animals"), need("Catch"), need("Config"), need("Gloves"), need("Herd")
+local Animals, Catch, Layout, Gloves, Herd = need("Animals"), need("Catch"), need("Pens"), need("Gloves"), need("Herd")
 local OPEN = { { 0, 1 }, { 4.5, 2 }, { 20, 3 }, { 33, 4 }, { 68, 5 }, { 115, 6 } }
 local CYCLE = 75
 local function play(seed: number, minutes: number)
@@ -39,7 +39,7 @@ local function play(seed: number, minutes: number)
 		end
 		while true do
 			local nextGlove = Gloves.List[glove + 1]
-			local slotPrice = Config.Pen.Slots[slots + 1]
+			local slotPrice = Layout.price(slots)
 			local a, b = if nextGlove then nextGlove.Price else math.huge, slotPrice or math.huge
 			if math.min(a, b) > coins then
 				break
@@ -49,7 +49,7 @@ local function play(seed: number, minutes: number)
 				glove += 1
 			else
 				coins -= b
-				slots += 1
+				slots = Layout.grow(slots)
 			end
 		end
 		if marks[1] and now >= marks[1] then

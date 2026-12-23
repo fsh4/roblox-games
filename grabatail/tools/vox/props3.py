@@ -1,4 +1,4 @@
-"""The lobby: pens with fences and signs, shops, world tunnels, boards, crates, leaf drapes."""
+"""The lobby: shops, world tunnels, boards, crates, leaf drapes."""
 import math
 
 import numpy as np
@@ -40,93 +40,6 @@ def stamp(p, u, v, rows, cx, y0, ch="X", k=1):
     grid = np.array([[c == ch for c in r] for r in rows])
     ok = (a >= 0) & (a < w) & (b >= 0) & (b < h)
     return ok & grid[np.clip(b, 0, h - 1), np.clip(a, 0, w - 1)]
-
-
-# pens: 50 wide, 44 deep, the gate looks along -z
-PEN_X, PEN_Z = 31, 27
-
-
-def pen(name, post, post2, rail, cap, wall, roof, trim, picket=None):
-    def f():
-        m, p = one(name, .8, (-34, 0, -31), (34, 34, 31))
-        X, Z = PEN_X, PEN_Z
-        gate = 11
-
-        def line(k, along):
-            """rails and pickets on a wall mask k; along = coordinate running with the wall"""
-            p.put(k & (p.Y > 2) & (p.Y < 4), rail)
-            p.put(k & (p.Y > 6) & (p.Y < 8), rail)
-            if picket:
-                q = np.floor(along + 64) % 3 < 2
-                p.put(k & q & (p.Y < 9), picket)
-                p.paint(k & q & (p.Y > 8), mul(picket, .88))
-        side = (p.A > X - 1) & (p.A < X) & (np.abs(p.Z) < Z)
-        back = (p.Z > Z - 1) & (p.Z < Z) & (p.A < X)
-        front = (p.Z < 1 - Z) & (p.Z > -Z) & (p.A < X) & (p.A > gate)
-        line(side, p.Z)
-        line(back, p.X)
-        line(front, p.X)
-        pts = [(X - .5, z) for z in np.linspace(-Z + .5, Z - .5, 6)] + [(x, Z - .5) for x in np.linspace(6.1, X - .5, 4)[:-1]] + [((X + gate) / 2, -Z + .5)]
-        for x, z in pts:
-            for s in (1, -1):
-                x0 = math.floor(x * s)
-                z0 = math.floor(z)
-                k = p.box(x0 - 1, x0 + 2, 0, 11, z0 - 1, z0 + 2)
-                p.put(k, post)
-                p.paint(k & (np.floor(p.Y / 3) % 2 == 0), post2)
-                p.put(p.box(x0 - 1, x0 + 2, 11, 12, z0 - 1, z0 + 2), cap)
-        # gate: two thick posts, a beam and the name board
-        for s in (1, -1):
-            c = s * (gate + 1.5)
-            k = (np.abs(p.X - c) < 1.6) & (np.abs(p.Z + Z - .5) < 1.6)
-            p.put(k & (p.Y < 16), post)
-            p.paint(k & (np.floor(p.Y / 3) % 2 == 0) & (p.Y < 16), post2)
-            p.put((np.abs(p.X - c) < 2.6) & (np.abs(p.Z + Z - .5) < 2.6) & (p.Y < 2), STONE[1])
-            p.put((np.abs(p.X - c) < 2.6) & (np.abs(p.Z + Z - .5) < 2.6) & (p.Y > 13) & (p.Y < 15), cap)
-        zf = p.Z + Z
-        arc = 27 - np.floor(np.abs(p.X) / 5) * .5
-        p.put((p.A < 17) & (p.Y > 15) & (p.Y < arc) & (zf > -1) & (zf < 2), trim)
-        p.put((p.A < 16) & (p.Y > 16) & (p.Y < arc - 1) & (zf > -1) & (zf < 0), NAVY, True)
-        p.put((p.A < 16) & (p.Y > 16) & (p.Y < arc - 1) & (zf > 1) & (zf < 2), NAVY, True)
-        p.put((p.A < 18) & (p.Y > arc) & (p.Y < arc + 1) & (zf > -2) & (zf < 3), cap)
-        # paw crest over the board
-        p.put(stamp(p, p.X, p.Y, PAW, 0, 28) & (zf > -1) & (zf < 2), cap)
-        # small barn front on the back fence
-        zb = p.Z - Z
-        h = 18 - np.maximum(p.A - 5, 0) * .9
-        k = (p.A < 12) & (p.Y < h) & (zb > -3) & (zb < 1)
-        p.put(k, wall)
-        p.paint(k & (np.floor(p.X) % 3 == 0), mul(wall, .9))
-        p.put((p.A < 14) & (p.Y > h) & (p.Y < h + 2) & (zb > -4) & (zb < 2), roof)
-        p.paint((p.A < 14) & (p.Y > h + 1) & (np.floor(p.X / 2) % 2 == 0) & (zb > -4), mul(roof, .88))
-        d = (p.A < 5) & (p.Y < 9) & (zb < -3) & (zb > -4)
-        p.put(d, mul(wall, .8))
-        e = d & ((p.A > 4) | (p.Y > 8) | (p.Y < 1) | (np.abs(np.abs(p.X) - (p.Y - .5) * .5) < .6))
-        p.put(e, trim)
-        p.put((np.sqrt(p.X ** 2 + (p.Y - 13) ** 2) < 2.2) & (zb < -3) & (zb > -4), trim)
-        p.put((np.sqrt(p.X ** 2 + (p.Y - 13) ** 2) < 1.3) & (zb < -3) & (zb > -4), NAVY, True)
-        # trough and hay beside the barn
-        for s, c1, c2 in ((1, WOOD2, "4cc8ea"), (-1, WOOD2, "f2c84b")):
-            t = p.box(min(s * 15, s * 25), max(s * 15, s * 25), 0, 3, Z - 5, Z - 1)
-            p.put(t, c1)
-            p.paint(t & (np.floor(p.Y) == 1), WOOD3)
-            p.put(p.box(min(s * 16, s * 24), max(s * 16, s * 24), 2, 3, Z - 4, Z - 2), c2, s > 0)
-        k = p.box(-24, -16, 3, 4, Z - 4, Z - 2) & (hash3(p.X, p.Y, p.Z, 4) > .4)
-        p.put(k, "ddac34")
-        return m
-    return f
-
-
-def pad(name, rim, top, top2):
-    """floor plate one animal stands on: 9 studs"""
-    def f():
-        m, p = one(name, .5, (-9, 0, -9), (9, 1, 9))
-        r = np.maximum(np.maximum(p.A, np.abs(p.Z)), (p.A + np.abs(p.Z)) * .62)
-        p.put(r < 9, rim)
-        p.paint(r < 8, top)
-        p.paint((r < 8) & ((np.floor(p.X / 4) + np.floor(p.Z / 4)) % 2 == 0), top2)
-        return m
-    return f
 
 
 def ring():
@@ -450,10 +363,7 @@ def signpost():
 
 
 ALL = dict(
-    PenWood=pen("PenWood", "9a6842", "875735", WOOD, "ffcf4a", "d8433a", "5b4a58", CREAM),
-    PenWhite=pen("PenWhite", "ffffff", "e6ecf8", "dfe6f5", "4d9bff", "4d9bff", "2b4f9c", "ffffff", picket="f6f9ff"),
-    PenGold=pen("PenGold", "ffc928", "f0a81c", "ffdf6a", "ff5fa2", "9a5fe0", "5a2f9c", "ffcf4a", picket="ffe48a"),
-    PadOn=pad("PadOn", "ffffff", "8fe05a", "80d24c"), PadNext=pad("PadNext", "ffcf4a", "5b6180", "525875"), Ring=ring,
+    Ring=ring,
     ShopGloves=shop("ShopGloves", "ff5fa2", "ffffff", "7a4fc2", glove_top, glove_goods), ShopTrade=shop("ShopTrade", "3fc04a", "ffffff", "e8913a", coin_top, trade_goods),
     PortalSavanna=portal("PortalSavanna", ("e39a4c", "d18438", "a8512a"), "ffb52e", c_sun), PortalJungle=portal("PortalJungle", ("7d8b6a", "6b7a59", "2f8a45"), "3fe08a", c_leaf),
     PortalSnow=portal("PortalSnow", ("a9d9f2", "8cc6e8", "4f86c4"), "6fd8ff", c_ice), PortalDino=portal("PortalDino", ("6b5a8c", "5a4a78", "ff7a1a"), "c07bff", c_skull),

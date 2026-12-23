@@ -5,55 +5,69 @@ local World = require(script.Parent.Data.World) :: any
 
 local Pens = {}
 
+local YARD = World.Hub.yard
 local spots: { CFrame } = {}
 for index, row in World.Hub.pens do
 	spots[index] = CFrame.new(row.x, 0, row.z) * CFrame.Angles(0, math.rad(row.yaw), 0)
 end
 Pens.Count = #spots
-Pens.Floor = 0.5
-
-local ROWS = { -14.5, -5, 4.5, 14 }
-local INNER, OUTER = 9, 18.6
-local pads: { Vector3 } = {}
-for _, z in ROWS do
-	for _, x in { -INNER, INNER } do
-		table.insert(pads, Vector3.new(x, Pens.Floor, z))
-	end
-end
-for _, z in ROWS do
-	for _, x in { -OUTER, OUTER } do
-		table.insert(pads, Vector3.new(x, Pens.Floor, z))
-	end
-end
-Pens.Pads = pads
+Pens.Top = #YARD.deep
+Pens.Wide = YARD.wide :: number
+Pens.Gap = YARD.gap :: number
+Pens.Board = YARD.board :: { x: number, y: number, w: number, h: number }
 
 function Pens.at(index: number): CFrame
 	return spots[index] or CFrame.new()
 end
 
-function Pens.pad(index: number, slot: number): CFrame
-	return Pens.at(index) * CFrame.new(pads[slot])
+function Pens.level(slots: number): number
+	return math.clamp(math.floor((slots - Config.Pen.First) / 2) + 1, 1, Pens.Top)
 end
 
-function Pens.crate(index: number): CFrame
-	return Pens.at(index) * CFrame.new(0, Pens.Floor, -5)
+function Pens.deep(slots: number): number
+	return YARD.deep[Pens.level(slots)]
 end
 
-function Pens.stand(index: number): CFrame
-	return Pens.at(index) * CFrame.new(-4.4, 3.2, -12) * CFrame.Angles(0, math.pi - 0.56, 0)
+function Pens.shell(slots: number): string
+	return "Pen" .. Pens.level(slots)
 end
 
-function Pens.inside(index: number, at: Vector3): boolean
-	local p = Pens.at(index):PointToObjectSpace(at)
-	return math.abs(p.X) < 25 and math.abs(p.Z) < 25
-end
-
-function Pens.tier(slots: number): string
-	return if slots >= 12 then "PenGold" elseif slots >= 7 then "PenWhite" else "PenWood"
+function Pens.grow(slots: number): number
+	return slots + 2 - slots % 2
 end
 
 function Pens.price(slots: number): number?
-	return Config.Pen.Slots[slots + 1]
+	local price = Config.Pen.Levels[Pens.level(slots) + 1]
+	return if price and slots % 2 == 1 then math.floor(price / 2) else price
+end
+
+function Pens.spot(index: number, slots: number, u: number, v: number): Vector3
+	local wide, deep = Pens.Wide / 2 - 4, Pens.deep(slots)
+	return Pens.at(index) * Vector3.new((u * 2 - 1) * wide, 0, 6 + v * (deep - 11))
+end
+
+function Pens.keep(index: number, slots: number, at: Vector3): Vector3
+	local home = Pens.at(index)
+	local p = home:PointToObjectSpace(at)
+	local wide = Pens.Wide / 2 - 3.4
+	return home * Vector3.new(math.clamp(p.X, -wide, wide), 0, math.clamp(p.Z, 5, Pens.deep(slots) - 4))
+end
+
+function Pens.crate(index: number): CFrame
+	return Pens.at(index) * CFrame.new(0, 0, 10)
+end
+
+function Pens.stand(index: number): CFrame
+	return Pens.at(index) * CFrame.new(-7.6, 3.2, 5) * CFrame.Angles(0, math.pi + 0.5, 0)
+end
+
+function Pens.sign(index: number): Vector3
+	return Pens.at(index) * Vector3.new(-Pens.Board.x, 0, -2.5)
+end
+
+function Pens.inside(index: number, slots: number, at: Vector3): boolean
+	local p = Pens.at(index):PointToObjectSpace(at)
+	return math.abs(p.X) < Pens.Wide / 2 and p.Z > 0 and p.Z < Pens.deep(slots)
 end
 
 function Pens.sorted(pets: { any }): { any }

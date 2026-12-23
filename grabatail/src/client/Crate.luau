@@ -127,6 +127,7 @@ function Crate.play(catch: any, done: () -> ())
 	show = { T = 0, Pet = pet, How = catch.How, Sold = catch.Sold, Home = home, Step = 0, Lid = away, LidV = Vector3.zero, Done = done, Told = false, Color = Util.hex(rank.Low), Big = big }
 	Crate.On = true
 	Pen.Quiet = true
+	Pen.stage(home.Position)
 	Camera.cut()
 	Camera.hold()
 	Reveal.Skip = skip
@@ -215,6 +216,7 @@ function Crate.clear()
 	ContextActionService:UnbindAction("CrateSkip")
 	Reveal.hide()
 	Pen.Quiet = false
+	Pen.stage(nil)
 	if box then
 		Mover.put(box, away)
 		Mover.put(lid, away)

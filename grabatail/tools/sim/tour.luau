@@ -20,9 +20,9 @@ World.run(0.2)
 local c1 = World.client(p1)
 World.run(2)
 local spots = {
-	{ "t_plaza", 0, 60, 0, 130 }, { "t_podium", 0, 92, 0, 60 }, { "t_shop", -30, 66, -47, 30 }, { "t_trade", 26, 70, 47, 30 }, { "t_portals", 86, 62, 100, 20 }, { "t_portals2", -80, 60, -102, 20 },
-	{ "t_mine", -64, 80, -100, 80 }, { "t_in", -84, 84, -108, 78 }, { "t_statue", 0, 100, 0, 118 },
-	{ "t_street", 0, 150, 0, 230 }, { "t_pen", -70, 134, -100, 134 }, { "t_lake", 10, 236, 0, 300 }, { "t_wheel", 60, 230, 106, 274 }, { "t_mill", -70, 226, -117, 254 }, { "t_cannon", 118, 66, 129, 30 },
+	{ "t_plaza", 0, 63, 0, 30 }, { "t_back", 0, 63, 0, 96 }, { "t_shop", -84, 56, -114, 54 }, { "t_trade", 84, 56, 114, 54 }, { "t_portals", 68, 60, 76, 25 }, { "t_portals2", -76, 60, -84, 25 },
+	{ "t_boards", -98, 80, -120, 80 }, { "t_mine", -15, 86, -15, 110 }, { "t_in", -19, 104, -12, 130 }, { "t_row", -36, 84, -80, 104 }, { "t_podium", 98, 76, 117, 82 }, { "t_cannon", 98, 58, 108, 30 },
+	{ "t_road", 0, 44, 0, 10 },
 }
 local root = p1.Character.HumanoidRootPart
 for _, spot in spots do

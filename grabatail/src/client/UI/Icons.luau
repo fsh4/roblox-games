@@ -13,13 +13,17 @@ local spots: { [string]: Spot } = {}
 local function sheet(name: string, columns: number, list: { string })
 	local size = 1024 // columns
 	for index, key in list do
-		spots[key] = { Sheet = name, X = ((index - 1) % columns) * size, Y = ((index - 1) // columns) * size, Size = size }
+		if key ~= "" then
+			spots[key] = { Sheet = name, X = ((index - 1) % columns) * size, Y = ((index - 1) // columns) * size, Size = size }
+		end
 	end
 end
 
-sheet("Icons", 4, { "Coin", "Grip", "Tails", "Shop", "Gift", "Trophy", "Lock", "Home", "Again", "Honey", "SoundOn", "SoundOff", "MusicOn", "MusicOff", "Check", "Leap" })
+sheet("Icons", 4, { "", "", "", "Stall", "", "", "", "", "Again", "Honey" })
 sheet("Gear", 4, { "GloveBare", "GloveGarden", "GloveCowboy", "GloveBoxing", "GloveGoo", "GloveClaw", "GloveKing", "GloveRainbow", "PassGrip", "PassCoins", "PassLuck", "Chance", "Coins1", "Coins2", "Coins3", "Heart" })
-sheet("More", 4, { "Paw", "Book", "Clover", "Cash", "Bull", "Barn", "Tag", "Crate", "Friends", "Cog", "Flag", "Fence", "Up", "Road", "Swap", "Spark" })
+sheet("More", 4, { "", "", "", "", "", "", "Tag", "Crate", "Friends", "", "Flag", "", "", "", "", "Spark" })
+sheet("Gloss", 4, { "Shop", "Book", "Paw", "Gift", "Cog", "Trophy", "Crown", "Clover", "Cash", "Swap", "SoundOn", "MusicOn", "Bolt", "Target", "Stats", "Rocket" })
+sheet("Gloss2", 4, { "Check", "Cross", "Hand", "Leap", "Coin", "SoundOff", "MusicOff", "Barn", "Road", "Lock", "Up", "Fence", "Home", "Tails", "Grip", "Bull" })
 for _, variant in Animals.Variants do
 	for page = 1, math.ceil(#Animals.List / 16) do
 		local list = {}

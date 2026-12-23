@@ -18,6 +18,7 @@ local Pets = {}
 local panel = Modal.new("Pets", "MY PEN", "Fence", "Orange", 1240, 820)
 local body = panel.Body
 local chosen = 0
+Modal.purse(panel)
 local sure = 0
 
 local head = Kit.new("Frame", { Name = "Head", Size = UDim2.new(1, 0, 0, 80), ZIndex = 5, Parent = body })
@@ -47,7 +48,6 @@ function Pets.build()
 		return
 	end
 	Net.send("Slot")
-	Audio.play("Build")
 end
 
 local fill: () -> ()
@@ -142,12 +142,12 @@ fill = function()
 			fill()
 		end)
 	end
-	count.Text = placed .. " / " .. profile.Slots .. " spots"
+	count.Text = placed .. " / " .. profile.Slots
 	rate.Text = Cards.rate(profile.Income)
 	local price = Layout.price(profile.Slots)
 	spotButton.Root.Visible = price ~= nil
 	if price then
-		spotButton.Say("NEW SPOT " .. Util.short(price))
+		spotButton.Say("LEVEL UP " .. Util.short(price))
 		spotButton.Paint(if Store.coins() >= price then "Lime" else "Grey")
 	end
 	detail(profile)
@@ -157,6 +157,7 @@ function Pets.open(id: number?)
 	chosen, sure = id or 0, 0
 	fill()
 	panel.Open()
+	Kit.cascade(list)
 end
 
 function Pets.start()

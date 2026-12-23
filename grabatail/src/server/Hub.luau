@@ -3,7 +3,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Pens = require(Shared.Pens)
 local World = require(Shared.Data.World) :: any
 
 local Hub = {}
@@ -33,9 +32,6 @@ function Hub.start()
 	end
 	for _, row in World.Hub.solids do
 		block(Vector3.new(row[5], row[6], row[7]), CFrame.new(row[1], row[2], row[3]) * CFrame.Angles(0, math.rad(row[4]), 0), false, folder)
-	end
-	for index = 1, Pens.Count do
-		block(Vector3.new(49, 4, 43), Pens.at(index) * CFrame.new(0, Pens.Floor - 2, 0), true, folder)
 	end
 	local wall = block(Vector3.new(400, 80, 4), CFrame.new(0, 40, -30), false, folder)
 	wall.Name = "Front"

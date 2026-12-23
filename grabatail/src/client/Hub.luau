@@ -14,6 +14,7 @@ local Beast = require(script.Parent.Beast)
 local Board = require(script.Parent.Board)
 local Camera = require(script.Parent.Camera)
 local Crate = require(script.Parent.Crate)
+local Fit = require(script.Parent.Fit)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Lobby = require(script.Parent.Lobby)
@@ -37,7 +38,10 @@ local Toast = require(script.Parent.UI.Toast)
 local Hub = {}
 local me = Players.LocalPlayer
 local GRAB = 11
-local STATUE = CFrame.new(0, 4, 118)
+local ROAD = CFrame.new(0, 3.2, 47)
+local COUNTER = 5.4
+local STATUE = Lobby.base(Lobby.spot("Podium")) * CFrame.new(0, 4 * Lobby.spot("Podium")[6], 0)
+local SCALE = Lobby.spot("PortalSnow")[6]
 
 local folder = Instance.new("Folder")
 folder.Name = "HubLive"
@@ -60,22 +64,27 @@ local function near(at: Vector3): number
 	return if part then ((part.CFrame.Position - at) * Vector3.new(1, 0, 1)).Magnitude else math.huge
 end
 
+local function counter(name: string): number
+	local spot = Data.Hub.spots[name]
+	return near(Vector3.new(spot.x, 0, spot.z))
+end
+
 local function build()
 	for index, world in Worlds.List do
 		local at, mouth, high = CFrame.new(0, 0, 30), CFrame.new(), 13
 		if index > 1 then
 			local gate = Data.Hub.gates[world.Name]
 			mouth = CFrame.new(gate.x, 0, gate.z) * CFrame.Angles(0, math.rad(gate.yaw), 0)
-			at = CFrame.new(mouth * Vector3.new(0, 0, -15)) * CFrame.Angles(0, math.rad(gate.yaw) + math.pi, 0)
-			high = 26
+			at = CFrame.new(mouth * Vector3.new(0, 0, -13)) * CFrame.Angles(0, math.rad(gate.yaw) + math.pi, 0)
+			high = 27 * SCALE
 		end
-		local gui = Signs.bill(if index == 1 then at.Position + Vector3.new(0, high, 0) else mouth * Vector3.new(0, high, -4), 20, 6, 84, folder)
+		local gui = Signs.bill(if index == 1 then at.Position + Vector3.new(0, high, 0) else mouth * Vector3.new(0, high, -3), 13, 3.9, 96, folder, nil, 58)
 		local title = Signs.line(gui, 0, 0.6, Theme.White)
 		local line = Signs.line(gui, 0.6, 0.4, Theme.Gold)
 		gates[index] = { World = index, At = at, Title = title, Line = line, Board = gui, Name = "", Mouth = mouth }
 	end
 	gates[1].Board.Enabled = false
-	local gui = Signs.bill(STATUE.Position + Vector3.new(0, 14, 0), 19, 5.4, 170, folder)
+	local gui = Signs.bill(STATUE.Position + Vector3.new(0, 8.6, 0), 10, 2.9, 110, folder, nil, 60)
 	local top = Signs.line(gui, 0, 0.52, Theme.Gold)
 	top.Text = "ANIMAL OF THE DAY"
 	statueLine = Signs.line(gui, 0.52, 0.42, Theme.White)
@@ -97,8 +106,8 @@ local function refresh()
 		gate.Line.Text = if open then "Start at " .. Util.comma(world.From) .. " m" else "Reach " .. Util.comma(world.From) .. " m"
 		gate.Line.TextColor3 = if open then Theme.Cash else Theme.Gold
 		if index > 1 and not open and not gate.Shut then
-			local boards = Models.clone("Shut")
-			boards.CFrame = gate.Mouth * CFrame.new(0, 1, -0.6) * Models.offset("Shut", 1)
+			local boards = Models.clone("Shut", SCALE)
+			boards.CFrame = gate.Mouth * CFrame.new(0, SCALE, -0.6) * Models.offset("Shut", SCALE)
 			boards.Parent = folder
 			gate.Shut = boards
 		elseif open and gate.Shut then
@@ -123,7 +132,7 @@ local function refresh()
 	end
 	if not statue then
 		local info = Animals.ByName[profile.Gold]
-		local beast = Beast.new(profile.Gold, 2, folder)
+		local beast = Beast.new(profile.Gold, 2, folder, Fit.scale(profile.Gold, 9, 7, 6.4))
 		beast:face("Run")
 		statue = beast
 		if statueLine then
@@ -158,14 +167,14 @@ local function choose()
 	for _, gate in gates do
 		if gate.Shut and near(gate.At.Position) < GRAB then
 			asking = ""
-			Menu.ask("LOCKED", "Grey", "Lock", function()
+			Menu.ask("REACH " .. Util.comma(Worlds.List[gate.World].From) .. " m", "Grey", "Lock", function()
 				Audio.play("No")
 				Toast.say("Reach " .. Util.comma(Worlds.List[gate.World].From) .. " m in one ride", true)
 			end)
 			return
 		end
 	end
-	if near(Vector3.new(-47, 0, 48)) < 9 then
+	if counter("Gloves") < COUNTER then
 		if asking ~= "Gloves" then
 			asking = "Gloves"
 			Lobby.greet(1)
@@ -176,7 +185,7 @@ local function choose()
 		end)
 		return
 	end
-	if near(Vector3.new(47, 0, 48)) < 9 then
+	if counter("Trade") < COUNTER then
 		if asking ~= "Trade" then
 			asking = "Trade"
 			Lobby.greet(2)
@@ -187,7 +196,7 @@ local function choose()
 		end)
 		return
 	end
-	if near(Vector3.new(129, 0, 56)) < 9 then
+	if counter("Cannon") < COUNTER then
 		asking = "Cannon"
 		local id = Others.best()
 		local player = if id then Players:GetPlayerByUserId(id) else nil
@@ -206,14 +215,14 @@ local function choose()
 	asking = ""
 	local mine = Pen.mine()
 	local part = root()
-	if mine and part and Layout.inside(mine, part.CFrame.Position) then
-		local slots = Store.Profile.Slots
-		local price = Layout.price(slots)
-		if price and near(Layout.pad(mine, slots + 1).Position) < 7 then
-			Menu.ask("NEW SPOT " .. Util.short(price), if Store.coins() >= price then "Lime" else "Grey", "Coin", Pets.build)
-			return
-		end
-		Menu.ask("ANIMALS", "Teal", "Paw", function()
+	local slots = Store.Profile.Slots
+	local price = Layout.price(slots)
+	if mine and price and near(Layout.sign(mine)) < 5.5 then
+		Menu.ask("UPGRADE " .. Util.short(price), if Store.coins() >= price then "Lime" else "Grey", "Up", Pets.build)
+		return
+	end
+	if mine and part and Layout.inside(mine, slots, part.CFrame.Position) then
+		Menu.ask("MY PEN", "Teal", "Paw", function()
 			Pets.open()
 		end)
 		return
@@ -242,13 +251,13 @@ local function step(dt: number)
 	if statue then
 		statue:pose(STATUE * CFrame.Angles(0, clock * 0.6, 0), 9, 0, 0, dt)
 		if puff then
-			Fx.burst("Glow", STATUE.Position + Vector3.new(math.random(-5, 5), math.random(1, 8), math.random(-5, 5)), 3, "ffe27a")
+			Fx.burst("Glow", STATUE.Position + Vector3.new(math.random(-3, 3), math.random(1, 6), math.random(-3, 3)), 2, "ffe27a")
 		end
 	end
 	if Run.State == "Hub" and Menu.free() then
 		local spot, target = nil, nil
 		for _, gate in gates do
-			if gate.Beast and near(gate.At.Position) < 34 then
+			if gate.Beast and near(gate.At.Position) < 26 then
 				spot, target = gate.At, gate.Beast
 			end
 		end
@@ -280,7 +289,7 @@ local function go(name: string)
 	end
 	jumped = os.clock()
 	local mine = Pen.mine()
-	local goal = if name == "PEN" and mine then Layout.stand(mine) else CFrame.new(0, 3.2, 46)
+	local goal = if name == "PEN" and mine then Layout.stand(mine) else ROAD
 	Fx.burst("Ring", part.CFrame.Position, 12)
 	Flair.wave(CFrame.new(part.CFrame.Position - Vector3.new(0, 2.7, 0)), "ffffff", 16)
 	local character = me.Character :: Model
@@ -295,9 +304,9 @@ end
 local function arrive(result: any, world: number, guest: boolean)
 	if guest or not result.Catch then
 		local mine = Pen.mine()
-		local at = if mine then Layout.at(mine) else CFrame.new(0, 0, 46)
+		local at = if mine then Layout.at(mine) else CFrame.new(0, 0, 64)
 		Camera.cut()
-		Camera.step({ Eye = at * Vector3.new(16, 15, -40), Aim = at * Vector3.new(0, 4, -4), Fov = 62, Rate = 6 }, 0.016, Vector3.zero)
+		Camera.step({ Eye = at * Vector3.new(4, 13, -20), Aim = at * Vector3.new(0, 2, 12), Fov = 62, Rate = 6 }, 0.016, Vector3.zero)
 		Result.show(result, world, true)
 		return
 	end
