@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedFirst = game:GetService("ReplicatedFirst")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 local PINK, CREAM, NAVY, YELLOW = Color3.fromHex("ff5fa2"), Color3.fromHex("fff4dc"), Color3.fromHex("2b2350"), Color3.fromHex("ffcf4a")
@@ -27,7 +28,7 @@ end
 
 local sign = Instance.new("Frame")
 sign.AnchorPoint = Vector2.new(0.5, 0.5)
-sign.Position = UDim2.fromScale(0.5, 0.45)
+sign.Position = UDim2.fromScale(0.5, 0.42)
 sign.Size = UDim2.fromScale(0.82, 0.4)
 sign.BackgroundTransparency = 1
 sign.ZIndex = 5
@@ -37,12 +38,13 @@ shape.AspectRatio = 6.5
 shape.Parent = sign
 
 local WORD = "GRAB A TAIL"
-local wide = { 0.96, 0.92, 1, 0.98, 0.42, 1, 0.42, 0.86, 1, 0.5, 0.8 }
+local wide = { 1, 0.94, 1, 1, 0.6, 1, 0.6, 0.86, 1, 0.56, 0.8 }
 local total = 0
 for _, w in wide do
 	total += w
 end
 local letters: { TextLabel } = {}
+local strokes: { UIStroke } = {}
 local spots: { number } = {}
 local x = 0
 for index = 1, #WORD do
@@ -58,7 +60,8 @@ for index = 1, #WORD do
 	letter.ZIndex = 6
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = NAVY
-	stroke.Thickness = 9
+	stroke.Thickness = 7
+	strokes[index] = stroke
 	stroke.LineJoinMode = Enum.LineJoinMode.Round
 	stroke.Parent = letter
 	letter.Parent = sign
@@ -69,7 +72,7 @@ end
 
 local track = Instance.new("Frame")
 track.AnchorPoint = Vector2.new(0.5, 0.5)
-track.Position = UDim2.fromScale(0.5, 0.72)
+track.Position = UDim2.fromScale(0.5, 0.78)
 track.Size = UDim2.new(0.3, 0, 0, 18)
 track.BorderSizePixel = 0
 track.BackgroundColor3 = NAVY
@@ -88,6 +91,16 @@ for _, item in { track, fill } do
 	corner.Parent = item
 end
 
+local runner = Instance.new("ImageLabel")
+runner.BackgroundTransparency = 1
+runner.AnchorPoint = Vector2.new(0.5, 0.86)
+runner.Size = UDim2.fromOffset(90, 90)
+runner.Image = "rbxassetid://112671157169675"
+runner.ImageRectOffset = Vector2.new(408, 0)
+runner.ImageRectSize = Vector2.new(-204, 204)
+runner.ZIndex = 8
+runner.Parent = track
+
 gui.Parent = player:WaitForChild("PlayerGui")
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 
@@ -101,13 +114,20 @@ local shown = 0.06
 local loop
 loop = RunService.PreRender:Connect(function(dt)
 	local t = os.clock() - started
+	local camera = Workspace.CurrentCamera
+	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+	local tall = math.min(view.X * 0.82 / 6.5, view.Y * 0.4)
+	runner.Size = UDim2.fromOffset(tall * 0.62, tall * 0.62)
 	for index, letter in letters do
 		local wave = math.sin(t * 5 - index * 0.5)
 		letter.Position = UDim2.fromScale(spots[index], 0.5 - math.max(0, wave) * 0.12)
 		letter.Rotation = wave * 4
+		strokes[index].Thickness = math.max(3, tall * 0.05)
 	end
 	shown += (math.max(loaded(), math.min(t * 0.04, 0.4)) - shown) * math.min(1, dt * 6)
 	fill.Size = UDim2.new(math.clamp(shown, 0.06, 1), -8, 1, -8)
+	runner.Position = UDim2.new(math.clamp(shown, 0.06, 1), 0, 0.2, -math.abs(math.sin(t * 9)) * 10)
+	runner.Rotation = math.sin(t * 18) * 7
 end)
 
 while loaded() < 1 and os.clock() - started < 25 do

@@ -47,6 +47,14 @@ function World.load(path, view, touch)
 	return game
 end
 
+local files: { [string]: string } = {}
+for name, id in string.gmatch(string.split(fs.readFile("src/client/Assets.luau"), "Sounds")[1], '(%w+) = "(rbxassetid://%d+)"') do
+	files[id] = "file:" .. name
+end
+local function fileOf(image: string): string
+	return files[image] or image
+end
+
 local function part(parent, name, size, cf, color)
 	local item = Instance.new("Part")
 	item.Name = name
@@ -380,8 +388,9 @@ local function dumpGui(item)
 		out.font = if ok then font else ""
 	elseif class == "ImageLabel" then
 		local o, z = item.ImageRectOffset, item.ImageRectSize
-		out.img = item.Image
-		out.rect = { o.X, o.Y, z.X, z.Y }
+		out.img = fileOf(item.Image)
+		out.flip = z.X < 0
+		out.rect = { math.min(o.X, o.X + z.X), o.Y, math.abs(z.X), z.Y }
 		out.ic = color(item.ImageColor3)
 		out.it = item.ImageTransparency
 		out.tile = if item.ScaleType.Name == "Tile" then { item.TileSize.X.Offset, item.TileSize.Y.Offset } else nil

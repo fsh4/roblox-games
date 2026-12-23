@@ -191,7 +191,7 @@ local function build()
 	podium.TextColor3 = Kit.Yellow
 	sub.TextColor3 = Kit.White
 	statueLine = sub
-	local _, cannonTitle, cannonSub = sign(CANNON + Vector3.new(0, 13, 0), 14, 4.2)
+	local _, cannonTitle, cannonSub = sign(CANNON + Vector3.new(0, 9.5, 0), 14, 4.2)
 	cannonTitle.Text = "RIDE TOGETHER"
 	cannonLine = cannonSub
 	local rows = {}

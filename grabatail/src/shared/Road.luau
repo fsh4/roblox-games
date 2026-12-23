@@ -104,6 +104,8 @@ function Road.items(self: Road, index: number): { Item }
 		end
 		if early and slot < 3 then
 			row(s, if slot == 0 then 0 elseif slot == 1 then -7 else 7, 0)
+		elseif early and slot == 3 then
+			add(list, index, "Hitch", s, 0, 0, 0, nil, rng:NextInteger(1, 12))
 		elseif roll < 0.3 * world.Rocks then
 			local u = lane(rng)
 			rock(s, u)
@@ -129,7 +131,7 @@ function Road.items(self: Road, index: number): { Item }
 			end
 		elseif roll < 0.78 then
 			add(list, index, "Honey", s, lane(rng), 0, 0, "Honey")
-		elseif roll < 0.9 then
+		else
 			add(list, index, "Hitch", s, lane(rng), 0, 0, nil, rng:NextInteger(1, 12))
 		end
 	end
