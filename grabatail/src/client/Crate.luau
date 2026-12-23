@@ -1,5 +1,6 @@
 --!strict
 local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -8,12 +9,14 @@ local Catch = require(Shared.Catch)
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
 local Assets = require(script.Parent.Assets)
+local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Camera = require(script.Parent.Camera)
 local Fx = require(script.Parent.Fx)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Pen = require(script.Parent.Pen)
+local Pose = require(script.Parent.Pose)
 local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Cards = require(script.Parent.UI.Cards)
@@ -21,8 +24,10 @@ local Input = require(script.Parent.Input)
 local Reveal = require(script.Parent.UI.Reveal)
 
 local Crate = { On = false }
+local me = Players.LocalPlayer
 local away = CFrame.new(0, -4000, 0)
 local INSIDE = 14.5
+local UPRIGHT, CHEER = 3, 2.4
 local DROP, SHAKES, OPEN = 0.5, { 0.72, 1.14, 1.5 }, 1.95
 
 local folder = Instance.new("Folder")
@@ -34,7 +39,7 @@ local rays: ImageLabel = nil :: any
 local glow: ImageLabel = nil :: any
 local halo: BillboardGui = nil :: any
 
-type Show = { T: number, Pet: Catch.Pet, How: string, Sold: number, Home: CFrame, Beast: Beast.Beast?, Step: number, Lid: CFrame, LidV: Vector3, Done: () -> (), Told: boolean, Color: Color3, Big: number }
+type Show = { T: number, Pet: Catch.Pet, How: string, Sold: number, Home: CFrame, Beast: Beast.Beast?, Step: number, Lid: CFrame, LidV: Vector3, Done: () -> (), Told: boolean, Color: Color3, Big: number, Side: number }
 local show: Show?
 
 local function make()
@@ -76,6 +81,26 @@ local function shot(dt: number)
 	local near = math.clamp((s.T - DROP) / (OPEN - DROP), 0, 1)
 	local eye, aim = s.Home * CFrame.new(3.6, 9.4 - near * 1.4, -17.5 + near * 2.5), s.Home * CFrame.new(0, 3.4, 0)
 	Camera.step({ Eye = eye.Position, Aim = aim.Position, Fov = 62 - near * 8, Rate = 7 }, dt, Vector3.zero)
+end
+
+local function owner(dt: number)
+	local s = show :: Show
+	local character = me.Character
+	if not character then
+		return
+	end
+	local beast, k = s.Beast, s.T - OPEN
+	if beast then
+		s.Side = Util.approach(s.Side, 3.4 + beast.Long * 0.42, 7, dt)
+	end
+	local at = s.Home * CFrame.new(-s.Side, 0, if beast then -0.6 else -2.6) * CFrame.Angles(0, if beast then -0.3 else -0.8, 0)
+	if beast and k > CHEER + s.Big * 0.5 then
+		Avatar.rest(character, at * CFrame.new(0, UPRIGHT, 0))
+		return
+	end
+	local pose = if beast then Pose.cheer(k) else Pose.eager(s.T * (1 + s.T * 0.35))
+	local hop = if beast then math.abs(math.sin(k * 8)) * 0.9 else 0
+	Avatar.set(character, at * CFrame.new(0, hop - Pose.sole(pose), 0), pose)
 end
 
 local function place(k: number, bounce: number, twist: number)
@@ -127,7 +152,7 @@ function Crate.play(catch: any, done: () -> ())
 	local rank = Cards.rank(pet.Name)
 	local big = (if pet.Odds >= 100000 then 6 elseif pet.Odds >= 5000 then 5 elseif pet.Odds >= 500 then 4 elseif pet.Odds >= 80 then 3 elseif pet.Odds >= 15 then 2 else 1)
 	local home = Layout.crate(index)
-	show = { T = 0, Pet = pet, How = catch.How, Sold = catch.Sold, Home = home, Step = 0, Lid = away, LidV = Vector3.zero, Done = done, Told = false, Color = Util.hex(rank.Low), Big = big }
+	show = { T = 0, Pet = pet, How = catch.How, Sold = catch.Sold, Home = home, Step = 0, Lid = away, LidV = Vector3.zero, Done = done, Told = false, Color = Util.hex(rank.Low), Big = big, Side = 8.2 }
 	Crate.On = true
 	Pen.Quiet = true
 	Pen.stage(home.Position)
@@ -211,6 +236,7 @@ function Crate.step(dt: number)
 		end
 	end
 	shot(dt)
+	owner(dt)
 end
 
 function Crate.clear()
@@ -228,6 +254,10 @@ function Crate.clear()
 	end
 	if s then
 		local id = s.Pet.Id
+		if me.Character then
+			Avatar.rest(me.Character, s.Home * CFrame.new(-s.Side, UPRIGHT, -0.6) * CFrame.Angles(0, -0.3, 0))
+			Avatar.free(me.Character)
+		end
 		if s.Beast then
 			local _, yaw = (s.Home * CFrame.Angles(0, -0.5, 0)):ToOrientation()
 			s.Beast:free()

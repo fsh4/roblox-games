@@ -31,14 +31,19 @@ end
 
 export type Rope = typeof(Rope.new(workspace))
 
+function Rope.tint(name: string, variant: number): (Color3, Color3)
+	if variant == 2 then
+		return Util.hex("ffd23c"), Util.hex("f0a51e")
+	elseif variant == 3 then
+		return Util.hex("8fe8ff"), Util.hex("4fb6ee")
+	end
+	local info = Animals.ByName[name]
+	return Util.hex(info.Tail[1]), Util.hex(info.Tail[2])
+end
+
 function Rope.dress(self: Rope, name: string, variant: number)
 	local info = Animals.ByName[name]
-	local a, b = Util.hex(info.Tail[1]), Util.hex(info.Tail[2])
-	if variant == 2 then
-		a, b = Util.hex("ffd23c"), Util.hex("f0a51e")
-	elseif variant == 3 then
-		a, b = Util.hex("8fe8ff"), Util.hex("4fb6ee")
-	end
+	local a, b = Rope.tint(name, variant)
 	for index, part in self.Parts do
 		if variant == 4 then
 			part.Color = Color3.fromHSV((index - 1) / COUNT, 0.62, 1)

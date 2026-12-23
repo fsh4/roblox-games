@@ -48,6 +48,20 @@ for index, row in TABS do
 	tabs[row[1]] = { Button = button, Tail = tail, Badge = Kit.badge(button.Root, "!", 44, UDim2.new(1, -8, 1, -10)), On = false, Shift = index * 1.7 }
 end
 
+local arrow = Kit.new("ImageLabel", { Name = "Arrow", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(92, 92), Rotation = 180, ImageColor3 = Theme.Cash, ZIndex = 9, Visible = false, Parent = top })
+Icons.whole(arrow, "Point")
+local aimed: number? = nil
+
+function Menu.point(name: string?)
+	aimed = nil
+	for index, row in TABS do
+		if row[1] == name then
+			aimed = (index - 1) * (TAB_W + TAB_GAP) + TAB_W / 2
+		end
+	end
+	arrow.Visible = aimed ~= nil
+end
+
 local side = Kit.group("Side", Vector2.new(0, 0.5), UDim2.new(0, 22, if touch then 0.46 else 0.5, 0), TILE, STEP * 2 + TILE)
 local function tile(name: string, icon: string, look: string, row: number, press: () -> ()): Kit.Button
 	return Kit.tile(side, name, icon, look, UDim2.fromOffset(0, row * STEP), TILE, press)
@@ -139,8 +153,10 @@ local hub = false
 local covered = false
 local function show()
 	local on = hub and not covered
-	for _, item in { top, side, gear, stats, wild } do
-		item.Visible = on
+	local fresh = Store.Profile ~= nil and Store.Profile.Runs == 0
+	gear.Visible, stats.Visible = on, on
+	for _, item in { top, side, wild } do
+		item.Visible = on and not fresh
 	end
 	if not on then
 		Menu.ask(nil)
@@ -202,6 +218,9 @@ local function tick(dt: number)
 		local t = clock + tab.Shift
 		tab.Tail.Rotation = if tab.On and t % 2.4 < 1.2 then math.sin(t * 19) * 16 else math.sin(t * 2.1) * 9
 	end
+	if aimed then
+		arrow.Position = UDim2.fromOffset(aimed, TAB_H + 14 + math.abs(math.sin(clock * 5)) * 18)
+	end
 	local coins = math.floor(Store.coins())
 	local text = Util.short(coins)
 	if coinText.Text ~= text then
@@ -258,6 +277,9 @@ function Menu.start()
 		tailText.Text = tostring(count)
 		rateText.Text = if profile.Income > 0 then "+" .. Util.short(profile.Income) .. "/s" else ""
 		giftDot.Visible = profile.Gift.Open
+		if keys.All or keys.Runs then
+			show()
+		end
 	end)
 	RunService.PreRender:Connect(tick)
 end

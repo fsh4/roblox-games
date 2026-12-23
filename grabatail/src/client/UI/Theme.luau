@@ -39,4 +39,11 @@ local Theme = {
 	} :: { [string]: Paint },
 }
 
+local INKS: { [string]: string } = { y = "ffd21f", g = "7dff2a", p = "ff86c3", b = "5fd0ff" }
+function Theme.tint(text: string): string
+	return (string.gsub(string.gsub(text, "<(%l)>", function(key: string)
+		return '<font color="#' .. INKS[key] .. '">'
+	end), "</%l>", "</font>"))
+end
+
 return Theme

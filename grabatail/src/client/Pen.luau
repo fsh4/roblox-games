@@ -9,6 +9,7 @@ local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
+local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Fit = require(script.Parent.Fit)
 local Fx = require(script.Parent.Fx)
@@ -270,6 +271,7 @@ local function show(row: any)
 			Fx.burst("Confetti", at * Vector3.new(0, 11, 4), 40)
 			Audio.play("Build")
 			Audio.play("New", 1.12, 0.8)
+			Avatar.joy(2.2)
 		end
 	end
 end
@@ -320,12 +322,12 @@ function Pen.stage(at: Vector3?)
 	end
 end
 
-local ACTS = { "Look", "Graze", "Graze", "Look", "Nap" }
+local ACTS = { "Look", "Graze", "Graze", "Play", "Look", "Nap" }
 local function think(yard: Yard, guest: Guest, friend: Vector3?)
 	if guest.Goal then
 		guest.Goal = nil
 		guest.Act = ACTS[math.random(#ACTS)]
-		guest.Rest = if guest.Act == "Nap" then 9 + math.random() * 8 else 2 + math.random() * 5
+		guest.Rest = if guest.Act == "Nap" then 9 + math.random() * 8 elseif guest.Act == "Play" then 1.9 else 2 + math.random() * 5
 	elseif friend and math.random() < 0.45 then
 		local away = (guest.At - friend) * FLAT
 		guest.Act = "Trot"
@@ -378,10 +380,16 @@ local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
 	local swing = (yaw - guest.Yaw + math.pi) % (math.pi * 2) - math.pi
 	guest.Yaw += math.clamp(swing * 4, -2.6, 2.6) * dt
 	guest.Hop = math.max(0, guest.Hop - dt)
-	beast.Jump = math.sin(math.clamp(guest.Hop / 0.42, 0, 1) * math.pi) * 1.3
+	local lift, spin = math.sin(math.clamp(guest.Hop / 0.42, 0, 1) * math.pi) * 1.3, 0
+	if guest.Act == "Play" and not goal and guest.Rest > 0 then
+		local k = 1.9 - guest.Rest
+		lift = math.max(lift, math.abs(math.sin(k / 1.9 * math.pi * 3)) * 1.7)
+		spin = math.clamp((k - 0.63) / 0.64, 0, 1) * math.pi * 2
+	end
+	beast.Jump = lift
 	beast.Nod = Util.approach(beast.Nod, if guest.Act == "Graze" and not goal then 1 else 0, 5, dt)
 	beast.Look = Util.approach(beast.Look, look, 5, dt)
-	beast:pose(CFrame.new(guest.At) * CFrame.Angles(0, guest.Yaw, 0), speed, 0, 0, dt)
+	beast:pose(CFrame.new(guest.At) * CFrame.Angles(0, guest.Yaw + spin, 0), speed, 0, 0, dt)
 	local holder = guest.Tag.Parent :: BasePart
 	if (holder.CFrame.Position - guest.At).Magnitude > 0.05 then
 		holder.CFrame = CFrame.new(guest.At)

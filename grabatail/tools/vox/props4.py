@@ -159,7 +159,7 @@ def pen(level):
             p.put((np.abs(u - hw + 1) < 1.01) & (Z > -1.01) & (Z < 1.01) & (Y < y0 + 1), s["post"])
             p.put((u < hw + 1) & (Y >= y0 - 1) & (Y < y1 + 1) & (Z > -2) & (Z < 0), s["board"])
             p.paint((u < hw + 1) & (Y >= y1) & (Y < y1 + 1) & (Z > -2) & (Z < 0), s["cap"])
-            p.paint((u < hw) & (Y >= y0) & (Y < y1) & (Z > -2) & (Z < 0), "1d1640", True)
+            p.paint((u < hw) & (Y >= y0) & (Y < y1) & (Z > -2) & (Z < -1), "1d1640", True)
         stable(p, d - 3, **BARNS[level - 1])
         hw = BARNS[level - 1]["hw"]
         # hay on one side of the house, water on the other

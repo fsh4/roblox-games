@@ -21,6 +21,7 @@ export type View = {
 	Mount: { S: number, U: number, Y: number, V: number, VU: number, Mad: boolean, Name: string, Variant: number, Hot: number }?,
 	Hitch: { number },
 	Swing: number?,
+	Level: number?,
 }
 
 local Rider = {}
@@ -112,7 +113,9 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 			beast.Jump = if k > 0.05 and k < 0.38 then math.sin((k - 0.05) / 0.33 * math.pi) * 2.6 else 0
 			beast.Pitch = if k > 0.38 and mount.V == 0 then -0.16 else 0
 		else
-			beast.Jump, beast.Pitch = 0, 0
+			local stir = if phase == "Aim" then (view.Level or 1) - 1 else 0
+			local jolt = math.max(0, math.sin(t * (5 + stir * 4)))
+			beast.Jump, beast.Pitch = stir * jolt * 0.16, -stir * jolt * 0.03
 		end
 		beast:pose(ground, mount.V, mount.VU, mount.Y, dt)
 	end
@@ -187,7 +190,7 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 	if mount and beast and phase == "Aim" then
 		self.Catch = base + Vector3.new(0, STAND - 0.5, 2.1 - AHEAD) + GRIP
 		self.Tip = self.Catch + Vector3.new(x * REACH, x * x * 1.5, 0)
-		self.Rope:draw(beast.Tail.Position, self.Tip, 0.7, dt * 0.4, 2.1)
+		self.Rope:hide()
 	elseif mount and beast and phase == "Wake" then
 		self.Tip = self.Tip:Lerp(hands, if (self.Tip - hands).Magnitude > 9 then 1 else 1 - math.exp(-24 * dt))
 		self.Rope:draw(beast.Tail.Position, self.Tip, 0.4, dt)

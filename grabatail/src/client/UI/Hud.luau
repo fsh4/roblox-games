@@ -307,7 +307,7 @@ function Hud.hint(text: string, time: number, high: boolean?)
 		hintBox.Visible = false
 		return
 	end
-	hintText.Text = text
+	hintText.Text = Theme.tint(text)
 	hintBox.Position = UDim2.new(0.5, 0, if high then 0.05 else 0.205, 0)
 	hintBox.Visible = true
 	Kit.pop(hintBox, 0.7)
@@ -369,7 +369,7 @@ function Hud.follow(on: boolean)
 		veil.Size = UDim2.fromScale(1, 0)
 		leapOk = nil
 		leapButton.Paint("Lime")
-		Hud.hint(if Input.Kind == "Touch" then "Tap fast to help them hold on" elseif Input.Kind == "Pad" then "Mash A to help them hold on" else "Mash SPACE to help them hold on", 5)
+		Hud.hint(if Input.Kind == "Touch" then "<y>Tap fast</y> to help them hold on!" elseif Input.Kind == "Pad" then "Mash <y>A</y> to help them hold on!" else "Mash <y>Space</y> to help them hold on!", 5)
 	else
 		Hud.hint("", 0)
 	end

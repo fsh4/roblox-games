@@ -19,6 +19,7 @@ return {
 		CoverBack = "rbxassetid://116185330135359",
 		CoverL = "rbxassetid://80615027994756",
 		CoverR = "rbxassetid://76948493309682",
+		Dial = "rbxassetid://90168542750424",
 		Flow = "rbxassetid://75492366124320",
 		Gear = "rbxassetid://121310433030422",
 		Gloss = "rbxassetid://74711023926436",
@@ -61,6 +62,7 @@ return {
 		Stud = "rbxassetid://111491366568980",
 		Swish = "rbxassetid://92526181441988",
 		Toy = "rbxassetid://94522784445181",
+		Way = "rbxassetid://111020653573000",
 		Zed = "rbxassetid://82799768921193",
 	} :: { [string]: string },
 	Sounds = {

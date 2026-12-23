@@ -144,6 +144,18 @@ function Pose.sit(t: number): Pose
 	)
 end
 
+function Pose.eager(t: number): Pose
+	local b = sin(t * 9)
+	return make(
+		A(-0.32, 0, b * 0.05),
+		A(0.12, 0, -b * 0.07),
+		{ Swing = 0.95 + b * 0.12, Out = -0.05, Yaw = 0.5, Bend = 1.25, Wrist = 0.2 },
+		{ Swing = 0.95 - b * 0.12, Out = -0.05, Yaw = 0.5, Bend = 1.25, Wrist = 0.2 },
+		{ Swing = 0.34, Out = -0.12, Knee = 0.62, Toe = 0.28 },
+		{ Swing = 0.34, Out = -0.12, Knee = 0.62, Toe = 0.28 }
+	)
+end
+
 function Pose.cheer(t: number): Pose
 	local b = math.abs(sin(t * 8))
 	return make(

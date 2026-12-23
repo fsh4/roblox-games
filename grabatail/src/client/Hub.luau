@@ -17,6 +17,7 @@ local Crate = require(script.Parent.Crate)
 local Fit = require(script.Parent.Fit)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
+local Guide = require(script.Parent.Guide)
 local Lobby = require(script.Parent.Lobby)
 local Marks = require(script.Parent.Marks)
 local Models = require(script.Parent.Models)
@@ -281,7 +282,7 @@ local function step(dt: number)
 				spot, target = gate.At, gate.Beast
 			end
 		end
-		if not target and Store.Profile.Runs == 0 then
+		if not target and (Guide.Step == "Grab" or Guide.Step == "Ride") then
 			target = gates[1].Beast
 		end
 		if spot then
@@ -293,6 +294,8 @@ local function step(dt: number)
 	else
 		Marks.hide()
 	end
+	local part = root()
+	Guide.step(if Run.State == "Hub" and part then part.CFrame.Position else nil, dt)
 	Others.step(Run.road(), -60, dt)
 	RoadView.step(0, dt)
 	Crate.step(dt)
@@ -385,6 +388,9 @@ function Hub.start()
 		end
 	end)
 	table.insert(Run.Changed, function(state)
+		if state ~= "Hub" then
+			Guide.hide()
+		end
 		for index, gate in gates do
 			gate.Board.Enabled = index > 1 and state == "Hub"
 		end

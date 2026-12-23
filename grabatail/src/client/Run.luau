@@ -19,6 +19,7 @@ local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Buddy = require(script.Parent.Buddy)
 local Camera = require(script.Parent.Camera)
+local Dial = require(script.Parent.Dial)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Input = require(script.Parent.Input)
@@ -28,6 +29,7 @@ local Net = require(script.Parent.Net)
 local Others = require(script.Parent.Others)
 local Rider = require(script.Parent.Rider)
 local RoadView = require(script.Parent.RoadView)
+local Rope = require(script.Parent.Rope)
 local Sky = require(script.Parent.Sky)
 local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
@@ -101,6 +103,7 @@ local function release()
 	end
 	Others.Mine = nil
 	Marks.hide()
+	Dial.hide()
 end
 
 local function take(mount: Sim.Mount, given: Beast.Beast?): Beast.Beast
@@ -123,19 +126,17 @@ local function walk(on: boolean)
 	end
 end
 
+local WORDS: { [string]: { Touch: string, Pad: string, Keys: string, Time: number } } = {
+	Aim = { Touch = "<y>Tap</y> when the tail is on <g>green</g>!", Pad = "Press <y>A</y> when the tail is on <g>green</g>!", Keys = "<y>Click</y> when the tail is on <g>green</g>!", Time = 9 },
+	Steer = { Touch = "<y>Slide your thumb</y> to steer", Pad = "Steer with the <y>left stick</y>", Keys = "Steer with <y>A</y> and <y>D</y>", Time = 3.5 },
+	Leap = { Touch = "<y>Tap</y> to leap to the next <g>tail</g>!", Pad = "Press <y>A</y> to leap to the next <g>tail</g>!", Keys = "Press <y>Space</y> to leap to the next <g>tail</g>!", Time = 9 },
+	Grip = { Touch = "Leap again before your <p>grip</p> runs out", Pad = "Leap again before your <p>grip</p> runs out", Keys = "Leap again before your <p>grip</p> runs out", Time = 3.5 },
+	Home = { Touch = "Tap <y>Home</y> to <g>keep</g> this animal", Pad = "Press <y>Y</y> to <g>keep</g> this animal", Keys = "Press <y>H</y> to <g>keep</g> this animal", Time = 6 },
+}
+
 local function hint(kind: string)
-	local mode = Input.Kind
-	if kind == "Aim" then
-		Hud.hint(if mode == "Touch" then "TAP when the tail is in the ring" elseif mode == "Pad" then "Press A when the tail is in the ring" else "Press SPACE when the tail is in the ring", 9, true)
-	elseif kind == "Steer" then
-		Hud.hint(if mode == "Touch" then "Slide your left thumb to steer" elseif mode == "Pad" then "Left stick to steer" else "A and D to steer", 3.5)
-	elseif kind == "Leap" then
-		Hud.hint(if mode == "Touch" then "TAP to leap to the next tail" elseif mode == "Pad" then "Press A to leap to the next tail" else "Press SPACE to leap to the next tail", 9)
-	elseif kind == "Grip" then
-		Hud.hint("Leap before your grip runs out", 3.5)
-	elseif kind == "Home" then
-		Hud.hint(if mode == "Touch" then "HOME keeps this animal and all your luck" elseif mode == "Pad" then "Press Y to bring this animal home" else "Press H to bring this animal home", 6)
-	end
+	local row = WORDS[kind]
+	Hud.hint(if Input.Kind == "Touch" then row.Touch elseif Input.Kind == "Pad" then row.Pad else row.Keys, row.Time, kind == "Aim")
 end
 
 local function cry(name: string, loud: number, pitch: number?)
@@ -154,11 +155,12 @@ local function handle(self: Sim.Sim, event: { any })
 		Audio.play("Swing", 0.8 + a * 0.16)
 	elseif kind == "Level" then
 		Audio.chain(a * 3)
-		Marks.pulse(1)
+		Dial.pulse()
 		Fx.burst("Spark", r.Catch, 8, HEAT[a])
 	elseif kind == "Clutch" then
 		Input.Eager = false
 		Hud.hint("", 0)
+		Dial.verdict(a)
 		Audio.play("Latch")
 		Audio.cry(self.Last.Name, 1.05, 1.16)
 		Fx.shake(0.3)
@@ -287,7 +289,7 @@ local function handle(self: Sim.Sim, event: { any })
 			Audio.play("Hello", 1.2 + math.random() * 0.25, 0.7)
 			Fx.burst("Heart", here + Vector3.new(0, 2, 0), 6)
 			local look = Buddy.Looks[(a.Who - 1) % #Buddy.Looks + 1]
-			Hud.pop("+ " .. string.upper(look.Name), "ff8fc4", 1)
+			Hud.pop(look.Name .. "!", "ff8fc4", 1)
 		end
 	elseif kind == "Ramp" then
 		Audio.play("Swoosh", 0.78)
@@ -517,7 +519,7 @@ local function step(dt: number)
 	end
 	local m = self.Mount
 	local view: Rider.View = {
-		S = self.S, U = self.U, Y = self.Y, VS = self.VS, VU = self.VU, Phase = shown, T = self.T, LeapT = self.LeapT, Hitch = self.Hitch, Swing = self.Swing,
+		S = self.S, U = self.U, Y = self.Y, VS = self.VS, VU = self.VU, Phase = shown, T = self.T, LeapT = self.LeapT, Hitch = self.Hitch, Swing = self.Swing, Level = self.Level,
 		Mount = if m then { S = m.S, U = m.U, Y = m.Y, V = m.V, VU = m.VU, Mad = m.Mad, Name = m.Name, Variant = m.Variant, Hot = m.Age / m.Info.Patience } else nil,
 	}
 	local ride = rider :: Rider.Rider
@@ -540,10 +542,13 @@ local function step(dt: number)
 			Marks.ring(r:frame(self.Ring, self.U, 0.25), ok, dt)
 			Marks.target(if self.Lock then herd[self.Lock] else nil, ok, dt)
 		end
-	elseif self.Phase == "Aim" then
-		Marks.catch(ride.Catch, self.Swing, self.Level, dt)
 	else
 		Marks.hide()
+	end
+	if self.Phase == "Aim" and m then
+		Dial.show(ride.Catch, self.Swing, self.Level, (Rope.tint(m.Name, m.Variant)), dt)
+	else
+		Dial.hide(dt)
 	end
 	dust -= moving
 	if dust <= 0 and (self.Phase == "Drag" or self.Phase == "Tumble") and self.Y < 1.5 then
@@ -580,10 +585,8 @@ local function step(dt: number)
 	Others.step(r, self.S, dt)
 	Fx.step(moving)
 	Flair.step(moving)
-	if self.Phase == "Aim" then
-		Flair.trail(CFrame.new(ride.Tip), Marks.Heat[self.Level])
-	elseif self.Phase == "Drag" and self.Boost > 0 then
-		Flair.trail(ride.Root, Marks.Heat[self.Level])
+	if self.Phase == "Drag" and self.Boost > 0 then
+		Flair.trail(ride.Root, Dial.Heat[self.Level])
 	else
 		Flair.trail(if self.Phase == "Leap" then ride.Root else nil, if self.Lock then GOOD else CREAM)
 	end

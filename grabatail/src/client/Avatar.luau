@@ -130,6 +130,47 @@ function Avatar.clear(character: Model)
 	end
 end
 
+function Avatar.rest(character: Model, at: CFrame)
+	Avatar.clear(character)
+	local body = Avatar.body(character)
+	if body then
+		body.Root.CFrame = at
+	end
+end
+
+function Avatar.free(character: Model)
+	Avatar.clear(character)
+	local body = Avatar.body(character)
+	if body then
+		body.Root.Anchored = false
+	end
+end
+
+local UPPER = { "Waist", "Neck", "RightShoulder", "RightElbow", "RightWrist", "LeftShoulder", "LeftElbow", "LeftWrist" }
+local joy, glee = 0, 0
+function Avatar.joy(time: number)
+	joy, glee = time, 0
+end
+
+local function smile(dt: number)
+	local character = me.Character
+	if joy <= 0 or not character then
+		return
+	end
+	joy -= dt
+	glee += dt
+	local body = Avatar.body(character)
+	if body and not body.Pose then
+		local pose, k = Pose.cheer(glee), math.min(glee / 0.16, joy / 0.22, 1)
+		for _, name in UPPER do
+			local joint = body.Joints[name]
+			if joint then
+				joint.Transform = joint.Transform:Lerp(pose[name], math.max(k, 0))
+			end
+		end
+	end
+end
+
 local tracks: { [string]: AnimationTrack } = {}
 local playing = ""
 
@@ -214,7 +255,8 @@ function Avatar.start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(add, player)
 	end
-	RunService.PreSimulation:Connect(function()
+	RunService.PreSimulation:Connect(function(dt)
+		smile(dt)
 		for _, body in bodies do
 			if body.Pose then
 				Pose.apply(body.Joints, body.Pose)

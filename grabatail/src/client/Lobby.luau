@@ -1,4 +1,5 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -19,6 +20,7 @@ local Water = require(script.Parent.Water)
 local Theme = require(script.Parent.UI.Theme)
 
 local Lobby = {}
+local me = Players.LocalPlayer
 local folder = Instance.new("Folder")
 folder.Name = "Lobby"
 folder.Parent = Workspace
@@ -216,9 +218,19 @@ function Lobby.step(dt: number)
 		Mover.put(item.Part, item.Step(clock))
 	end
 	Water.step(dt)
+	local body = if me.Character then me.Character.PrimaryPart else nil
+	local who = if body then body.CFrame.Position else nil
 	for _, keeper in keepers do
 		keeper.Wave = math.max(0, keeper.Wave - dt)
 		keeper.Beast.Jump = math.sin(keeper.Wave / 0.7 * math.pi) * 1.4
+		local side = 0
+		if who then
+			local at = keeper.At:PointToObjectSpace(who)
+			if at.Magnitude < 34 and at.Z < 0 then
+				side = math.clamp(math.atan2(-at.X, -at.Z), -0.75, 0.75)
+			end
+		end
+		keeper.Beast.Look = Util.approach(keeper.Beast.Look, side, 5, dt)
 		keeper.Beast:pose(keeper.At, 0, 0, 0, dt)
 	end
 	sparkle -= dt
