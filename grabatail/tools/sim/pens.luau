@@ -143,9 +143,10 @@ check("and stay in the pen", #pa.Pets == 1 and pa.Pets[1].Name == "Pig" and a:Ge
 World.leave(b)
 World.run(1.5)
 local before = Engine.Stores[store].u22.Profile
-before.Version, before.Slots = 2, 10
+before.Version, before.Slots, before.Long, before.Best = 2, 10, nil, 7000
 b, lb, pb = Suite.arrive(22, "Ben")
-check("an old save keeps its level and gets the two new places", pb.Slots == 12 and pb.Version == 3, pb.Slots)
+check("an old save keeps its level and gets the two new places", pb.Slots == 12 and pb.Version == 4, pb.Slots)
+check("and an old best keeps its world on the longer road", pb.Best == 8500, pb.Best)
 World.leave(b)
 World.run(1.5)
 b, lb, pb = Suite.arrive(22, "Ben")

@@ -7,9 +7,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 
 local Catch = require(Shared.Catch)
+local Worlds = require(Shared.Worlds)
 
 export type Profile = {
 	Version: number,
+	Long: boolean,
 	Coins: number,
 	Trained: number,
 	Best: number,
@@ -40,11 +42,13 @@ export type Profile = {
 local Data = {}
 local LOCK = 1800
 local AUTO = 120
-local VERSION = 3
+local VERSION = 4
+local OLD = { 0, 2500, 7000, 13500, 22000, 33000 }
 
 local function fresh(): Profile
 	return {
-		Version = VERSION, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Grabs = 0,
+		Version = VERSION,
+		Long = true, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Grabs = 0,
 		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true, Show = 1 }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Friends = 0, Joined = os.time(),
 		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0, Crates = 0, Shiny = false, Bar = 1,
 	}
@@ -65,10 +69,25 @@ local slots: { [Player]: Slot } = {}
 local ready = Instance.new("BindableEvent")
 Data.Ready = ready.Event
 
+local function longer(best: number): number
+	for index = #OLD, 1, -1 do
+		local from, now = OLD[index], Worlds.List[index].From
+		if best >= from then
+			local after = OLD[index + 1]
+			return math.floor(if after then now + (best - from) / (after - from) * (Worlds.List[index + 1].From - now) else now + best - from)
+		end
+	end
+	return best
+end
+
 local function fill(profile: any): Profile
 	if (profile.Version or 1) < 3 and profile.Slots then
 		profile.Slots += 2
 	end
+	if not profile.Long and profile.Best then
+		profile.Best = longer(profile.Best)
+	end
+	profile.Long = true
 	profile.Version = VERSION
 	for key, value in fresh() :: any do
 		if profile[key] == nil then

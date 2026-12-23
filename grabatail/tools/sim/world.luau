@@ -11,6 +11,8 @@ local meshes = {}
 function World.load(path, view, touch)
 	game = roblox.deserializePlace(fs.readFile(path))
 	Engine.game = game
+	local shell = game:GetService("GuiService")
+	shell.TouchControlsEnabled, shell.ReducedMotionEnabled = true, false
 	local workspace = game:GetService("Workspace")
 	local camera = workspace:FindFirstChild("Camera")
 	if not camera then

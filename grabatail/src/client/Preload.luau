@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Worlds = require(Shared.Worlds)
 local Assets = require(script.Parent.Assets)
+local Guard = require(script.Parent.Guard)
 local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
 
@@ -15,11 +16,23 @@ local LIMIT = 6
 local FIRST = { "Click", "Hover", "Open", "Close", "Grab", "Latch", "Swing", "Snore", "Perfect", "Chain", "Yank", "Boost", "Swoosh", "Leap", "Land", "Gallop", "Wind", "Slide", "Coin", "Pig1", "Pig2", "Pig3" }
 local library = ReplicatedStorage:WaitForChild("Models")
 
+local lost: { [string]: boolean } = {}
+local missing: { string } = {}
+
 local function load(list: { any })
 	if #list > 0 then
 		pcall(function()
-			ContentProvider:PreloadAsync(list)
+			ContentProvider:PreloadAsync(list, function(id, status)
+				if status == Enum.AssetFetchStatus.Failure and not lost[id] then
+					lost[id] = true
+					table.insert(missing, string.match(id, "%d+") or id)
+				end
+			end)
 		end)
+	end
+	if #missing > 0 then
+		Guard.note("Assets", #missing .. " missing: " .. table.concat(missing, " ", 1, math.min(#missing, 12)))
+		table.clear(missing)
 	end
 end
 

@@ -40,16 +40,16 @@ end
 local crates = pa.Crates
 local list, was = ride(1500, "Home", { 1, 2, 3 })
 check("one cart before Savanna", #list == 1 and list[1].Pet.Name == was.Log[1].Name and pa.Crates == crates + 1, #list)
-list, was = ride(7200, "Home", { 1, 3, 4, 2 })
-check("three carts from 7,000 m", #list == 3 and la.Result[1].Safe == true, #list)
+list, was = ride(8700, "Home", { 1, 3, 4, 2 })
+check("three carts from 8,500 m", #list == 3 and la.Result[1].Safe == true, #list)
 check("the crates go from common to rare", #list == 3 and list[1].Pet.Odds <= list[2].Pet.Odds and list[2].Pet.Odds <= list[3].Pet.Odds and la.Result[1].Catch.Pet.Id == list[3].Pet.Id)
-list, was = ride(7200, "Fall", { 1, 2, 3 })
+list, was = ride(8700, "Fall", { 1, 2, 3 })
 local worth = 0
 for k = 1, 3 do
 	worth = math.max(worth, Cart.worth(was.Log[k].Name, was.Log[k].Variant))
 end
 check("a fall keeps only the best", #list == 1 and Cart.worth(list[1].Pet.Name, 1) * 1 <= worth and Animals.ByName[list[1].Pet.Name].Income * 1 > 0, #list)
-list, was = ride(7200, "Home", { 9, 9, "x", 1, 1, 3500 })
+list, was = ride(8700, "Home", { 9, 9, "x", 1, 1, 3500 })
 check("animals never held are refused", #list == 1 and list[1].Pet.Name == was.Held.Name, #list)
 list, was = ride(1500, "Fall", {}, 0)
 check("nothing tamed gives the animal in hand", #list == 1 and list[1].Pet.Name == was.Held.Name)

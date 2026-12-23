@@ -18,7 +18,6 @@ local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
-local Buddy = require(script.Parent.Buddy)
 local Camera = require(script.Parent.Camera)
 local Dial = require(script.Parent.Dial)
 local Flair = require(script.Parent.Flair)
@@ -143,8 +142,6 @@ local function take(mount: Sim.Mount, given: Beast.Beast?): Beast.Beast
 	return beast :: Beast.Beast
 end
 
-local names = { "Good", "Nice", "Great", "Sick", "Wild", "Insane", "Unreal" }
-
 local function walk(on: boolean)
 	local character = me.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -197,12 +194,12 @@ local function handle(self: Sim.Sim, event: { any })
 			Audio.play("Perfect", 0.94 + b * 0.08)
 			Fx.burst("Star", r.Catch, 14 + b * 4, HEAT[b])
 			Fx.burst("Spark", r.Catch, 18, HEAT[b])
-			Hud.pop("Perfect x" .. b .. "!", HEAT[b], 1.15 + b * 0.12)
+			Hud.word("Perfect x" .. b .. "!", HEAT[b], 3)
 		elseif a == "Good" then
 			Fx.burst("Ring", r.Catch, 10)
-			Hud.pop("Good x" .. b .. "!", HEAT[b], 1.05)
+			Hud.word("Good x" .. b .. "!", HEAT[b], 3)
 		else
-			Hud.pop(if a == "Late" then "It woke up!" else "Slipped!", "fff4dc", 0.95)
+			Hud.word(if a == "Late" then "It woke up!" else "Slipped!", "fff4dc", 3)
 		end
 	elseif kind == "Bolt" then
 		local fast = self.Power
@@ -262,12 +259,11 @@ local function handle(self: Sim.Sim, event: { any })
 			Fx.burst("Spark", here, 14, "d8ff9a")
 			Fx.shake(0.5)
 			stop = 0.07
-			Hud.pop("Perfect!", "8ee53f", 1.25)
+			Hud.word("Perfect!", "8ee53f", 1)
 		else
 			Audio.play("Land", 0.95 + math.random() * 0.1)
 			Fx.shake(0.42)
 			stop = 0.04
-			Hud.pop(if b == "Scramble" then "Phew!" else names[math.clamp(self.Combo, 1, #names)], if b == "Scramble" then "7ad3ff" else "fff4dc", 1)
 		end
 		cry(a.Name, 1.3)
 		Audio.muffle(0, 0.25)
@@ -279,7 +275,7 @@ local function handle(self: Sim.Sim, event: { any })
 			Fx.burst("Star", here + Vector3.new(0, 3, 0), 24, Animals.Variants[a.Variant].Color)
 			Fx.burst("Confetti", here + Vector3.new(0, 5, 0), 30)
 		elseif a.Variant > 1 then
-			Hud.pop(Animals.Variants[a.Variant].Name .. "!", Animals.Variants[a.Variant].Color, 1.1)
+			Hud.word(Animals.Variants[a.Variant].Name .. "!", Animals.Variants[a.Variant].Color, 2)
 		end
 		if lesson == 3 then
 			lesson = 4
@@ -287,12 +283,11 @@ local function handle(self: Sim.Sim, event: { any })
 		end
 	elseif kind == "Warn" then
 		Audio.play("Warn")
-		Hud.pop("Leap!", "ff9d3c", 0.8)
 	elseif kind == "Mad" then
 		Audio.play("Mad")
 		cry(a.Name, 1.35, 1.12)
 		Fx.shake(0.45)
-		Hud.pop(a.Info.Show .. " is mad!", "ff6b5e", 1)
+		Hud.word(a.Info.Show .. " is mad!", "ff6b5e", 2)
 	elseif kind == "Tumble" then
 		Audio.play("Tumble")
 		Audio.calm()
@@ -301,7 +296,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Hud.combo(1, 0)
 		Fx.burst("Dust", here, 14, Worlds.List[self.World].Dust)
 		Hud.hurt()
-		Hud.pop(if Input.Kind == "Touch" then "Tap! Grab a tail!" elseif Input.Kind == "Pad" then "A: Grab a tail!" else "SPACE: Grab a tail!", "ffcf4a", 1)
+		Hud.word(if Input.Kind == "Touch" then "Tap! Grab a tail!" elseif Input.Kind == "Pad" then "A: Grab a tail!" else "SPACE: Grab a tail!", "ffcf4a", 4, 1.4)
 	elseif kind == "Take" then
 		local at = RoadView.take(a.Key)
 		if a.Kind == "Coin" then
@@ -312,13 +307,11 @@ local function handle(self: Sim.Sim, event: { any })
 		elseif a.Kind == "Honey" then
 			Audio.play("Honey")
 			Fx.burst("Star", here + Vector3.new(0, 1, 0), 10, "ffc23c")
-			Hud.pop("Sticky hands!", "ffc23c", 1)
+			Hud.word("Sticky hands!", "ffc23c", 1)
 		elseif a.Kind == "Hitch" then
 			Audio.play("Hitch")
 			Audio.play("Hello", 1.2 + math.random() * 0.25, 0.7)
 			Fx.burst("Heart", here + Vector3.new(0, 2, 0), 6)
-			local look = Buddy.Looks[(a.Who - 1) % #Buddy.Looks + 1]
-			Hud.pop(look.Name .. "!", "ff8fc4", 1)
 		end
 	elseif kind == "Ramp" then
 		Audio.play("Swoosh", 0.78)
@@ -339,7 +332,7 @@ local function handle(self: Sim.Sim, event: { any })
 			Audio.play("Bonk")
 			Fx.shake(0.75)
 			stop = 0.05
-			Hud.pop("Bonk!", "ff6b5e", 1.15)
+			Hud.word("Bonk!", "ff6b5e", 2)
 			Hud.hurt()
 		end
 		if at == nil then
@@ -360,7 +353,7 @@ local function handle(self: Sim.Sim, event: { any })
 		cry(a.Name, 1.2)
 		Hud.run(false)
 		Hud.hint("", 0)
-		Hud.pop("Home safe!", "8dff3a", 1.3)
+		Hud.word("Home safe!", "8dff3a", 5, 1.5)
 		Fx.burst("Star", here + Vector3.new(0, 3, 0), 26, "8dff3a")
 		Fx.burst("Heart", here + Vector3.new(0, 4, 0), 8)
 		Fx.burst("Confetti", here + Vector3.new(0, 7, 0), 48)
@@ -388,9 +381,6 @@ local function handle(self: Sim.Sim, event: { any })
 		Audio.play("Tame", 1 + #self.Cart * 0.06)
 		Fx.burst("Heart", at, 6)
 		Fx.burst("Glow", at, 8, "8dff3a")
-		if c and c.K ~= a.K then
-			Hud.pop(c.Name .. " hopped off!", "fff4dc", 0.7)
-		end
 		if lesson >= 4 and not told and self.Luck.First then
 			told = true
 			hint("Tame")
@@ -398,7 +388,7 @@ local function handle(self: Sim.Sim, event: { any })
 	elseif kind == "Room" then
 		Audio.play("Room")
 		Fx.burst("Star", here + Vector3.new(0, 3, 0), 16, "8dff3a")
-		Hud.pop("+1 trailer!", "8dff3a", 1.15)
+		Hud.word("+1 trailer!", "8dff3a", 3, 1.1)
 	elseif kind == "Rush" then
 		local color = if a.Variant > 1 then Animals.Variants[a.Variant].Color else Rarity.List[a.Info.Rarity].Top
 		Audio.play("Rush")
@@ -408,13 +398,12 @@ local function handle(self: Sim.Sim, event: { any })
 		Flair.wave(floor, color, 64, 0.8)
 		Fx.burst("Spark", here, 30, color)
 		Fx.burst("Confetti", here + Vector3.new(0, 4, 0), 36)
-		Hud.pop(if a.Variant > 1 then Animals.Variants[a.Variant].Name .. " rush!" else "Wild rush!", color, 1.35)
+		Hud.word(if a.Variant > 1 then Animals.Variants[a.Variant].Name .. " rush!" else "Wild rush!", color, 4, 1.2)
 	elseif kind == "Calm" then
 		Audio.pace(1 + math.min(self.Combo, 12) * 0.006, 0.6)
 	elseif kind == "Near" then
 		Audio.play("Near", 0.94 + math.random() * 0.14)
 		Fx.burst("Spark", here + Vector3.new(b * 2.4, 0, 0), 6, "ffffff")
-		Hud.pop("Close!", "ffffff", 0.62)
 	elseif kind == "Gate" then
 		Audio.play("Gate")
 		Hud.gate()
@@ -423,7 +412,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Audio.play("Power")
 		Fx.burst("Star", here + Vector3.new(0, 1, 0), 14, word.Color)
 		Flair.wave(floor, word.Color, 26)
-		Hud.pop(word.Text, word.Color, 1)
+		Hud.word(word.Text, word.Color, 2)
 	elseif kind == "Chest" then
 		RoadView.take(a.Key)
 		local spot = getRoad():point(a.S, a.U, 3)
@@ -434,9 +423,9 @@ local function handle(self: Sim.Sim, event: { any })
 		Fx.shake(0.3)
 		if b == "Coins" then
 			Audio.play("Coins")
-			Hud.pop("Coin chest!", "ffcf2e", 1.1)
+			Hud.word("Coin chest!", "ffcf2e", 2)
 		elseif b == "Grip" then
-			Hud.pop("Full grip!", "8dff3a", 1.1)
+			Hud.word("Full grip!", "8dff3a", 2)
 		end
 	elseif kind == "Helmet" then
 		RoadView.take(a.Key)
@@ -444,7 +433,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Audio.play("Bonk", 1.25, 0.8)
 		Fx.debris(spot, { Worlds.List[self.World].Color, "3fc4ff", "1b6fe0" }, 12, Vector3.new(0, 6, -self.VS * 0.7))
 		Fx.shake(0.5)
-		Hud.pop("Helmet saved you!", "7ad3ff", 0.95)
+		Hud.word("Helmet saved you!", "7ad3ff", 3)
 	elseif kind == "Gone" then
 		local beast = herd[a]
 		if beast then
@@ -538,7 +527,7 @@ local function bell(self: Sim.Sim)
 			if rush or mount.Info.Rarity >= 5 then
 				Audio.at("Bell", beast.Core.Position, 320, if rush then 1 else 0.7, if rush then 1.12 else 1)
 				if rush then
-					Hud.pop(Animals.title(mount.Name, mount.Variant) .. "!", if mount.Variant > 1 then Animals.Variants[mount.Variant].Color else Rarity.List[mount.Info.Rarity].Top, 1)
+					Hud.word(Animals.title(mount.Name, mount.Variant) .. "!", if mount.Variant > 1 then Animals.Variants[mount.Variant].Color else Rarity.List[mount.Info.Rarity].Top, 2, 1.1)
 				end
 			end
 		end
@@ -552,7 +541,7 @@ local function record(self: Sim.Sim)
 		Audio.play("New")
 		Fx.burst("Confetti", r:point(self.S + 14, -20, 9), 40)
 		Fx.burst("Confetti", r:point(self.S + 14, 20, 9), 40)
-		Hud.pop("New record!", "ffcf2e", 1.35)
+		Hud.word("New record!", "ffcf2e", 4, 1.4)
 	end
 end
 
@@ -905,6 +894,7 @@ function Run.home()
 		return
 	end
 	leave()
+	Guard.run("Modal", Modal.shut)
 	walk(true)
 	local character = me.Character
 	Guard.run("Camera", Camera.release, if character then character:FindFirstChildOfClass("Humanoid") else nil)

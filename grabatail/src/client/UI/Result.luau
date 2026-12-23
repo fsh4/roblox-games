@@ -17,6 +17,9 @@ Result.Again = nil :: ((number) -> ())?
 Result.Home = nil :: (() -> ())?
 local world = 1
 
+local WAIT, IDLE = 0.7, 20
+local turn = 0
+local outside = Kit.new("TextButton", { Name = "Outside", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1.4, 1.4), Position = UDim2.fromScale(-0.2, -0.2), ZIndex = 0, Visible = false, Selectable = false, Parent = Kit.Gui })
 local box = Kit.group("Result", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -26), 1420, 236)
 box.Visible = false
 box.Active = true
@@ -53,12 +56,18 @@ Kit.button(card, { W = 158, H = 168, Paint = "Blue", Text = "Pen", TextSize = 52
 	leave(Result.Home)
 end)
 
+outside.Activated:Connect(function()
+	leave(Result.Home)
+end)
+
 function Result.shown(): boolean
 	return box.Visible
 end
 
 function Result.hide()
+	turn += 1
 	box.Visible = false
+	outside.Visible = false
 	GuiService.SelectedObject = nil
 end
 
@@ -103,6 +112,18 @@ function Result.show(data: any, index: number, guest: boolean)
 	Audio.play(if record then "Record" else "Count")
 	box.Visible = true
 	Kit.pop(box, 0.8)
+	turn += 1
+	local mine = turn
+	task.delay(WAIT, function()
+		if turn == mine then
+			outside.Visible = true
+		end
+	end)
+	task.delay(IDLE, function()
+		if turn == mine then
+			leave(Result.Home)
+		end
+	end)
 	if Input.Kind == "Pad" then
 		GuiService.SelectedObject = again.Root
 	end

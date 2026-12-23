@@ -82,6 +82,24 @@ def upload_image(path, name, creator_user_id):
     return upload_asset(path, name, creator_user_id, "Decal", "image/png", "Grab a Tail image")
 
 
+def grant(ids):
+    """Group uploads are Restricted: players see nothing until the game itself may use them."""
+    left = []
+    for k in range(0, len(ids), 50):
+        rows = [{"assetId": int(i), "grantToDependencies": True} for i in ids[k:k + 50]]
+        for wait in (3, 6, 12, 0):
+            status, body = request("PATCH", BASE + "/asset-permissions-api/v1/assets/permissions", {"subjectType": "Universe", "subjectId": UNIVERSE, "action": "Use", "requests": rows})
+            good = {int(i) for i in body.get("successAssetIds", [])} if status == 200 else set()
+            rows = [r for r in rows if r["assetId"] not in good]
+            if not rows or not wait:
+                break
+            time.sleep(wait)
+        left += [r["assetId"] for r in rows]
+    if left:
+        print("NOT GRANTED", left, body, flush=True)
+    return left
+
+
 def upload_asset(path, name, group, asset_type, mime, description="Grab a Tail asset"):
     """Upload one file as an asset (Decal png, Model glb/fbx, Audio ogg/mp3); polls the operation until done."""
     import uuid, time, os
@@ -104,6 +122,9 @@ def upload_asset(path, name, group, asset_type, mime, description="Grab a Tail a
     op = body.get("path") or body.get("operationId")
     for _ in range(90):
         if body.get("done"):
+            made = (body.get("response") or {}).get("assetId")
+            if made:
+                grant([made])
             return status, body
         time.sleep(2)
         status, body = request("GET", BASE + "/assets/v1/" + op if not op.startswith("operations/") else BASE + "/assets/v1/" + op)
@@ -129,6 +150,8 @@ def main():
         print(publish(sys.argv[2]))
     elif command == "save":
         print(publish(sys.argv[2], "Saved"))
+    elif command == "grant":
+        sys.exit(1 if grant(sys.argv[2:]) else 0)
     elif command == "describe":
         status, body = describe(sys.argv[2])
         print(status, body.get("displayName") if isinstance(body, dict) else body)

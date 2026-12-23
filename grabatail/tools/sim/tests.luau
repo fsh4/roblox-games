@@ -251,7 +251,7 @@ World.run(3)
 check("shutdown saves", Engine.Stores[store].u11.Profile.Coins == 4242 and Engine.Stores[store].u11.Lock == nil)
 World.run(80)
 World.within(World.serverContext, function()
-	World.server("Badges").reached(a, 7100)
+	World.server("Badges").reached(a, 8600)
 end)
 World.run(1)
 local badges = {}

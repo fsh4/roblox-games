@@ -66,12 +66,15 @@ local barIcon = Kit.icon(bar, "Grip", 118, UDim2.fromOffset(50, 44), nil, 7)
 
 Powers.build(bar)
 
-local streak = Kit.group("Combo", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -112), 520, 66)
-local streakText = Kit.text(streak, { Text = "", Size = 60, Color = Theme.Gold })
+local streak = Kit.group("Combo", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -108), 420, 50)
+local streakText = Kit.text(streak, { Text = "", Size = 44, Color = Theme.Gold })
 
-local popper = Kit.group("Pops", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.37), 1000, 130)
-local hintBox = Kit.group("Hint", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0.205, 0), 1500, 84)
-local hintText = Kit.text(hintBox, { Text = "", Size = 66, Rich = true })
+local WORD_AT = 152
+local wordBox = Kit.group("Word", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), 900, 64)
+local wordText = Kit.text(wordBox, { Text = "", Size = 52, Z = 6 })
+wordBox.Visible = false
+local hintBox = Kit.group("Hint", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), 1500, 72)
+local hintText = Kit.text(hintBox, { Text = "", Size = 56, Rich = true })
 hintBox.Visible = false
 
 local function shelf(out: boolean): UDim2
@@ -84,10 +87,6 @@ Kit.round(Kit.studs(newsCard, 40, 0.72, 1), 20)
 local newsIcon = Kit.icon(newsCard, "Trophy", 168, UDim2.fromOffset(62, 58), nil, 5)
 local newsTop = Kit.text(newsCard, { Text = "New tail!", Size = 52, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(148, 14), Box = UDim2.fromOffset(270, 54) })
 local newsLine = Kit.text(newsCard, { Text = "", Size = 42, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(148, 70), Box = UDim2.fromOffset(270, 46) })
-
-local banner = Kit.group("World", Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.3, 0), 1100, 200)
-local bannerText = Kit.text(banner, { Text = "", Size = 140, Line = 11 })
-banner.Visible = false
 
 local leap = Kit.group("Leap", Vector2.new(1, 1), UDim2.new(1, -40, 1, -34), 220, 220)
 local leapButton = Kit.button(leap, { W = 216, H = 216, Paint = "Grey", Radius = 108, Lip = 15, Icon = "Leap", IconSize = 158, IconAt = UDim2.fromScale(0.5, 0.46), Name = "LeapButton", Line = 7, Quiet = true }, function() end)
@@ -301,29 +300,30 @@ function Hud.combo(multiplier: number, count: number)
 	end
 end
 
-local pops: { Frame } = {}
+local word = { At = 0, Rank = 0, Till = 0 }
 
-function Hud.pop(text: string, color: string, size: number)
-	for index = #pops, 1, -1 do
-		local old = pops[index]
-		if old.Parent == nil then
-			table.remove(pops, index)
-		else
-			Kit.tween(old, 0.15, { Position = old.Position - UDim2.fromOffset(0, 40 + 56 * size) })
-		end
+local function under(rows: number): UDim2
+	return UDim2.new(0.5, 0, 0, 6 + (WORD_AT + rows * 64) * Kit.size("Hud"))
+end
+
+function Hud.word(text: string, color: string, rank: number?, time: number?)
+	local weight, now = rank or 1, os.clock()
+	if now < word.Till and weight < word.Rank then
+		return
 	end
-	local box = Kit.new("Frame", { Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Rotation = math.random(-4, 4), Parent = popper })
-	Kit.text(box, { Text = text, Size = 78 * size, Color = Util.hex(color), Z = 6 })
-	Kit.pop(box, 0.3)
-	table.insert(pops, box)
-	task.delay(0.75, function()
-		Kit.tween(box, 0.2, { Position = box.Position - UDim2.fromOffset(0, 40) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		local scale = box:FindFirstChildOfClass("UIScale")
-		if scale then
-			Kit.tween(scale, 0.2, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+	word.At += 1
+	local mine, stay = word.At, time or 0.8
+	word.Rank, word.Till = weight, now + stay
+	wordText.Text = text
+	wordText.TextColor3 = Util.hex(color)
+	wordText.TextTransparency = 0
+	wordBox.Position = under(0)
+	wordBox.Visible = true
+	Kit.pop(wordBox, 0.6, 0.16)
+	task.delay(stay, function()
+		if mine == word.At then
+			wordBox.Visible = false
 		end
-		task.wait(0.22)
-		box:Destroy()
 	end)
 end
 
@@ -337,7 +337,7 @@ function Hud.hint(text: string, time: number, high: boolean?)
 		return
 	end
 	hintText.Text = Theme.tint(text)
-	hintBox.Position = UDim2.new(0.5, 0, if high then 0.05 else 0.205, 0)
+	hintBox.Position = if high then UDim2.fromScale(0.5, 0.05) else under(1)
 	hintBox.Visible = true
 	Kit.pop(hintBox, 0.7)
 	task.delay(time, function()
@@ -376,13 +376,8 @@ end
 
 function Hud.world(index: number)
 	local world = Worlds.List[index]
-	bannerText.Text = world.Show
-	bannerText.TextColor3 = Util.hex(world.Color):Lerp(Theme.White, 0.3)
-	banner.Visible = true
-	Kit.pop(banner, 0.3)
-	task.delay(1.9, function()
-		banner.Visible = false
-	end)
+	Hud.word(world.Show, Util.hex(world.Color):Lerp(Theme.White, 0.3):ToHex(), 4, 1.7)
+	Kit.pop(hereIcon, 1.6, 0.4)
 end
 
 function Hud.second(name: string, variant: number, answer: (boolean) -> ())
@@ -404,20 +399,15 @@ function Hud.follow(on: boolean)
 	end
 end
 
-local pulls = 0
 function Hud.pull()
-	pulls += 1
 	Kit.pop(leapButton.Root, 0.8, 0.12)
-	if pulls % 4 == 1 then
-		Hud.pop("Pull!", "8dff3a", 0.8)
-	end
 end
 
 local thanked = 0
 function Hud.helped(name: string)
 	if os.clock() - thanked > 2.5 then
 		thanked = os.clock()
-		Hud.pop(name .. " helps!", "7fd6ff", 0.7)
+		Hud.word(name .. " helps!", "7fd6ff", 1)
 	end
 end
 

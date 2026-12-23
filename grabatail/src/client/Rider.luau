@@ -43,6 +43,7 @@ function Rider.new(parent: Instance)
 		Buddies = {} :: { Buddy.Buddy },
 		Carts = Carts.new(parent),
 		Loose = {} :: { { Buddy: Buddy.Buddy, At: Vector3, V: Vector3, T: number } },
+		Speed = 0,
 		Trail = {} :: { Vector3 },
 		Lay = 0,
 		Spin = 0,
@@ -59,6 +60,8 @@ function Rider.new(parent: Instance)
 		Tip = Vector3.zero,
 		Catch = Vector3.zero,
 		Perch = nil :: Vector3?,
+		High = 0,
+		Ease = 0,
 	}, Rider)
 end
 
@@ -83,25 +86,45 @@ function Rider.crew(self: Rider, list: { number }, throw: boolean)
 	while #self.Buddies > #list do
 		local buddy = table.remove(self.Buddies) :: Buddy.Buddy
 		if throw then
-			table.insert(self.Loose, { Buddy = buddy, At = buddy.Core.Position, V = Vector3.new(math.random(-18, 18), 44, -20), T = 0 })
+			table.insert(self.Loose, { Buddy = buddy, At = buddy.Core.Position, V = Vector3.new(math.random(-20, 20), math.random(34, 50), -self.Speed * 0.55), T = 0 })
 		else
 			buddy:free()
 		end
 	end
 end
 
+local FLAT, SNAP = Vector3.new(1, 0, 1), 1.6
+
 local function trailAt(trail: { Vector3 }, far: number): (Vector3, Vector3)
 	local left = far
 	for index = 1, #trail - 1 do
 		local a, b = trail[index], trail[index + 1]
-		local gap = (a - b).Magnitude
-		if gap >= left and gap > 0 then
+		local gap = ((a - b) * FLAT).Magnitude
+		if gap >= left and gap > 0.01 then
 			return a:Lerp(b, left / gap), (a - b).Unit
 		end
 		left -= gap
 	end
 	local last = trail[#trail] or Vector3.zero
 	return last + Vector3.new(0, 0, left), Vector3.new(0, 0, -1)
+end
+
+local STEP, POINTS, LONG = 1.2, 140, 4.4
+
+local function record(trail: { Vector3 }, foot: Vector3)
+	local first, second = trail[1], trail[2]
+	if first and (first - foot).Magnitude > 60 then
+		table.clear(trail)
+		first, second = nil :: any, nil :: any
+	end
+	if first and second and ((second - foot) * FLAT).Magnitude < STEP then
+		trail[1] = foot
+		return
+	end
+	table.insert(trail, 1, foot)
+	if #trail > POINTS then
+		trail[#trail] = nil
+	end
 end
 
 function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
@@ -136,7 +159,12 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 	end
 	local still = phase == "Aim" or phase == "Wake"
 	self.Lay = Util.approach(self.Lay, if still then 0 else 1, 11, dt)
-	local base = road:point(view.S, view.U, view.Y)
+	if math.abs(view.Y - self.High) > SNAP then
+		self.Ease += self.High - view.Y
+	end
+	self.High = view.Y
+	self.Ease = Util.approach(self.Ease, 0, 9, dt)
+	local base = road:point(view.S, view.U, view.Y + math.max(self.Ease, -view.Y))
 	local x = view.Swing or math.sin(t * 4)
 	local root: CFrame
 	local pose: Pose.Pose
@@ -207,60 +235,57 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 		self.Rope:hide()
 	end
 	local trail = self.Trail
-	local first = trail[1]
-	local foot = (root * CFrame.new(0, -2.6, 0)).Position
-	if not first or (first - foot).Magnitude > 1.2 then
-		if first and (first - foot).Magnitude > 60 then
-			table.clear(trail)
-		end
-		table.insert(trail, 1, foot)
-		if #trail > 130 then
-			trail[#trail] = nil
-		end
-	end
+	self.Speed = view.VS
+	record(trail, base)
 	self.Carts:set(view.Cart, self.Perch or root.Position)
-	local far = self.Carts:step(road, function(gap)
-		return trailAt(trail, gap)
-	end, foot, view.VS, dt)
-	local index = 0
-	local flat = phase == "Drag" or still or phase == "Leap"
-	local function follow(set: (CFrame, Pose.Pose) -> ())
-		index += 1
+	local far = LONG + self.Carts:step(road, function(gap)
+		return trailAt(trail, LONG + gap)
+	end, (root * CFrame.new(0, -2.6, 0)).Position, view.VS, dt)
+	for index, guest in self.Guests do
 		far += 2.4
 		local at, dir = trailAt(trail, far)
 		far += 2.6
-		local wag = math.sin(t * 7 - index * 0.9) * math.min(0.35 + index * 0.14, 1.5)
-		local y = road:point(-at.Z, 0).Y
-		local hop = math.abs(math.sin(t * 9 - index * 1.1)) * 0.5
-		local height = math.max(at.Y, y + 0.8) + hop
-		local cf = CFrame.lookAlong(Vector3.new(at.X + wag, height, at.Z), Vector3.new(dir.X, 0, math.min(dir.Z, -0.2)).Unit)
-		if flat then
-			set(cf * CFrame.Angles(-math.pi / 2 + 0.06, 0, math.sin(t * 6 - index) * 0.12), Pose.hang(t + index * 0.37, 0.8))
-		elseif phase == "Tumble" then
-			set(cf * CFrame.new(0, 1, 0) * CFrame.Angles(-t * 9 - index, 0, 0), Pose.flail(t + index))
+		local cf = CFrame.lookAlong(Vector3.new(at.X, math.max(at.Y, road:point(-at.Z, 0).Y) + 1 + math.sin(t * 5 - index * 0.8) * 0.14, at.Z), Vector3.new(dir.X, 0, math.min(dir.Z, -0.2)).Unit)
+		if phase == "Tumble" then
+			guest.Set(cf * CFrame.new(0, 1, 0) * CFrame.Angles(-t * 9 - index, 0, 0), Pose.flail(t + index))
+		elseif phase == "Over" then
+			guest.Set(cf * CFrame.new(0, 0.46, 0) * CFrame.Angles(0, math.pi + index, 0), Pose.sit(t + index))
 		else
-			set(cf * CFrame.new(0, 0.66, 0) * CFrame.Angles(0, math.pi + index, 0), Pose.sit(t + index))
+			guest.Set(cf * CFrame.Angles(-math.pi / 2 + 0.06, 0, math.sin(t * 5 - index * 0.8) * 0.08), Pose.hang(t + index * 0.37, 0.8))
 		end
 	end
-	for _, guest in self.Guests do
-		follow(guest.Set)
-	end
-	for _, buddy in self.Buddies do
-		follow(function(cf, p)
-			buddy:pose(cf, p)
-		end)
+	for index, buddy in self.Buddies do
+		far += Buddy.Gap
+		buddy.Far = Util.approach(buddy.Far, far, if buddy.Age < 1 then 4.5 else 7, dt)
+		local at, dir = trailAt(trail, buddy.Far)
+		local ground = road:point(-at.Z, 0).Y
+		local air = math.max(at.Y - ground, 0)
+		local join = math.clamp(buddy.Age / 0.55, 0, 1)
+		local arc = math.sin(join * math.pi) * 4.2
+		local beat = t * 5.2 - index * 0.75
+		local lean = math.clamp(dir.X, -0.5, 0.5)
+		local cf = CFrame.lookAlong(Vector3.new(at.X + math.sin(beat * 0.6) * 0.22, ground + air + arc + math.abs(math.sin(beat)) * 0.22, at.Z), Vector3.new(dir.X, 0, math.min(dir.Z, -0.2)).Unit)
+		if phase == "Over" then
+			buddy:step(cf * CFrame.Angles(0, math.pi + math.sin(index * 2.4) * 0.6, 0), "Sit", dt, 0)
+		elseif join < 1 then
+			buddy:step(cf * CFrame.Angles(0, join * math.pi * 2, 0), "Fly", dt, view.VS)
+		else
+			buddy:step(cf * CFrame.Angles(0, 0, -lean * 0.7), if air > 1.2 or phase == "Tumble" then "Fly" else "Ski", dt, view.VS)
+		end
 	end
 	for i = #self.Loose, 1, -1 do
 		local loose = self.Loose[i]
 		loose.T += dt
-		loose.V -= Vector3.new(0, 90 * dt, 0)
+		loose.V -= Vector3.new(0, 95 * dt, 0)
 		loose.At += loose.V * dt
-		if loose.At.Y < 1 then
-			loose.At = Vector3.new(loose.At.X, 1, loose.At.Z)
-			loose.V = Vector3.new(loose.V.X * 0.7, math.abs(loose.V.Y) * 0.45, loose.V.Z * 0.7)
+		local ground = road:point(-loose.At.Z, 0).Y
+		if loose.At.Y < ground then
+			loose.At = Vector3.new(loose.At.X, ground, loose.At.Z)
+			loose.V = if loose.V.Y < -14 then Vector3.new(loose.V.X * 0.6, -loose.V.Y * 0.42, loose.V.Z * 0.6) else Vector3.zero
 		end
-		loose.Buddy:pose(CFrame.new(loose.At) * CFrame.Angles(-loose.T * 9, loose.T * 2, 0), Pose.flail(t + i))
-		if loose.T > 2 then
+		local down = loose.V.Magnitude < 1
+		loose.Buddy:step(CFrame.new(loose.At) * CFrame.Angles(0, i, 0), if down then "Sit" else "Roll", dt, 0)
+		if loose.T > 2.6 then
 			loose.Buddy:free()
 			table.remove(self.Loose, i)
 		end

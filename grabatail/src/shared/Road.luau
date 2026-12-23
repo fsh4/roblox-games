@@ -99,8 +99,11 @@ function Road.items(self: Road, index: number): { Item }
 	local ramp = false
 	local early = index == 0
 	local beat = index % 3 + 1
-	local rocks = world.Rocks * BUSY[beat]
-	local gift = if index % 5 == 4 then "Chest" elseif index % 2 == 0 and index > 1 then "Power" else nil
+	local deep = Worlds.part(piece.S)
+	local rocks = world.Rocks * BUSY[beat] * (0.88 + 0.3 * deep)
+	local honey = 0.7 + 0.08 * (1 - 0.6 * deep)
+	local alone = honey + 0.22 * deep * 0.55
+	local gift = if index % 5 == 4 then "Chest" elseif index % (if deep > 0.45 then 4 else 2) == 0 and index > 1 then "Power" else nil
 	local rolls = index > 3 and index % 3 == 1
 	for slot = 0, slots - 1 do
 		local s = piece.S + 24 + slot * 36 + rng:NextNumber(-4, 4)
@@ -149,8 +152,10 @@ function Road.items(self: Road, index: number): { Item }
 				local t = i / 8
 				add(list, index, "Coin", s + 4 + t * 58, u, 13 * 4 * t * (1 - t), 0)
 			end
-		elseif roll < 0.78 then
+		elseif roll < honey then
 			add(list, index, "Honey", s, lane(rng), 0, 0, "Honey")
+		elseif roll < alone then
+			row(s, lane(rng), rng:NextInteger(-1, 1) * 10)
 		else
 			add(list, index, "Hitch", s, lane(rng), 0, 0, nil, rng:NextInteger(1, 12))
 		end

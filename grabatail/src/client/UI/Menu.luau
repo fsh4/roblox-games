@@ -2,18 +2,17 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Config = require(Shared.Config)
 local Gloves = require(Shared.Gloves)
 local Layout = require(Shared.Pens)
-local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local Audio = require(script.Parent.Parent.Sound)
 local Input = require(script.Parent.Parent.Input)
 local Store = require(script.Parent.Parent.Store)
+local Events = require(script.Parent.Events)
 local Gift = require(script.Parent.Gift)
 local Icons = require(script.Parent.Icons)
 local Index = require(script.Parent.Index)
@@ -99,14 +98,6 @@ local rateText = Kit.text(coinText, { Text = "", Size = 42, Color = Theme.Cash, 
 coinText.Size, coinText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticSize.X
 rateText.Size, rateText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticSize.X
 
-local wild = Kit.group("Stampede", Vector2.new(0.5, 1), UDim2.new(1, if touch then -60 else -66, 1, if touch then -100 else -20), 176, 62)
-local wildPill = Kit.new("Frame", { Name = "Pill", BackgroundColor3 = Theme.Slot, BackgroundTransparency = 0.25, Size = UDim2.fromScale(1, 1), Parent = wild })
-Kit.round(wildPill, 31)
-local wildIcon = Kit.icon(wild, "Bull", 78, UDim2.fromOffset(34, 28))
-local wildTime = Kit.text(wild, { Text = "", Size = 42, At = UDim2.fromOffset(64, 0), Box = UDim2.new(1, -74, 1, -2), Z = 5 })
-local wildName = Kit.text(wild, { Text = "", Size = 38, X = Enum.TextXAlignment.Right, At = UDim2.fromOffset(-264, -46), Box = UDim2.new(1, 264, 0, 40), Z = 5 })
-wildName.Visible = false
-
 local ask = Kit.group("Ask", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -40), 460, 130)
 local askPress: (() -> ())?
 local pressed = 0
@@ -154,13 +145,17 @@ function Menu.press()
 end
 
 local hub = false
+local rode = false
+local want: { [Frame]: boolean } = {}
 local function show()
 	local on = hub and Modal.Current == nil
-	local fresh = Store.Profile ~= nil and Store.Profile.Runs == 0
-	gear.Visible, stats.Visible = on, on
-	for _, item in { top, side, wild } do
-		item.Visible = on and not fresh
+	local fresh = not rode and Store.Profile ~= nil and Store.Profile.Runs == 0
+	want[gear], want[stats] = on, on
+	want[top], want[side] = on and not fresh, on and not fresh
+	for item, open in want do
+		item.Visible = open
 	end
+	Events.show(if on and not fresh then "Hub" elseif hub then "" else Events.Place)
 	if not on then
 		Menu.ask(nil)
 	end
@@ -171,8 +166,36 @@ function Menu.show(on: boolean)
 	show()
 end
 
-function Menu.right(): boolean
-	return gear.Visible == Menu.free()
+function Menu.ridden()
+	rode = true
+end
+
+function Menu.wrong(): string?
+	local free = Menu.free()
+	if want[gear] ~= free then
+		return "menu thinks " .. tostring(want[gear])
+	end
+	for item, open in want do
+		if item.Visible ~= open then
+			return item.Name .. " visible " .. tostring(item.Visible)
+		end
+		if open then
+			local gui = item.Parent :: ScreenGui?
+			local scale = item:FindFirstChildOfClass("UIScale")
+			if not gui or not gui.Parent or not gui.Enabled then
+				return item.Name .. " screen off"
+			elseif not scale or scale.Scale < 0.12 then
+				return item.Name .. " tiny"
+			end
+		end
+	end
+	return nil
+end
+
+function Menu.mend()
+	Kit.Gui.Enabled, Kit.Bar.Enabled, Kit.Top.Enabled = true, true, true
+	Kit.check(true)
+	show()
 end
 
 function Menu.free(): boolean
@@ -184,7 +207,6 @@ local function device(kind: string)
 	askLetter.Text = if kind == "Pad" then "X" else "E"
 end
 
-local wasWild = false
 local slow = 0
 local had = -1
 local function lure(name: string, on: boolean)
@@ -218,6 +240,7 @@ end
 
 local clock = 0
 local function tick(dt: number)
+	Events.step()
 	if not stats.Visible or not Store.Profile then
 		return
 	end
@@ -236,28 +259,14 @@ local function tick(dt: number)
 	end
 	if had >= 0 and coins - had > math.max(20, Store.Profile.Income * 3) then
 		Kit.pop(coinIcon, 1.5, 0.4)
-			end
+	end
 	had = coins
 	slow += dt
 	if slow < 0.2 then
 		return
 	end
 	slow = 0
-	local on, left = Stampede.at(Workspace:GetServerTimeNow())
 	offers(Store.Profile, coins)
-	wildName.Visible = on
-	if on then
-		local kind = Stampede.Kinds[Stampede.kind(Workspace:GetServerTimeNow())]
-		wildName.Text = kind.Line
-		wildName.TextColor3 = Util.hex(kind.Color)
-	end
-	wildTime.TextColor3 = if on then Theme.Clover else Theme.White
-	wildTime.Text = string.format("%d:%02d", left // 60, math.floor(left % 60))
-	wildIcon.Rotation = if on then math.sin(os.clock() * 14) * 10 else 0
-	if on ~= wasWild then
-		wasWild = on
-		Kit.pop(wild, 0.6)
-	end
 end
 
 function Menu.start()

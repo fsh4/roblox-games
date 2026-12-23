@@ -95,11 +95,11 @@ Leap 0.9 s after a landing (button shows the ring), missed swipe 0.6 s and costs
 | World | From (m) | Own animals |
 |---|---|---|
 | Meadow | 0 | Chicken, Duck, Pig, Sheep, Goat, Cow ... |
-| Savanna | 2,500 | Ostrich, Zebra, Giraffe, Lion, Rhino, Elephant |
-| Jungle | 7,000 | Capybara, Red Panda, Peacock, Crocodile, Gorilla, Tiger |
-| Snow Peaks | 13,500 | Penguin, Arctic Fox, Moose, Polar Bear, Mammoth |
-| Dino Valley | 22,000 | Raptor, Ankylosaurus, Triceratops, T-Rex, Dragon |
-| The Moon | 33,000 | Moon Bunny, Space Cat, Robo Dog, Axolotl, Moon Wolf, Star Whale; about half of the herd, the rest from every world |
+| Savanna | 3,000 | Ostrich, Zebra, Giraffe, Lion, Rhino, Elephant |
+| Jungle | 8,500 | Capybara, Red Panda, Peacock, Crocodile, Gorilla, Tiger |
+| Snow Peaks | 16,500 | Penguin, Arctic Fox, Moose, Polar Bear, Mammoth |
+| Dino Valley | 27,000 | Raptor, Ankylosaurus, Triceratops, T-Rex, Dragon |
+| The Moon | 40,000 | Moon Bunny, Space Cat, Robo Dog, Axolotl, Moon Wolf, Star Whale; about half of the herd, the rest from every world |
 37 animals with the Unicorn, 7 looks each: 259 tails in the album.
 
 ## Money
@@ -115,6 +115,13 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 - Offline play tests in `tools/sim`: tests, pens, carts, gym, stage, trailer, balance, panels, long, multi, tour, worlds, reveals, moon, swing, aims, ear, back (falls and homes in a row, then the lobby UI and shop must work), rescue (breaks 18 functions on purpose, the player must still get back to a working lobby), stray (parts at the origin or doubled), monkey (random presses with a slow server), savanna (new player reaches it for the first time), chain (many short rides). `tools/shots.sh` draws their frames.
 - `tools/cloudtest.luau` checks a saved version on a real Roblox server before it is published.
 - Store pictures: `python3 tools/vox/poster.py <dir> icon_art t_rex t_pen t_moon home` from the frames of worlds 5, worlds 6, tour and first; `tools/storepage.py` uploads them.
+
+## Version 14 (place version 23)
+- Uploads of the group are Restricted: `tools/cloud.py` grants every upload to the game, and `tools/assets_check.py fix` is run before each publish. The client reports pictures and meshes that did not load ("Assets" in the Faults store).
+- Coming home: `Menu.wrong` checks every lobby group ten times a second and `Menu.mend` puts it back, `Modal.mend` clears a window nobody can see, the result card closes with a tap beside it or after 20 s. `tools/sim/blank.luau` breaks these on purpose.
+- Ride: a swap keeps 95% of the speed (100% when perfect), worlds are longer, and inside each world help gets rarer while rocks, speed and gaps grow (`Config.Pace`, `Worlds.part`). `tools/sim/pace.luau` measures it. Old saves are moved to the longer road once (`Profile.Long`).
+- Words during a ride use one small line under the distance (`Hud.word`, ranked, one at a time). Events are frameless icons with their time in the bottom right corner (`UI/Events.luau`, `Events.add` for each new one).
+- Passengers are 12 mini figures (`Mini.luau`, `Buddy.luau`, `tools/vox/minis.py`) on a trail measured along the ground, `tools/sim/crew.luau` measures how smoothly they move.
 
 ## Open
 Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).

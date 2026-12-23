@@ -11,7 +11,6 @@ local Worlds = require(Shared.Worlds)
 local Buddy = require(script.Parent.Buddy)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
-local Pose = require(script.Parent.Pose)
 local Signs = require(script.Parent.Signs)
 local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.UI.Theme)
@@ -121,7 +120,7 @@ local function make(road: Road.Road, item: Road.Item): Thing?
 	elseif item.Kind == "Honey" then
 		return { Item = item, Name = "Honey", Part = Models.take("Honey", extras), Base = base * CFrame.new(0, 3.4, 0), Spin = 0 }
 	elseif item.Kind == "Hitch" then
-		return { Item = item, Name = "Hitch", Buddy = Buddy.new(item.Who :: number, extras), Base = base * CFrame.new(0, 3, 0) * CFrame.Angles(0, math.pi, 0), Spin = item.S }
+		return { Item = item, Name = "Hitch", Buddy = Buddy.new(item.Who :: number, extras), Base = base * CFrame.Angles(0, math.pi, 0), Spin = item.S }
 	elseif item.Kind == "Power" then
 		local name = "Power" .. (item.Name :: string)
 		return { Item = item, Name = name, Part = Models.take(name, extras), Base = base * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, math.pi, 0), Spin = item.S * 0.05 }
@@ -324,8 +323,7 @@ function RoadView.step(s: number, dt: number, road: Road.Road?, now: number?)
 					Mover.put(thing.Part :: MeshPart, at * Models.offset("LuckyChest", 1))
 					Mover.put(thing.Lid, at * Models.hinge("LuckyChest_Lid", 1, hop * 0.32))
 				elseif thing.Buddy then
-					local hop = math.abs(math.sin(clock * 5 + thing.Spin))
-					thing.Buddy:pose(thing.Base * CFrame.new(0, hop * 1.1, 0), Pose.cheer(clock + thing.Spin))
+					thing.Buddy:step(thing.Base, "Wave", dt, 0)
 				end
 			end
 		end

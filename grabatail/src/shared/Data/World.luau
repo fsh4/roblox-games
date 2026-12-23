@@ -1067,6 +1067,246 @@ return {
 			centre = Vector3.new(0, 9.5, -0.25),
 			pivot = Vector3.new(0, 0, 0),
 		},
+		MiniGranny_Head = {
+			size = Vector3.new(2.17, 2.325, 1.86),
+			centre = Vector3.new(0, 1.1625, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniGranny_Body = {
+			size = Vector3.new(1.55, 1.24, 1.395),
+			centre = Vector3.new(0, 0.62, -0.0775),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniGranny_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniGranny_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniChef_Head = {
+			size = Vector3.new(2.17, 2.79, 2.015),
+			centre = Vector3.new(0, 1.395, 0.0775),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniChef_Body = {
+			size = Vector3.new(1.24, 1.395, 1.395),
+			centre = Vector3.new(0, 0.6975, 0.0775),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniChef_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniChef_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniViking_Head = {
+			size = Vector3.new(3.72, 3.41, 2.015),
+			centre = Vector3.new(0, 1.085, -0.0775),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniViking_Body = {
+			size = Vector3.new(1.86, 1.86, 1.55),
+			centre = Vector3.new(0, 0.62, 0.155),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniViking_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniViking_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniCowboy_Head = {
+			size = Vector3.new(3.41, 2.48, 2.48),
+			centre = Vector3.new(0, 1.24, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniCowboy_Body = {
+			size = Vector3.new(1.55, 1.395, 1.395),
+			centre = Vector3.new(0, 0.6975, -0.0775),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniCowboy_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniCowboy_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniAstronaut_Head = {
+			size = Vector3.new(2.79, 2.945, 2.325),
+			centre = Vector3.new(0, 1.1625, -0.0775),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniAstronaut_Body = {
+			size = Vector3.new(1.24, 1.55, 1.55),
+			centre = Vector3.new(0, 0.62, 0.31),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniAstronaut_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniAstronaut_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniPirate_Head = {
+			size = Vector3.new(3.1, 2.48, 2.17),
+			centre = Vector3.new(0, 0.93, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniPirate_Body = {
+			size = Vector3.new(1.55, 1.55, 1.395),
+			centre = Vector3.new(0, 0.465, -0.0775),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniPirate_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniPirate_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniClown_Head = {
+			size = Vector3.new(3.72, 3.1, 2.48),
+			centre = Vector3.new(0, 1.55, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniClown_Body = {
+			size = Vector3.new(1.86, 1.395, 1.86),
+			centre = Vector3.new(0, 0.6975, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniClown_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniClown_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniKing_Head = {
+			size = Vector3.new(2.17, 2.945, 1.86),
+			centre = Vector3.new(0, 0.8525, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniKing_Body = {
+			size = Vector3.new(1.55, 1.705, 1.085),
+			centre = Vector3.new(0, 0.5425, 0.0775),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniKing_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniKing_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniDuck_Head = {
+			size = Vector3.new(2.17, 2.48, 2.325),
+			centre = Vector3.new(0, 1.24, -0.2325),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniDuck_Body = {
+			size = Vector3.new(1.55, 1.395, 1.86),
+			centre = Vector3.new(0, 0.5425, 0.31),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniDuck_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniDuck_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniShark_Head = {
+			size = Vector3.new(2.17, 3.1, 1.86),
+			centre = Vector3.new(0, 1.395, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniShark_Body = {
+			size = Vector3.new(1.24, 1.705, 1.705),
+			centre = Vector3.new(0, 0.5425, 0.3875),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniShark_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniShark_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniRobot_Head = {
+			size = Vector3.new(2.79, 2.79, 1.55),
+			centre = Vector3.new(0, 1.395, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniRobot_Body = {
+			size = Vector3.new(1.24, 1.24, 1.55),
+			centre = Vector3.new(0, 0.62, 0.31),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniRobot_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniRobot_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
+		MiniHero_Head = {
+			size = Vector3.new(2.17, 2.325, 2.325),
+			centre = Vector3.new(0, 1.1625, 0.0775),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniHero_Body = {
+			size = Vector3.new(1.55, 1.705, 1.085),
+			centre = Vector3.new(0, 0.5425, 0.0775),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MiniHero_Arm = {
+			size = Vector3.new(0.465, 1.395, 0.62),
+			centre = Vector3.new(0, -0.5425, 0),
+			pivot = Vector3.new(0.2325, 0, 0),
+		},
+		MiniHero_Leg = {
+			size = Vector3.new(0.62, 0.93, 0.93),
+			centre = Vector3.new(0, -0.465, -0.155),
+			pivot = Vector3.new(0.31, 0, 0),
+		},
 	},
 	Hub = {
 		parts = {

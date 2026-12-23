@@ -7,6 +7,7 @@ import numpy as np
 
 import chunks
 import hub
+import minis
 import props1
 import props2
 import props3
@@ -15,7 +16,7 @@ import props5
 import vox
 from chunks import BIOMES, LEN, WIDE, centre, chunk, rise
 
-PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL}
+PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL, **minis.ALL}
 PIECES = dict(A1=("A", 3), A2=("A", 8), B=("B", 4), C=("C", 6), D=("D", 5))
 # near the road / in the fields / on the cliffs / one landmark: name -> weight, scale range
 DECO = dict(
@@ -128,10 +129,10 @@ def build(pool, tmp, write_rigs):
         data["Pieces"].setdefault(b, {})[p] = d
     for b, ms in by.items():
         vox.write_glb(f"{tmp}/W_{b}.glb", ms)
-    groups = [[] for _ in range(GROUPS + 1)]
+    groups = [[] for _ in range(GROUPS + 2)]
     size = [0] * GROUPS
     for n, ms, rig in pool.map(prop, list(PROPS)):
-        k = GROUPS if n in props5.ALL else int(np.argmin(size))
+        k = GROUPS if n in props5.ALL else GROUPS + 1 if n in minis.ALL else int(np.argmin(size))
         if k < GROUPS:
             size[k] += sum(len(g["P"]) for g in ms)
         groups[k] += ms

@@ -75,7 +75,7 @@ function Carts.step(self: Carts, road: Road.Road, place: (number) -> (Vector3, V
 		local at, dir = place(far)
 		far += LONG / 2
 		local ground = road:point(-at.Z, 0).Y
-		local lift = math.max(0, at.Y - ground - 2.4)
+		local lift = math.max(0, at.Y - ground - 0.3)
 		local bump = math.abs(math.sin(self.Clock * 9 - index)) * math.min(speed / 90, 1) * 0.22
 		local spot = Vector3.new(at.X, ground + lift + bump, at.Z)
 		car.At = spot

@@ -1,4 +1,5 @@
 --!strict
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -24,6 +25,7 @@ local Lobby = require(script.Parent.Lobby)
 local Marks = require(script.Parent.Marks)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
+local Net = require(script.Parent.Net)
 local Others = require(script.Parent.Others)
 local Pen = require(script.Parent.Pen)
 local RoadView = require(script.Parent.RoadView)
@@ -32,7 +34,9 @@ local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Stage = require(script.Parent.Stage)
 local Store = require(script.Parent.Store)
+local Events = require(script.Parent.UI.Events)
 local Menu = require(script.Parent.UI.Menu)
+local Kit = require(script.Parent.UI.Kit)
 local Modal = require(script.Parent.UI.Modal)
 local Pets = require(script.Parent.UI.Pets)
 local Result = require(script.Parent.UI.Result)
@@ -42,7 +46,7 @@ local Theme = require(script.Parent.UI.Theme)
 local Toast = require(script.Parent.UI.Toast)
 local Wipe = require(script.Parent.UI.Wipe)
 
-local Hub = {}
+local Hub = { Fine = false }
 local me = Players.LocalPlayer
 local GRAB = 11
 local ROAD = CFrame.new(0, 3.2, 47)
@@ -389,8 +393,41 @@ local function tidy()
 	if Result.shown() then
 		Result.hide()
 	end
-	Modal.mend()
+	Modal.mend(0.1)
 	Wipe.mend()
+end
+
+local ill, well, looked = 0, 0, 0
+local function whole()
+	if os.clock() - looked > 1 then
+		looked = os.clock()
+		Kit.check()
+	end
+	if Run.State ~= "Hub" then
+		ill, well = 0, 0
+		return
+	end
+	local why = Menu.wrong()
+	if why then
+		well = 0
+		ill += 0.1
+		if ill > 0.5 then
+			ill = 0
+			Guard.note("Menu", why)
+			Menu.show(true)
+			Menu.mend()
+		end
+		return
+	end
+	ill = 0
+	well += 0.1
+	if not GuiService.TouchControlsEnabled and not Modal.Current then
+		GuiService.TouchControlsEnabled = true
+	end
+	if well > 1.5 and Store.Profile.Runs > 0 and not Hub.Fine then
+		Hub.Fine = true
+		Net.send("Fault", "Home fine")
+	end
 end
 
 function Hub.sleepers(): number
@@ -446,7 +483,13 @@ function Hub.start()
 		for index, gate in gates do
 			gate.Board.Enabled = index > 1 and state == "Hub"
 		end
+		if state == "Run" then
+			Menu.ridden()
+		end
 		Menu.show(state == "Hub" and me:GetAttribute("Loaded") == 1)
+		if state ~= "Hub" then
+			Events.show(if state == "Run" then "Ride" else "")
+		end
 		Lobby.sound(state == "Hub" or state == "Result")
 		refresh()
 	end)
@@ -470,9 +513,7 @@ function Hub.start()
 		Menu.show(Run.State == "Hub")
 		local function tick()
 			Guard.run("Watch", Run.watch, 0.1)
-			if not Menu.right() then
-				Menu.show(Run.State == "Hub")
-			end
+			Guard.run("Whole", whole)
 			Guard.run("Zones", watch)
 			Guard.run("Choose", choose)
 			Pen.next(Store.coins())

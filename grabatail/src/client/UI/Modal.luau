@@ -170,9 +170,27 @@ function Modal.shut()
 	end
 end
 
-function Modal.mend()
-	if not Modal.Current and (shade.Visible or blur.Enabled) then
-		Guard.note("Tidy", "Shade")
+local lost = 0
+function Modal.mend(dt: number)
+	local panel = Modal.Current
+	if panel then
+		local scale = panel.Root:FindFirstChildOfClass("UIScale")
+		local seen = panel.Shown and panel.Root.Visible and Kit.Top.Enabled and scale ~= nil and scale.Scale > 0.1
+		lost = if seen then 0 else lost + dt
+		if lost < 0.8 then
+			return
+		end
+		Guard.note("Tidy", "Lost panel " .. panel.Root.Name)
+		lost = 0
+		panel.Shown = false
+		panel.Root.Visible = false
+		Modal.Current = nil
+		tell(false)
+	end
+	if shade.Visible or blur.Enabled then
+		if not panel then
+			Guard.note("Tidy", "Shade")
+		end
 		shade.Visible, shade.BackgroundTransparency = false, 1
 		blur.Size, blur.Enabled = 0, false
 	end

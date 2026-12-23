@@ -251,7 +251,7 @@ local function play(seed, start, trained, skill, first)
 	end
 	return sim
 end
-for _, row in { { 0.3, -34, 0, true }, { 0.5, -34, 0, true }, { 0.7, -34, 0, true }, { 0.6, 2512, 1500 }, { 0.6, 7012, 6000 }, { 0.6, 13512, 20000 }, { 0.6, 22012, 60000 }, { 0.6, 33012, 170000 } } do
+for _, row in { { 0.3, -34, 0, true }, { 0.5, -34, 0, true }, { 0.7, -34, 0, true }, { 0.6, 3012, 1500 }, { 0.6, 8512, 6000 }, { 0.6, 16512, 20000 }, { 0.6, 27012, 60000 }, { 0.6, 40012, 170000 } } do
 	try("skill " .. row[1] .. " from " .. row[2], function()
 		local tops, clocks, leaps, coins = {}, {}, {}, {}
 		for seed = 1, 9 do

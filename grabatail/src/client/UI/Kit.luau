@@ -67,6 +67,30 @@ local function kindOf(item: Instance?): Kind
 	return "Hud"
 end
 
+local seen, looking = Vector2.zero, nil :: RBXScriptConnection?
+local function eye()
+	if looking then
+		looking:Disconnect()
+	end
+	local camera = Workspace.CurrentCamera
+	if camera then
+		looking = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			Kit.check()
+		end)
+	end
+end
+
+function Kit.check(force: boolean?)
+	local camera = Workspace.CurrentCamera
+	if not camera or camera.ViewportSize.Y < 50 then
+		return
+	end
+	if force or camera.ViewportSize ~= seen then
+		seen = camera.ViewportSize
+		resize()
+	end
+end
+
 function Kit.size(kind: Kind): number
 	return sizes[kind]
 end
@@ -413,7 +437,12 @@ function Kit.count(label: TextLabel, from: number, to: number, time: number, tex
 	end)
 end
 
-(Workspace.CurrentCamera :: Camera):GetPropertyChangedSignal("ViewportSize"):Connect(resize)
+Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+	eye()
+	Kit.check()
+end)
+eye()
+seen = (Workspace.CurrentCamera :: Camera).ViewportSize
 resize()
 
 return Kit
