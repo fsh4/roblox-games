@@ -7,6 +7,7 @@ local Input = {}
 Input.Steer = 0
 Input.Kind = "Key" :: string
 Input.On = false
+Input.Eager = false
 Input.Tap = nil :: (() -> ())?
 Input.Home = nil :: (() -> ())?
 Input.Changed = {} :: { (string) -> () }
@@ -98,6 +99,10 @@ function Input.start()
 				from = Vector2.new(input.Position.X, input.Position.Y)
 				began = os.clock()
 				moved = 0
+				if Input.Eager then
+					moved = math.huge
+					tap()
+				end
 			end
 			return
 		end

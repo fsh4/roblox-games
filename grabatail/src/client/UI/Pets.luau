@@ -98,6 +98,7 @@ local function detail(profile: any)
 		end
 		Net.send("Sell", pet.Id)
 		Audio.play("Sell")
+		Audio.play("Coins")
 		chosen = 0
 	end)
 end

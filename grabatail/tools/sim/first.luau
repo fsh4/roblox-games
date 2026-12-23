@@ -26,10 +26,32 @@ if phone then
 else
 	World.key(c1, "E", true)
 end
-World.run(0.5)
+World.run(1.5)
 say("grab")
 World.snapshot("wake", p1)
-World.run(1)
+World.run(3, 60, function()
+	local sim = Run.now()
+	return not (sim.T > 1.2 and math.abs(sim.Swing) < 0.2)
+end)
+World.snapshot("aim", p1)
+local function press()
+	if phone then
+		local finger = {}
+		World.touch(c1, "InputBegan", finger, 420, 200)
+		World.run(0.05)
+		World.touch(c1, "InputEnded", finger, 420, 200)
+	else
+		World.key(c1, "Space", true)
+		World.key(c1, "Space", false)
+	end
+end
+press()
+print("power", Run.now().Power, "level", Run.now().Level, Run.now().Phase)
+World.run(0.2)
+World.snapshot("clutch", p1)
+World.run(0.45)
+World.snapshot("bolt", p1)
+World.run(0.7)
 World.snapshot("yank", p1)
 World.run(2.5)
 say("ride")

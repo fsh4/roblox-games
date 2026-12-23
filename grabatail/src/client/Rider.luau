@@ -20,6 +20,7 @@ export type View = {
 	LeapT: number,
 	Mount: { S: number, U: number, Y: number, V: number, VU: number, Mad: boolean, Name: string, Variant: number, Hot: number }?,
 	Hitch: { number },
+	Swing: number?,
 }
 
 local Rider = {}
@@ -27,7 +28,9 @@ Rider.__index = Rider
 
 local HOLD = Pose.grip(Pose.hang(0, 0))
 local STAND = -Pose.sole(Pose.brace(0))
+local GRIP = Pose.grip(Pose.brace(0))
 local BLEND = 0.16
+local REACH, AHEAD = 3.7, 3.1
 
 function Rider.new(parent: Instance)
 	return setmetatable({
@@ -48,6 +51,8 @@ function Rider.new(parent: Instance)
 		Since = 0,
 		Hands = Vector3.zero,
 		Feet = CFrame.new(),
+		Tip = Vector3.zero,
+		Catch = Vector3.zero,
 	}, Rider)
 end
 
@@ -101,11 +106,11 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 	local beast = self.Beast
 	if mount and beast then
 		local ground = road:frame(mount.S, mount.U, mount.Y)
-		beast:face(if phase == "Wake" then (if view.T < 0.22 then "Sleep" else "Wake") elseif mount.Mad then "Mad" else "Run")
+		beast:face(if phase == "Aim" then "Sleep" elseif phase == "Wake" then (if view.T < 0.05 then "Sleep" else "Wake") elseif mount.Mad then "Mad" else "Run")
 		if phase == "Wake" then
 			local k = view.T
-			beast.Jump = if k > 0.22 and k < 0.62 then math.sin((k - 0.22) / 0.4 * math.pi) * 2.4 else 0
-			beast.Pitch = if k > 0.62 and mount.V == 0 then -0.16 else 0
+			beast.Jump = if k > 0.05 and k < 0.38 then math.sin((k - 0.05) / 0.33 * math.pi) * 2.6 else 0
+			beast.Pitch = if k > 0.38 and mount.V == 0 then -0.16 else 0
 		else
 			beast.Jump, beast.Pitch = 0, 0
 		end
@@ -120,12 +125,17 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 		self.Since = 0
 		self.Last = phase
 	end
-	self.Lay = Util.approach(self.Lay, if phase == "Wake" then 0 else 1, 11, dt)
+	local still = phase == "Aim" or phase == "Wake"
+	self.Lay = Util.approach(self.Lay, if still then 0 else 1, 11, dt)
 	local base = road:point(view.S, view.U, view.Y)
+	local x = view.Swing or math.sin(t * 4)
 	local root: CFrame
 	local pose: Pose.Pose
-	if phase == "Wake" and self.Lay < 0.2 then
-		local shake = if view.T > 0.5 then math.sin(t * 60) * 0.05 else 0
+	if phase == "Aim" then
+		root = CFrame.lookAlong(base + Vector3.new(0, STAND - 0.12, 2.1), Vector3.new(0, 0, -1)) * CFrame.Angles(0.1, 0, 0)
+		pose = Pose.ready(t, x)
+	elseif phase == "Wake" and self.Lay < 0.2 then
+		local shake = if view.T > 0.15 then math.sin(t * 60) * 0.05 else 0
 		root = CFrame.lookAlong(base + Vector3.new(shake, STAND, 2.1), Vector3.new(0, 0, -1)) * CFrame.Angles(0.12 + view.T * 0.1, 0, 0)
 		pose = Pose.brace(t)
 	elseif (phase == "Drag" or phase == "Wake") and mount and beast then
@@ -174,7 +184,14 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 	self.Root, self.Pose = root, pose
 	local hands = root * Pose.grip(pose)
 	self.Hands = hands
-	if mount and beast and (phase == "Drag" or phase == "Wake") then
+	if mount and beast and phase == "Aim" then
+		self.Catch = base + Vector3.new(0, STAND - 0.5, 2.1 - AHEAD) + GRIP
+		self.Tip = self.Catch + Vector3.new(x * REACH, x * x * 1.5, 0)
+		self.Rope:draw(beast.Tail.Position, self.Tip, 0.7, dt * 0.4, 2.1)
+	elseif mount and beast and phase == "Wake" then
+		self.Tip = self.Tip:Lerp(hands, if (self.Tip - hands).Magnitude > 9 then 1 else 1 - math.exp(-24 * dt))
+		self.Rope:draw(beast.Tail.Position, self.Tip, 0.4, dt)
+	elseif mount and beast and phase == "Drag" then
 		local far = (beast.Tail.Position - hands).Magnitude
 		self.Rope:draw(beast.Tail.Position, hands, math.clamp(1.6 - far * 0.09 + (if mount.Mad then 0.8 else 0), 0.15, 1.6), dt)
 	else
@@ -194,7 +211,7 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 	end
 	local far = 0
 	local index = 0
-	local flat = phase == "Drag" or phase == "Wake" or phase == "Leap"
+	local flat = phase == "Drag" or still or phase == "Leap"
 	local function follow(set: (CFrame, Pose.Pose) -> ())
 		index += 1
 		far += 2.4

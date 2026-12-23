@@ -84,6 +84,18 @@ function Pose.brace(t: number): Pose
 	)
 end
 
+function Pose.ready(t: number, x: number): Pose
+	local b = sin(t * 5) * 0.03
+	return make(
+		A(0.02 + b, -x * 0.24, -x * 0.08),
+		A(-0.16 - b, -x * 0.6, 0),
+		{ Swing = 1.3 + b, Out = -0.12, Yaw = 0.35, Bend = 0.34, Wrist = 0.4 },
+		{ Swing = 1.3 - b, Out = -0.12, Yaw = 0.35, Bend = 0.34, Wrist = 0.4 },
+		{ Swing = 0.8, Out = -0.06, Knee = 0.95, Toe = 0.12 },
+		{ Swing = 0.1, Out = -0.06, Knee = 0.7, Toe = 0.55 }
+	)
+end
+
 function Pose.leap(t: number): Pose
 	local k = math.clamp(t, 0, 1)
 	local tuck = sin(k * math.pi) ^ 0.8

@@ -12,7 +12,7 @@ local Net = require(script.Parent.Net)
 local Rider = require(script.Parent.Rider)
 
 local Others = {}
-local PHASES = { "Wake", "Drag", "Leap", "Tumble", "Over" }
+local PHASES = { "Wake", "Drag", "Leap", "Tumble", "Over", "Aim" }
 Others.Phases = PHASES
 
 type Sample = { T: number, D: { number } }
@@ -152,7 +152,7 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 			local speed = if b.T > a.T then (y[1] - x[1]) / (b.T - a.T) else 50
 			local near = math.abs(s - focus) < 700
 			local mount = nil
-			if near and info and (phase == "Wake" or phase == "Drag") then
+			if near and info and (phase == "Aim" or phase == "Wake" or phase == "Drag") then
 				if r.Name ~= info.Name or r.Variant ~= variant or not r.Rider.Beast then
 					local old = r.Rider.Beast
 					r.Rider:mount(Beast.new(info.Name, variant, folder))

@@ -373,6 +373,10 @@ method("Sound", "Play", function(inst)
 	inst:SetAttribute("Playing", true)
 	Engine.Sounds = Engine.Sounds or {}
 	Engine.Sounds[inst.Name] = (Engine.Sounds[inst.Name] or 0) + 1
+	if Engine.Ear then
+		local region = if inst.PlaybackRegionsEnabled then inst.PlaybackRegion else nil
+		table.insert(Engine.Ear, { t = Engine.Time, name = inst.Name, id = tostring(inst.SoundId), volume = inst.Volume, speed = inst.PlaybackSpeed, from = if region then region.Min else 0, to = if region then region.Max else 0, loop = inst.Looped, far = inst.Parent ~= nil and inst.Parent.ClassName == "Part" })
+	end
 end)
 method("Sound", "Stop", function(inst)
 	inst:SetAttribute("Playing", false)

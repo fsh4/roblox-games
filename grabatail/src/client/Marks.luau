@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Util = require(Shared.Util)
 local Animals = require(Shared.Animals)
+local Swing = require(Shared.Swing)
 local Assets = require(script.Parent.Assets)
 local Flair = require(script.Parent.Flair)
 local Mover = require(script.Parent.Mover)
@@ -78,6 +79,58 @@ function Marks.target(beast: any, ok: boolean, dt: number)
 	Mover.put(holder, CFrame.new(beast.Core.Position + Vector3.new(0, beast.Tall * 0.55 + 4 + math.sin(clock * 9) * 0.5, 0)))
 end
 
+Marks.Heat = { Util.hex("a6f24a"), Util.hex("ffd23c"), Util.hex("ff5fa2") }
+local goal = Signs.bill(Vector3.new(0, -4000, 0), 7.4, 7.4, 400, Workspace, 1)
+goal.Name = "Catch"
+goal.AlwaysOnTop = true
+goal.Enabled = false
+local function disc(image: string, size: number, order: number): ImageLabel
+	local item = Instance.new("ImageLabel")
+	item.BackgroundTransparency = 1
+	item.AnchorPoint = Vector2.new(0.5, 0.5)
+	item.Position = UDim2.fromScale(0.5, 0.5)
+	item.Size = UDim2.fromScale(size, size)
+	item.Image = Assets.Images[image] or ""
+	item.ZIndex = order
+	item.Parent = goal
+	return item
+end
+local WIDE = 5.3 / 7.4
+local glow, outer, inner = disc("Glow", 1, 1), disc("Ring", WIDE, 2), disc("Hoop", WIDE * 0.52, 3)
+local times = Signs.line(goal, -0.16, 0.3, Theme.White)
+local kick = 0
+
+function Marks.pulse(amount: number)
+	kick = amount
+end
+
+function Marks.catch(at: Vector3?, x: number, level: number, dt: number)
+	if not at then
+		if goal.Enabled then
+			goal.Enabled = false
+		end
+		return
+	end
+	clock += dt
+	kick = math.max(0, kick - dt * 4)
+	local tone = Marks.Heat[level]
+	local miss = math.abs(x)
+	local hot, warm = miss < Swing.Perfect, miss < Swing.Good
+	goal.Enabled = true
+	outer.ImageColor3 = if warm then tone else CREAM
+	outer.ImageTransparency = if warm then 0 else 0.25
+	outer.Rotation = clock * (30 + level * 40)
+	inner.ImageColor3 = if hot then CREAM else tone
+	inner.Size = UDim2.fromScale(WIDE * (if hot then 0.62 else 0.52), WIDE * (if hot then 0.62 else 0.52))
+	glow.ImageColor3 = tone
+	glow.ImageTransparency = if hot then 0.1 elseif warm then 0.45 else 0.75
+	times.Text = "x" .. level
+	times.TextColor3 = tone
+	times.Position = UDim2.fromScale(0, -0.1 - kick * 0.06)
+	times.Size = UDim2.fromScale(1, 0.17 + level * 0.03 + kick * 0.12)
+	Mover.put(goal.Adornee :: BasePart, CFrame.new(at))
+end
+
 type Tag = { Gui: BillboardGui, Name: TextLabel, Rank: TextLabel, Arrow: ImageLabel, Key: string }
 local pool: { Tag } = {}
 
@@ -126,6 +179,7 @@ function Marks.tag(list: { { Beast: any, Name: string, Variant: number } })
 end
 
 function Marks.hide()
+	Marks.catch(nil, 0, 1, 0)
 	for index, tag in pool do
 		tag.Gui.Enabled = false
 		Flair.pillar(index)

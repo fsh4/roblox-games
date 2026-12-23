@@ -4,28 +4,39 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Assets = require(script.Parent.Assets)
+local Mix = require(script.Parent.Mix)
 local Recordings = require(script.Parent.Recordings)
+local Voices = require(script.Parent.Voices)
 
 local Audio = { Music = true, Effects = true }
 
-local SONG = -27
 local VOICES = 5
-local volume: { [string]: number } = {
-	Grab = 0.5, Yank = 0.5, Leap = 0.42, Land = 0.5, Perfect = 0.4, Coin = 0.22, Honey = 0.4, Bonk = 0.5, Smash = 0.45, Tumble = 0.45, Splat = 0.5, New = 0.42, Click = 0.3, World = 0.4, Hitch = 0.4,
-	Warn = 0.3, Mad = 0.35, Buy = 0.45, Gallop = 0.22, Slide = 0.14, Cannon = 0.45, Count = 0.2, Record = 0.45,
-	Open = 0.2, Close = 0.18, No = 0.24, Sell = 0.36, Lucky = 0.42, Safe = 0.42, Hello = 0.26, Swipe = 0.4, Build = 0.5, Burst = 0.36, Knock = 0.7, Jackpot = 0.32,
-	Roar = 0.28, Trumpet = 0.28, Growl = 0.3, Neigh = 0.3, Squeak = 0.3, Screech = 0.3, Baa = 0.34, Goat = 0.34, Quack = 0.6, Meow = 0.3, Beep = 0.24, Howl = 0.28, Whale = 0.32,
-}
 local big: { [string]: number } = { Jackpot = 2.2, Record = 2, Lucky = 1.8, World = 1.5, New = 1 }
+local STEPS = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24 }
 
-local group = Instance.new("SoundGroup")
-group.Name = "Effects"
-group.Volume = 1
-group.Parent = SoundService
-local band = Instance.new("SoundGroup")
-band.Name = "Music"
-band.Volume = 1
-band.Parent = SoundService
+local function bus(name: string, parent: Instance?): SoundGroup
+	local group = Instance.new("SoundGroup")
+	group.Name = name
+	group.Volume = 1
+	group.Parent = parent or SoundService
+	return group
+end
+local group, band = bus("Effects"), bus("Music")
+local hits, beds = bus("Hits", group), bus("Beds", group)
+local veil = Instance.new("EqualizerSoundEffect")
+veil.LowGain, veil.MidGain, veil.HighGain = 0, 0, 0
+veil.Parent = band
+local function squeeze(parent: SoundGroup, threshold: number, ratio: number, attack: number, release: number): CompressorSoundEffect
+	local item = Instance.new("CompressorSoundEffect")
+	item.Threshold, item.Ratio, item.Attack, item.Release, item.GainMakeup = threshold, ratio, attack, release, 0
+	item.Parent = parent
+	return item
+end
+squeeze(group, -14, 8, 0.004, 0.12)
+squeeze(band, -21, 2, 0.03, 0.4).SideChain = hits
+local shelf = Instance.new("Folder")
+shelf.Name = "Sounds"
+shelf.Parent = SoundService
 
 local pools: { [string]: { Sound } } = {}
 local loops: { [string]: Sound } = {}
@@ -40,17 +51,45 @@ local function make(name: string): Sound?
 	local sound = Instance.new("Sound")
 	sound.Name = name
 	sound.SoundId = id
-	sound.SoundGroup = group
-	sound.Parent = group
+	sound.SoundGroup = hits
+	if record then
+		sound.PlaybackRegionsEnabled = true
+		sound.PlaybackRegion = NumberRange.new(record.From, record.To)
+	end
+	sound.Parent = shelf
 	return sound
 end
 
 local function start(sound: Sound, name: string, loud: number, pitch: number)
 	local record = Recordings.Effects[name]
-	sound.Volume = (volume[name] or 0.4) * loud
+	sound.Volume = Mix.level(name) * loud
 	sound.PlaybackSpeed = pitch
 	sound.TimePosition = if record then record.From else 0
 	sound:Play()
+end
+
+function Audio.warm(names: { string }): { Sound }
+	local list = {}
+	for _, name in names do
+		if not pools[name] then
+			local sound = make(name)
+			if sound then
+				pools[name] = { sound }
+				table.insert(list, sound)
+			end
+		end
+	end
+	return list
+end
+
+function Audio.everything(): { Sound }
+	local names = {}
+	for _, list in { Assets.Sounds, Recordings.Effects :: any } do
+		for name in list do
+			table.insert(names, name)
+		end
+	end
+	return Audio.warm(names)
 end
 
 local dip = 0
@@ -108,6 +147,24 @@ function Audio.play(name: string, pitch: number?, loud: number?)
 	end
 end
 
+local said: { [string]: number } = {}
+local function line(animal: string): (string, number)
+	local voice = Voices[animal]
+	local last = said[animal] or 0
+	local index = last % #voice.Takes + 1
+	said[animal] = index
+	return voice.Takes[index], voice.Pitch * (0.95 + math.random() * 0.1)
+end
+
+function Audio.voice(animal: string, loud: number?, pitch: number?)
+	local name, own = line(animal)
+	Audio.play(name, own * (pitch or 1), loud)
+end
+
+function Audio.chain(count: number)
+	Audio.play("Chain", 2 ^ (STEPS[math.clamp(count, 1, #STEPS)] / 12))
+end
+
 local function spot(at: Vector3, parent: Instance): Part
 	local part = Instance.new("Part")
 	part.Name = "Voice"
@@ -122,16 +179,17 @@ end
 
 local function roll(sound: Sound, far: number)
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
-	sound.RollOffMinDistance = far * 0.12
+	sound.RollOffMinDistance = far * 0.2
 	sound.RollOffMaxDistance = far
 end
 
 local mouths: { Part } = {}
 local mouth = 0
-function Audio.at(name: string, at: Vector3, far: number, pitch: number?, loud: number?)
-	if not Audio.Effects or soon(name .. "3") then
+function Audio.call(animal: string, at: Vector3, far: number, loud: number?, pitch: number?)
+	if not Audio.Effects then
 		return
 	end
+	local name, own = line(animal)
 	mouth = mouth % VOICES + 1
 	local part = mouths[mouth]
 	if not part then
@@ -148,7 +206,7 @@ function Audio.at(name: string, at: Vector3, far: number, pitch: number?, loud: 
 	end
 	if sound then
 		roll(sound, far)
-		start(sound, name, loud or 1, pitch or 1)
+		start(sound, name, loud or 1, own * (pitch or 1))
 	end
 end
 
@@ -165,9 +223,10 @@ function Audio.loop(name: string, level: number, pitch: number?)
 		sound = made
 		sound.Looped = true
 		sound.Volume = 0
+		sound.SoundGroup = beds
 		loops[name] = sound
 	end
-	local goal = if Audio.Effects then level * (volume[name] or 0.3) else 0
+	local goal = if Audio.Effects then level * Mix.level(name) else 0
 	sound.Volume += (goal - sound.Volume) * 0.2
 	if pitch then
 		sound.PlaybackSpeed = pitch
@@ -179,11 +238,19 @@ function Audio.loop(name: string, level: number, pitch: number?)
 	end
 end
 
+function Audio.quiet()
+	for _, sound in loops do
+		sound.Volume = 0
+		sound:Stop()
+	end
+end
+
 function Audio.place(name: string, at: Vector3, loud: number, far: number, parent: Instance, pitch: number?): Sound?
 	local sound = make(name)
 	if sound then
 		sound.Looped = true
 		sound.Volume = loud
+		sound.SoundGroup = beds
 		sound.PlaybackSpeed = pitch or 1
 		roll(sound, far)
 		sound.Parent = spot(at, parent)
@@ -191,7 +258,7 @@ function Audio.place(name: string, at: Vector3, loud: number, far: number, paren
 	return sound
 end
 
-type Track = { Sound: Sound, Volume: number, List: string, Next: number }
+type Track = { Sound: Sound, Volume: number, Next: number, From: number, Fresh: boolean }
 local decks: { [string]: { Track } } = {}
 local on: { [string]: number } = {}
 local playing = ""
@@ -199,21 +266,27 @@ local playing = ""
 local function spin(name: string, index: number, time: number)
 	local track = decks[name][index]
 	on[name] = index
+	track.Sound.PlaybackSpeed = 1
+	if track.Fresh then
+		track.Fresh = false
+		track.Sound.TimePosition = track.From
+	end
 	track.Sound.Playing = true
 	TweenService:Create(track.Sound, TweenInfo.new(time), { Volume = track.Volume }):Play()
 end
 
 local function deck(name: string): { Track }
 	local list: { Track } = {}
-	for index, song in Recordings.Songs[name] do
+	local songs = Recordings.Songs[name]
+	for index, song in songs do
 		local sound = Instance.new("Sound")
 		sound.Name = name .. index
 		sound.SoundId = "rbxassetid://" .. song.Id
-		sound.Looped = #Recordings.Songs[name] == 1
+		sound.Looped = #songs == 1
 		sound.Volume = 0
 		sound.SoundGroup = band
-		sound.Parent = band
-		local track: Track = { Sound = sound, Volume = 10 ^ ((SONG - song.Loud) / 20), List = name, Next = index % #Recordings.Songs[name] + 1 }
+		sound.Parent = shelf
+		local track: Track = { Sound = sound, Volume = Mix.song(name, song.Loud), Next = index % #songs + 1, From = song.From or 0, Fresh = true }
 		sound.Ended:Connect(function()
 			sound.TimePosition = 0
 			if playing == name then
@@ -227,25 +300,60 @@ local function deck(name: string): { Track }
 	return list
 end
 
-function Audio.song(name: string)
-	if playing == name or not Recordings.Songs[name] then
-		return
-	end
-	local old = playing
-	playing = name
-	if decks[old] then
-		local sound = decks[old][on[old]].Sound
-		TweenService:Create(sound, TweenInfo.new(1.2), { Volume = 0 }):Play()
-		task.delay(1.3, function()
-			if playing ~= old then
-				sound.Playing = false
-			end
-		end)
-	end
+function Audio.songs(name: string): { Sound }
 	if not decks[name] then
 		decks[name] = deck(name)
 	end
-	spin(name, on[name] or 1, 1.6)
+	local list = {}
+	for _, track in decks[name] do
+		table.insert(list, track.Sound)
+	end
+	return list
+end
+
+function Audio.song(name: string, time: number?)
+	if playing == name or not Recordings.Songs[name] then
+		return
+	end
+	local fade = time or 1.4
+	local old = playing
+	playing = name
+	if decks[old] then
+		local track = decks[old][on[old]]
+		TweenService:Create(track.Sound, TweenInfo.new(fade * 0.8), { Volume = 0 }):Play()
+		task.delay(fade * 0.8 + 0.1, function()
+			if playing ~= old then
+				track.Sound.Playing = false
+				track.Fresh = old ~= "Fair"
+			end
+		end)
+	end
+	Audio.songs(name)
+	spin(name, on[name] or 1, fade)
+end
+
+function Audio.pace(speed: number, time: number)
+	local list = decks[playing]
+	if list then
+		TweenService:Create(list[on[playing]].Sound, TweenInfo.new(time), { PlaybackSpeed = speed }):Play()
+	end
+end
+
+function Audio.muffle(on: boolean, time: number)
+	TweenService:Create(veil, TweenInfo.new(time), { HighGain = if on then -34 else 0, MidGain = if on then -14 else 0, LowGain = if on then 2 else 0 }):Play()
+end
+
+function Audio.now(): { Sound }
+	local list = {}
+	for _, sound in loops do
+		table.insert(list, sound)
+	end
+	for _, tracks in decks do
+		for _, track in tracks do
+			table.insert(list, track.Sound)
+		end
+	end
+	return list
 end
 
 function Audio.set(music: boolean, effects: boolean)

@@ -26,7 +26,7 @@ function Rope.new(parent: Instance)
 		part.Parent = parent
 		parts[index] = part
 	end
-	return setmetatable({ Parts = parts, Long = 0, Thick = 1, Shown = false, Wave = 0 }, Rope)
+	return setmetatable({ Parts = parts, Long = 0, Thick = 1, Shown = false, Wave = 0, Tuft = 1 }, Rope)
 end
 
 export type Rope = typeof(Rope.new(workspace))
@@ -50,15 +50,16 @@ function Rope.dress(self: Rope, name: string, variant: number)
 	self.Long = 0
 end
 
-function Rope.draw(self: Rope, from: Vector3, to: Vector3, sag: number, dt: number)
+function Rope.draw(self: Rope, from: Vector3, to: Vector3, sag: number, dt: number, tuft: number?)
 	self.Wave += dt * 14
 	local gap = to - from
 	local far = gap.Magnitude
 	local long = far / COUNT + 0.3
-	if math.abs(long - self.Long) > 0.12 then
-		self.Long = long
+	local knob = tuft or 1
+	if math.abs(long - self.Long) > 0.12 or knob ~= self.Tuft then
+		self.Long, self.Tuft = long, knob
 		for index, part in self.Parts do
-			local w = self.Thick * (1.12 - index * 0.045)
+			local w = self.Thick * (1.12 - index * 0.045) * (if index == COUNT then knob else 1)
 			part.Size = Vector3.new(w, w, long)
 		end
 	end

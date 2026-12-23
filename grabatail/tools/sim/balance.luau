@@ -48,6 +48,9 @@ local function play(seed, skill, profile, start, first)
 			steer = math.clamp((want - u) / 4, -1, 1)
 			if math.abs(steer) < 0.25 then steer = 0 end
 		end
+		if sim.Phase == "Aim" and sim.T > 0.6 and math.abs(sim.Swing) < 0.9 - skill * 0.6 and rng:NextNumber() < dt * (0.8 + skill * 4) then
+			sim:tap()
+		end
 		if sim.Phase == "Drag" and sim.Lock and rng:NextNumber() < dt * (1.2 + skill * 5) * (if sim.Mount.Age > 2.5 or sim.Grip < sim.Max * 0.6 then 1 else 0.15) then
 			if math.abs(sim.Lock.U - sim.U) < 14 * skill + 4 then
 				sim:tap()

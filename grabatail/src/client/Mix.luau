@@ -1,0 +1,31 @@
+--!strict
+local Loudness = require(script.Parent.Loudness)
+local Recordings = require(script.Parent.Recordings)
+
+local Mix = { Song = { Fair = -24, Stampede = -21.5 } :: { [string]: number }, Run = -21.5, Voice = -18 }
+
+local goal: { [string]: number } = {
+	Hover = -34, Click = -26, Open = -26.5, Close = -29.5, No = -24.5, Buy = -21.5, Sell = -21.5, Count = -25.5, Hello = -21.5, Coins = -23.5,
+	Coin = -25.5, Honey = -20.5, Hitch = -19.5, New = -20.5, Record = -19.5, Lucky = -19.5, World = -19.5, Safe = -19.5, Jackpot = -19.5, Build = -19.5, Burst = -19.5, Knock = -21,
+	Grab = -21, Yank = -18.5, Swoosh = -18, Leap = -24, Latch = -19, Land = -22, Chain = -20.5, Perfect = -19.5, Boost = -16, Swing = -22.5, Snore = -22,
+	Warn = -22.5, Mad = -19.5, Tumble = -21, Swipe = -20.5, Smash = -20, Bonk = -19, Splat = -19, Cannon = -19,
+	Gallop = -24, Slide = -31.5, Wind = -26,
+}
+local cache: { [string]: number } = {}
+
+function Mix.level(name: string): number
+	local found = cache[name]
+	if not found then
+		local record = Recordings.Effects[name]
+		local loud = if record then record.Loud else Loudness[name] or -18
+		found = math.clamp(10 ^ (((goal[name] or Mix.Voice) - loud) / 20), 0.02, 9)
+		cache[name] = found
+	end
+	return found
+end
+
+function Mix.song(name: string, loud: number): number
+	return 10 ^ (((Mix.Song[name] or Mix.Run) - loud) / 20)
+end
+
+return Mix

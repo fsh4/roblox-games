@@ -12,10 +12,11 @@ have = set(re.findall(r"(\w+) = \"rbxassetid", text["Assets.luau"].split("Sounds
 songs = set(re.findall(r"(\w+) = \{ \{ Id", text["Recordings.luau"]))
 asked = set()
 for f, s in text.items():
-    for m in re.finditer(r"(?:Audio\.(?:play|loop|place|at)|noise)\(((?:if [^)]*?then )?[^,)]*)", s):
+    for m in re.finditer(r"(?:Audio\.(?:play|loop|place)|noise)\(((?:if [^)]*?then )?[^,)]*)", s):
         asked |= set(re.findall(r'"([A-Z]\w+)"', m.group(1)))
-voices = set(re.findall(r'"([A-Z]\w+)"', "\n".join(re.findall(r"^\s*(?:add|animal|\{).*$", text["Animals.luau"], re.M))))
-levels = set(re.findall(r"(\w+) = 0?\.?\d", text["Sound.luau"].split("local volume")[1].split("}\nlocal big")[0]))
+voices = set(" ".join(re.findall(r'v\("([^"]+)"', text["Voices.luau"])).split())
+asked |= voices
+levels = set(re.findall(r"(\w+) = -\d", text["Mix.luau"].split("local goal")[1].split("\n}")[0])) | voices
 print("missing:", sorted(asked - have) or "none")
 print("without own level:", sorted(asked - levels))
 print("never asked for:", sorted(n for n in have - asked if n not in voices and not any(f'"{n}"' in s for s in text.values())))

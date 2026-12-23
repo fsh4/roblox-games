@@ -54,7 +54,7 @@ function Pens.keep(index: number, slots: number, at: Vector3): Vector3
 end
 
 function Pens.crate(index: number): CFrame
-	return Pens.at(index) * CFrame.new(0, 0, 10)
+	return Pens.at(index) * CFrame.new(0, 0, 17)
 end
 
 function Pens.stand(index: number): CFrame

@@ -22,6 +22,7 @@ local Reveal = require(script.Parent.UI.Reveal)
 
 local Crate = { On = false }
 local away = CFrame.new(0, -4000, 0)
+local INSIDE = 14.5
 local DROP, SHAKES, OPEN = 0.5, { 0.72, 1.14, 1.5 }, 1.95
 
 local folder = Instance.new("Folder")
@@ -65,9 +66,11 @@ local function shot(dt: number)
 	if beast then
 		local high = beast.High
 		local short = (Workspace.CurrentCamera :: Camera).ViewportSize.Y < 560
-		local far = math.clamp(math.max(high * 2, beast.Long * 1.7) + 1.5, 10, 30) * (if short then 1.42 else 1)
-		local eye, aim = s.Home * CFrame.new(far * 0.2, high * 0.5 + far * 0.24, -far), s.Home * CFrame.new(0, high * (if short then 0.45 else 0.52), 0)
-		Camera.step({ Eye = eye.Position, Aim = aim.Position, Fov = 56, Rate = 6 }, dt, Vector3.zero)
+		local far = math.clamp(math.max(high * 2, beast.Long * 1.7) + 1.5, 10, 30) * (if short then 1.2 else 1)
+		local near = math.min(far, math.clamp(far * 0.72, INSIDE, 17.5))
+		local fov = math.min(math.deg(math.atan(math.tan(math.rad(28)) * far / near)) * 2, 84)
+		local eye, aim = s.Home * CFrame.new(near * 0.15, high * 0.5 + near * 0.24, -near), s.Home * CFrame.new(0, high * (if short then 0.42 else 0.52), 0)
+		Camera.step({ Eye = eye.Position, Aim = aim.Position, Fov = fov, Rate = 6 }, dt, Vector3.zero)
 		return
 	end
 	local near = math.clamp((s.T - DROP) / (OPEN - DROP), 0, 1)
@@ -102,7 +105,7 @@ local function burst()
 	s.LidV = Vector3.new(math.random(-8, 8), 46, 14)
 	Audio.play("Burst")
 	Audio.play(if s.Big >= 5 then "Jackpot" elseif s.Big >= 3 then "Lucky" else "New", if s.Big < 3 then 1 + s.Big * 0.08 else 1)
-	Audio.play(beast.Info.Voice, 1, 0.8)
+	task.delay(0.16, Audio.voice, beast.Name, 1.1)
 end
 
 local function skip()
@@ -155,7 +158,8 @@ function Crate.step(dt: number)
 		else
 			if s.Step == 0 then
 				s.Step = 1
-				Audio.play("Land", 0.8)
+				Audio.play("Land", 0.8, 1.2)
+				Audio.play("Bonk", 0.7, 0.5)
 				Fx.shake(0.5)
 				Fx.burst("Dust", at + Vector3.new(0, 0.6, 0), 20, "ffe7bd")
 			end

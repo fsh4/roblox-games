@@ -309,7 +309,7 @@ end
 
 local hintAt = 0
 
-function Hud.hint(text: string, time: number)
+function Hud.hint(text: string, time: number, high: boolean?)
 	hintAt += 1
 	local mine = hintAt
 	if text == "" then
@@ -317,6 +317,7 @@ function Hud.hint(text: string, time: number)
 		return
 	end
 	hintText.Text = text
+	hintBox.Position = UDim2.new(0.5, 0, if high then 0.05 else 0.205, 0)
 	hintBox.Visible = true
 	Kit.pop(hintBox, 0.7)
 	task.delay(time, function()

@@ -12,6 +12,7 @@ local Gloves = require(Shared.Gloves)
 local Products = require(Shared.Products)
 local Road = require(Shared.Road)
 local Sim = require(Shared.Sim)
+local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Avatar = require(script.Parent.Avatar)
@@ -57,6 +58,8 @@ local follow: number?
 local joined = 0
 local dust = 0
 local hoof = 0
+local call = 0
+local HEAT = { "a6f24a", "ffd23c", "ff5fa2" }
 
 Run.State = "Hub"
 Run.Changed = {} :: { (string) -> () }
@@ -81,9 +84,9 @@ local function getRoad(): Road.Road
 end
 Run.road = getRoad
 
-local function voice(name: string, loud: number)
-	local info = Animals.ByName[name]
-	Audio.play(info.Voice, 0.92 + math.random() * 0.16, loud)
+local function tune(index: number, start: boolean?): string
+	local self = sim
+	return if start and self and self.Luck.Stampede then "Stampede" else Worlds.List[index].Name
 end
 
 local function release()
@@ -121,7 +124,9 @@ end
 
 local function hint(kind: string)
 	local mode = Input.Kind
-	if kind == "Steer" then
+	if kind == "Aim" then
+		Hud.hint(if mode == "Touch" then "TAP when the tail is in the ring" elseif mode == "Pad" then "Press A when the tail is in the ring" else "Press SPACE when the tail is in the ring", 9, true)
+	elseif kind == "Steer" then
 		Hud.hint(if mode == "Touch" then "Slide your left thumb to steer" elseif mode == "Pad" then "Left stick to steer" else "A and D to steer", 3.5)
 	elseif kind == "Leap" then
 		Hud.hint(if mode == "Touch" then "TAP to leap to the next tail" elseif mode == "Pad" then "Press A to leap to the next tail" else "Press SPACE to leap to the next tail", 9)
@@ -138,21 +143,58 @@ local function handle(self: Sim.Sim, event: { any })
 	local r = rider :: Rider.Rider
 	local here = getRoad():point(self.S, self.U, self.Y + 1)
 	local floor = getRoad():frame(self.S, self.U, 0.3)
-	if kind == "Bolt" then
+	if kind == "Swing" then
+		Audio.play("Swing", 0.8 + a * 0.16)
+	elseif kind == "Level" then
+		Audio.chain(a * 3)
+		Marks.pulse(1)
+		Fx.burst("Spark", r.Catch, 8, HEAT[a])
+	elseif kind == "Clutch" then
+		Input.Eager = false
+		Hud.hint("", 0)
+		Audio.play("Latch")
+		Audio.voice(self.Last.Name, 0.8, 1.12)
+		Fx.shake(0.3)
+		if a == "Perfect" then
+			Audio.play("Perfect", 0.94 + b * 0.08)
+			Fx.burst("Star", r.Catch, 14 + b * 4, HEAT[b])
+			Fx.burst("Spark", r.Catch, 18, HEAT[b])
+			Hud.pop("PERFECT x" .. b .. "!", HEAT[b], 1.15 + b * 0.12)
+		elseif a == "Good" then
+			Fx.burst("Ring", r.Catch, 10)
+			Hud.pop("GOOD x" .. b .. "!", HEAT[b], 1.05)
+		else
+			Hud.pop(if a == "Late" then "IT WOKE UP!" else "SLIPPED!", "fff4dc", 0.95)
+		end
+	elseif kind == "Bolt" then
+		local fast = self.Power
+		local back = getRoad():point(a.S - a.Rear, a.U, 0.6)
 		Audio.play("Yank")
-		voice(a.Name, 0.9)
-		Fx.burst("Dust", getRoad():point(a.S - a.Rear, a.U, 0.6), 16, Worlds.List[self.World].Dust)
-		Flair.wave(getRoad():frame(a.S - a.Rear, a.U, 0.3), "ffffff", 20)
+		Audio.voice(a.Name)
+		Audio.muffle(false, 0.22)
+		Audio.song(tune(self.World, true), 0.3)
+		Fx.burst("Dust", back, 16 + math.floor(fast * 16), Worlds.List[self.World].Dust)
+		Flair.wave(getRoad():frame(a.S - a.Rear, a.U, 0.3), "ffffff", 18 + fast * 10)
+		if fast > 0 then
+			Audio.play("Boost", 1.12 - fast * 0.18, 0.75 + fast * 0.3)
+			Fx.burst("Spark", back + Vector3.new(0, 1, 0), 22, HEAT[self.Level])
+			Flair.wave(getRoad():frame(a.S - a.Rear, a.U, 0.35), HEAT[self.Level], 22 + fast * 17, 0.6)
+		end
 	elseif kind == "Yank" then
-		Fx.shake(0.55)
-		Audio.song(Worlds.List[self.World].Name)
+		Fx.shake(0.55 + self.Power * 0.3)
 		Hud.run(true)
+		if self.Combo > 0 then
+			Hud.combo(self:multiplier(), self.Combo)
+		end
 		if self.Luck.First then
 			hint("Steer")
 			lesson = 1
 		end
 	elseif kind == "Leap" then
+		Audio.play("Swoosh", 0.94 + math.random() * 0.12)
 		Audio.play("Leap", 0.95 + math.random() * 0.12)
+		Audio.voice(a.Name, 0.4)
+		Fx.burst("Ring", here, 7)
 		r:mount(nil)
 		if lesson == 2 then
 			lesson = 3
@@ -172,6 +214,8 @@ local function handle(self: Sim.Sim, event: { any })
 		Hud.held(a)
 		Fx.burst("Ring", here, 10)
 		Flair.wave(floor, if info.Perfect then "a6f24a" else "ffffff", if info.Perfect then 30 else 20)
+		Audio.play("Latch", 0.96 + math.random() * 0.08)
+		Audio.chain(self.Combo)
 		if info.Perfect then
 			Audio.play("Perfect", 1 + math.min(self.Combo, 12) * 0.05)
 			Audio.play("Land")
@@ -186,7 +230,7 @@ local function handle(self: Sim.Sim, event: { any })
 			stop = 0.04
 			Hud.pop(if b == "Scramble" then "PHEW!" else names[math.clamp(self.Combo, 1, #names)], if b == "Scramble" then "7ad3ff" else "fff4dc", 1)
 		end
-		voice(a.Name, 0.7)
+		Audio.voice(a.Name)
 		Hud.combo(self:multiplier(), self.Combo)
 		if info.New then
 			Audio.play("New")
@@ -205,7 +249,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Hud.pop("LEAP!", "ff9d3c", 0.8)
 	elseif kind == "Mad" then
 		Audio.play("Mad")
-		voice(a.Name, 1)
+		Audio.voice(a.Name, 1.1, 1.1)
 		Fx.shake(0.45)
 		Hud.pop(string.upper(a.Info.Show) .. " IS MAD!", "ff6b5e", 1)
 	elseif kind == "Tumble" then
@@ -228,12 +272,13 @@ local function handle(self: Sim.Sim, event: { any })
 			Hud.pop("STICKY HANDS!", "ffc23c", 1)
 		elseif a.Kind == "Hitch" then
 			Audio.play("Hitch")
+			Audio.play("Hello", 1.2 + math.random() * 0.25, 0.7)
 			Fx.burst("Heart", here + Vector3.new(0, 2, 0), 6)
 			local look = Buddy.Looks[(a.Who - 1) % #Buddy.Looks + 1]
 			Hud.pop("+ " .. string.upper(look.Name), "ff8fc4", 1)
 		end
 	elseif kind == "Ramp" then
-		Audio.play("Leap", 0.7)
+		Audio.play("Swoosh", 0.78)
 	elseif kind == "Thump" then
 		Audio.play("Land", 0.7)
 		Fx.shake(0.4)
@@ -259,7 +304,7 @@ local function handle(self: Sim.Sim, event: { any })
 		end
 	elseif kind == "World" then
 		Sky.set(a, 2.2)
-		Audio.song(Worlds.List[a].Name)
+		Audio.song(tune(a), 0.9)
 		Audio.play("World")
 		Hud.world(a)
 		Net.send("Step", Worlds.List[a].Name)
@@ -268,7 +313,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Hud.hurt()
 	elseif kind == "Home" then
 		Audio.play("Safe")
-		voice(a.Name, 0.8)
+		Audio.voice(a.Name)
 		Hud.run(false)
 		Hud.hint("", 0)
 		Hud.pop("HOME SAFE!", "8dff3a", 1.3)
@@ -279,12 +324,16 @@ local function handle(self: Sim.Sim, event: { any })
 		Input.enable(false)
 	elseif kind == "Over" then
 		Audio.play("Splat")
+		Audio.pace(0.5, 0.8)
+		Audio.muffle(true, 0.8)
 		Fx.shake(0.6)
 		r:mount(nil)
 		Hud.run(false)
 		Net.send("Over")
 		Input.enable(false)
 	elseif kind == "Revive" then
+		Audio.pace(1, 0.3)
+		Audio.muffle(false, 0.3)
 		Hud.run(true)
 		Input.enable(true)
 	elseif kind == "Gone" then
@@ -307,16 +356,18 @@ local function lead(): (Vector3, Vector3, number)
 	local high = 14.5 + tall * 0.44 + gap * 0.1
 	local eye = r:point(self.S - 24 - gap * 0.2, u * 0.86, high + self.Y * 0.45)
 	local aim = r:point(ahead + 8, u * 0.74, 0.6 + tall * 0.2 + self.Y * 0.4)
-	local fov = 73 + math.clamp(self.VS / 100, 0, 1) * 10 + (if self.Phase == "Leap" then 6 else 0)
+	local fov = 73 + math.clamp(self.VS / 100, 0, 1) * 10 + (if self.Phase == "Leap" then 6 elseif self.Boost > 0 then 5 + self.Power * 9 else 0)
 	return eye, aim, fov
 end
 
 local function camera(dt: number, travel: Vector3)
 	local self = sim :: Sim.Sim
 	local r = getRoad()
-	if self.Phase == "Wake" then
+	if self.Phase == "Aim" then
+		Camera.step({ Eye = r:point(self.S - 9.6, self.U, 14.6), Aim = r:point(self.S + 3.4, self.U, 2.4), Fov = 62 - self.Level * 4, Rate = 6.5 }, dt, Vector3.zero)
+	elseif self.Phase == "Wake" then
 		local m = self.Mount :: Sim.Mount
-		Camera.step({ Eye = r:point(self.S - 13, self.U + 7.5, 7.5), Aim = r:point(m.S + 2, m.U - 0.5, 3.4), Fov = 62, Rate = 5 }, dt, Vector3.zero)
+		Camera.step({ Eye = r:point(self.S - 12, self.U + 3.5, 5.2), Aim = r:point(m.S + 2, m.U, 3.6), Fov = 60 + self.Power * 12, Rate = 7 }, dt, Vector3.zero)
 	elseif self.Safe and self.Mount then
 		local m = self.Mount :: Sim.Mount
 		Camera.step({ Eye = r:point(m.S + m.Front + 9, m.U + 8, 6 + m.Tall * 0.45), Aim = r:point(m.S - m.Rear * 0.6, m.U - 0.5, m.Tall * 0.42), Fov = 62, Rate = 3.4 }, dt, travel * 0.9)
@@ -348,7 +399,7 @@ end
 
 local function tags(self: Sim.Sim)
 	local list = {}
-	if self.Phase ~= "Wake" and self.Phase ~= "Over" then
+	if not self:still() and self.Phase ~= "Over" then
 		for _, mount in self.Herd do
 			local beast = herd[mount]
 			if beast and not mount.Free and (mount.Info.Rarity >= 3 or mount.Variant > 1) and mount.S > self.S + 6 then
@@ -360,6 +411,24 @@ local function tags(self: Sim.Sim)
 		end
 	end
 	Marks.tag(list)
+end
+
+local function chatter(self: Sim.Sim, dt: number)
+	call -= dt
+	if call > 0 or self:still() or self.Phase == "Over" then
+		return
+	end
+	call = 1.1 + math.random() * 1.5
+	local list = {}
+	for _, mount in self.Herd do
+		if herd[mount] and mount.S > self.S - 12 and mount.S < self.S + 125 then
+			table.insert(list, mount)
+		end
+	end
+	if #list > 0 then
+		local mount = list[math.random(#list)]
+		Audio.call(mount.Name, herd[mount].Core.Position, 220, 1.5)
+	end
 end
 
 local function step(dt: number)
@@ -408,7 +477,7 @@ local function step(dt: number)
 			made += 1
 		end
 		if beast and mount ~= self.Mount then
-			beast:face(if self.Phase == "Wake" then "Idle" elseif mount.Mad then "Mad" else "Run")
+			beast:face(if self:still() then "Idle" elseif mount.Mad then "Mad" else "Run")
 			beast:pose(r:frame(mount.S, mount.U, mount.Y), mount.V, mount.VU, mount.Y, moving)
 			local offset = beast.Core.Position - eye
 			local along = offset:Dot(sight) / far
@@ -419,7 +488,7 @@ local function step(dt: number)
 	end
 	local m = self.Mount
 	local view: Rider.View = {
-		S = self.S, U = self.U, Y = self.Y, VS = self.VS, VU = self.VU, Phase = shown, T = self.T, LeapT = self.LeapT, Hitch = self.Hitch,
+		S = self.S, U = self.U, Y = self.Y, VS = self.VS, VU = self.VU, Phase = shown, T = self.T, LeapT = self.LeapT, Hitch = self.Hitch, Swing = self.Swing,
 		Mount = if m then { S = m.S, U = m.U, Y = m.Y, V = m.V, VU = m.VU, Mad = m.Mad, Name = m.Name, Variant = m.Variant, Hot = m.Age / m.Info.Patience } else nil,
 	}
 	local ride = rider :: Rider.Rider
@@ -442,6 +511,8 @@ local function step(dt: number)
 			Marks.ring(r:frame(self.Ring, self.U, 0.25), ok, dt)
 			Marks.target(if self.Lock then herd[self.Lock] else nil, ok, dt)
 		end
+	elseif self.Phase == "Aim" then
+		Marks.catch(ride.Catch, self.Swing, self.Level, dt)
 	else
 		Marks.hide()
 	end
@@ -449,6 +520,10 @@ local function step(dt: number)
 	if dust <= 0 and (self.Phase == "Drag" or self.Phase == "Tumble") and self.Y < 1.5 then
 		dust = 0.05
 		local info = Worlds.List[self.World]
+		if self.Boost > 0 then
+			Fx.burst("Spark", ride.Root.Position, 4, HEAT[self.Level])
+			Fx.burst("Dust", r:point(self.S - 2, self.U, 0.8), 3, info.Dust)
+		end
 		Fx.burst("Dust", r:point(self.S - 3, self.U, 0.5), 2, info.Dust)
 		if m and m.Y < 1 then
 			Fx.burst("Dust", r:point(m.S + 1, m.U, 0.5), 1, info.Dust)
@@ -467,13 +542,22 @@ local function step(dt: number)
 	end
 	local riding = self.Phase == "Drag" and m ~= nil
 	hoof = if riding then math.clamp((m :: Sim.Mount).V / 80, 0.3, 1) else 0
+	Audio.loop("Snore", if self.Phase == "Aim" then 1 else 0)
+	Audio.loop("Wind", if self.Phase == "Over" then 0 else math.clamp((self.VS - 34) / 60, 0, 1.2), 0.85 + math.clamp(self.VS / 110, 0, 1) * 0.4)
+	chatter(self, dt)
 	Audio.loop("Gallop", if riding and (m :: Sim.Mount).Y < 2 then hoof else 0, 0.85 + hoof * 0.35)
 	Audio.loop("Slide", if (riding or self.Phase == "Tumble") and self.Y < 1 then 0.9 else 0, 0.9 + hoof * 0.2)
 	Others.step(r, self.S, dt)
 	Fx.step(moving)
 	Flair.step(moving)
-	Flair.trail(if self.Phase == "Leap" then ride.Root else nil, if self.Lock then GOOD else CREAM)
-	Flair.wind(if self.Phase == "Over" then 0 else self.VS, moving)
+	if self.Phase == "Aim" then
+		Flair.trail(CFrame.new(ride.Tip), Marks.Heat[self.Level])
+	elseif self.Phase == "Drag" and self.Boost > 0 then
+		Flair.trail(ride.Root, Marks.Heat[self.Level])
+	else
+		Flair.trail(if self.Phase == "Leap" then ride.Root else nil, if self.Lock then GOOD else CREAM)
+	end
+	Flair.wind(if self.Phase == "Over" then 0 elseif self.Boost > 0 then self.VS + 45 else self.VS, moving)
 	Mover.flush()
 	camera(dt, after - before)
 	Hud.live(self, dt)
@@ -576,6 +660,11 @@ function Run.begin(index: number, quick: boolean?)
 		Input.enable(true)
 		Hud.start(s, profile)
 		Audio.play("Grab")
+		Audio.muffle(true, 0.35)
+		Input.Eager = true
+		if profile.Runs < 3 then
+			hint("Aim")
+		end
 		Net.send("Start", index)
 	end
 	if wiped then
@@ -594,6 +683,10 @@ function Run.follow(id: number)
 	Net.send("Follow", id)
 end
 
+function Run.music()
+	Audio.song(if Stampede.at(Workspace:GetServerTimeNow()) then "Stampede" else "Fair")
+end
+
 local function arrive()
 	Flair.hide()
 	release()
@@ -605,7 +698,9 @@ local function arrive()
 	Net.send("Home")
 	Sky.set(1, 0)
 	RoadView.reset(getRoad(), 0)
-	Audio.song("Fair")
+	Audio.quiet()
+	Audio.muffle(false, 0.6)
+	Run.music()
 end
 
 function Run.home()

@@ -29,7 +29,8 @@ end)
 local function play(time, stop)
 	World.run(time, 30, function()
 		Bot.step(bot, 1 / 30)
-		if stop and stop(bot.Run.now()) then
+		local sim = bot.Run.now()
+		if stop and sim and stop(sim) then
 			return false
 		end
 	end)

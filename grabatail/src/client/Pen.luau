@@ -356,7 +356,7 @@ local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
 end
 
 local function call(yard: Yard, eye: Vector3)
-	local near: Guest?, gap = nil, 60
+	local near: Guest?, gap = nil, 90
 	for _, guest: Guest in yard.Guests do
 		local away = (guest.At - eye).Magnitude * (0.6 + math.random() * 0.8)
 		if guest.Act ~= "Nap" and away < gap then
@@ -365,7 +365,7 @@ local function call(yard: Yard, eye: Vector3)
 	end
 	if near then
 		near.Hop = 0.42
-		Audio.at(near.Beast.Info.Voice, near.At + Vector3.new(0, 3, 0), 70, 1.02 + math.random() * 0.14, 0.7)
+		Audio.call(near.Beast.Name, near.At + Vector3.new(0, 3, 0), 120, 1, 1.04)
 	end
 end
 
@@ -404,10 +404,10 @@ function Pen.step(dt: number)
 				end
 			end
 		end
-		if far < 74 and next(yard.Guests) and not Pen.Quiet then
+		if far < 95 and next(yard.Guests) and not Pen.Quiet then
 			yard.Cry -= dt
 			if yard.Cry < 0 then
-				yard.Cry = 2.6 + math.random() * 5
+				yard.Cry = 1.8 + math.random() * 3.6
 				call(yard, eye)
 			end
 		end

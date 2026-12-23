@@ -7,11 +7,12 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Worlds = require(Shared.Worlds)
 local Assets = require(script.Parent.Assets)
-local Recordings = require(script.Parent.Recordings)
+local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
 
 local Preload = {}
 local LIMIT = 6
+local FIRST = { "Click", "Hover", "Open", "Close", "Grab", "Latch", "Swing", "Snore", "Perfect", "Chain", "Yank", "Boost", "Swoosh", "Leap", "Land", "Gallop", "Wind", "Slide", "Coin", "Pig1", "Pig2", "Pig3" }
 local library = ReplicatedStorage:WaitForChild("Models")
 
 local function load(list: { any })
@@ -26,19 +27,6 @@ local function images(): { any }
 	local list = {}
 	for _, id in Assets.Images do
 		table.insert(list, id)
-	end
-	return list
-end
-
-local function sounds(): { any }
-	local list = {}
-	for _, ids in { Assets.Sounds, Recordings.list() } do
-		for name, id in ids do
-			local sound = Instance.new("Sound")
-			sound.Name = name
-			sound.SoundId = id
-			table.insert(list, sound)
-		end
 	end
 	return list
 end
@@ -84,7 +72,11 @@ function Preload.start()
 	end)
 	task.spawn(function()
 		part(0.25)
-		load(images())
+		local first: { any } = images()
+		for _, list in { Audio.warm(FIRST), Audio.songs("Fair") } do
+			table.move(list, 1, #list, #first + 1, first)
+		end
+		load(first)
 		part(0.5)
 		load(world(1))
 		part(0.75)
@@ -93,7 +85,11 @@ function Preload.start()
 			task.wait(0.05)
 		end
 		ready()
-		load(sounds())
+		load(Audio.songs("Meadow"))
+		load(Audio.everything())
+		for _, name in { "Stampede", Worlds.List[Worlds.at(Store.Profile.Best)].Name } do
+			load(Audio.songs(name))
+		end
 		local best = Worlds.at(Store.Profile.Best)
 		for index = best + 1, 2, -1 do
 			if Worlds.List[index] then

@@ -239,15 +239,18 @@ local function step(dt: number)
 	if puff then
 		nap = 1.1
 	end
+	local snore = math.huge
 	for _, gate in gates do
 		local beast = gate.Beast
 		if beast then
 			beast:pose(gate.At, 0, 0, 0, dt)
+			snore = math.min(snore, near(gate.At.Position))
 			if puff and near(gate.At.Position) < 90 then
 				Fx.burst("Sleep", beast.Head.Position + Vector3.new(0, 1.5, 0), 1)
 			end
 		end
 	end
+	Audio.loop("Snore", if Run.State == "Hub" then math.clamp(1.15 - snore / 34, 0, 1) else 0)
 	if statue then
 		statue:pose(STATUE * CFrame.Angles(0, clock * 0.6, 0), 9, 0, 0, dt)
 		if puff then
@@ -294,7 +297,8 @@ local function go(name: string)
 	Flair.wave(CFrame.new(part.CFrame.Position - Vector3.new(0, 2.7, 0)), "ffffff", 16)
 	local character = me.Character :: Model
 	character:PivotTo(goal)
-	Audio.play("Leap", 1.2, 0.7)
+	Audio.play("Swoosh", 1.25, 0.7)
+	Audio.play("Leap", 1.2)
 	Fx.burst("Ring", goal.Position, 12)
 	Flair.wave(CFrame.new(goal.Position - Vector3.new(0, 2.7, 0)), "ffffff", 16)
 	local look = goal.LookVector;
@@ -368,6 +372,9 @@ function Hub.start()
 			task.wait(0.1)
 			choose()
 			Pen.next(Store.coins())
+			if Run.State == "Hub" then
+				Run.music()
+			end
 			local label = Lobby.Cannon
 			if label and Run.State == "Hub" then
 				local id = Others.best()
