@@ -1,8 +1,8 @@
 --!strict
-local Guard = { Count = 0, Last = "" }
+local Guard = { Count = 0, Last = "", Tell = nil :: ((string) -> ())? }
 local seen: { [string]: number } = {}
 
-local function note(name: string, why: any)
+function Guard.note(name: string, why: any)
 	local text = name .. ": " .. tostring(why)
 	Guard.Count += 1
 	Guard.Last = text
@@ -10,13 +10,17 @@ local function note(name: string, why: any)
 	seen[text] = count
 	if count == 1 then
 		warn("[Guard] " .. text)
+		local tell = Guard.Tell
+		if tell then
+			tell(text)
+		end
 	end
 end
 
 function Guard.run(name: string, fn: (...any) -> ...any, ...: any): boolean
 	local ok, why = pcall(fn, ...)
 	if not ok then
-		note(name, why)
+		Guard.note(name, why)
 	end
 	return ok
 end

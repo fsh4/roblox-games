@@ -43,7 +43,7 @@ local function guest(id: number): { Set: (CFrame, any) -> () }
 			local player = Players:GetPlayerByUserId(id)
 			local character = player and player.Character
 			if character then
-				Avatar.set(character, cf, pose)
+				Avatar.set(character, cf, pose, true)
 			end
 		end,
 	}
@@ -188,7 +188,7 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 				r.Rider:step(road, view, dt)
 				local player = Players:GetPlayerByUserId(id)
 				if player and player.Character then
-					Avatar.set(player.Character, r.Rider.Root, r.Rider.Pose)
+					Avatar.set(player.Character, r.Rider.Root, r.Rider.Pose, r.Rider.Hold)
 				end
 			end
 		end

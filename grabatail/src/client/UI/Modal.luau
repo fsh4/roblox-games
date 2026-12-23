@@ -170,6 +170,14 @@ function Modal.shut()
 	end
 end
 
+function Modal.mend()
+	if not Modal.Current and (shade.Visible or blur.Enabled) then
+		Guard.note("Tidy", "Shade")
+		shade.Visible, shade.BackgroundTransparency = false, 1
+		blur.Size, blur.Enabled = 0, false
+	end
+end
+
 shade.Activated:Connect(function()
 	local panel = Modal.Current
 	if panel and not panel.Hold then

@@ -11,7 +11,7 @@ CELL, ROOM = 256, 244
 INK = (14, 18, 46)
 SHEETS = {
     "Gloss": ["ShopBasket_Glossy", "Book_Glossy_v2", "PetPaw_Glossy", "Gift_Glossy", "Settings_Glossy", "Trophy_Glossy", "Crown_Glossy", "Luck_2x_Glossy", "Cash_Glossy", "Trade_Glossy_v2", "Sound_Glossy", "Music_Glossy", "Energy_Glossy", "Target_Glossy", "Stats_Glossy", "Rocket_Glossy"],
-    "Gloss2": ["Check_Bold", "Cross_Bold", "Cursor_Hand_Bold", "Arrow_Forward_Bold", "*coin", "*mute:Sound_Glossy", "*mute:Music_Glossy", "@Barn", "@Road", "@Lock", "@Up", "@Fence", "@Home", "@Tails", "@Grip", "@Bull"],
+    "Gloss2": ["Check_Bold", "Cross_Bold", "Cursor_Hand_Bold", "Arrow_Forward_Bold", "*coin", "*mute:Sound_Glossy", "*mute:Music_Glossy", "@Barn", "@Road", "@Lock", "@Up", "@Fence", "Arrow_Back_Bold", "@Tails", "*pink:Energy_Glossy", "@Bull"],
 }
 
 
@@ -70,6 +70,16 @@ def coin(folder):
     return image
 
 
+def pink(folder, name):
+    image = Image.open(f"{folder}/{name}.png").convert("RGBA")
+    h, s, v = image.convert("RGB").convert("HSV").split()
+    warm = np.asarray(h).astype(int)
+    turned = np.where(warm < 60, (232 - (warm - 28) * .3), warm).astype("uint8")
+    out = Image.merge("HSV", (Image.fromarray(turned, "L"), s.point(lambda x: int(x * .72)), v)).convert("RGBA")
+    out.putalpha(image.getchannel("A"))
+    return out
+
+
 def mute(folder, name):
     image = Image.open(f"{folder}/{name}.png").convert("RGBA")
     grey = image.convert("L").point(lambda v: int(v * 0.75 + 40)).convert("RGB")
@@ -92,6 +102,8 @@ def main(folder):
                 cell = fit(outline(Image.open(f"{out}/{name[1:]}.png").convert("RGBA"), 19))
             elif name == "*coin":
                 cell = fit(navy(coin(folder)))
+            elif name.startswith("*pink:"):
+                cell = fit(navy(pink(folder, name[6:])))
             elif name.startswith("*mute:"):
                 cell = mute(folder, name[6:])
             else:

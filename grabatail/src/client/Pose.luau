@@ -189,21 +189,21 @@ function Pose.mix(a: Pose, b: Pose, k: number): Pose
 	return out
 end
 
-function Pose.place(root: CFrame, pose: Pose): { [string]: CFrame }
+function Pose.place(root: CFrame, pose: Pose, own: { Joint }?): { [string]: CFrame }
 	local at = { HumanoidRootPart = root }
-	for _, joint in rig do
+	for _, joint in own or rig do
 		at[joint.Part] = at[joint.From] * joint.C0 * (pose[joint.Name] or one) * joint.C1
 	end
 	return at
 end
 
-function Pose.grip(pose: Pose): Vector3
-	local at = Pose.place(one, pose)
+function Pose.grip(pose: Pose, own: { Joint }?): Vector3
+	local at = Pose.place(one, pose, own)
 	return ((at.RightHand * Vector3.new(0, -0.05, 0)) + (at.LeftHand * Vector3.new(0, -0.05, 0))) / 2
 end
 
-function Pose.sole(pose: Pose): number
-	local at = Pose.place(one, pose)
+function Pose.sole(pose: Pose, own: { Joint }?): number
+	local at = Pose.place(one, pose, own)
 	local low = math.huge
 	for _, side in { "RightFoot", "LeftFoot" } do
 		for z = -0.5, 0.5 do
@@ -221,6 +221,35 @@ function Pose.joints(character: Model): { [string]: any }
 		end
 	end
 	return found
+end
+
+function Pose.own(joints: { [string]: any }): { Joint }?
+	local list = {}
+	for index, joint in rig do
+		local real = joints[joint.Name]
+		if not real then
+			return nil
+		end
+		local c0, c1
+		if real:IsA("Motor6D") then
+			c0, c1 = real.C0, real.C1
+		else
+			local a, b = real.Attachment0, real.Attachment1
+			if not a or not b then
+				return nil
+			end
+			c0, c1 = a.CFrame, b.CFrame
+		end
+		list[index] = { Name = joint.Name, Part = joint.Part, From = joint.From, C0 = c0, C1 = c1:Inverse() }
+	end
+	return list
+end
+
+function Pose.shift(pose: Pose, own: { Joint }, hold: boolean): Vector3
+	if hold then
+		return Pose.grip(pose) - Pose.grip(pose, own)
+	end
+	return Vector3.new(0, Pose.sole(pose) - Pose.sole(pose, own), 0)
 end
 
 function Pose.apply(joints: { [string]: any }, pose: Pose)

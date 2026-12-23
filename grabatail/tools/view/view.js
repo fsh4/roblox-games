@@ -132,7 +132,7 @@ window.render = async (i) => {
     const src = tint(p.img, null, p.k); if (!src) continue;
     const t = await new THREE.TextureLoader().loadAsync(src); t.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: p.a, depthWrite: false, rotation: p.r }));
-    m.position.set(...p.at); m.scale.set(p.s, p.s, 1); scene.add(m);
+    m.position.set(...p.at); m.scale.set(p.s, p.h || p.s, 1); scene.add(m);
   }
   const cam = new THREE.PerspectiveCamera(s.cam.fov || 50, W / H, .1, 6000);
   if (s.cam.ortho) {

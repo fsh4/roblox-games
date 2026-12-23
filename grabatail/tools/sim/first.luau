@@ -4,6 +4,11 @@ local roblox = require("@lune/roblox")
 local Engine = World.Engine
 local phone = process.args[1] == "phone"
 World.load("build/game.rbxl", if phone then { 844, 390 } else nil, phone)
+local shape = process.env.SHAPE
+if shape then
+	local s = string.split(shape, ",")
+	Engine.Shape = roblox.Vector3.new(tonumber(s[1]), tonumber(s[2]), tonumber(s[3]))
+end
 World.boot()
 World.run(0.3)
 local p1 = World.join(1, "Farx")

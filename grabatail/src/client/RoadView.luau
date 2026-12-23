@@ -114,7 +114,7 @@ local function origin(piece: Road.Piece): CFrame
 	return CFrame.new(piece.X, 0, -piece.S)
 end
 
-local function spawn(road: Road.Road, item: Road.Item): Thing?
+local function make(road: Road.Road, item: Road.Item): Thing?
 	local base = road:frame(item.S, item.U, item.Y)
 	if item.Kind == "Coin" then
 		return { Item = item, Name = "Coin", Part = Models.take("Coin", extras), Base = base * CFrame.new(0, 2.6, 0), Spin = item.S * 0.05 }
@@ -135,6 +135,23 @@ local function spawn(road: Road.Road, item: Road.Item): Thing?
 		return { Item = item, Name = item.Name, Part = part, Base = base, Spin = 0 }
 	end
 	return nil
+end
+
+local function spawn(road: Road.Road, item: Road.Item): Thing?
+	local thing = make(road, item)
+	if thing and thing.Part then
+		if thing.Lid then
+			thing.Part.CFrame = thing.Base * Models.offset(thing.Name, 1)
+			thing.Lid.CFrame = thing.Base * Models.hinge("LuckyChest_Lid", 1, 0)
+		elseif item.Phase then
+			thing.Part.CFrame = road:frame(item.S, item.U, WHEEL) * Models.offset(thing.Name, 1)
+		elseif item.Kind == "Power" then
+			thing.Part.CFrame = thing.Base * Models.offset(thing.Name, 1)
+		elseif item.Kind == "Coin" or item.Kind == "Honey" then
+			thing.Part.CFrame = thing.Base
+		end
+	end
+	return thing
 end
 
 local function drop(thing: Thing)

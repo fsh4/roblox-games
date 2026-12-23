@@ -101,14 +101,15 @@ leapButton.Root.InputBegan:Connect(function(input)
 	end
 end)
 
-local home = Kit.group("GoHome", Vector2.new(1, 1), UDim2.new(1, -72, 1, -304), 176, 176)
-local homeButton = Kit.tile(home, "Home", "Home", "Orange", UDim2.new(), 172, function()
+local home = Kit.group("GoHome", Vector2.new(0, 1), UDim2.new(0, 8, 1, -2), 112, 44, "Bar", Kit.Bar)
+local homeButton = Kit.button(home, { W = 112, H = 44, Paint = "Orange", Text = "Home", TextSize = 24, TextAt = UDim2.fromOffset(42, -1), TextBox = UDim2.new(1, -50, 1, 0), Icon = "Home", IconSize = 34, IconAt = UDim2.fromOffset(24, 20), Name = "Home", Lip = 4, Radius = 22, Line = 2.5, Plain = true }, function()
 	local fn = Hud.Home
 	if fn then
 		fn()
 	end
 end)
-local homeKey = Kit.text(homeButton.Root, { Text = "H", Size = 40, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(12, 4), Box = UDim2.fromOffset(60, 44), Z = 8 })
+local homeKey = Kit.card(homeButton.Root, Theme.White, 7, 2, { Name = "Key", Size = UDim2.fromOffset(22, 22), Position = UDim2.new(1, 8, 0.5, -2), AnchorPoint = Vector2.new(0, 0.5), ZIndex = 8 })
+local homeLetter = Kit.text(homeKey, { Text = "H", Size = 18, Color = Theme.Ink, Line = 0, Z = 9 })
 home.Visible = false
 
 local all = { top, held, bar, streak, leap }
@@ -130,12 +131,10 @@ local function device(kind: string)
 	leapKey.Visible = not touch
 	leapKey.Text = if kind == "Pad" then "A" else "SPACE"
 	homeKey.Visible = not touch
-	homeKey.Text = if kind == "Pad" then "Y" else "H"
+	homeLetter.Text = if kind == "Pad" then "Y" else "H"
 	local scale = leap:FindFirstChildOfClass("UIScale") :: UIScale
 	scale.Scale = Kit.size("Hud") * (if touch then 1 else 0.68)
-	local wide, tile = 220 * scale.Scale, 176 * Kit.size("Hud")
 	leap.Position = UDim2.new(1, if touch then -34 else -28, 1, if touch then -28 else -24)
-	home.Position = UDim2.new(1, (if touch then -34 else -28) - (wide - tile) / 2, 1, (if touch then -28 else -24) - wide - 12)
 end
 table.insert(Input.Changed, device);
 (Workspace.CurrentCamera :: Camera):GetPropertyChangedSignal("ViewportSize"):Connect(function()
@@ -280,10 +279,25 @@ function Hud.hurt()
 	flash = 1
 end
 
+local combos = 0
 function Hud.combo(multiplier: number, count: number)
+	combos += 1
+	local mine = combos
 	streakText.Text = if count >= 2 then "x" .. string.format("%.1f", multiplier) .. " Combo" else ""
 	if count >= 2 then
 		Kit.pop(streak, 1.35)
+		task.delay(1.5, function()
+			local scale = streak:FindFirstChildOfClass("UIScale")
+			if mine ~= combos or not scale then
+				return
+			end
+			Kit.tween(scale, 0.2, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+			task.wait(0.22)
+			if mine == combos then
+				streakText.Text = ""
+				scale.Scale = Kit.size("Hud")
+			end
+		end)
 	end
 end
 

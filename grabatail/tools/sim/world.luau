@@ -116,7 +116,9 @@ function Engine.Body()
 	} do
 		local limb = part(model, r[1], Vector3.new(r[2], r[3], r[4]), at, r[5])
 		made[r[1]] = limb
-		motor(limb, r[6], made[r[7]], limb, CFrame.new(r[8], r[9], 0), CFrame.new(r[10], r[11], 0))
+		local s = Engine.Shape or Vector3.one
+		limb.Size *= s
+		motor(limb, r[6], made[r[7]], limb, CFrame.new(Vector3.new(r[8], r[9], 0) * s), CFrame.new(Vector3.new(r[10], r[11], 0) * s))
 	end
 	local head = made.Head
 	local function deco(size, offset, color)
@@ -442,6 +444,13 @@ local function dumpGui(item)
 			table.insert(kids, dumped)
 		end
 	end
+	if item.Name == "TailsBar" then
+		local function box(name, x, w, clear, list)
+			return { c = "Frame", n = name, p = { 0, x, 0, 12 }, s = w, a = { 0, 0 }, z = 1, r = 0, o = 0, b = { 0.07, 0.07, 0.08 }, t = clear, clip = false, auto = "None", k2 = list }
+		end
+		local round = { c = "UICorner", rad = { 0.5, 0 }, k2 = {} }
+		kids = { box("Roblox", 16, { 0, 44, 0, 44 }, 0.1, { round }), box("Chat", 68, { 0, 44, 0, 44 }, 0.1, { round }), box("Inset", 116, { 1, -116, 0, 46 }, 1, kids) }
+	end
 	out.k2 = kids
 	return out
 end
@@ -531,7 +540,7 @@ function World.snapshot(name, player, options)
 			local kids = {}
 			for _, label in item:GetChildren() do
 				if label.ClassName == "ImageLabel" and label.Size.X.Scale == 1 and label.ImageRectSize.X == 0 then
-					table.insert(flats, { at = { at.X, at.Y, at.Z }, s = item.Size.X.Scale, img = label.Image, k = color(label.ImageColor3), a = 1 - label.ImageTransparency, r = -math.rad(label.Rotation) })
+					table.insert(flats, { at = { at.X, at.Y, at.Z }, s = item.Size.X.Scale, h = item.Size.Y.Scale, img = label.Image, k = color(label.ImageColor3), a = 1 - label.ImageTransparency, r = -math.rad(label.Rotation) })
 					continue
 				end
 				local dumped = dumpGui(label)
@@ -541,6 +550,9 @@ function World.snapshot(name, player, options)
 			end
 			table.insert(boards, { at = { at.X, at.Y, at.Z }, w = item.Size.X.Scale, h = item.Size.Y.Scale, k2 = kids, far = item.MaxDistance })
 		elseif item.ClassName == "SurfaceGui" then
+			if (item.Parent.CFrame.Position - cf.Position).Magnitude > item.MaxDistance then
+				continue
+			end
 			local host = item.Parent
 			local x, y, z = host.Size.X / 2, host.Size.Y / 2, host.Size.Z / 2
 			local spots = {}

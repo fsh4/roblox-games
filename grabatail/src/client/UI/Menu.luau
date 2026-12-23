@@ -82,8 +82,8 @@ Shine.wag(giftTile.Icon :: ImageLabel, function()
 	return giftDot.Visible
 end, 0)
 
-local gear = Kit.group("Options", Vector2.new(0, 0), UDim2.new(0, 22, 0, if Kit.Phone then 58 else 64), 78, 78)
-Kit.button(gear, { W = 78, H = 78, Paint = "Grey", Icon = "Gear", IconSize = 70, IconAt = UDim2.fromScale(0.5, 0.5), Name = "Settings", Lip = 6, Radius = 16 }, function()
+local gear = Kit.group("Options", Vector2.new(0, 1), UDim2.new(0, 8, 1, -2), 44, 44, "Bar", Kit.Bar)
+Kit.button(gear, { W = 44, H = 44, Paint = "Dark", Icon = "Cog", IconSize = 34, IconAt = UDim2.fromScale(0.5, 0.5), Name = "Settings", Lip = 3, Radius = 22, Line = 2, Plain = true }, function()
 	Settings.open()
 end)
 
@@ -99,10 +99,12 @@ local rateText = Kit.text(coinText, { Text = "", Size = 42, Color = Theme.Cash, 
 coinText.Size, coinText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticSize.X
 rateText.Size, rateText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticSize.X
 
-local wild = Kit.group("Stampede", Vector2.new(1, 1), UDim2.new(1, -22, if touch then 0.62 else 1, if touch then 0 else -22), 190, 150)
-local wildIcon = Kit.icon(wild, "Bull", 112, UDim2.fromOffset(95, 52))
-local wildTime = Kit.text(wild, { Text = "", Size = 50, At = UDim2.fromOffset(0, 96), Box = UDim2.new(1, 0, 0, 50), Z = 5 })
-local wildName = Kit.text(wild, { Text = "", Size = 44, X = Enum.TextXAlignment.Right, At = UDim2.fromOffset(-190, -34), Box = UDim2.new(1, 190, 0, 46), Z = 5 })
+local wild = Kit.group("Stampede", Vector2.new(0.5, 1), UDim2.new(1, if touch then -60 else -66, 1, if touch then -100 else -20), 176, 62)
+local wildPill = Kit.new("Frame", { Name = "Pill", BackgroundColor3 = Theme.Slot, BackgroundTransparency = 0.25, Size = UDim2.fromScale(1, 1), Parent = wild })
+Kit.round(wildPill, 31)
+local wildIcon = Kit.icon(wild, "Bull", 78, UDim2.fromOffset(34, 28))
+local wildTime = Kit.text(wild, { Text = "", Size = 42, At = UDim2.fromOffset(64, 0), Box = UDim2.new(1, -74, 1, -2), Z = 5 })
+local wildName = Kit.text(wild, { Text = "", Size = 38, X = Enum.TextXAlignment.Right, At = UDim2.fromOffset(-264, -46), Box = UDim2.new(1, 264, 0, 40), Z = 5 })
 wildName.Visible = false
 
 local ask = Kit.group("Ask", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -40), 460, 130)
@@ -114,7 +116,7 @@ local function fire()
 		askPress()
 	end
 end
-local askButton = Kit.button(ask, { W = 420, H = 116, Paint = "Lime", Text = "Grab!", TextSize = 76, Icon = "Grip", IconSize = 136, IconAt = UDim2.fromOffset(40, 48), TextAt = UDim2.fromOffset(98, -2), TextBox = UDim2.new(1, -112, 1, 0), At = UDim2.fromScale(0.5, 0.5), Anchor = Vector2.new(0.5, 0.5), Name = "AskButton", Radius = 24, Lip = 11, Line = 6, Shine = 3.4 }, fire)
+local askButton = Kit.button(ask, { W = 420, H = 116, Paint = "Lime", Text = "Grab!", TextSize = 76, Icon = "Hand", IconSize = 112, IconAt = UDim2.fromOffset(52, 50), TextAt = UDim2.fromOffset(98, -2), TextBox = UDim2.new(1, -112, 1, 0), At = UDim2.fromScale(0.5, 0.5), Anchor = Vector2.new(0.5, 0.5), Name = "AskButton", Radius = 24, Lip = 11, Line = 6, Shine = 3.4 }, fire)
 local askKey = Kit.card(askButton.Root, Theme.White, 12, 5, { Name = "Key", Size = UDim2.fromOffset(52, 52), Position = UDim2.new(1, -16, 0, -18), AnchorPoint = Vector2.new(0.5, 0), ZIndex = 9 })
 local askLetter = Kit.text(askKey, { Text = "E", Size = 44, Color = Theme.Ink, Line = 0, Z = 10 })
 ask.Visible = false
@@ -136,7 +138,7 @@ function Menu.ask(text: string?, look: string?, icon: string?, press: (() -> ())
 		label.Text = text
 		label.TextSize = math.min(76, 306 / math.max(#text, 1) * 1.86)
 		askButton.Paint(look or "Lime")
-		Icons.set(askButton.Icon :: ImageLabel, icon or "Grip")
+		Icons.set(askButton.Icon :: ImageLabel, icon or "Hand")
 		if not ask.Visible then
 			ask.Visible = true
 			Kit.pop(ask, 0.6)

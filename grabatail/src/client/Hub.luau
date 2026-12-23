@@ -30,14 +30,17 @@ local RoadView = require(script.Parent.RoadView)
 local Run = require(script.Parent.Run)
 local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
+local Stage = require(script.Parent.Stage)
 local Store = require(script.Parent.Store)
 local Menu = require(script.Parent.UI.Menu)
 local Modal = require(script.Parent.UI.Modal)
 local Pets = require(script.Parent.UI.Pets)
 local Result = require(script.Parent.UI.Result)
+local Reveal = require(script.Parent.UI.Reveal)
 local Shop = require(script.Parent.UI.Shop)
 local Theme = require(script.Parent.UI.Theme)
 local Toast = require(script.Parent.UI.Toast)
+local Wipe = require(script.Parent.UI.Wipe)
 
 local Hub = {}
 local me = Players.LocalPlayer
@@ -199,7 +202,7 @@ local function choose()
 	if pick then
 		asking = "Gate" .. pick.World
 		local index = pick.World
-		Menu.ask("Grab!", "Lime", "Grip", function()
+		Menu.ask("Grab!", "Lime", "Hand", function()
 			Run.begin(index)
 		end)
 		return
@@ -246,7 +249,7 @@ local function choose()
 		Menu.ask("Max pets " .. Util.short(price), if Store.coins() >= price then "Lime" else "Grey", "Up", Pets.build)
 		return
 	end
-	if mine and near(Layout.gym(mine) * Vector3.new(0, 0, -4)) < 7 then
+	if mine and near(Layout.gym(mine).Position) < Layout.Ring then
 		Menu.ask("Train", "Orange", "Dumbbell", Gym.begin)
 		return
 	end
@@ -375,6 +378,21 @@ local function arrive(result: any, world: number, guest: boolean)
 	end)
 end
 
+local function tidy()
+	if Crate.On or Stage.On then
+		Guard.note("Tidy", "Crate")
+		Crate.clear()
+	end
+	if Reveal.shown() then
+		Reveal.hide()
+	end
+	if Result.shown() then
+		Result.hide()
+	end
+	Modal.mend()
+	Wipe.mend()
+end
+
 function Hub.sleepers(): number
 	local count = 0
 	for _, gate in gates do
@@ -393,9 +411,8 @@ function Hub.start()
 	Board.start()
 	Menu.Go = go
 	Run.Arrive = arrive
-	Run.Busy = function()
-		return Crate.On
-	end
+	Run.Busy = Crate.busy
+	Run.Tidy = tidy
 	Run.Held = function()
 		return Gym.On
 	end

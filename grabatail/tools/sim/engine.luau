@@ -153,6 +153,7 @@ local events = {
 	Sound = { "Ended" },
 	GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputEnded" },
 	GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" },
+	ScriptContext = { "Error" },
 	MarketplaceService = { "PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished" },
 	DataModel = { "Loaded" },
 	BasePart = { "Touched" },
@@ -253,7 +254,13 @@ method("DataModel", "IsLoaded", function()
 	return true
 end)
 method("DataModel", "BindToClose", function(inst, fn)
-	Engine.CloseHandler = fn
+	local before = Engine.CloseHandler
+	Engine.CloseHandler = function()
+		if before then
+			Engine.task.spawn(before)
+		end
+		fn()
+	end
 end)
 stored("GuiService", "TouchControlsEnabled", true)
 stored("GuiService", "SelectedObject", nil)
@@ -628,10 +635,12 @@ local function stepTweens()
 		local item = tweens[index]
 		local x = math.clamp((Engine.Time - item.at) / math.max(item.info.Time, 1e-3), 0, 1)
 		local eased = curve(item.info.Style, item.info.Direction, x)
-		for key, value in item.goals do
-			item.inst[key] = mix(item.from[key], value, eased)
-		end
-		if x >= 1 then
+		local alive = pcall(function()
+			for key, value in item.goals do
+				item.inst[key] = mix(item.from[key], value, eased)
+			end
+		end)
+		if x >= 1 or not alive then
 			table.remove(tweens, index)
 			item.tween.Completed:Fire()
 		end

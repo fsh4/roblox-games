@@ -16,7 +16,15 @@ World.server("Data").get(p).Runs = 5
 local FAULTS = {
 	{ "Lobby", "step" }, { "Pen", "step" }, { "Guide", "step" }, { "Others", "step" }, { "Crate", "play" }, { "Crate", "step" }, { "Crate", "clear" }, { "UI.Reveal", "show" },
 	{ "UI.Result", "show" }, { "Camera", "release" }, { "Others", "best" }, { "Beast", "new", true }, { "Rider", "new", true }, { "UI.Hud", "start", true }, { "UI.Hud", "live" }, { "Sky", "set" },
-	{ "UI.Hud", "stop" }, { "RoadView", "reset", true },
+	{ "UI.Hud", "stop" }, { "RoadView", "reset", true }, { "Mover", "flush" }, { "Avatar", "rest" }, { "Avatar", "set", true }, { "Stage", "show" }, { "Stage", "step" }, { "Stage", "hide" }, { "UI.Reveal", "open" }, { "UI.Reveal", "done" },
+	{ "UI.Wipe", "close" }, { "Camera", "step" }, { "Pen", "refresh" }, { "Runs", "stats", server = true }, { "Tell", "to", server = true, only = "Result" }, { "Money", "add", server = true },
+	{ "Character", "gone", act = function()
+		p.Character:Destroy()
+	end }, { "Clock", "spikes", act = function()
+		for _ = 1, 4 do
+			Engine.step(2.5)
+		end
+	end },
 }
 local box = p.PlayerGui:FindFirstChild("Result", true)
 local bad, count = 0, 0
@@ -28,10 +36,16 @@ for index, fault in FAULTS do
 	World.run(6, 30, function()
 		return Store.Offers == nil or Run.State ~= "Hub"
 	end)
-	local module = World.module(ctx, fault[1])
+	local module = if fault.act then {} elseif fault.server then World.server(fault[1]) else World.module(ctx, fault[1])
 	local good = module[fault[2]]
 	local function snap()
-		module[fault[2]] = function()
+		if fault.act then
+			return
+		end
+		module[fault[2]] = function(...)
+			if fault.only and select(2, ...) ~= fault.only then
+				return good(...)
+			end
 			error("broken on purpose")
 		end
 	end
@@ -52,8 +66,11 @@ for index, fault in FAULTS do
 		if sim and Run.State == "Run" and sim.Phase ~= "Over" then
 			sim.Grip = 0
 		end
-		return not box.Visible and Run.State ~= "Hub"
+		return not box.Visible and Run.State ~= "Hub" and not (fault.act and Run.State == "Result")
 	end)
+	if fault.act then
+		fault.act()
+	end
 	World.run(9, 30, function()
 		return not box.Visible
 	end)
@@ -65,6 +82,12 @@ for index, fault in FAULTS do
 		end)
 	end
 	World.run(12)
+	if not p.Character or not p.Character:FindFirstChild("HumanoidRootPart") then
+		bad += 1
+		print("DEAD", fault[1], "no character")
+		World.run(5)
+		continue
+	end
 	local humanoid = p.Character:FindFirstChildOfClass("Humanoid")
 	local root = p.Character.HumanoidRootPart
 	World.within(ctx, Modal.shut)

@@ -16,6 +16,7 @@ local Worlds = require(Shared.Worlds)
 local Badges = require(script.Parent.Badges)
 local Characters = require(script.Parent.Characters)
 local Data = require(script.Parent.Data)
+local Faults = require(script.Parent.Faults)
 local Money = require(script.Parent.Money)
 local News = require(script.Parent.News)
 local Pens = require(script.Parent.Pens)
@@ -217,17 +218,7 @@ local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 	return rows
 end
 
-local function finish(player: Player, quiet: boolean?)
-	local run = live[player]
-	if not run then
-		return
-	end
-	live[player] = nil
-	player:SetAttribute("Running", nil)
-	local profile = Data.get(player)
-	if not profile then
-		return
-	end
+local function close(player: Player, profile: Data.Profile, run: Run, quiet: boolean?)
 	local from = math.max(run.Start, 0)
 	local share = 1
 	if run.Lead then
@@ -279,11 +270,36 @@ local function finish(player: Player, quiet: boolean?)
 	Pens.changed(player)
 	Tell.others(player, "Stop", player.UserId)
 	Tell.to(player, "Result", {
-		Top = math.floor(top), Best = profile.Best, Before = bestBefore, Record = record, Coins = coins, New = run.New, Grip = Runs.max(player), Was = before, World = run.World, Safe = run.Safe, Catch = if prize then prize[#prize] else nil, List = prize, Crates = profile.Crates,
+		Top = math.floor(top), Best = profile.Best, Before = bestBefore, Record = record, Coins = coins, New = run.New, Grip = Runs.max(player), Was = before, World = run.World, Seed = if run.Lead then nil else run.Seed, Safe = run.Safe, Catch = if prize then prize[#prize] else nil, List = prize, Crates = profile.Crates,
 		Profile = { Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Runs = profile.Runs, Crates = profile.Crates, Max = Runs.max(player) },
 	})
+end
+
+local function finish(player: Player, quiet: boolean?)
+	local run = live[player]
+	if not run then
+		return
+	end
+	live[player] = nil
+	player:SetAttribute("Running", nil)
+	local profile = Data.get(player)
+	if not profile then
+		return
+	end
+	local ok, why = pcall(close, player, profile, run, quiet)
+	if not ok then
+		warn("[Runs] " .. tostring(why))
+		Faults.add("Server finish: " .. string.sub(tostring(why), 1, 200))
+		if not quiet then
+			local top = math.floor(math.max(run.Top, 0))
+			Tell.to(player, "Result", { Top = top, Best = profile.Best, Before = profile.Best, Record = false, Coins = 0, New = {}, Grip = Runs.max(player), Was = Runs.max(player), World = run.World, Seed = if run.Lead then nil else run.Seed, Safe = run.Safe, Crates = profile.Crates, Profile = {} })
+		end
+	end
+	if quiet then
+		return
+	end
 	offer(player)
-	for other, theirs in live do
+	for other, theirs in table.clone(live) do
 		if theirs.Lead == player then
 			finish(other)
 		end

@@ -50,6 +50,7 @@ function Rider.new(parent: Instance)
 		Root = CFrame.new(),
 		Pose = Pose.brace(0),
 		Guests = {} :: { { Set: (CFrame, Pose.Pose) -> () } },
+		Hold = false,
 		Last = "",
 		From = nil :: Pose.Pose?,
 		Since = 0,
@@ -189,7 +190,7 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 			self.From = nil
 		end
 	end
-	self.Root, self.Pose = root, pose
+	self.Root, self.Pose, self.Hold = root, pose, phase == "Drag" or (phase == "Wake" and self.Lay >= 0.2)
 	local hands = root * Pose.grip(pose)
 	self.Hands = hands
 	if mount and beast and phase == "Aim" then

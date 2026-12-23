@@ -82,7 +82,7 @@ def upload_image(path, name, creator_user_id):
     return upload_asset(path, name, creator_user_id, "Decal", "image/png", "Grab a Tail image")
 
 
-def upload_asset(path, name, creator_user_id, asset_type, mime, description="Grab a Tail asset"):
+def upload_asset(path, name, group, asset_type, mime, description="Grab a Tail asset"):
     """Upload one file as an asset (Decal png, Model glb/fbx, Audio ogg/mp3); polls the operation until done."""
     import uuid, time, os
     boundary = uuid.uuid4().hex
@@ -90,7 +90,7 @@ def upload_asset(path, name, creator_user_id, asset_type, mime, description="Gra
         "assetType": asset_type,
         "displayName": name,
         "description": description,
-        "creationContext": {"creator": {"userId": str(creator_user_id)}},
+        "creationContext": {"creator": {"groupId": str(group)}},
     })
     with open(path, "rb") as f:
         png = f.read()

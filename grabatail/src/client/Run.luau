@@ -58,6 +58,7 @@ local sent = 0
 local clock = 0
 local lesson = 0
 local ended = false
+local turn, seed = 0, 0
 local asked = false
 local world = 1
 local follow: number?
@@ -80,6 +81,7 @@ Run.Leave = nil :: (() -> ())?
 Run.Catch = nil :: (({ number }) -> ())?
 Run.Busy = nil :: (() -> boolean)?
 Run.Held = nil :: (() -> boolean)?
+Run.Tidy = nil :: (() -> ())?
 
 local function state(name: string)
 	Run.State = name
@@ -667,7 +669,7 @@ local function step(dt: number)
 	ride:crew(self.Hitch, true)
 	ride:step(r, view, moving)
 	if me.Character then
-		Avatar.set(me.Character, ride.Root, ride.Pose)
+		Avatar.set(me.Character, ride.Root, ride.Pose, ride.Hold)
 	end
 	RoadView.sync(r, self.S, self.Taken)
 	RoadView.step(self.S, moving, r, self.Clock)
@@ -795,18 +797,27 @@ local function count(profile: any, offer: any): Catch.Count
 	return { Metres = 0, Perfects = 0, Glove = Gloves.ByName[profile.Glove].Luck, Friends = friends, Pass = me:GetAttribute("Luck") == true, Stampede = offer.Luck.Stampede == true, Fell = false }
 end
 
-function Run.begin(index: number, quick: boolean?)
+local function fresh(): () -> boolean
+	turn += 1
+	local mine = turn
+	return function()
+		return turn == mine
+	end
+end
+
+function Run.begin(index: number, quick: boolean?): boolean
 	local offers = Store.Offers
 	if (Run.State ~= "Hub" and Run.State ~= "Result") or not offers or not offers[index] then
-		return
+		return false
 	end
 	local offer = offers[index]
 	Store.Offers = nil
 	Modal.shut()
 	local wiped = quick or index > 1
 	state("Run")
-	world = index
+	world, seed = index, offer.Seed
 	ended, asked = true, true
+	local live = fresh()
 	local r = getRoad()
 	local profile = Store.Profile
 	local function go()
@@ -851,11 +862,14 @@ function Run.begin(index: number, quick: boolean?)
 	end
 	if wiped then
 		Wipe.close(function()
-			go()
+			if live() then
+				go()
+			end
 		end)
 	else
 		Guard.run("Begin", go)
 	end
+	return true
 end
 
 function Run.follow(id: number)
@@ -903,11 +917,13 @@ function Run.home()
 end
 
 local function rescue()
+	Guard.note("Rescue", Run.State .. " " .. (if sim then sim.Phase else "none"))
 	if sim and not ended then
 		Guard.run("End", finish)
 	else
 		Net.send("End", 0, 0, "Fall")
 	end
+	fresh()
 	ended, asked, follow = true, true, nil
 	Guard.run("Modal", Modal.shut)
 	Guard.run("Input", Input.enable, false)
@@ -919,7 +935,8 @@ local function rescue()
 	Run.home()
 end
 
-local waited, broken = 0, 0
+local waited, broken, last = 0, 0, ""
+local PATIENCE = { Run = 5, Result = 1.6, Follow = 4 }
 local function stuck(): boolean
 	local now = Run.State
 	if now == "Run" then
@@ -945,7 +962,8 @@ local function settle()
 	if root and root.Anchored then
 		Avatar.free(character :: Model)
 	end
-	if (Workspace.CurrentCamera :: Camera).CameraType == Enum.CameraType.Scriptable then
+	local camera = Workspace.CurrentCamera :: Camera
+	if camera.CameraType == Enum.CameraType.Scriptable or camera.CameraSubject == nil or not camera.CameraSubject:IsDescendantOf(Workspace) then
 		Camera.release(humanoid)
 	end
 end
@@ -957,12 +975,22 @@ function Run.watch(dt: number)
 		return
 	end
 	broken = math.max(0, broken - dt * 0.2)
+	if last ~= Run.State then
+		last, waited = Run.State, 0
+	end
+	local before = waited
 	waited = if stuck() then waited + dt else 0
-	if waited > 9 then
+	if Run.State == "Run" and before < 1.2 and waited >= 1.2 then
+		Hud.hint("Bringing you home", 4)
+	end
+	if waited > ((PATIENCE :: any)[Run.State] or 3) then
 		waited = 0
 		rescue()
 	elseif Run.State == "Hub" then
 		settle()
+		if Run.Tidy then
+			Run.Tidy()
+		end
 	end
 end
 
@@ -1017,7 +1045,11 @@ function Run.start()
 			follow = leadId
 			joined = at
 			state("Follow")
+			local live = fresh()
 			Wipe.close(function()
+				if not live() then
+					return
+				end
 				RoadView.reset(getRoad(), at)
 				Camera.cut()
 				Camera.hold()
@@ -1028,6 +1060,10 @@ function Run.start()
 	end)
 	Net.on("Result", function(result)
 		local guest = Run.State == "Follow"
+		if Run.State == "Hub" or (result.Seed and result.Seed ~= seed) then
+			Store.patch(result.Profile)
+			return
+		end
 		if guest then
 			follow = nil
 			Hud.follow(false)
@@ -1043,7 +1079,11 @@ function Run.start()
 		end
 		state("Result")
 		Store.patch(result.Profile)
+		local live = fresh()
 		Wipe.close(function()
+			if not live() then
+				return
+			end
 			arrive()
 			if Run.Arrive then
 				Run.Arrive(result, world, guest)

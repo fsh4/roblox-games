@@ -26,12 +26,15 @@ local function screen(name: string, order: number): ScreenGui
 end
 Kit.Gui = screen("Tails", 5)
 Kit.Top = screen("TailsTop", 12)
+Kit.Bar = screen("TailsBar", 6)
+Kit.Bar.IgnoreGuiInset = false
+Kit.Bar.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 
-export type Kind = "Hud" | "Panel"
+export type Kind = "Hud" | "Panel" | "Bar"
 local kinds: { [Instance]: Kind } = {}
 local scales: { [UIScale]: Kind } = {}
 local strokes: { [UIStroke]: { Kind: Kind, Size: number } } = {}
-local sizes: { [Kind]: number } = { Hud = 1, Panel = 1 }
+local sizes: { [Kind]: number } = { Hud = 1, Panel = 1, Bar = 1 }
 Kit.Phone = false
 
 local function measure()

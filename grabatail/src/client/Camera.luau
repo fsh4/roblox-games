@@ -35,7 +35,15 @@ function Camera.release(subject: Humanoid?)
 	fresh = true
 end
 
+local function sound(at: Vector3): boolean
+	local far = at.Magnitude
+	return far == far and far < 1e6
+end
+
 function Camera.step(shot: Shot, dt: number, travel: Vector3)
+	if not sound(shot.Eye) or not sound(shot.Aim) or (shot.Eye - shot.Aim).Magnitude < 0.01 then
+		return
+	end
 	local camera = Workspace.CurrentCamera :: Camera
 	clock += dt
 	if camera.CameraType ~= Enum.CameraType.Scriptable then
@@ -52,6 +60,9 @@ function Camera.step(shot: Shot, dt: number, travel: Vector3)
 		fov = Util.approach(fov, shot.Fov, 5, dt)
 	end
 	roll = Util.approach(roll, shot.Roll or 0, 6, dt)
+	if not sound(eye) or not sound(aim) or (eye - aim).Magnitude < 0.01 or roll ~= roll or fov ~= fov then
+		eye, aim, fov, roll = shot.Eye, shot.Aim, shot.Fov, 0
+	end
 	local s = Fx.Shake * Fx.Shake
 	local jolt = Vector3.new(math.noise(clock * 24, 1), math.noise(clock * 24, 7), 0) * s * 3.2
 	camera.CFrame = CFrame.lookAt(eye + jolt, aim + jolt * 0.4) * CFrame.Angles(0, 0, roll + math.noise(clock * 20, 3) * s * 0.09)

@@ -48,28 +48,29 @@ try("hub floor", function()
 	require(SSS.Server.Hub).start()
 	return #workspace.Walk:GetChildren()
 end)
-try("r15 body, one size for everyone", function()
+try("everyone keeps their own body", function()
 	local Players = game:GetService("Players")
+	local Characters = require(SSS.Server.Characters)
+	local Pose = require(game:GetService("StarterPlayer").StarterPlayerScripts.Client.Pose)
 	local sizes = {}
-	for _, id in { 232083112, 1, 156 } do
-		local look = Players:GetHumanoidDescriptionFromUserIdAsync(id)
-		look.HeightScale, look.WidthScale, look.DepthScale, look.HeadScale = 1, 1, 1, 1
-		look.BodyTypeScale, look.ProportionScale = 0, 0
-		look.Torso, look.LeftArm, look.RightArm, look.LeftLeg, look.RightLeg = 0, 0, 0, 0, 0
-		local model = Players:CreateHumanoidModelFromDescriptionAsync(look, Enum.HumanoidRigType.R15)
-		local count, class = 0, ""
-		for _, item in model:GetDescendants() do
-			if item:IsA("AnimationConstraint") or item:IsA("Motor6D") then
-				count += 1
-				class = item.ClassName
-			end
+	for _, id in { 232083112, 1, 156, 261, 4358217520, 2, 1000001 } do
+		local ok, look = pcall(Players.GetHumanoidDescriptionFromUserIdAsync, Players, id)
+		if not ok then
+			table.insert(sizes, id .. " no look")
+			continue
 		end
-		assert(count == 15, count .. " joints")
-		local size = model.UpperTorso.Size
-		table.insert(sizes, string.format("%s %.2f x %.2f hip %.2f", class, size.X, size.Y, model.Humanoid.HipHeight))
+		local wide = look.WidthScale
+		local model = Players:CreateHumanoidModelFromDescriptionAsync(Characters.fit(look), Enum.HumanoidRigType.R15)
+		local wild, box = Characters.wild(model)
+		local joints = Pose.joints(model)
+		local own = Pose.own(joints)
+		assert(own and #own == 15, id .. " joints")
+		local pose = Pose.hang(0, 0)
+		local hold, foot = Pose.shift(pose, own, true), Pose.shift(pose, own, false)
+		assert(hold.Magnitude < 1.6 and foot.Magnitude < 1.6, id .. " shift " .. tostring(hold) .. tostring(foot))
+		table.insert(sizes, string.format("%d %s w%.2f box %.1f %.1f %.1f torso %.2f %s hold %.2f %.2f %.2f foot %.2f", id, joints.Waist.ClassName, wide, box.X, box.Y, box.Z, model.UpperTorso.Size.X, if wild then "WILD" else "own", hold.X, hold.Y, hold.Z, foot.Y))
 	end
-	assert(sizes[1] == sizes[2] and sizes[2] == sizes[3], table.concat(sizes, " | "))
-	return sizes[1]
+	return table.concat(sizes, " | ")
 end)
 try("sounds and pictures", function()
 	local Market = game:GetService("MarketplaceService")

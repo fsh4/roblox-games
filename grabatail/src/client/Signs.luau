@@ -6,8 +6,12 @@ local Theme = require(script.Parent.UI.Theme)
 
 local Signs = {}
 
-type Bill = { Gui: BillboardGui, Holder: Part, W: number, H: number, Near: number, Far: number, Now: number }
+type Bill = { Gui: BillboardGui, Holder: Part, W: number, H: number, Near: number, Far: number, Now: number, Max: number }
 local bills: { Bill } = {}
+local HUSH = 0.5
+local kept: Instance? = nil
+local screens: { SurfaceGui } = {}
+local REACH = 260
 
 function Signs.spot(at: CFrame, parent: Instance): Part
 	local part = Instance.new("Part")
@@ -28,8 +32,25 @@ function Signs.bill(at: Vector3, w: number, h: number, far: number, parent: Inst
 	gui.MaxDistance = far
 	gui.Adornee = holder
 	gui.Parent = holder
-	table.insert(bills, { Gui = gui, Holder = holder, W = w, H = h, Near = near or w * 2.9, Far = small or math.huge, Now = 1 })
+	table.insert(bills, { Gui = gui, Holder = holder, W = w, H = h, Near = near or w * 2.9, Far = small or math.huge, Now = 1, Max = far })
+	if kept and parent ~= kept then
+		gui.MaxDistance = HUSH
+	end
 	return gui
+end
+
+function Signs.hush(keep: Instance?)
+	kept = keep
+	for _, bill in bills do
+		bill.Gui.MaxDistance = if keep and bill.Holder.Parent ~= keep then HUSH else bill.Max
+	end
+	for index = #screens, 1, -1 do
+		if screens[index].Parent then
+			screens[index].MaxDistance = if keep then HUSH else REACH
+		else
+			table.remove(screens, index)
+		end
+	end
 end
 
 function Signs.step()
@@ -79,7 +100,8 @@ function Signs.screen(at: CFrame, w: number, h: number, pixels: number, parent: 
 	gui.CanvasSize = Vector2.new(w * pixels, h * pixels)
 	gui.LightInfluence = 0.15
 	gui.Brightness = 1
-	gui.MaxDistance = 260
+	gui.MaxDistance = if kept then HUSH else REACH
+	table.insert(screens, gui)
 	gui.Adornee = part
 	gui.Parent = part
 	return gui

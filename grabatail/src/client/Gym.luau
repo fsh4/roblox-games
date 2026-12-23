@@ -9,6 +9,7 @@ local Config = require(Shared.Config)
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
+local Assets = require(script.Parent.Assets)
 local Avatar = require(script.Parent.Avatar)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
@@ -80,6 +81,13 @@ local function dress(item: Rack, tier: number, grew: boolean)
 	part.CFrame = at * Models.offset(name, SCALE)
 	part.Parent = item.Folder
 	item.Part = part
+	local ring = Signs.spot(at * CFrame.new(0, 0.12, 0), item.Folder)
+	ring.Name = "Block"
+	ring.Size = Vector3.new(Layout.Ring * 2, 0.1, Layout.Ring * 2)
+	local dash = Instance.new("Decal")
+	dash.Face = Enum.NormalId.Top
+	dash.Texture = Assets.Images.Dash or ""
+	dash.Parent = ring
 	local blocks = Instance.new("Folder")
 	blocks.Name = "Block"
 	blocks.Parent = item.Folder
@@ -225,7 +233,7 @@ local function mine(dt: number)
 	if clock < 0.25 then
 		root *= CFrame.new(0, -(1 - clock / 0.25) * 2, 0)
 	end
-	Avatar.set(character, root, pose)
+	Avatar.set(character, root, pose, true)
 end
 
 local function theirs(dt: number)
@@ -239,7 +247,7 @@ local function theirs(dt: number)
 		else
 			guest.Clock += dt
 			local root, pose = hang(guest.Index, curve(guest.Clock / Config.Train.Beat % 1), guest.Clock)
-			Avatar.set(character, root, pose)
+			Avatar.set(character, root, pose, true)
 		end
 	end
 	for _, player in Players:GetPlayers() do

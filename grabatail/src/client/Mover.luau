@@ -14,13 +14,10 @@ end
 
 function Mover.flush()
 	if n > 0 then
-		for i = #parts, n + 1, -1 do
-			parts[i] = nil :: any
-			frames[i] = nil :: any
-		end
-		Workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+		local items, spots = parts, frames
+		parts, frames, n = {}, {}, 0
+		Workspace:BulkMoveTo(items, spots, Enum.BulkMoveMode.FireCFrameChanged)
 	end
-	n = 0
 end
 
 return Mover

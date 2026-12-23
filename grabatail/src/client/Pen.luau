@@ -199,7 +199,7 @@ end
 local function pick(yard: Yard, guest: Guest?): Vector3
 	local best, room = Vector3.zero, -math.huge
 	for _ = 1, 7 do
-		local at = Layout.keep(yard.Index, yard.Slots, Layout.spot(yard.Index, yard.Slots, math.random(), math.random()), if guest then guest.Round else 3)
+		local at = Layout.keep(yard.Index, yard.Slots, Layout.spot(yard.Index, yard.Slots, math.random(), math.random()))
 		local free = clear(yard, at, guest)
 		if free > room then
 			best, room = at, free
@@ -331,7 +331,7 @@ local function think(yard: Yard, guest: Guest, friend: Vector3?)
 	elseif friend and math.random() < 0.45 then
 		local away = (guest.At - friend) * FLAT
 		guest.Act = "Trot"
-		guest.Goal = Layout.keep(yard.Index, yard.Slots, friend + (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis) * (guest.Round + 3.5), guest.Round)
+		guest.Goal = Layout.keep(yard.Index, yard.Slots, friend + (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis) * (guest.Round + 3.5))
 	else
 		guest.Act = "Walk"
 		guest.Goal = pick(yard, guest)
@@ -376,7 +376,7 @@ local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
 			end
 		end
 	end
-	guest.At = Layout.keep(yard.Index, yard.Slots, guest.At, guest.Round)
+	guest.At = Layout.keep(yard.Index, yard.Slots, guest.At)
 	local swing = (yaw - guest.Yaw + math.pi) % (math.pi * 2) - math.pi
 	guest.Yaw += math.clamp(swing * 4, -2.6, 2.6) * dt
 	guest.Hop = math.max(0, guest.Hop - dt)

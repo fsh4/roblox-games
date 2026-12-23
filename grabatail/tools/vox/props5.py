@@ -217,18 +217,24 @@ def trolley():
 
 
 def plate():
-    """the round stage a crate opens on"""
-    m, p = one("StagePlate", 1.0, (-20, -7, -20), (20, 1, 20))
+    """the round barn-wood stage a crate opens on, laid over the paw circle"""
+    m, p = one("StagePlate", .5, (-42, 0, -42), (42, 3, 42))
     r = np.sqrt(p.X ** 2 + p.Z ** 2)
     a = np.arctan2(p.Z, p.X)
-    p.put((r < 19) & (p.Y > -3) & (p.Y < -1), "4a3aa8")
-    p.paint((r > 17.6) & (np.floor((a + math.pi) / (math.pi / 18)) % 2 == 0), GOLD)
-    p.put((r < 16) & (p.Y > -2) & (p.Y < 0), "6a55d8")
-    p.put((r < 13) & (p.Y > -1) & (p.Y < 1), "ffffff")
-    p.paint((r < 13) & (p.Y > 0) & (r > 11.6), GOLD)
-    p.paint((r < 11.6) & (p.Y > 0), np.where((np.floor((a + math.pi) / (math.pi / 8)) % 2 == 0), pack("8a76f0"), pack("7a64e6")))
-    p.paint((r < 7) & (p.Y > 0), "ffe9a8")
-    p.put((r < 15 + p.Y * 1.8) & (p.Y < -2) & (p.Y > -7), "372a86")
+    row = np.floor((p.X + 42) / 6)
+    end = np.floor((p.Z + 42 + row % 3 * 9) / 27)
+    tone = (row * 7 + end * 5) % 3
+    p.put((r < 41) & (p.Y < 1), "6b4028")
+    p.put((r < 39) & (p.Y < 2), "b5784a")
+    p.paint((r < 39) & (p.Y > 1) & (tone == 1), "a96d42")
+    p.paint((r < 39) & (p.Y > 1) & (tone == 2), "c08453")
+    p.paint((r < 36) & (p.Y > 1) & ((p.X + 42) % 6 < 1), "8a5633")
+    p.paint((r < 36) & (p.Y > 1) & ((p.Z + 42 + row % 3 * 9) % 27 < 1), "8a5633")
+    p.paint((r >= 36) & (r < 39) & (p.Y > 1), "7d4c2c")
+    bulb = np.floor((a + math.pi) / (math.pi / 20))
+    spot = np.abs((a + math.pi) / (math.pi / 20) - bulb - .5) < .17
+    p.paint((r >= 36.6) & (r < 38.4) & (p.Y > 1) & spot, "ffe08a")
+    p.paint((r > 17.4) & (r < 19) & (p.Y > 1), "f3e3c4")
     return m
 
 

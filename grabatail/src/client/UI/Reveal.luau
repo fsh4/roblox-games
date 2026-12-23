@@ -78,6 +78,10 @@ function Reveal.open()
 	cover.Visible = true
 end
 
+function Reveal.shown(): boolean
+	return cover.Visible or box.Visible or bars[1].Visible
+end
+
 function Reveal.wait(text: string?)
 	skipText.Text = text or ""
 	skipBox.Visible = text ~= nil

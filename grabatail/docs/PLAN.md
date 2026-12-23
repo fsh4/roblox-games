@@ -1,8 +1,24 @@
-# GRAB A TAIL - plan (version 12 design)
+# GRAB A TAIL - plan (version 13)
 
 Universe 6019046692, place 17581720949. Older designs: `docs/archive` (v11 with the clip measurements).
 
-## Version 12 (this round)
+## Version 13 (owner's play test on a phone)
+| Complaint | What was done |
+|---|---|
+| Blank screen after a ride | A slow server answer could open the crate show over the lobby. Every ride now has its own token, late answers only update the profile, and a watcher repairs the lobby. Client faults are stored in the DataStore `Faults` (key `v<PlaceVersion>`). |
+| Flicker at the start and on the chest | Parts were left at the origin for a frame or doubled. `tools/sim/stray.luau` finds them: 7 in version 12, 0 now. |
+| Crate scene | A round wooden stage in the real lobby, dusk behind the animal, other players hidden for that moment. |
+| Training bar inside the pen | On the lawn opposite the pen gate, dashed white ring. |
+| HOME button | Orange pill with the pack's return arrow, top bar row at the left. |
+| Settings button | Dark circle in the top bar row (`Kit.Bar`, TopbarSafeInsets). |
+| Bull timer | Small dark pill above the jump button. |
+| Fist icon | Pack icons: pink bolt for Grip, white hand on Grab. |
+| Fat characters | Everyone keeps their own body. Scales are clamped to Roblox's own default ranges; only a body outside 4-6.8 high, 5 wide, 2.6 deep becomes the plain one; accessories over 6 studs are left out. Poses read the real joints, so hands and feet still fit (`Pose.own`, `Pose.shift`). |
+
+The game belongs to the group Saz Games (273225384): new assets must be uploaded to the group, assets of the user account do not load.
+Next: the admin panel.
+
+## Version 12
 The owner approved the research list and left every open answer to us ("answer them yourself, take what fits the balance"). Hard wishes: trailer 1 -> 3, a bigger crate show with nothing in front of the camera, a clean skip setting, coloured global chat line for very rare wins, 3 new looks, a training station like the Folk pull-up pack, better VFX and SFX.
 
 ### Decisions
@@ -93,10 +109,10 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 
 ## Tech
 - `Guard.luau` runs every lobby and ride part on its own, so one error cannot stop the others. `Run.watch` brings a player who is stuck for 9 s back to the lobby. The first time an error shows up it is printed as `[Guard]` in the F9 console.
-- Avatars are R15 with one fixed height and width; every pose is written on the joints before physics.
+- Avatars are R15 with the player's own body inside limits; every pose is written on the joints before physics.
 - Voxel models: `tools/vox` (python) -> GLB -> Open Cloud -> `.rbxm` in `assets/models`, so nothing is loaded from the web at runtime.
 - `tools/vox/check.py` looks for flicker (coplanar faces), loose parts and eyes that are not seated in the head.
-- Offline play tests in `tools/sim`: tests, pens, carts, gym, stage, trailer, balance, panels, long, multi, tour, worlds, reveals, moon, swing, aims, ear, back (falls and homes in a row, then the lobby UI and shop must work), rescue (breaks 18 functions on purpose, the player must still get back to a working lobby), savanna (new player reaches it for the first time), chain (many short rides). `tools/shots.sh` draws their frames.
+- Offline play tests in `tools/sim`: tests, pens, carts, gym, stage, trailer, balance, panels, long, multi, tour, worlds, reveals, moon, swing, aims, ear, back (falls and homes in a row, then the lobby UI and shop must work), rescue (breaks 18 functions on purpose, the player must still get back to a working lobby), stray (parts at the origin or doubled), monkey (random presses with a slow server), savanna (new player reaches it for the first time), chain (many short rides). `tools/shots.sh` draws their frames.
 - `tools/cloudtest.luau` checks a saved version on a real Roblox server before it is published.
 - Store pictures: `python3 tools/vox/poster.py <dir> icon_art t_rex t_pen t_moon home` from the frames of worlds 5, worlds 6, tour and first; `tools/storepage.py` uploads them.
 

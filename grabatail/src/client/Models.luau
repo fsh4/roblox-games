@@ -74,7 +74,9 @@ function Models.take(name: string, parent: Instance, scale: number?): MeshPart
 	local pool = pools[name]
 	local part = if pool then table.remove(pool) else nil
 	if not part then
-		part = Models.clone(name)
+		local fresh = Models.clone(name)
+		fresh.CFrame = away
+		part = fresh
 	end
 	local item = part :: MeshPart
 	item.Size = infos[name].size * (scale or 1)

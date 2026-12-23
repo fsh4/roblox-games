@@ -156,7 +156,7 @@ def both(rows):
 # name, x, z, yaw degrees, scale[, y]; y comes from the ground
 PLACES = [
     ("GateMeadow", 0, 6, 0, .85), ("ShopGloves", -56, 31, 180, SHOP), ("ShopTrade", 56, 31, 180, SHOP), *(("Zone", x, z, 0, 1 if n != "Cannon" else .75) for n, (x, z, _, _) in SPOTS.items()),
-    ("Cannon", 134, 44, 0, .8), ("Podium", 138, 72, 0, .55),
+    ("Cannon", 134, 44, 0, .8), ("Podium", 144, 72, 0, .55),
     ("LedgerBest", -146, 44, -90, .7), ("LedgerLuck", -146, 61, -90, .7), ("LedgerPen", -146, 78, -90, .7),
     *((f"Portal{n}", x, z, yaw, GATE) for n, (x, z, yaw) in GATES.items()),
     ("Windmill", -112, 214, -16, 1.2), ("Barn", -58, 222, -8, 1), ("Hay", -82, 204, 20, .9), ("Hay", -32, 206, 70, .9), ("GiantTree", 0, 236, 0, .62), ("Ferris", 96, 218, 12, .95),
@@ -166,7 +166,7 @@ PLACES = [
     ("Reed", -26, 174.6, 0, 1), ("Reed", 27, 174.4, 90, 1), ("Reed", -72, 174.6, 0, 1), ("Reed", 73, 174.4, 0, 1), ("Reed", -120, 174.6, 0, 1), ("Reed", 121, 174.4, 0, 1),
 ] + both([
     ("Lantern", 19, 77.6, 0, .7), ("Lantern", 56, 77.6, 0, .7), ("Lantern", 104, 77.6, 0, .7), ("Lantern", 33, 50.6, 180, .7), ("Lantern", 73.5, 30, 180, .7), ("Lantern", 99, 30, 180, .7),
-    ("Oak", 78, 63, 0, .7), ("Bench", 64, 65, 90, .8), ("Flowers", 95, 53, 0, .9), ("Bush", 90, 69, 30, .8), ("Rock", 70, 73, 0, .5), ("Flowers", 68, 56, 50, .8), ("Flowers", 42, 70, 20, .8), ("Flowers", 117, 66, 30, .9), ("Bush", 106, 62, 0, .7),
+    ("Oak", 104, 62, 0, .7), ("Bench", 64, 65, 90, .8), ("Flowers", 88, 53, 0, .9), ("Bush", 93, 74, 30, .8), ("Rock", 52, 72, 0, .5), ("Flowers", 68, 56, 50, .8), ("Flowers", 48, 62, 20, .8), ("Flowers", 117, 66, 30, .9), ("Bush", 114, 74, 0, .7),
     # the strips between the pens
     ("Lantern", 56, 96, 180, .7), ("Bush", 56, 106, 0, .7), ("Flowers", 56, 115, 20, .7), ("Pine", 56, 126, 0, .62), ("Flowers", 56, 138, 70, .7), ("Bush", 56, 148, 40, .7), ("Pine", 56, 160, 0, .5),
     ("Lantern", 104, 96, 180, .7), ("Bush", 104, 106, 60, .7), ("Flowers", 104, 115, 0, .7), ("Cherry", 104, 127, 0, .5), ("Flowers", 104, 139, 10, .7), ("Bush", 104, 149, 0, .7), ("Pine", 104, 161, 0, .5),

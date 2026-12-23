@@ -28,12 +28,13 @@ local Store = require(script.Parent.Store)
 local Cards = require(script.Parent.UI.Cards)
 local Reveal = require(script.Parent.UI.Reveal)
 
-local Crate = { On = false }
+local Crate = { On = false, Beat = 0 }
 local me = Players.LocalPlayer
 local away = CFrame.new(0, -4000, 0)
 local WHITE = Color3.new(1, 1, 1)
 local INSIDE, UPRIGHT, CHEER = 14.5, 3, 2.2
 local HIGH, LONG, WIDE = 17, 25, 22
+local REST, OVER = 2.5, 14
 local SIDES = { Vector3.new(15, 0, 8), Vector3.new(-15, 0, 9), Vector3.new(3, 0, 16) }
 local NIGHT, DEEP = Util.hex("1d1857"), Util.hex("0d0a2c")
 
@@ -41,7 +42,7 @@ type Row = { Pet: Catch.Pet, How: string, Sold: number, Gold: boolean, Tier: num
 type Box = { Kind: string, Body: MeshPart, Lid: MeshPart, Side: Vector3, Late: number, Landed: boolean }
 type Extra = { Beast: Beast.Beast, Side: Vector3, From: Vector3, T: number }
 type Show = {
-	Rows: { Row }, Index: number, T: number, Beat: number, Clock: number, Boxes: { Box }, Extras: { Extra }, Beast: Beast.Beast?, Size: number, Dark: boolean,
+	Rows: { Row }, Index: number, T: number, Beat: number, Clock: number, Limit: number, Boxes: { Box }, Extras: { Extra }, Beast: Beast.Beast?, Size: number, Dark: boolean,
 	Shake: number, ShakeT: number, Open: number, Fly: CFrame, FlyV: Vector3, Pop: number, Shown: number, Told: boolean, Finished: boolean, Done: () -> (), Side: number, Orbit: number, Color: Color3, Tapped: number,
 }
 local show: Show?
@@ -139,6 +140,7 @@ function acts.Shake(row: Row, step: number, quiet: boolean)
 	s.Shake, s.ShakeT = step, 0
 	local colour = Util.hex(Script.Lights[math.min(step, #Script.Lights)])
 	paint(colour, step)
+	Stage.dusk(math.max(0.1, 0.34 - step * 0.06))
 	if row.Tier >= 3 then
 		Stage.tone(NIGHT, 5)
 	end
@@ -216,6 +218,7 @@ function acts.Show(row: Row, _: any, quiet: boolean)
 	swap(pet, pet.Size, false)
 	paint(color, 2 + row.Tier)
 	Stage.tone(color:Lerp(Color3.new(0, 0, 0), if row.Tier >= 4 then 0.5 else 0.3), 9)
+	Stage.dusk(0.42)
 	Stage.Spin = 1 + row.Tier * 0.35
 	Reveal.bars(false)
 	Reveal.show(pet, row.How, row.Sold)
@@ -256,6 +259,7 @@ local function begin(index: number)
 	if row.Full then
 		Stage.tone(if row.Gold then Util.hex("d98a12") else Util.hex("3f7bff"), 5, index == 1)
 		Stage.light(if row.Gold then Util.hex("ffe27a") else Util.hex("9fd4ff"), 66, 0.35)
+		Stage.dusk(0.34)
 		Stage.Spin = 1
 		Reveal.wait(prompt())
 		if row.Tier >= 3 then
@@ -342,15 +346,17 @@ end
 
 function Crate.play(list: { any }, done: () -> ())
 	local rows: { Row }, boxes: { Box } = {}, {}
+	local limit = OVER
 	for index, item in list do
 		local pet: Catch.Pet = item.Pet
 		local full = wanted(pet)
 		local gold = item.Count ~= nil and item.Count.Tenth == true
 		local tier = Script.tier(pet.Odds)
 		rows[index] = { Pet = pet, How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Beats = Script.make(pet, tier, full, index == 1, index == #list) }
+		limit += rows[index].Beats[#rows[index].Beats].At
 	end
 	show = {
-		Rows = rows, Index = 1, T = 0, Beat = 1, Clock = 0, Boxes = boxes, Extras = {}, Size = 0, Dark = false, Shake = 0, ShakeT = 9, Open = -1, Fly = away, FlyV = Vector3.zero,
+		Rows = rows, Index = 1, T = 0, Beat = 1, Clock = 0, Limit = limit, Boxes = boxes, Extras = {}, Size = 0, Dark = false, Shake = 0, ShakeT = 9, Open = -1, Fly = away, FlyV = Vector3.zero,
 		Pop = 9, Shown = 0, Told = false, Finished = false, Done = done, Side = 8.2, Orbit = 0, Color = WHITE, Tapped = 0,
 	}
 	Stage.show()
@@ -363,7 +369,7 @@ function Crate.play(list: { any }, done: () -> ())
 		end
 	end
 	Fx.Floor = Stage.At.Position.Y
-	Crate.On = true
+	Crate.On, Crate.Beat = true, os.clock()
 	Pen.Quiet = true
 	Camera.cut()
 	Camera.hold()
@@ -461,6 +467,9 @@ function Crate.step(dt: number)
 	s.Clock += dt
 	s.T += dt
 	s.Pop += dt
+	if s.Clock > s.Limit then
+		finish()
+	end
 	for _ = 1, 12 do
 		local row = s.Rows[s.Index]
 		local beat = row.Beats[s.Beat]
@@ -493,6 +502,11 @@ function Crate.step(dt: number)
 	shot(dt)
 	owner(dt)
 	Stage.step(dt, middle())
+	Crate.Beat = os.clock()
+end
+
+function Crate.busy(): boolean
+	return Crate.On and show ~= nil and os.clock() - Crate.Beat < REST
 end
 
 function Crate.bail()

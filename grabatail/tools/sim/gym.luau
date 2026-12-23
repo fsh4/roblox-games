@@ -3,6 +3,11 @@ local roblox = require("@lune/roblox")
 local World = require("./world")
 local phone = process.args[1] == "phone"
 World.load("build/game.rbxl", if phone then { 844, 390 } else { 1280, 720 }, phone)
+local shape = process.env.SHAPE
+if shape then
+	local s = string.split(shape, ",")
+	Engine.Shape = roblox.Vector3.new(tonumber(s[1]), tonumber(s[2]), tonumber(s[3]))
+end
 World.boot()
 World.run(0.3)
 local p1, p2 = World.join(1, "Farx"), World.join(2, "Mika")
@@ -38,8 +43,8 @@ end
 local function face(name, at)
 	World.snapshot(name, p1, { cf = roblox.CFrame.lookAt(at * roblox.Vector3.new(9.6, 8.6, -8.6), at * roblox.Vector3.new(0, 6.2, 0)), fov = 70 })
 end
-view("pen", 4, 13, -20, 6, 5, 12)
-view("top", 0, 60, 14, 0, 0, 15)
+view("pen", 10, 14, -52, 0, 5, -16)
+view("top", 0, 95, -10, 0, 0, -9)
 World.within(c1, function()
 	p1.Character:PivotTo(Layout.gym(index) * roblox.CFrame.new(0, 3, -5.5))
 end)

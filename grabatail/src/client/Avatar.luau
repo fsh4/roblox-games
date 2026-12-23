@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Rigs = require(Shared.Data.AnimalRigs) :: { [string]: any }
+local Guard = require(script.Parent.Guard)
 local Models = require(script.Parent.Models)
 local Pose = require(script.Parent.Pose)
 local Shade = require(script.Parent.Shade)
@@ -17,7 +18,7 @@ local me = Players.LocalPlayer
 
 type Tail = { Weld: Weld, Base: CFrame, Seed: number, Centre: CFrame }
 type Wear = { Folder: Folder, Tails: { Tail }, Worn: string, Glove: string }
-type Body = { Joints: { [string]: any }, Root: BasePart, Pose: Pose.Pose?, At: CFrame? }
+type Body = { Joints: { [string]: any }, Own: any, Root: BasePart, Pose: Pose.Pose?, At: CFrame? }
 
 local wears: { [Model]: Wear } = {}
 local bodies: { [Model]: Body } = {}
@@ -59,8 +60,10 @@ local function dress(player: Player, character: Model)
 			local arm = character:FindFirstChild(side) :: BasePart?
 			if arm then
 				local part = Models.clone("Glove" .. glove)
+				local k = math.clamp(math.max(arm.Size.X, arm.Size.Z) / 0.95, 0.7, 1.15)
+				part.Size *= k
 				part.CFrame = arm.CFrame
-				weld(part, arm, CFrame.new(0, 0.85, 0) * Models.offset("Glove" .. glove, 1))
+				weld(part, arm, CFrame.new(0, 0.85 * k, 0) * Models.offset("Glove" .. glove, k))
 				part.Parent = folder
 			end
 		end
@@ -83,7 +86,7 @@ local function dress(player: Player, character: Model)
 				part.Size = size * scale
 				part.CFrame = torso.CFrame
 				local spread = if #list == 1 then 0 else (index - (#list + 1) / 2) / (#list - 1) * 2
-				local base = CFrame.new(spread * 0.7, 0.05 + (1 - math.abs(spread)) * 0.25, 0.45) * CFrame.Angles(0, 0, -spread * 0.9) * CFrame.Angles(0.45, 0, 0)
+				local base = CFrame.new(spread * 0.35 * torso.Size.X, 0.05 + (1 - math.abs(spread)) * 0.25, torso.Size.Z * 0.46) * CFrame.Angles(0, 0, -spread * 0.9) * CFrame.Angles(0.45, 0, 0)
 				local joint = weld(part, torso, base * CFrame.new(spec.centre * scale))
 				part.Parent = folder
 				table.insert(wear.Tails, { Weld = joint, Base = base, Seed = index, Centre = CFrame.new(spec.centre * scale) })
@@ -99,17 +102,21 @@ function Avatar.body(character: Model): Body?
 		return found
 	end
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root then
+	if not root or not character.Parent then
 		return nil
 	end
-	local body: Body = { Joints = Pose.joints(character), Root = root }
+	local joints = Pose.joints(character)
+	local body: Body = { Joints = joints, Own = Pose.own(joints), Root = root }
 	bodies[character] = body
 	return body
 end
 
-function Avatar.set(character: Model, root: CFrame, pose: Pose.Pose)
+function Avatar.set(character: Model, root: CFrame, pose: Pose.Pose, hold: boolean?)
 	local body = Avatar.body(character)
 	if body then
+		if body.Own then
+			root *= CFrame.new(Pose.shift(pose, body.Own, hold == true))
+		end
 		body.Pose = pose
 		body.At = root
 		if not body.Root.Anchored then
@@ -217,11 +224,23 @@ local function play(name: string, speed: number)
 end
 
 function Avatar.start()
+	local function lose(model: Model)
+		bodies[model] = nil
+		wears[model] = nil
+		local dark = shades[model]
+		if dark then
+			dark.Part:Destroy()
+			shades[model] = nil
+		end
+	end
 	local function add(player: Player)
 		local function character(model: Model)
 			task.wait()
 			bodies[model] = nil
 			model:WaitForChild("LowerTorso", 10)
+			if not model.Parent then
+				return
+			end
 			dress(player, model)
 			shades[model] = Shade.new(3.6, 3.6, Workspace)
 			if player == me then
@@ -229,13 +248,7 @@ function Avatar.start()
 			end
 			model.AncestryChanged:Connect(function(_, parent)
 				if parent == nil then
-					bodies[model] = nil
-					wears[model] = nil
-					local dark = shades[model]
-					if dark then
-						dark.Part:Destroy()
-						shades[model] = nil
-					end
+					lose(model)
 				end
 			end)
 		end
@@ -255,15 +268,15 @@ function Avatar.start()
 	for _, player in Players:GetPlayers() do
 		task.spawn(add, player)
 	end
-	RunService.PreSimulation:Connect(function(dt)
+	local function posing(dt: number)
 		smile(dt)
 		for _, body in bodies do
 			if body.Pose then
 				Pose.apply(body.Joints, body.Pose)
 			end
 		end
-	end)
-	RunService.PreRender:Connect(function()
+	end
+	local function dressing()
 		local t = os.clock()
 		local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
 		for character, wear in wears do
@@ -285,7 +298,26 @@ function Avatar.start()
 				Shade.hide(dark)
 			end
 		end
-		Mover.flush()
+	end
+	local function tidy()
+		for _, list in { bodies :: any, wears :: any, shades :: any } do
+			for model in list do
+				if not model.Parent then
+					lose(model)
+				end
+			end
+		end
+	end
+	RunService.PreSimulation:Connect(function(dt)
+		if not Guard.run("Pose", posing, dt) then
+			tidy()
+		end
+	end)
+	RunService.PreRender:Connect(function()
+		if not Guard.run("Avatar", dressing) then
+			tidy()
+		end
+		Guard.run("Mover", Mover.flush)
 		local model = me.Character
 		local body = if model then bodies[model] else nil
 		local humanoid = if model then model:FindFirstChildOfClass("Humanoid") else nil

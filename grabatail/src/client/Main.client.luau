@@ -14,6 +14,7 @@ local Input = require(folder.Input)
 local Net = require(folder.Net)
 local Others = require(folder.Others)
 local Preload = require(folder.Preload)
+local Report = require(folder.Report)
 local Run = require(folder.Run)
 local Sky = require(folder.Sky)
 local Audio = require(folder.Sound)
@@ -23,6 +24,7 @@ local Modal = require(folder.UI.Modal)
 local Result = require(folder.UI.Result)
 local Toast = require(folder.UI.Toast)
 
+Report.start()
 Input.start()
 Store.start()
 Avatar.start()
@@ -34,7 +36,9 @@ Hub.start()
 Preload.start()
 
 Result.Again = function(world)
-	Run.begin(world, true)
+	if not Run.begin(world, true) then
+		Run.home()
+	end
 end
 Result.Home = Run.home
 
