@@ -77,6 +77,12 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		joints.Tail.Pivot = mark
 	end
 	local body = rig.parts.Body
+	local high = 0
+	for slot, spec in rig.parts do
+		if slot == "Body" or slot == "Head" then
+			high = math.max(high, spec.pivot.Y + spec.centre.Y + spec.size.Y / 2)
+		end
+	end
 	local hip = rig.parts.LegB.pivot.Y * size
 	folder.Parent = parent
 	local self = setmetatable({
@@ -90,6 +96,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		Base = body.pivot * size,
 		Long = body.size.Z * size,
 		Tall = (body.pivot.Y + body.centre.Y + body.size.Y / 2) * size,
+		High = high * size,
 		Scale = size,
 		Phase = math.random() * 6,
 		Clock = math.random() * 9,

@@ -61,9 +61,17 @@ end
 
 local function shot(dt: number)
 	local s = show :: Show
-	local near = if s.T < OPEN then math.clamp((s.T - DROP) / (OPEN - DROP), 0, 1) else 0
-	local eye = s.Home * CFrame.new(3.6, 9.4 - near * 1.4, -17.5 + near * 2.5)
-	local aim = s.Home * CFrame.new(0, if s.T < OPEN then 3.4 else 2.6, 0)
+	local beast = s.Beast
+	if beast then
+		local high = beast.High
+		local short = (Workspace.CurrentCamera :: Camera).ViewportSize.Y < 560
+		local far = math.clamp(math.max(high * 2, beast.Long * 1.7) + 1.5, 10, 30) * (if short then 1.42 else 1)
+		local eye, aim = s.Home * CFrame.new(far * 0.2, high * 0.5 + far * 0.24, -far), s.Home * CFrame.new(0, high * (if short then 0.45 else 0.52), 0)
+		Camera.step({ Eye = eye.Position, Aim = aim.Position, Fov = 56, Rate = 6 }, dt, Vector3.zero)
+		return
+	end
+	local near = math.clamp((s.T - DROP) / (OPEN - DROP), 0, 1)
+	local eye, aim = s.Home * CFrame.new(3.6, 9.4 - near * 1.4, -17.5 + near * 2.5), s.Home * CFrame.new(0, 3.4, 0)
 	Camera.step({ Eye = eye.Position, Aim = aim.Position, Fov = 62 - near * 8, Rate = 7 }, dt, Vector3.zero)
 end
 
@@ -179,11 +187,12 @@ function Crate.step(dt: number)
 		local turn = if k < 0.6 then (1 - k / 0.6) * math.pi * 2 else 0
 		beast:pose(s.Home * CFrame.Angles(0, -0.5 + turn, 0), 0, 0, 0, dt)
 		local grow = math.min(1, k / 0.3)
-		halo.Size = UDim2.fromScale(34 * grow, 34 * grow)
+		local wide = math.max(30, beast.High * 4.4) * grow
+		halo.Size = UDim2.fromScale(wide, wide)
 		rays.Rotation = t * 28
 		local holder = halo.Parent :: BasePart
 		local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
-		local mid = at + Vector3.new(0, 3.2, 0)
+		local mid = at + Vector3.new(0, beast.High * 0.5, 0)
 		Mover.put(holder, CFrame.new(mid + (mid - eye).Unit * 9))
 		if k > 0.18 and not s.Told then
 			s.Told = true

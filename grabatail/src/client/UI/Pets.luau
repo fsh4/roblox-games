@@ -23,7 +23,7 @@ local sure = 0
 local head = Kit.new("Frame", { Name = "Head", Size = UDim2.new(1, 0, 0, 80), ZIndex = 5, Parent = body })
 local count = Kit.text(head, { Text = "", Size = 44, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(6, 0), Box = UDim2.fromOffset(250, 78) })
 local rate = Kit.text(head, { Text = "", Size = 44, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(236, 0), Box = UDim2.fromOffset(300, 78) })
-local spotButton = Kit.button(head, { W = 372, H = 80, Paint = "Lime", Text = "", TextSize = 36, Icon = "Fence", IconSize = 74, IconAt = UDim2.fromOffset(50, 36), TextAt = UDim2.fromOffset(86, -1), TextBox = UDim2.new(1, -94, 1, 0), At = UDim2.new(1, -4, 0, 0), Anchor = Vector2.new(1, 0), Name = "Spot", Radius = 22, Lip = 8, Quiet = true }, function()
+local spotButton = Kit.button(head, { W = 372, H = 80, Paint = "Lime", Text = "", TextSize = 34, Icon = "Fence", IconSize = 74, IconAt = UDim2.fromOffset(50, 36), TextAt = UDim2.fromOffset(86, -1), TextBox = UDim2.new(1, -94, 1, 0), At = UDim2.new(1, -4, 0, 0), Anchor = Vector2.new(1, 0), Name = "Spot", Radius = 22, Lip = 8, Quiet = true }, function()
 	Pets.build()
 end)
 Kit.button(head, { W = 220, H = 80, Paint = "Blue", Text = "BEST", TextSize = 38, Icon = "Up", IconSize = 60, IconAt = UDim2.fromOffset(46, 36), TextAt = UDim2.fromOffset(74, -1), TextBox = UDim2.new(1, -84, 1, 0), At = UDim2.new(1, -392, 0, 0), Anchor = Vector2.new(1, 0), Name = "Best", Radius = 22, Lip = 8 }, function()
@@ -77,9 +77,11 @@ local function detail(profile: any)
 	local rank = Cards.rank(pet.Name)
 	local card = Cards.plate(side, rank, 32, { Size = UDim2.fromScale(1, 1), Line = 7 })
 	Kit.art(card, "Rays", 420, UDim2.new(0.5, 0, 0, 128), Theme.White, 0.72, 1)
-	Cards.animal(card, pet.Name, pet.Variant, 226, UDim2.new(0.5, 0, 0, 118), true, 4)
 	local title = Catch.title(pet)
-	Cards.title(card, pet, if #title > 18 then 34 else 44, UDim2.fromOffset(6, 224), UDim2.new(1, -12, 0, 50), nil, 5)
+	local long = #title > 17
+	Cards.animal(card, pet.Name, pet.Variant, if long then 204 else 226, UDim2.new(0.5, 0, 0, if long then 104 else 118), true, 4)
+	local label = Cards.title(card, pet, if long then 36 else math.min(44, 620 / #title), UDim2.fromOffset(6, if long then 198 else 224), UDim2.new(1, -12, 0, if long then 74 else 50), nil, 5)
+	label.TextWrapped = long
 	Kit.text(card, { Text = Cards.odds(pet.Odds), Size = 32, Color = Theme.White, At = UDim2.fromOffset(6, 270), Box = UDim2.new(1, -12, 0, 34), Z = 5 })
 	Kit.text(card, { Text = Cards.rate(Catch.income(pet)), Size = 48, Color = Theme.Cash, At = UDim2.fromOffset(6, 306), Box = UDim2.new(1, -12, 0, 50), Z = 5 })
 	Kit.button(card, { W = 320, H = 80, Paint = "Blue", Text = if pet.Barn then "PUT IN PEN" else "TO THE BARN", TextSize = 36, At = UDim2.new(0.5, 0, 1, -106), Anchor = Vector2.new(0.5, 1), Name = "Move" }, function()
@@ -130,7 +132,7 @@ fill = function()
 		Cards.animal(plate, pet.Name, pet.Variant, 160, UDim2.new(0.5, 0, 0, 82), true, 4)
 		if pet.Size > 1 then
 			local size = Catch.Sizes[pet.Size]
-			Kit.text(plate, { Text = string.upper(size.Name), Size = 28, Color = Util.hex(size.Color), X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(10, 4), Box = UDim2.new(1, -12, 0, 32), Z = 6 })
+			Kit.text(plate, { Text = string.upper(size.Name), Size = 25, Color = Util.hex(size.Color), X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(10, 4), Box = UDim2.new(1, -12, 0, 32), Z = 6 })
 		end
 		Kit.icon(plate, if pet.Barn then "Barn" else "Fence", 48, UDim2.new(1, -24, 0, 24), nil, 6)
 		Kit.text(plate, { Text = Cards.rate(Catch.income(pet)), Size = 34, Color = if pet.Barn then Theme.Soft else Theme.Cash, At = UDim2.new(0, 2, 1, -44), Box = UDim2.new(1, -4, 0, 38), Z = 5 })

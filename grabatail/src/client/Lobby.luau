@@ -14,6 +14,7 @@ local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
+local Veil = require(script.Parent.Veil)
 local Theme = require(script.Parent.UI.Theme)
 
 local Lobby = {}
@@ -148,7 +149,7 @@ local function people()
 end
 
 local function title(at: Vector3, top: string, low: string, color: Color3)
-	local gui = Signs.bill(at, 17, 5, 150, folder)
+	local gui = Signs.bill(at, 17, 5, 110, folder)
 	local one = Signs.line(gui, 0, 0.56, color)
 	one.Text = top
 	local two = Signs.line(gui, 0.56, 0.4, Theme.White)
@@ -184,6 +185,7 @@ function Lobby.sound(on: boolean)
 end
 
 function Lobby.start()
+	Veil.start(Workspace:WaitForChild("Hub"))
 	moving()
 	weather()
 	people()
@@ -204,6 +206,7 @@ end
 local sparkle = 0
 function Lobby.step(dt: number)
 	clock += dt
+	Veil.step(dt)
 	for _, item in spin do
 		Mover.put(item.Part, item.Step(clock))
 	end

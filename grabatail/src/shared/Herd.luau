@@ -8,7 +8,7 @@ local Herd = {}
 export type Entry = { Name: string, Weight: number, Rank: number }
 export type Luck = { Boost: number, Gold: string?, First: boolean?, Stampede: boolean? }
 
-local BEFORE, AFTER, SECRET = 0.22, 0.05, 1 / 700
+local BEFORE, AFTER, SECRET, OWN = 0.22, 0.05, 1 / 700, 2.6
 
 local pools: { { Entry } } = {}
 local sums: { number } = {}
@@ -17,7 +17,7 @@ for index, world in Worlds.List do
 	for _, info in Animals.List do
 		if not info.Rare then
 			local home = Worlds.Index[info.World]
-			local share = if world.Any then (home / 5) ^ 2 elseif home == index then 1 elseif home == index - 1 then BEFORE elseif home == index + 1 then AFTER else 0
+			local share = if world.Any then (if home == index then OWN else (home / 5) ^ 2) elseif home == index then 1 elseif home == index - 1 then BEFORE elseif home == index + 1 then AFTER else 0
 			if share > 0 then
 				local weight = Rarity.List[info.Rarity].Weight * share
 				sum += weight

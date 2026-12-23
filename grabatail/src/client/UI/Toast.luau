@@ -8,10 +8,12 @@ local Net = require(script.Parent.Parent.Net)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
+local Modal = require(script.Parent.Modal)
 local Theme = require(script.Parent.Theme)
 
 local Toast = {}
 local HIDE = UDim2.new(0.5, 0, 0, -170)
+local PATIENCE = 20
 
 local box = Kit.group("Toast", Vector2.new(0.5, 0), HIDE, 900, 84, "Hud", Kit.Top)
 box.ZIndex = 40
@@ -64,12 +66,16 @@ local function run()
 	end
 	busy = true
 	while #queue > 0 do
+		local since = os.clock()
+		while Modal.Current and os.clock() - since < PATIENCE do
+			task.wait(0.25)
+		end
 		local row = table.remove(queue, 1) :: { any }
 		local pet = row[2]
 		who.Text = string.upper(row[1]) .. " CAUGHT A"
 		local title = string.upper(Catch.title(pet))
 		what.Text = title
-		what.TextSize = math.min(48, 960 / #title)
+		what.TextSize = math.min(48, 930 / #title)
 		Cards.dye(what, pet)
 		odds.Text = Cards.odds(pet.Odds)
 		Icons.set(animal, Icons.animal(pet.Name, pet.Variant))

@@ -4,7 +4,7 @@ import sys
 
 import numpy as np
 
-MODULES = ("meadow", "savanna", "jungle", "snow", "dino")
+MODULES = ("meadow", "savanna", "jungle", "snow", "dino", "moon")
 
 
 def boxes(m):

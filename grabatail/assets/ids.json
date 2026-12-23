@@ -7,6 +7,10 @@
   "hash": "2422e5c48dbb4cb1",
   "id": 109108719510704
  },
+ "A_Axolotl": {
+  "hash": "c9dda05c70157903",
+  "id": 84016343292907
+ },
  "A_Capybara": {
   "hash": "c24c23c5186193d4",
   "id": 111550579401372
@@ -55,6 +59,14 @@
   "hash": "6241222dd444e99f",
   "id": 97893006173093
  },
+ "A_MoonBunny": {
+  "hash": "ca5a4b1fba9aabeb",
+  "id": 71437927714707
+ },
+ "A_MoonWolf": {
+  "hash": "0ca2ce84dde6c599",
+  "id": 121640221148736
+ },
  "A_Moose": {
   "hash": "a531f5557fb4b5a7",
   "id": 120698726634995
@@ -91,6 +103,10 @@
   "hash": "136d371d9223333d",
   "id": 73559944366637
  },
+ "A_RoboDog": {
+  "hash": "281725346e9dd102",
+  "id": 134227117541394
+ },
  "A_Sheep": {
   "hash": "261e3a99ed9ea2ee",
   "id": 88445116988120
@@ -98,6 +114,14 @@
  "A_SnowLeopard": {
   "hash": "bbd6fefd5938377d",
   "id": 123972002996355
+ },
+ "A_SpaceCat": {
+  "hash": "d56c0b93a3b022de",
+  "id": 120172694163235
+ },
+ "A_StarWhale": {
+  "hash": "1894307e34ff4d9a",
+  "id": 74890018355717
  },
  "A_Stegosaurus": {
   "hash": "70cf70c761dd029b",

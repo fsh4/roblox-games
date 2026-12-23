@@ -69,7 +69,7 @@ local function build()
 			at = CFrame.new(mouth * Vector3.new(0, 0, -15)) * CFrame.Angles(0, math.rad(gate.yaw) + math.pi, 0)
 			high = 26
 		end
-		local gui = Signs.bill(if index == 1 then at.Position + Vector3.new(0, high, 0) else mouth * Vector3.new(0, high, -4), 20, 6, 150, folder)
+		local gui = Signs.bill(if index == 1 then at.Position + Vector3.new(0, high, 0) else mouth * Vector3.new(0, high, -4), 20, 6, 84, folder)
 		local title = Signs.line(gui, 0, 0.6, Theme.White)
 		local line = Signs.line(gui, 0.6, 0.4, Theme.Gold)
 		gates[index] = { World = index, At = at, Title = title, Line = line, Board = gui, Name = "", Mouth = mouth }
@@ -329,6 +329,9 @@ function Hub.start()
 		return beast
 	end
 	table.insert(Run.Changed, function(state)
+		for index, gate in gates do
+			gate.Board.Enabled = index > 1 and state == "Hub"
+		end
 		Menu.show(state == "Hub" and me:GetAttribute("Loaded") == 1)
 		Lobby.sound(state == "Hub" or state == "Result")
 		refresh()

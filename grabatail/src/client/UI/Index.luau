@@ -84,7 +84,7 @@ fill = function()
 				Kit.round(spot, 26)
 			end
 			Cards.animal(plate, info.Name, 1, 176, UDim2.new(0.5, 0, 0, 80), mask ~= 0, 4)
-			Kit.text(plate, { Text = if mask ~= 0 then info.Show else "???", Size = 32, At = UDim2.new(0, 2, 1, -66), Box = UDim2.new(1, -4, 0, 34), Z = 5 })
+			Kit.text(plate, { Text = if mask ~= 0 then info.Show else "???", Size = math.min(32, 270 / #info.Show), At = UDim2.new(0, 2, 1, -66), Box = UDim2.new(1, -4, 0, 34), Z = 5 })
 			local dots = Kit.new("Frame", { Position = UDim2.new(0, 0, 1, -30), Size = UDim2.new(1, 0, 0, 20), ZIndex = 5, Parent = plate })
 			Kit.row(dots, 8, true, Enum.HorizontalAlignment.Center)
 			for variant, kind in Animals.Variants do
@@ -106,7 +106,7 @@ fill = function()
 end
 
 local rows = {}
-local faces: { [string]: string } = { Meadow = "Pig", Savanna = "Lion", Jungle = "Tiger", Snow = "Penguin", Dino = "TRex" }
+local faces: { [string]: string } = { Meadow = "Pig", Savanna = "Lion", Jungle = "Tiger", Snow = "Penguin", Dino = "TRex", Moon = "StarWhale" }
 for _, info in Worlds.List do
 	if faces[info.Name] then
 		table.insert(rows, { info.Name, string.upper(info.Name), faces[info.Name] .. ":N" })
@@ -124,12 +124,12 @@ local function first(name: string)
 		end
 	end
 end
-local tabs = Tabs.new(body, rows, 330, 76, function(key)
+local tabs = Tabs.new(body, rows, 318, 76, function(key)
 	world = key
 	first(key)
 	list.CanvasPosition = Vector2.zero
 	fill()
-end, "Blue", 148)
+end, "Blue", 126)
 
 function Index.open()
 	tabs.Set(world)

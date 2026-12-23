@@ -2,7 +2,7 @@ local Pure = require("./pure")
 local need = Pure.load()
 local Random = require("./engine").Random
 local Animals, Catch, Config, Gloves, Herd = need("Animals"), need("Catch"), need("Config"), need("Gloves"), need("Herd")
-local OPEN = { { 0, 1 }, { 4.5, 2 }, { 20, 3 }, { 33, 4 }, { 68, 5 } }
+local OPEN = { { 0, 1 }, { 4.5, 2 }, { 20, 3 }, { 33, 4 }, { 68, 5 }, { 115, 6 } }
 local CYCLE = 75
 local function play(seed: number, minutes: number)
 	local rng = Random.new(seed)

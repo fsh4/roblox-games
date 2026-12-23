@@ -61,6 +61,7 @@ function Chance.ask(name: string, variant: number, answer: (boolean) -> ())
 	Cards.animal(card, name, variant, 220, UDim2.fromScale(0.5, 0.5), true, 4)
 	local pet: Catch.Pet = { Id = 0, Name = name, Variant = variant, Size = 1, Odds = 2 }
 	title.Text = Catch.title(pet)
+	title.TextSize = math.min(50, 960 / #title.Text)
 	Cards.dye(title, pet)
 	panel.Open()
 	task.spawn(function()

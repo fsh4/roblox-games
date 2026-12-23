@@ -160,7 +160,7 @@ local function fill(yard: Yard)
 				beast:face("Idle")
 				local at, yaw = spot(yard.Index, slot)
 				local made = { Id = id, Beast = beast, Slot = slot, At = at, Yaw = yaw, Pet = pet, Hop = 0, Push = math.random() * 9 } :: any
-				made.Tag = tag(made, beast.Tall, yard.Folder)
+				made.Tag = tag(made, beast.High, yard.Folder)
 				yard.Guests[id] = made
 			end
 		end

@@ -521,12 +521,16 @@ function World.snapshot(name, player, options)
 		camera.CFrame = CFrame.lookAt(at + (options.orbit or Vector3.new(0, 4.4, 12)), at)
 	end
 	local cf = options.cf or camera.CFrame
-	local boards, plates, decals, beams = {}, {}, {}, {}
+	local boards, plates, decals, beams, flats = {}, {}, {}, {}, {}
 	for _, item in everything do
 		if item.ClassName == "BillboardGui" and item.Enabled then
 			local at = item.Parent.CFrame.Position + item.StudsOffset + item.StudsOffsetWorldSpace
 			local kids = {}
 			for _, label in item:GetChildren() do
+				if label.ClassName == "ImageLabel" and label.Size.X.Scale == 1 and label.ImageRectSize.X == 0 then
+					table.insert(flats, { at = { at.X, at.Y, at.Z }, s = item.Size.X.Scale, img = label.Image, k = color(label.ImageColor3), a = 1 - label.ImageTransparency, r = -math.rad(label.Rotation) })
+					continue
+				end
 				local dumped = dumpGui(label)
 				if dumped then
 					table.insert(kids, dumped)
@@ -571,7 +575,7 @@ function World.snapshot(name, player, options)
 			end
 		end
 	end
-	local puffs = {}
+	local puffs = flats
 	for _, row in Engine.Bursts do
 		local age = Engine.Time - row.t
 		if age < 0.8 then

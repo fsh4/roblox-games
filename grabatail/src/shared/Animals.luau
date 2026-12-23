@@ -27,12 +27,12 @@ export type Info = {
 }
 
 local ranks: { [string]: string } = {
-	Common = "Chicken Pig Zebra Crocodile Penguin Raptor",
-	Uncommon = "Duck Sheep Ostrich Giraffe Capybara RedPanda ArcticFox Moose Triceratops",
-	Rare = "Goat Rhino Peacock PolarBear Ankylosaurus Stegosaurus",
-	Epic = "Cow Lion Gorilla SnowLeopard",
-	Legendary = "Elephant Tiger Mammoth TRex",
-	Mythic = "Dragon",
+	Common = "Chicken Pig Zebra Crocodile Penguin Raptor MoonBunny",
+	Uncommon = "Duck Sheep Ostrich Giraffe Capybara RedPanda ArcticFox Moose Triceratops SpaceCat",
+	Rare = "Goat Rhino Peacock PolarBear Ankylosaurus Stegosaurus RoboDog",
+	Epic = "Cow Lion Gorilla SnowLeopard Axolotl",
+	Legendary = "Elephant Tiger Mammoth TRex MoonWolf",
+	Mythic = "Dragon StarWhale",
 	Secret = "Unicorn",
 }
 local rankOf: { [string]: number } = {}
@@ -41,7 +41,7 @@ for rank, names in ranks do
 		rankOf[name] = Rarity.Index[rank]
 	end
 end
-local base: { [string]: number } = { Meadow = 1, Savanna = 8, Jungle = 45, Snow = 220, Dino = 1000, Any = 7 }
+local base: { [string]: number } = { Meadow = 1, Savanna = 8, Jungle = 45, Snow = 220, Dino = 1000, Moon = 4500, Any = 7 }
 
 local function round(value: number): number
 	local step = 10 ^ math.max(0, math.floor(math.log10(value)) - 1)
@@ -88,6 +88,12 @@ local list: { Info } = {
 	a("TRex", "T-Rex", "Dino", 78, 7, 1.6, 20, 11, "Biped", "Roar", { "d9583f", "8a2f25" }, "Tiny arms. It cannot reach you.", { Smash = true }),
 	a("Dragon", "Dragon", "Dino", 84, 9, 1.5, 25, 11, "Fly", "Roar", { "3f6bff", "ffc53a" }, "It flies. You fly too.", { Fly = 10 }),
 	a("Unicorn", "Unicorn", "Any", 82, 14, 0.7, 40, 7, "Gallop", "Neigh", { "ff8fd0", "8fd8ff" }, "Nobody will believe you.", { Coins = true, Rare = true }),
+	a("MoonBunny", "Moon Bunny", "Moon", 84, 9, 1.0, 26, 7, "Bounce", "Squeak", { "ffffff", "ffd257" }, "One hop, half a mile.", { Hop = 2.6 }),
+	a("SpaceCat", "Space Cat", "Moon", 88, 8, 1.1, 27, 7, "Gallop", "Meow", { "f9a343", "d6722a" }, "Lands on its feet. Eventually.", { Sway = 6 }),
+	a("RoboDog", "Robo Dog", "Moon", 82, 12, 1.2, 29, 7, "Trot", "Beep", { "d3dceb", "4a5672" }, "Good boy. Version 2.0.", { Smash = true }),
+	a("Axolotl", "Axolotl", "Moon", 80, 11, 1.2, 31, 8, "Crawl", "Squeak", { "ffa8c6", "d1489a" }, "Always smiling. Never slowing.", { Sway = 8 }),
+	a("MoonWolf", "Moon Wolf", "Moon", 94, 7, 1.4, 34, 8, "Gallop", "Howl", { "56619c", "ffe27a" }, "The moon howls back.", { Hop = 2 }),
+	a("StarWhale", "Star Whale", "Moon", 86, 12, 1.5, 40, 12, "Fly", "Whale", { "5a55de", "ffe27a" }, "It swims through the stars.", { Fly = 10 }),
 }
 
 local Animals = { List = list, ByName = {} :: { [string]: Info }, Index = {} :: { [string]: number } }

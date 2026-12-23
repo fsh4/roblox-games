@@ -28,9 +28,12 @@ local root = p1.Character.HumanoidRootPart
 for _, spot in spots do
 	local at, to = Vector3.new(spot[2], 3.5, spot[3]), Vector3.new(spot[4], 3.5, spot[5])
 	root.CFrame = CFrame.new(at) * (CFrame.lookAt(at, to).Rotation)
-	World.run(0.7)
 	local back = (at - to).Unit
-	World.snapshot(spot[1], p1, { cf = CFrame.lookAt(at + back * 15 + Vector3.new(0, 7, 0), at + Vector3.new(0, 3, 0) - back * 6) })
+	local cf = CFrame.lookAt(at + back * 15 + Vector3.new(0, 7, 0), at + Vector3.new(0, 3, 0) - back * 6)
+	World.run(0.7, 30, function()
+		World.Engine.camera(c1).CFrame = cf
+	end)
+	World.snapshot(spot[1], p1, { cf = cf })
 end
 World.write(if phone then "build/mtour.json" else "build/tour.json")
 print("problems", World.problems())
