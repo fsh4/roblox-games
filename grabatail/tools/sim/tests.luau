@@ -298,5 +298,14 @@ Engine.in_(World.serverContext, Engine.CloseHandler)
 World.run(3)
 check("shutdown saves", Engine.Stores[store].u11.Profile.Coins == 4242 and Engine.Stores[store].u11.Lock == nil)
 World.run(80)
+World.within(World.serverContext, function()
+	World.server("Badges").reached(a, 7100)
+end)
+World.run(1)
+local badges = {}
+for _, badge in shared("Badges") do
+	badges[badge.Key] = Engine.Badges["11:" .. badge.Id] == true
+end
+check("badges follow the worlds reached", badges.Tail and badges.Savanna and badges.Jungle and not badges.Snow and not badges.Dino)
 check("boards filled", Engine.Stores[store .. "_Best"] and next(Engine.Stores[store .. "_Best"]) ~= nil)
 print(pass .. " passed, " .. fail .. " failed, problems " .. World.problems())

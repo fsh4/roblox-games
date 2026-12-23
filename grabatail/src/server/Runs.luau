@@ -9,6 +9,7 @@ local Grip = require(Shared.Grip)
 local Herd = require(Shared.Herd)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
+local Badges = require(script.Parent.Badges)
 local Characters = require(script.Parent.Characters)
 local Data = require(script.Parent.Data)
 local Tell = require(script.Parent.Tell)
@@ -105,6 +106,7 @@ local function learn(player: Player, profile: Data.Profile, run: Run, name: stri
 	if not Grip.owns(profile.Tails, name, variant) then
 		profile.Tails[name] = bit32.bor(profile.Tails[name] or 0, bit32.lshift(1, variant - 1))
 		table.insert(run.New, { name, variant })
+		Badges.give(player, "Tail")
 		Tell.to(player, "Patch", { Tails = profile.Tails, Max = Runs.max(player) })
 		if variant >= 3 or name == "Unicorn" then
 			Tell.others(player, "News", player.DisplayName, name, variant)
@@ -169,6 +171,7 @@ local function finish(player: Player, quiet: boolean?)
 	end
 	if profile.Best >= Worlds.List[2].From then
 		Track.step(player, "Savanna")
+		Badges.reached(player, profile.Best)
 	end
 	Runs.stats(player)
 	if quiet then
@@ -376,6 +379,7 @@ function Runs.start()
 		finish(player, true)
 		offers[player] = nil
 		Track.gone(player)
+		Badges.gone(player)
 		Tell.others(player, "Stop", player.UserId)
 	end)
 end

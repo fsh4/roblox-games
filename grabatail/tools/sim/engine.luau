@@ -399,6 +399,14 @@ for _, name in { "LogOnboardingFunnelStepEvent", "LogCustomEvent", "LogEconomyEv
 	end)
 end
 Engine.Analytics = {}
+Engine.Badges = {}
+method("BadgeService", "UserHasBadgeAsync", function(_, user, id)
+	return Engine.Badges[user .. ":" .. id] == true
+end)
+method("BadgeService", "AwardBadgeAsync", function(_, user, id)
+	Engine.Badges[user .. ":" .. id] = true
+	return true
+end)
 method("BindableEvent", "Fire", function(inst, ...)
 	signal(inst, "Event"):Fire(...)
 end)
