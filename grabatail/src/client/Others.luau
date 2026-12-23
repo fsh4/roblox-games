@@ -174,7 +174,15 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 				hitch[index] = (id + index * 5) % 12 + 1
 			end
 			r.Rider:crew(hitch, true)
-			local view: Rider.View = { S = s, U = mix(2), Y = mix(3), VS = speed, VU = 0, Phase = phase, T = 1, LeapT = if x[11] <= y[11] then mix(11) else y[11], Mount = mount, Hitch = hitch }
+			local carts = {}
+			for index = 13, 15 do
+				local code = y[index] or 0
+				local load = Animals.List[code // 10]
+				if near and load and Animals.Variants[code % 10] then
+					table.insert(carts, { K = code, Name = load.Name, Variant = code % 10 })
+				end
+			end
+			local view: Rider.View = { S = s, U = mix(2), Y = mix(3), VS = speed, VU = 0, Phase = phase, T = 1, LeapT = if x[11] <= y[11] then mix(11) else y[11], Mount = mount, Hitch = hitch, Cart = carts }
 			Others.Views[id] = view
 			if near or Others.Guests[id] then
 				r.Rider:step(road, view, dt)

@@ -6,6 +6,7 @@ local Road = require(Shared.Road)
 local Util = require(Shared.Util)
 local Beast = require(script.Parent.Beast)
 local Buddy = require(script.Parent.Buddy)
+local Carts = require(script.Parent.Carts)
 local Pose = require(script.Parent.Pose)
 local Rope = require(script.Parent.Rope)
 
@@ -20,6 +21,7 @@ export type View = {
 	LeapT: number,
 	Mount: { S: number, U: number, Y: number, V: number, VU: number, Mad: boolean, Name: string, Variant: number, Hot: number }?,
 	Hitch: { number },
+	Cart: { Carts.Load },
 	Swing: number?,
 	Level: number?,
 }
@@ -39,6 +41,7 @@ function Rider.new(parent: Instance)
 		Rope = Rope.new(parent),
 		Beast = nil :: Beast.Beast?,
 		Buddies = {} :: { Buddy.Buddy },
+		Carts = Carts.new(parent),
 		Loose = {} :: { { Buddy: Buddy.Buddy, At: Vector3, V: Vector3, T: number } },
 		Trail = {} :: { Vector3 },
 		Lay = 0,
@@ -54,6 +57,7 @@ function Rider.new(parent: Instance)
 		Feet = CFrame.new(),
 		Tip = Vector3.zero,
 		Catch = Vector3.zero,
+		Perch = nil :: Vector3?,
 	}, Rider)
 end
 
@@ -118,6 +122,7 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 			beast.Jump, beast.Pitch = stir * jolt * 0.16, -stir * jolt * 0.03
 		end
 		beast:pose(ground, mount.V, mount.VU, mount.Y, dt)
+		self.Perch = beast.Core.Position
 	end
 	self.Since += dt
 	if self.Last ~= phase then
@@ -212,7 +217,10 @@ function Rider.step(self: Rider, road: Road.Road, view: View, dt: number)
 			trail[#trail] = nil
 		end
 	end
-	local far = 0
+	self.Carts:set(view.Cart, self.Perch or root.Position)
+	local far = self.Carts:step(road, function(gap)
+		return trailAt(trail, gap)
+	end, foot, view.VS, dt)
 	local index = 0
 	local flat = phase == "Drag" or still or phase == "Leap"
 	local function follow(set: (CFrame, Pose.Pose) -> ())
@@ -272,6 +280,7 @@ function Rider.free(self: Rider, keep: boolean?)
 	for _, loose in self.Loose do
 		loose.Buddy:free()
 	end
+	self.Carts:free()
 	table.clear(self.Buddies)
 	table.clear(self.Loose)
 end

@@ -12,9 +12,13 @@ local Beast, Mover, Animals = World.module(client, "Beast"), World.module(client
 Engine.Context = client
 Animals = Engine.require(game:GetService("ReplicatedStorage").Shared.Animals)
 local roblox = require("@lune/roblox")
+local only = require("@lune/process").args[1] or ""
 local scenes = {}
 for index, info in Animals.List do
 	for variant, kind in Animals.Variants do
+		if only ~= "" and not string.find(only, kind.Id) then
+			continue
+		end
 		local folder = Engine.Instance.new("Folder")
 		folder.Parent = game:GetService("Workspace")
 		local beast = Beast.new(info.Name, variant, folder)

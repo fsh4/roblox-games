@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Audio = require(script.Parent.Parent.Sound)
+local Chat = require(script.Parent.Parent.Chat)
 local Net = require(script.Parent.Parent.Net)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
@@ -14,6 +15,7 @@ local Theme = require(script.Parent.Theme)
 local Toast = {}
 local HIDE = UDim2.new(0.5, 0, 0, -170)
 local PATIENCE = 20
+local FAR = 1000000
 
 local box = Kit.group("Toast", Vector2.new(0.5, 0), HIDE, 900, 84, "Hud", Kit.Top)
 box.ZIndex = 40
@@ -69,7 +71,7 @@ local function run()
 		end
 		local row = table.remove(queue, 1) :: { any }
 		local pet = row[2]
-		who.Text = row[1] .. " caught a"
+		who.Text = row[1] .. row[3]
 		local title = Catch.title(pet)
 		what.Text = title
 		what.TextSize = math.min(56, 1040 / #title)
@@ -90,16 +92,29 @@ local function run()
 	busy = false
 end
 
-function Toast.news(name: string, pet: Catch.Pet)
+local function banner(name: string, pet: Catch.Pet, line: string)
 	if #queue < 3 then
-		table.insert(queue, { name, pet })
+		table.insert(queue, { name, pet, line })
 		task.spawn(run)
+	end
+end
+
+function Toast.news(name: string, pet: Catch.Pet)
+	Chat.catch(name, pet, false)
+	banner(name, pet, " caught a")
+end
+
+function Toast.world(name: string, pet: Catch.Pet)
+	Chat.catch(name, pet, true)
+	if pet.Odds >= FAR then
+		banner(name, pet, " far away caught a")
 	end
 end
 
 function Toast.start()
 	Net.on("Toast", Toast.say)
 	Net.on("News", Toast.news)
+	Net.on("World", Toast.world)
 end
 
 return Toast

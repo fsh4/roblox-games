@@ -143,13 +143,13 @@ end
 
 local events = {
 	Players = { "PlayerAdded", "PlayerRemoving" },
-	Player = { "CharacterAdded" },
+	Player = { "CharacterRemoving", "CharacterAdded" },
 	Humanoid = { "Died" },
 	RunService = { "Heartbeat", "PreSimulation", "PreRender", "RenderStepped", "Stepped" },
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	UnreliableRemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	BindableEvent = { "Event" },
-	UserInputService = { "InputBegan", "InputChanged", "InputEnded", "WindowFocusReleased", "LastInputTypeChanged" },
+	UserInputService = { "InputBegan", "InputChanged", "InputEnded", "WindowFocusReleased", "LastInputTypeChanged", "JumpRequest" },
 	Sound = { "Ended" },
 	GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputEnded" },
 	GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" },
@@ -425,6 +425,24 @@ for _, name in { "LogOnboardingFunnelStepEvent", "LogCustomEvent", "LogEconomyEv
 end
 Engine.Analytics = {}
 Engine.Badges = {}
+Engine.Messages = {}
+Engine.Topics = {}
+method("MessagingService", "PublishAsync", function(_, topic, data)
+	table.insert(Engine.Messages, { topic, data })
+end)
+method("MessagingService", "SubscribeAsync", function(_, topic, fn)
+	Engine.Topics[topic] = { fn, Engine.Context }
+end)
+method("HttpService", "JSONEncode", function(_, value)
+	return require("@lune/serde").encode("json", value)
+end)
+method("HttpService", "JSONDecode", function(_, text)
+	return require("@lune/serde").decode("json", text)
+end)
+Engine.Gated = false
+method("PolicyService", "GetPolicyInfoForPlayerAsync", function()
+	return { ArePaidRandomItemsRestricted = Engine.Gated }
+end)
 method("BadgeService", "UserHasBadgeAsync", function(_, user, id)
 	return Engine.Badges[user .. ":" .. id] == true
 end)

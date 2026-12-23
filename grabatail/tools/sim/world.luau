@@ -457,7 +457,7 @@ local function parts(roots, focus, range)
 				if item.ClassName == "MeshPart" then
 					local row = meshes[item.MeshId]
 					if row then
-						table.insert(items, { glb = row[1], node = row[2], cf = { cf:GetComponents() }, size = { size.X, size.Y, size.Z }, alpha = 1 - math.max(item.Transparency, 0), shadow = item.CastShadow })
+						table.insert(items, { glb = row[1], node = row[2], cf = { cf:GetComponents() }, size = { size.X, size.Y, size.Z }, alpha = 1 - math.max(item.Transparency, 0), shadow = item.CastShadow, color = if item.TextureID == "" then color(item.Color) else nil })
 					end
 				else
 					local shape = "box"
@@ -518,7 +518,7 @@ function World.snapshot(name, player, options)
 			end
 		end
 	end
-	if player and camera.CameraType.Name ~= "Scriptable" and player.Character then
+	if player and camera.CameraType.Name ~= "Scriptable" and player.Character and not options.keep then
 		local at = player.Character.HumanoidRootPart.CFrame.Position + Vector3.new(0, 1.5, 0)
 		camera.CFrame = CFrame.lookAt(at + (options.orbit or Vector3.new(0, 4.4, 12)), at)
 	end

@@ -168,6 +168,19 @@ function Pose.cheer(t: number): Pose
 	)
 end
 
+function Pose.pull(u: number, t: number): Pose
+	local sway = sin(t * 2.6) * 0.05
+	local kick = sin(math.clamp(u, 0, 1) * math.pi)
+	return make(
+		A(-0.12 + u * 0.2, 0, sway),
+		A(0.2 + u * 0.34, 0, -sway),
+		{ Swing = 2.92 - u * 1.62, Out = 0.42 + u * 0.12, Bend = 0.08 + u * 1.78, Tilt = 0.12 },
+		{ Swing = 2.92 - u * 1.62, Out = 0.42 + u * 0.12, Bend = 0.08 + u * 1.78, Tilt = 0.12 },
+		{ Swing = -0.1 + kick * 0.75 + u * 0.2, Out = 0.04, Knee = 0.75 + kick * 0.5, Toe = -0.5 },
+		{ Swing = -0.02 + kick * 0.6 + u * 0.2, Out = 0.04, Knee = 0.95 + kick * 0.4, Toe = -0.5 }
+	)
+end
+
 function Pose.mix(a: Pose, b: Pose, k: number): Pose
 	local out: Pose = {}
 	for key, value in b do

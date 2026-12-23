@@ -49,6 +49,7 @@ function Pens.price(slots: number): number?
 end
 
 local FRONT = 5.5
+local GYM = { x = 13.4, z = 13.2, w = 8.4, d = 7.2, scale = 0.9 }
 local function back(slots: number): number
 	local _, house = Pens.house(slots)
 	return Pens.deep(slots) - house - 3.5
@@ -59,15 +60,29 @@ function Pens.spot(index: number, slots: number, u: number, v: number): Vector3
 	return Pens.at(index) * Vector3.new((u * 2 - 1) * wide, Pens.Floor, FRONT + 1 + v * (back(slots) - FRONT - 1))
 end
 
-function Pens.keep(index: number, slots: number, at: Vector3): Vector3
+function Pens.keep(index: number, slots: number, at: Vector3, room: number?): Vector3
 	local home = Pens.at(index)
 	local p = home:PointToObjectSpace(at)
 	local wide = Pens.Wide / 2 - 4
-	return home * Vector3.new(math.clamp(p.X, -wide, wide), Pens.Floor, math.clamp(p.Z, FRONT, back(slots)))
+	local x, z = math.clamp(p.X, -wide, wide), math.clamp(p.Z, FRONT, back(slots))
+	local left, deep = GYM.x - GYM.w - (room or 2), GYM.z + GYM.d + (room or 2)
+	if x > left and z < deep then
+		if x - left < deep - z then
+			x = left
+		else
+			z = deep
+		end
+	end
+	return home * Vector3.new(x, Pens.Floor, z)
 end
 
+function Pens.gym(index: number): CFrame
+	return Pens.at(index) * CFrame.new(GYM.x, Pens.Floor, GYM.z) * CFrame.Angles(0, math.pi / 2, 0)
+end
+Pens.Bar = GYM.scale
+
 function Pens.crate(index: number): CFrame
-	return Pens.at(index) * CFrame.new(0, Pens.Floor, 17)
+	return Pens.at(index) * CFrame.new(-3, Pens.Floor, 23)
 end
 
 function Pens.stand(index: number): CFrame

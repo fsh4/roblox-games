@@ -19,7 +19,7 @@ panel.Hold = true
 local body = panel.Body
 local plate = Kit.new("Frame", { Name = "Animal", Size = UDim2.fromOffset(250, 250), Position = UDim2.fromOffset(8, 6), ZIndex = 4, Parent = body })
 local title = Kit.text(body, { Text = "", Size = 62, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(286, 6), Box = UDim2.new(1, -290, 0, 66) })
-Kit.text(body, { Text = "Jump back in and keep your full luck, or go home with half of it.", Size = 40, Font = Theme.Body, Wrap = true, X = Enum.TextXAlignment.Left, Y = Enum.TextYAlignment.Top, At = UDim2.fromOffset(286, 80), Box = UDim2.new(1, -290, 0, 130) })
+Kit.text(body, { Text = "Jump back in and save your whole trailer, or go home with only your best animal.", Size = 40, Font = Theme.Body, Wrap = true, X = Enum.TextXAlignment.Left, Y = Enum.TextYAlignment.Top, At = UDim2.fromOffset(286, 80), Box = UDim2.new(1, -290, 0, 130) })
 local bar = Kit.bar(body, 590, 40, UDim2.fromOffset(286, 216), Theme.Bad)
 local decide: ((boolean) -> ())?
 local waiting = false

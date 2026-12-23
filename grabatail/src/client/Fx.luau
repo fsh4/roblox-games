@@ -7,7 +7,7 @@ local Util = require(Shared.Util)
 local Assets = require(script.Parent.Assets)
 local Mover = require(script.Parent.Mover)
 
-local Fx = { Shake = 0, Kick = 0 }
+local Fx = { Shake = 0, Kick = 0, Floor = 0 }
 
 local holder = Instance.new("Part")
 holder.Name = "Fx"
@@ -140,8 +140,8 @@ function Fx.step(dt: number)
 		else
 			chip.V -= Vector3.new(0, 110 * dt, 0)
 			chip.At += chip.V * dt
-			if chip.At.Y < 0.5 and chip.V.Y < 0 then
-				chip.At = Vector3.new(chip.At.X, 0.5, chip.At.Z)
+			if chip.At.Y < Fx.Floor + 0.5 and chip.V.Y < 0 then
+				chip.At = Vector3.new(chip.At.X, Fx.Floor + 0.5, chip.At.Z)
 				chip.V = Vector3.new(chip.V.X * 0.6, -chip.V.Y * 0.4, chip.V.Z * 0.6)
 			end
 			chip.Rot *= CFrame.Angles(chip.Spin.X * dt, chip.Spin.Y * dt, chip.Spin.Z * dt)

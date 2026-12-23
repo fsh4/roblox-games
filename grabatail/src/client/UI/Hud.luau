@@ -12,7 +12,9 @@ local Cards = require(script.Parent.Cards)
 local Chance = require(script.Parent.Chance)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
+local Powers = require(script.Parent.Powers)
 local Shine = require(script.Parent.Shine)
+local Slots = require(script.Parent.Slots)
 local Theme = require(script.Parent.Theme)
 
 local Hud = {}
@@ -51,6 +53,8 @@ Kit.row(heldRow, 16, true, Enum.HorizontalAlignment.Right)
 local _, luckText = Cards.chip(heldRow, "Clover", "1.00x", Theme.Clover, 52, 1)
 local _, coinText = Cards.chip(heldRow, "Coin", "0", Theme.Gold, 52, 2)
 
+Slots.build(held, 160)
+
 local bar = Kit.group("Grip", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -16), 660, 92)
 local barBack = Kit.card(bar, Theme.Empty, 14, 6, { Position = UDim2.fromOffset(52, 18), Size = UDim2.fromOffset(596, 58) })
 local barLag = Kit.card(barBack, Theme.White, 14, 0, { Size = UDim2.fromScale(1, 1), ZIndex = 2 })
@@ -60,6 +64,8 @@ Kit.new("Frame", { Name = "End", BackgroundColor3 = Theme.Ink, AnchorPoint = Vec
 local barText = Kit.text(barBack, { Text = "", Size = 50, Z = 6 })
 local barIcon = Kit.icon(bar, "Grip", 118, UDim2.fromOffset(50, 44), nil, 7)
 
+Powers.build(bar)
+
 local streak = Kit.group("Combo", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -112), 520, 66)
 local streakText = Kit.text(streak, { Text = "", Size = 60, Color = Theme.Gold })
 
@@ -68,8 +74,10 @@ local hintBox = Kit.group("Hint", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0.205, 
 local hintText = Kit.text(hintBox, { Text = "", Size = 66, Rich = true })
 hintBox.Visible = false
 
-local OUT, IN = UDim2.new(1, 520, 0, 190), UDim2.new(1, -20, 0, 190)
-local news = Kit.group("NewTail", Vector2.new(1, 0), OUT, 430, 134)
+local function shelf(out: boolean): UDim2
+	return UDim2.new(1, if out then 520 else -20, 0, 20 + 276 * Kit.size("Hud"))
+end
+local news = Kit.group("NewTail", Vector2.new(1, 0), shelf(true), 430, 134)
 local newsCard = Kit.card(news, Theme.White, 20, 6, { Size = UDim2.fromScale(1, 1) })
 Kit.fade(newsCard, Theme.Paint.Lime.Top, Theme.Paint.Lime.Face)
 Kit.round(Kit.studs(newsCard, 40, 0.72, 1), 20)
@@ -146,6 +154,7 @@ function Hud.start(sim: any, profile: any)
 	shownFar, shownCoins, shownLuck, shownWorld, shownHeld = -1, -1, -1, 0, ""
 	leapOk = nil
 	home.Visible = false
+	Slots.reset()
 	Hud.combo(1, 0)
 	Hud.held(sim.Last)
 	redden(0)
@@ -234,9 +243,11 @@ function Hud.live(sim: any, dt: number)
 	lag = if lag > part then math.max(part, lag - dt * 0.55) else part
 	barFill.Size = UDim2.fromScale(math.max(part, 0.001), 1)
 	barLag.Size = UDim2.fromScale(math.max(lag, 0.001), 1)
-	barText.Text = Util.short(math.ceil(sim.Grip))
-	barFill.BackgroundColor3 = if part > 0.5 then Theme.Gold:Lerp(Theme.Cash, (part - 0.5) * 2) else Theme.Bad:Lerp(Theme.Gold, part * 2)
-	low = part < 0.28 and sim.Phase == "Drag"
+	barText.Text = if sim.Rush then string.format("RUSH %.1f", sim.Boost) else Util.short(math.ceil(sim.Grip))
+	barFill.BackgroundColor3 = if sim.Rush then Color3.fromHSV(clock * 0.7 % 1, 0.6, 1) elseif part > 0.5 then Theme.Gold:Lerp(Theme.Cash, (part - 0.5) * 2) else Theme.Bad:Lerp(Theme.Gold, part * 2)
+	low = part < 0.28 and sim.Phase == "Drag" and not sim.Rush
+	Slots.live(sim)
+	Powers.live(sim)
 	flash = math.max(0, flash - dt * 3)
 	local beat = if low then 0.5 + math.sin(clock * 11) * 0.5 else 0
 	barIcon.Rotation = if low then math.sin(clock * 40) * 9 else math.sin(clock * 5) * 3
@@ -255,6 +266,10 @@ function Hud.live(sim: any, dt: number)
 			Kit.pop(home, 0.4)
 		end
 	end
+end
+
+function Hud.gate()
+	Kit.pop(far, 1.45, 0.45)
 end
 
 function Hud.guest(s: number)
@@ -332,9 +347,9 @@ local function showTail()
 		Icons.set(newsIcon, Icons.animal(name, variant))
 		newsTop.Text = if variant > 1 then Animals.Variants[variant].Name .. "!" else "New tail!"
 		newsLine.Text = "+" .. string.format("%.4g", Animals.bonus(name, variant) / 4) .. "% grip"
-		Kit.tween(news, 0.3, { Position = IN }, Enum.EasingStyle.Back)
+		Kit.tween(news, 0.3, { Position = shelf(false) }, Enum.EasingStyle.Back)
 		task.wait(if #queue > 1 then 0.9 else 1.5)
-		Kit.tween(news, 0.2, { Position = OUT }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		Kit.tween(news, 0.2, { Position = shelf(true) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.wait(0.22)
 	end
 	showing = false

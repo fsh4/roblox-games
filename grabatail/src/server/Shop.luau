@@ -1,6 +1,7 @@
 --!strict
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -59,7 +60,7 @@ function Shop.send(player: Player)
 	local open, streak = gift(profile)
 	Tell.to(player, "Profile", {
 		Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Worn = profile.Worn, Gloves = profile.Gloves, Glove = profile.Glove, Runs = profile.Runs,
-		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away,
+		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away, Crates = profile.Crates, Bar = profile.Bar, Gated = player:GetAttribute("Gated") == true,
 		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = scale(profile), Days = DAILY }, Gold = Runs.gold(), Road = Runs.Road,
 		Passes = { Grip = player:GetAttribute("Grip") == true, Coins = player:GetAttribute("Coins") == true, Luck = player:GetAttribute("Luck") == true },
 	})
@@ -112,6 +113,13 @@ function Shop.start()
 		look(player)
 		Runs.stats(player)
 		Track.step(player, "Joined")
+		local known, policy = pcall(function()
+			return PolicyService:GetPolicyInfoForPlayerAsync(player)
+		end)
+		if not known or policy.ArePaidRandomItemsRestricted then
+			player:SetAttribute("Gated", true)
+			Tell.to(player, "Patch", { Gated = true })
+		end
 		for _, item in Products.Passes do
 			if item.Id > 0 then
 				local ok, owns = pcall(function()
@@ -194,6 +202,8 @@ function Shop.start()
 		local profile = Data.get(player)
 		if profile and (key == "Music" or key == "Sound") and type(value) == "boolean" then
 			(profile.Set :: any)[key] = value
+		elseif profile and key == "Show" and (value == 1 or value == 2 or value == 3 or value == 4) then
+			profile.Set.Show = value
 		end
 	end)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, id, bought)

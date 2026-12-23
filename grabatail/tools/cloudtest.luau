@@ -14,7 +14,7 @@ try("models", function()
 		local folder = RS.Models:FindFirstChild("A_" .. name)
 		for key in rig.parts do
 			n += 1
-			for _, suffix in { "", "_G", "_D", "_R" } do
+			for _, suffix in { "", "_G", "_D", "_R", "_C", "_L", "_X" } do
 				local mesh = folder and folder:FindFirstChild(key .. suffix)
 				if not mesh and (suffix == "" or string.sub(key, 1, 4) ~= "Eyes") then
 					table.insert(bad, name .. "." .. key .. suffix)
@@ -149,17 +149,19 @@ try("swing", function()
 end)
 try("catch odds", function()
 	local Catch, Animals = require(Shared.Catch), require(Shared.Animals)
-	local rng, sizes, skins = Random.new(7), { 0, 0, 0, 0 }, { 0, 0, 0, 0 }
+	local rng, sizes, skins = Random.new(7), table.create(#Catch.Sizes, 0), table.create(#Animals.Variants, 0)
 	for id = 1, 100000 do
 		local pet = Catch.open(rng, id, "Pig", 1, 1, 1)
 		sizes[pet.Size] += 1
 		skins[pet.Variant] += 1
 	end
-	for index = 2, 4 do
-		local want, got = Catch.Sizes[index].Odds * 1e5, sizes[index]
-		assert(math.abs(got - want) < 5 * math.sqrt(want), "size " .. index .. " " .. got .. " not " .. want)
-		want, got = Animals.Variants[index].Odds * 1e5, skins[index]
-		assert(math.abs(got - want) < 5 * math.sqrt(want), "skin " .. index .. " " .. got .. " not " .. want)
+	for step, share in Catch.chances(false, 1) do
+		local want, got = share * 1e5, sizes[step]
+		assert(math.abs(got - want) < 5 * math.sqrt(want), "size " .. step .. " " .. got .. " not " .. want)
+	end
+	for step, share in Catch.chances(true, 1) do
+		local want, got = share * 1e5, skins[Animals.Ladder[step]]
+		assert(math.abs(got - want) < 5 * math.sqrt(want), "skin " .. step .. " " .. got .. " not " .. want)
 	end
 	return "sizes " .. table.concat(sizes, "/") .. " skins " .. table.concat(skins, "/")
 end)

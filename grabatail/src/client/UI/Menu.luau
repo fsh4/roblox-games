@@ -5,6 +5,8 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
+local Config = require(Shared.Config)
 local Gloves = require(Shared.Gloves)
 local Layout = require(Shared.Pens)
 local Stampede = require(Shared.Stampede)
@@ -100,7 +102,7 @@ rateText.Size, rateText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticS
 local wild = Kit.group("Stampede", Vector2.new(1, 1), UDim2.new(1, -22, if touch then 0.62 else 1, if touch then 0 else -22), 190, 150)
 local wildIcon = Kit.icon(wild, "Bull", 112, UDim2.fromOffset(95, 52))
 local wildTime = Kit.text(wild, { Text = "", Size = 50, At = UDim2.fromOffset(0, 96), Box = UDim2.new(1, 0, 0, 50), Z = 5 })
-local wildName = Kit.text(wild, { Text = "2x Luck!", Size = 44, Color = Theme.Clover, At = UDim2.fromOffset(-20, -34), Box = UDim2.new(1, 40, 0, 46), Z = 5 })
+local wildName = Kit.text(wild, { Text = "", Size = 44, X = Enum.TextXAlignment.Right, At = UDim2.fromOffset(-190, -34), Box = UDim2.new(1, 190, 0, 46), Z = 5 })
 wildName.Visible = false
 
 local ask = Kit.group("Ask", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -40), 460, 130)
@@ -196,7 +198,8 @@ end
 
 local function offers(profile: any, coins: number)
 	local price = Layout.price(profile.Slots)
-	lure("PEN", price ~= nil and coins >= price)
+	local bar = Config.Train.Price[(profile.Bar or 1) + 1]
+	lure("PEN", (price ~= nil and coins >= price) or (bar ~= nil and coins >= bar))
 	local gift = false
 	for _, glove in Gloves.List do
 		if not profile.Gloves[glove.Id] and coins >= glove.Price then
@@ -241,6 +244,11 @@ local function tick(dt: number)
 	local on, left = Stampede.at(Workspace:GetServerTimeNow())
 	offers(Store.Profile, coins)
 	wildName.Visible = on
+	if on then
+		local kind = Stampede.Kinds[Stampede.kind(Workspace:GetServerTimeNow())]
+		wildName.Text = kind.Line
+		wildName.TextColor3 = Util.hex(kind.Color)
+	end
 	wildTime.TextColor3 = if on then Theme.Clover else Theme.White
 	wildTime.Text = string.format("%d:%02d", left // 60, math.floor(left % 60))
 	wildIcon.Rotation = if on then math.sin(os.clock() * 14) * 10 else 0
@@ -270,7 +278,7 @@ function Menu.start()
 		gripText.Text = Util.short(math.floor(profile.Max))
 		local count = 0
 		for _, mask in profile.Tails do
-			for bit = 0, 3 do
+			for bit = 0, #Animals.Variants - 1 do
 				if bit32.btest(mask, bit32.lshift(1, bit)) then
 					count += 1
 				end

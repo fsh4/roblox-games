@@ -3,7 +3,7 @@ local Worlds = require(script.Parent.Worlds)
 
 local LENGTH, BEND, HILL = 200, 32, 12
 
-export type Item = { Kind: string, S: number, U: number, Y: number, Key: number, Name: string?, Half: number, Who: number? }
+export type Item = { Kind: string, S: number, U: number, Y: number, Key: number, Name: string?, Half: number, Who: number?, Phase: number? }
 export type Piece = { Index: number, World: number, Id: string, Kind: string, X: number, S: number }
 
 local Road = {}
@@ -11,6 +11,9 @@ Road.__index = Road
 
 local kinds = { A1 = "A", A2 = "A", B = "B", C = "C", D = "D" }
 local ids = { "A1", "A2", "B", "C", "D" }
+local powers = { "Magnet", "Purse", "Helmet", "Balloon" }
+local BUSY = { 1.15, 1.1, 0.5 }
+local ROLL = 17
 
 function Road.new(seed: number)
 	return setmetatable({ Seed = seed, Pieces = {} :: { Piece }, Lists = {} :: { [number]: { Item } } }, Road)
@@ -71,6 +74,10 @@ local function add(list: { Item }, index: number, kind: string, s: number, u: nu
 	table.insert(list, { Kind = kind, S = s, U = u, Y = y, Key = index * 100 + #list, Name = name, Half = half, Who = who })
 end
 
+function Road.where(item: Item, clock: number): number
+	return if item.Phase then ROLL * math.sin(clock * 1.15 + item.Phase) else item.U
+end
+
 local function lane(rng: Random): number
 	return rng:NextInteger(-2, 2) * 9.5
 end
@@ -91,6 +98,10 @@ function Road.items(self: Road, index: number): { Item }
 	local slots = 5
 	local ramp = false
 	local early = index == 0
+	local beat = index % 3 + 1
+	local rocks = world.Rocks * BUSY[beat]
+	local gift = if index % 5 == 4 then "Chest" elseif index % 2 == 0 and index > 1 then "Power" else nil
+	local rolls = index > 3 and index % 3 == 1
 	for slot = 0, slots - 1 do
 		local s = piece.S + 24 + slot * 36 + rng:NextNumber(-4, 4)
 		local roll = rng:NextNumber()
@@ -106,7 +117,16 @@ function Road.items(self: Road, index: number): { Item }
 			row(s, if slot == 0 then 0 elseif slot == 1 then -9 else 9, 0)
 		elseif early and slot == 3 then
 			add(list, index, "Hitch", s, 0, 0, 0, nil, rng:NextInteger(1, 12))
-		elseif roll < 0.3 * world.Rocks then
+		elseif slot == 2 and gift then
+			local u = rng:NextInteger(-1, 1) * 11
+			add(list, index, gift, s, u, 0, 0, if gift == "Power" then powers[rng:NextInteger(1, #powers)] else "Chest", rng:NextInteger(1, 1000))
+			row(s - 34, u, 0)
+		elseif slot == 4 and rolls then
+			add(list, index, "Rock", s, 0, 0, 4.6, "Roll" .. world.Name)
+			list[#list].Phase = rng:NextNumber() * math.pi * 2
+		elseif beat == 3 and slot > 2 then
+			row(s, lane(rng), rng:NextInteger(-1, 1) * 10)
+		elseif roll < 0.3 * rocks then
 			local u = lane(rng)
 			rock(s, u)
 			local other = if u > 0 then u - 16 else u + 16
@@ -114,7 +134,7 @@ function Road.items(self: Road, index: number): { Item }
 				rock(s + rng:NextNumber(-2, 2), if math.abs(u) < 1 then 18 else -u)
 			end
 			row(s - 12, other, 0)
-		elseif roll < 0.42 * world.Rocks then
+		elseif roll < 0.42 * rocks then
 			local u = rng:NextInteger(0, 1) * 2 - 1
 			rock(s, u * 14)
 			rock(s + 2, u * 1)

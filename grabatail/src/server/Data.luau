@@ -20,7 +20,7 @@ export type Profile = {
 	Runs: number,
 	Grabs: number,
 	Gift: { Day: number, Streak: number },
-	Set: { Music: boolean, Sound: boolean },
+	Set: { Music: boolean, Sound: boolean, Show: number? },
 	Bought: { [string]: boolean },
 	Seed: number,
 	Chances: number,
@@ -32,6 +32,9 @@ export type Profile = {
 	Luckiest: number,
 	Seen: number,
 	Caught: number,
+	Crates: number,
+	Shiny: boolean,
+	Bar: number,
 }
 
 local Data = {}
@@ -42,8 +45,8 @@ local VERSION = 3
 local function fresh(): Profile
 	return {
 		Version = VERSION, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Grabs = 0,
-		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Friends = 0, Joined = os.time(),
-		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0,
+		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true, Show = 1 }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Friends = 0, Joined = os.time(),
+		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0, Crates = 0, Shiny = false, Bar = 1,
 	}
 end
 

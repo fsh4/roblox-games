@@ -9,6 +9,7 @@ local goal: { [string]: number } = {
 	Coin = -25.5, Honey = -20.5, Hitch = -19.5, New = -20.5, Record = -19.5, Lucky = -19.5, World = -19.5, Safe = -19.5, Jackpot = -19.5, Build = -19.5, Burst = -19.5, Knock = -21,
 	Grab = -21, Yank = -18.5, Swoosh = -18, Leap = -24, Latch = -19, Land = -22, Chain = -20.5, Perfect = -19.5, Boost = -16, Swing = -22.5, Snore = -22,
 	Warn = -22.5, Mad = -19.5, Tumble = -21, Swipe = -20.5, Smash = -20, Bonk = -19, Splat = -19, Cannon = -19,
+	Tame = -20, Room = -20, Rush = -19.5, Near = -23, Gate = -20.5, Power = -20.5, Chest = -20.5, Bell = -24, Heart = -21, Step = -22, Rep = -25,
 	Gallop = -24, Slide = -31.5, Wind = -26,
 }
 local cache: { [string]: number } = {}

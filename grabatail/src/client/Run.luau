@@ -10,6 +10,7 @@ local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Gloves = require(Shared.Gloves)
 local Products = require(Shared.Products)
+local Rarity = require(Shared.Rarity)
 local Road = require(Shared.Road)
 local Sim = require(Shared.Sim)
 local Stampede = require(Shared.Stampede)
@@ -36,6 +37,7 @@ local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.UI.Hud)
 local Modal = require(script.Parent.UI.Modal)
+local Powers = require(script.Parent.UI.Powers)
 local Result = require(script.Parent.UI.Result)
 local Wipe = require(script.Parent.UI.Wipe)
 
@@ -64,6 +66,10 @@ local dust = 0
 local hoof = 0
 local call = 0
 local moan = 0
+local best = 0
+local told = false
+local broke = false
+local rung: { [Sim.Mount]: boolean } = {}
 local HEAT = { "a6f24a", "ffd23c", "ff5fa2" }
 
 Run.State = "Hub"
@@ -71,7 +77,9 @@ Run.Changed = {} :: { (string) -> () }
 Run.Sleeper = nil :: ((number) -> Beast.Beast?)?
 Run.Arrive = nil :: ((any, number, boolean) -> ())?
 Run.Leave = nil :: (() -> ())?
-Run.Catch = nil :: ((number) -> ())?
+Run.Catch = nil :: (({ number }) -> ())?
+Run.Busy = nil :: (() -> boolean)?
+Run.Held = nil :: (() -> boolean)?
 
 local function state(name: string)
 	Run.State = name
@@ -109,9 +117,19 @@ local function release()
 		rider:free(true)
 		rider = nil
 	end
+	table.clear(rung)
 	Others.Mine = nil
 	Marks.hide()
 	Dial.hide()
+end
+
+local function aboard(self: Sim.Sim, k: number): boolean
+	for _, cargo in self.Cart do
+		if cargo.K == k then
+			return true
+		end
+	end
+	return false
 end
 
 local function take(mount: Sim.Mount, given: Beast.Beast?): Beast.Beast
@@ -139,7 +157,8 @@ local WORDS: { [string]: { Touch: string, Pad: string, Keys: string, Time: numbe
 	Steer = { Touch = "<y>Slide your thumb</y> to steer", Pad = "Steer with the <y>left stick</y>", Keys = "Steer with <y>A</y> and <y>D</y>", Time = 3.5 },
 	Leap = { Touch = "<y>Tap</y> to leap to the next <g>tail</g>!", Pad = "Press <y>A</y> to leap to the next <g>tail</g>!", Keys = "Press <y>Space</y> to leap to the next <g>tail</g>!", Time = 9 },
 	Grip = { Touch = "Leap again before your <p>grip</p> runs out", Pad = "Leap again before your <p>grip</p> runs out", Keys = "Leap again before your <p>grip</p> runs out", Time = 3.5 },
-	Home = { Touch = "Tap <y>Home</y> to <g>keep</g> this animal", Pad = "Press <y>Y</y> to <g>keep</g> this animal", Keys = "Press <y>H</y> to <g>keep</g> this animal", Time = 6 },
+	Tame = { Touch = "Tamed! It <g>rides</g> in your trailer", Pad = "Tamed! It <g>rides</g> in your trailer", Keys = "Tamed! It <g>rides</g> in your trailer", Time = 3.5 },
+	Home = { Touch = "Tap <y>Home</y> to <g>keep</g> them all", Pad = "Press <y>Y</y> to <g>keep</g> them all", Keys = "Press <y>H</y> to <g>keep</g> them all", Time = 6 },
 }
 
 local function hint(kind: string)
@@ -361,6 +380,69 @@ local function handle(self: Sim.Sim, event: { any })
 		Audio.song(tune(self.World), 0.2)
 		Hud.run(true)
 		Input.enable(true)
+	elseif kind == "Tame" then
+		local beast = herd[a]
+		local at = if beast then beast.Core.Position + Vector3.new(0, beast.Tall * 0.5 + 1, 0) else here
+		Audio.play("Tame", 1 + #self.Cart * 0.06)
+		Fx.burst("Heart", at, 6)
+		Fx.burst("Glow", at, 8, "8dff3a")
+		if c and c.K ~= a.K then
+			Hud.pop(c.Name .. " hopped off!", "fff4dc", 0.7)
+		end
+		if lesson >= 4 and not told and self.Luck.First then
+			told = true
+			hint("Tame")
+		end
+	elseif kind == "Room" then
+		Audio.play("Room")
+		Fx.burst("Star", here + Vector3.new(0, 3, 0), 16, "8dff3a")
+		Hud.pop("+1 trailer!", "8dff3a", 1.15)
+	elseif kind == "Rush" then
+		local color = if a.Variant > 1 then Animals.Variants[a.Variant].Color else Rarity.List[a.Info.Rarity].Top
+		Audio.play("Rush")
+		Audio.pace(1.07, 0.3)
+		stop, rate = 0.1, 0.25
+		Fx.shake(0.7)
+		Flair.wave(floor, color, 64, 0.8)
+		Fx.burst("Spark", here, 30, color)
+		Fx.burst("Confetti", here + Vector3.new(0, 4, 0), 36)
+		Hud.pop(if a.Variant > 1 then Animals.Variants[a.Variant].Name .. " rush!" else "Wild rush!", color, 1.35)
+	elseif kind == "Calm" then
+		Audio.pace(1 + math.min(self.Combo, 12) * 0.006, 0.6)
+	elseif kind == "Near" then
+		Audio.play("Near", 0.94 + math.random() * 0.14)
+		Fx.burst("Spark", here + Vector3.new(b * 2.4, 0, 0), 6, "ffffff")
+		Hud.pop("Close!", "ffffff", 0.62)
+	elseif kind == "Gate" then
+		Audio.play("Gate")
+		Hud.gate()
+	elseif kind == "Power" then
+		local word = Powers.Words[a]
+		Audio.play("Power")
+		Fx.burst("Star", here + Vector3.new(0, 1, 0), 14, word.Color)
+		Flair.wave(floor, word.Color, 26)
+		Hud.pop(word.Text, word.Color, 1)
+	elseif kind == "Chest" then
+		RoadView.take(a.Key)
+		local spot = getRoad():point(a.S, a.U, 3)
+		Audio.play("Chest")
+		Fx.debris(spot, { "2fbf3a", "ffc928", "fff0a0" }, 14, Vector3.new(0, 10, -self.VS * 0.8))
+		Fx.burst("Star", spot, 22, "ffd84a")
+		Fx.burst("Confetti", spot + Vector3.new(0, 3, 0), 30)
+		Fx.shake(0.3)
+		if b == "Coins" then
+			Audio.play("Coins")
+			Hud.pop("Coin chest!", "ffcf2e", 1.1)
+		elseif b == "Grip" then
+			Hud.pop("Full grip!", "8dff3a", 1.1)
+		end
+	elseif kind == "Helmet" then
+		RoadView.take(a.Key)
+		local spot = getRoad():point(a.S, a.U, 2)
+		Audio.play("Bonk", 1.25, 0.8)
+		Fx.debris(spot, { Worlds.List[self.World].Color, "3fc4ff", "1b6fe0" }, 12, Vector3.new(0, 6, -self.VS * 0.7))
+		Fx.shake(0.5)
+		Hud.pop("Helmet saved you!", "7ad3ff", 0.95)
 	elseif kind == "Gone" then
 		local beast = herd[a]
 		if beast then
@@ -413,7 +495,11 @@ local function finish()
 	end
 	ended = true
 	local self = sim :: Sim.Sim
-	Net.send("End", self.Top, self.Coins, if self.Safe then "Home" else "Fall")
+	local keys = {}
+	for _, cargo in self.Cart do
+		table.insert(keys, cargo.K)
+	end
+	Net.send("End", self.Top, self.Coins, if self.Safe then "Home" else "Fall", keys)
 end
 
 local function second(): boolean
@@ -436,6 +522,36 @@ local function tags(self: Sim.Sim)
 		end
 	end
 	Marks.tag(list)
+end
+
+local function bell(self: Sim.Sim)
+	if self:still() or self.Phase == "Over" then
+		return
+	end
+	for _, mount in self.Herd do
+		local beast = herd[mount]
+		if beast and not rung[mount] and not mount.Free and mount.S > self.S + 20 and mount.S < self.S + 190 then
+			rung[mount] = true
+			local rush = Animals.rush(mount.Name, mount.Variant) > 0
+			if rush or mount.Info.Rarity >= 5 then
+				Audio.at("Bell", beast.Core.Position, 320, if rush then 1 else 0.7, if rush then 1.12 else 1)
+				if rush then
+					Hud.pop(Animals.title(mount.Name, mount.Variant) .. "!", if mount.Variant > 1 then Animals.Variants[mount.Variant].Color else Rarity.List[mount.Info.Rarity].Top, 1)
+				end
+			end
+		end
+	end
+end
+
+local function record(self: Sim.Sim)
+	if not broke and best >= Config.Gate and self.S > best then
+		broke = true
+		local r = getRoad()
+		Audio.play("New")
+		Fx.burst("Confetti", r:point(self.S + 14, -20, 9), 40)
+		Fx.burst("Confetti", r:point(self.S + 14, 20, 9), 40)
+		Hud.pop("New record!", "ffcf2e", 1.35)
+	end
 end
 
 local function chatter(self: Sim.Sim, dt: number)
@@ -512,7 +628,13 @@ local function step(dt: number)
 	local made = 0
 	for _, mount in self.Herd do
 		local beast = herd[mount]
-		if not beast and made < 1 and mount.S < self.S + 215 then
+		local gone = mount.Tame and mount.Free and aboard(self, mount.K)
+		if gone and beast then
+			herd[mount] = nil
+			beast:free()
+			beast = nil :: any
+		end
+		if not beast and not gone and made < 1 and mount.S < self.S + 215 then
 			beast = take(mount)
 			made += 1
 		end
@@ -527,7 +649,14 @@ local function step(dt: number)
 		end
 	end
 	local m = self.Mount
+	local loads = {}
+	for _, cargo in self.Cart do
+		if not m or cargo.K ~= m.K then
+			table.insert(loads, cargo)
+		end
+	end
 	local view: Rider.View = {
+		Cart = loads,
 		S = self.S, U = self.U, Y = self.Y, VS = self.VS, VU = self.VU, Phase = shown, T = self.T, LeapT = self.LeapT, Hitch = self.Hitch, Swing = self.Swing, Level = self.Level,
 		Mount = if m then { S = m.S, U = m.U, Y = m.Y, V = m.V, VU = m.VU, Mad = m.Mad, Name = m.Name, Variant = m.Variant, Hot = m.Age / m.Info.Patience } else nil,
 	}
@@ -541,8 +670,10 @@ local function step(dt: number)
 		Avatar.set(me.Character, ride.Root, ride.Pose)
 	end
 	RoadView.sync(r, self.S, self.Taken)
-	RoadView.step(self.S, moving)
+	RoadView.step(self.S, moving, r, self.Clock)
 	Guard.run("tags", tags, self)
+	Guard.run("bell", bell, self)
+	Guard.run("record", record, self)
 	if self.Phase == "Drag" or self.Phase == "Leap" or (self.Phase == "Tumble" and self.Lock) then
 		local ok = self.Lock ~= nil and (self.Phase ~= "Leap" or math.abs(self.Lock.U - self.U) < Config.Leap.SideReach + self.Glove.Reach)
 		if self.Phase == "Tumble" then
@@ -607,9 +738,13 @@ local function step(dt: number)
 	if sent >= 1 / Config.StateRate and not ended then
 		sent = 0
 		local last = self.Last
+		local codes = { 0, 0, 0 }
+		for index, cargo in loads do
+			codes[index] = Animals.Index[cargo.Name] * 10 + cargo.Variant
+		end
 		Net.state({
 			math.round(self.S * 100) / 100, math.round(self.U * 100) / 100, math.round(self.Y * 100) / 100, table.find(Others.Phases, shown) or 2, Animals.Index[last.Name], last.Variant,
-			math.round(last.S * 100) / 100, math.round(last.U * 100) / 100, math.round(last.Y * 100) / 100, if m and m.Mad then 1 else 0, math.round(self.LeapT * 100) / 100, #self.Hitch,
+			math.round(last.S * 100) / 100, math.round(last.U * 100) / 100, math.round(last.Y * 100) / 100, if m and m.Mad then 1 else 0, math.round(self.LeapT * 100) / 100, #self.Hitch, codes[1], codes[2], codes[3],
 		})
 	end
 	if self.Phase == "Over" and not asked and self.T > (if self.Safe then 1.3 else 1.15) then
@@ -636,7 +771,7 @@ local function guestStep(dt: number)
 		return
 	end
 	RoadView.sync(r, view.S, {})
-	RoadView.step(view.S, dt)
+	RoadView.step(view.S, dt, r)
 	local w = Worlds.at(math.max(view.S, 0))
 	Sky.set(w, 2)
 	Audio.song(Worlds.List[w].Name, 0.8)
@@ -679,6 +814,7 @@ function Run.begin(index: number, quick: boolean?)
 		release()
 		ended, asked = false, false
 		rate, want, stop, lesson = 1, 1, 0, 0
+		best, told, broke = profile.Best, false, false
 		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Count = count(profile, offer) } :: any)
 		sim = s
 		local ride = Rider.new(folder)
@@ -761,7 +897,7 @@ function Run.home()
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if root then
 		local at, look = root.CFrame.Position, root.CFrame.LookVector;
-		(Workspace.CurrentCamera :: Camera).CFrame = CFrame.lookAt(at - look * 15 + Vector3.new(0, 7, 0), at + look * 6)
+		(Workspace.CurrentCamera :: Camera).CFrame = CFrame.lookAt(at - look * 10.5 + Vector3.new(0, 6, 0), at + look * 6 + Vector3.new(0, 1.6, 0))
 	end
 	state("Hub")
 end
@@ -789,7 +925,7 @@ local function stuck(): boolean
 	if now == "Run" then
 		return ended or sim == nil or rider == nil or (sim.Phase == "Over" and asked and Modal.Current == nil)
 	elseif now == "Result" then
-		return not Result.shown()
+		return not Result.shown() and not (Run.Busy and Run.Busy())
 	elseif now == "Follow" then
 		return follow == nil or Others.Views[follow] == nil
 	end
@@ -799,7 +935,7 @@ end
 local function settle()
 	local character = me.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if not humanoid then
+	if not humanoid or (Run.Held and Run.Held()) then
 		return
 	end
 	if humanoid.WalkSpeed < Config.Walk then
@@ -898,8 +1034,12 @@ function Run.start()
 		end
 		Input.enable(false)
 		Hud.stop()
-		if result.Catch and Run.Catch then
-			Run.Catch(result.Catch.Pet.Id)
+		if result.List and Run.Catch then
+			local ids = {}
+			for _, row in result.List do
+				table.insert(ids, row.Pet.Id)
+			end
+			Run.Catch(ids)
 		end
 		state("Result")
 		Store.patch(result.Profile)

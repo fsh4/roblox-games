@@ -39,6 +39,7 @@ local GUESTS: { [string]: { string } } = {
 	Index = { "Lion", "TailLion" },
 	Gift = { "Unicorn", "TailUnicorn" },
 	Settings = { "Zebra", "TailZebra" },
+	Odds = { "StarWhale", "TailFox" },
 	Second = { "TRex", "TailDino" },
 }
 local HIDE, PEEK, LEAN = 40, -66, 66

@@ -31,11 +31,12 @@ end
 
 export type Rope = typeof(Rope.new(workspace))
 
+local TINTS: { [number]: { string } } = { [2] = { "ffd23c", "f0a51e" }, [3] = { "8fe8ff", "4fb6ee" }, [5] = { "ff8fc6", "fff6fb" }, [6] = { "3a2630", "ff7a1f" }, [7] = { "4b2fa8", "c08bff" } }
+
 function Rope.tint(name: string, variant: number): (Color3, Color3)
-	if variant == 2 then
-		return Util.hex("ffd23c"), Util.hex("f0a51e")
-	elseif variant == 3 then
-		return Util.hex("8fe8ff"), Util.hex("4fb6ee")
+	local pair = TINTS[variant]
+	if pair then
+		return Util.hex(pair[1]), Util.hex(pair[2])
 	end
 	local info = Animals.ByName[name]
 	return Util.hex(info.Tail[1]), Util.hex(info.Tail[2])

@@ -19,6 +19,7 @@ local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Guard = require(script.Parent.Guard)
 local Guide = require(script.Parent.Guide)
+local Gym = require(script.Parent.Gym)
 local Lobby = require(script.Parent.Lobby)
 local Marks = require(script.Parent.Marks)
 local Models = require(script.Parent.Models)
@@ -181,6 +182,11 @@ local function choose()
 		asking = ""
 		return
 	end
+	if Gym.On then
+		asking = "Gym"
+		Menu.ask("Pull!", "Orange", "PullUp", Gym.tap)
+		return
+	end
 	local best, pick = GRAB, nil
 	for _, gate in gates do
 		if gate.Beast then
@@ -240,6 +246,10 @@ local function choose()
 		Menu.ask("Max pets " .. Util.short(price), if Store.coins() >= price then "Lime" else "Grey", "Up", Pets.build)
 		return
 	end
+	if mine and near(Layout.gym(mine) * Vector3.new(0, 0, -4)) < 7 then
+		Menu.ask("Train", "Orange", "Dumbbell", Gym.begin)
+		return
+	end
 	if mine and part and Layout.inside(mine, slots, part.CFrame.Position) then
 		Menu.ask("My pets", "Teal", "PawHeart", function()
 			Pets.open()
@@ -297,18 +307,20 @@ local function guide(dt: number)
 		Marks.hide()
 	end
 	local part = root()
-	Guide.step(if Run.State == "Hub" and part then part.CFrame.Position else nil, dt)
+	Guide.step(if Run.State == "Hub" and part and not Gym.On then part.CFrame.Position else nil, dt)
 end
 
 local function step(dt: number)
 	Guard.run("Lobby", Lobby.step, dt)
 	Guard.run("Pen", Pen.step, dt)
+	Gym.Hush = Guide.Step ~= ""
+	Guard.run("Gym", Gym.step, dt)
 	Guard.run("Scene", scene, dt)
 	Guard.run("Guide", guide, dt)
 	Guard.run("Others", Others.step, Run.road(), -60, dt)
 	Guard.run("Road", RoadView.step, 0, dt)
-	if Run.State == "Result" then
-		Guard.run("Crate", Crate.step, dt)
+	if Run.State == "Result" and not Guard.run("Crate", Crate.step, dt) then
+		Guard.run("Bail", Crate.bail)
 	end
 	Guard.run("Fx", Fx.step, dt)
 	Guard.run("Flair", Flair.step, dt)
@@ -323,6 +335,7 @@ local function go(name: string)
 		return
 	end
 	jumped = os.clock()
+	Gym.stop()
 	local mine = Pen.mine()
 	local goal = ROAD
 	if name == "PEN" and mine then
@@ -347,7 +360,7 @@ local function go(name: string)
 end
 
 local function arrive(result: any, world: number, guest: boolean)
-	if guest or not result.Catch then
+	if guest or not result.List or #result.List == 0 then
 		local mine = Pen.mine()
 		local at = if mine then Layout.at(mine) else CFrame.new(0, 0, 64)
 		Camera.cut()
@@ -356,7 +369,7 @@ local function arrive(result: any, world: number, guest: boolean)
 		Run.music()
 		return
 	end
-	Crate.play(result.Catch, function()
+	Crate.play(result.List, function()
 		Result.show(result, world, false)
 		Run.music()
 	end)
@@ -376,15 +389,24 @@ function Hub.start()
 	build()
 	Lobby.start()
 	Pen.start()
+	Gym.start()
 	Board.start()
 	Menu.Go = go
 	Run.Arrive = arrive
+	Run.Busy = function()
+		return Crate.On
+	end
+	Run.Held = function()
+		return Gym.On
+	end
 	Run.Leave = function()
 		Result.hide()
 		Crate.clear()
 	end
-	Run.Catch = function(id: number)
-		Pen.Hide = id
+	Run.Catch = function(ids: { number })
+		for _, id in ids do
+			Pen.Hide[id] = true
+		end
 		Pen.refresh()
 	end
 	Run.Sleeper = function(index: number)
@@ -401,6 +423,7 @@ function Hub.start()
 	end)
 	table.insert(Run.Changed, function(state)
 		if state ~= "Hub" then
+			Gym.stop()
 			Guide.hide()
 		end
 		for index, gate in gates do

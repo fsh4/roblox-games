@@ -947,6 +947,126 @@ return {
 			centre = Vector3.new(0.25, 2.75, 0),
 			pivot = Vector3.new(0, 0, 0),
 		},
+		PowerMagnet = {
+			size = Vector3.new(5.6, 5.6, 1.6),
+			centre = Vector3.new(0, 2.8, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		PowerPurse = {
+			size = Vector3.new(4.8, 5.2, 4.4),
+			centre = Vector3.new(0, 2.6, -0.2),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		PowerHelmet = {
+			size = Vector3.new(5.6, 4, 5.6),
+			centre = Vector3.new(0, 2.4, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		PowerBalloon = {
+			size = Vector3.new(5.6, 7.2, 2.4),
+			centre = Vector3.new(0, 3.6, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		LuckyChest = {
+			size = Vector3.new(9, 4, 6.5),
+			centre = Vector3.new(0, 2, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		LuckyChest_Lid = {
+			size = Vector3.new(9, 3, 6.5),
+			centre = Vector3.new(0, 1.5, -3.25),
+			pivot = Vector3.new(0, 4, 3),
+		},
+		RollMeadow = {
+			size = Vector3.new(9.6, 9.6, 6),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RollSavanna = {
+			size = Vector3.new(9.6, 9.6, 8.4),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RollJungle = {
+			size = Vector3.new(10.8, 10.8, 4.8),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RollSnow = {
+			size = Vector3.new(10.8, 10.8, 9.6),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RollDino = {
+			size = Vector3.new(8.4, 10.8, 8.4),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RollMoon = {
+			size = Vector3.new(10.8, 10.2, 10.8),
+			centre = Vector3.new(0, -0.3, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MileSign = {
+			size = Vector3.new(12, 11.5, 2),
+			centre = Vector3.new(0, 5.75, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RecordFlag = {
+			size = Vector3.new(8.5, 14.5, 3),
+			centre = Vector3.new(2.75, 7.25, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Trolley = {
+			size = Vector3.new(9, 4, 10),
+			centre = Vector3.new(0, 2, -0.5),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		StagePlate = {
+			size = Vector3.new(38, 8, 38),
+			centre = Vector3.new(0, -3, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GoldCrate = {
+			size = Vector3.new(9, 6.5, 9),
+			centre = Vector3.new(0, 3.25, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GoldCrate_Lid = {
+			size = Vector3.new(9, 2.5, 9),
+			centre = Vector3.new(0, 1.25, -4.5),
+			pivot = Vector3.new(0, 6.5, 4.5),
+		},
+		Bar1 = {
+			size = Vector3.new(15, 15.5, 9.5),
+			centre = Vector3.new(0, 7.75, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Bar2 = {
+			size = Vector3.new(15, 19.5, 9.5),
+			centre = Vector3.new(0, 9.75, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Bar3 = {
+			size = Vector3.new(16, 19.5, 9.5),
+			centre = Vector3.new(0, 9.75, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Bar4 = {
+			size = Vector3.new(15, 19.5, 9.5),
+			centre = Vector3.new(0, 9.75, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Bar5 = {
+			size = Vector3.new(15, 18, 9.5),
+			centre = Vector3.new(0, 9, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Bar6 = {
+			size = Vector3.new(15, 19, 9.5),
+			centre = Vector3.new(0, 9.5, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
 	},
 	Hub = {
 		parts = {

@@ -22,6 +22,7 @@ end
 sheet("Icons", 4, { "", "", "", "Stall", "", "", "", "", "Again", "Honey" })
 sheet("Gear", 4, { "GloveBare", "GloveGarden", "GloveCowboy", "GloveBoxing", "GloveGoo", "GloveClaw", "GloveKing", "GloveRainbow", "PassGrip", "PassCoins", "PassLuck", "Chance", "Coins1", "Coins2", "Coins3", "Heart" })
 sheet("More", 4, { "", "", "", "", "", "", "Tag", "Crate", "Friends", "", "Flag", "", "", "", "", "Spark" })
+sheet("Extra", 4, { "PowerMagnet", "PowerPurse", "PowerHelmet", "PowerBalloon", "LuckyChest", "Trolley", "GoldCrate", "Shoe", "Dice", "Dumbbell", "Bell", "Globe", "Rush", "Show", "StarGold", "PullUp" })
 sheet("Gloss", 4, { "Shop", "Book", "Paw", "Gift", "Cog", "Trophy", "Crown", "Clover", "Cash", "Swap", "SoundOn", "MusicOn", "Bolt", "Target", "Stats", "Rocket" })
 sheet("Gloss2", 4, { "Check", "Cross", "Hand", "Leap", "Coin", "SoundOff", "MusicOff", "Barn", "Road", "Lock", "Up", "Fence", "Home", "Tails", "Grip", "Bull" })
 sheet("Toy", 4, { "TailPig", "TailLion", "TailZebra", "TailDino", "TailFox", "TailCow", "TailTiger", "TailUnicorn", "Gifts", "PawHeart", "CoinPile", "Clock", "Cup", "Gear", "Group", "Thumb" })

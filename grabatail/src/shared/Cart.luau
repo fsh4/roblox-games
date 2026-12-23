@@ -1,0 +1,51 @@
+--!strict
+local Animals = require(script.Parent.Animals)
+local Config = require(script.Parent.Config)
+
+export type Cargo = { K: number, Name: string, Variant: number, World: number, Worth: number }
+
+local Cart = {}
+
+function Cart.hold(name: string, variant: number): number
+	return Config.Cart.Hold[Animals.ByName[name].Rarity] + Config.Cart.Skin[variant]
+end
+
+function Cart.room(top: number): number
+	local room = 0
+	for _, from in Config.Cart.Slots do
+		if top >= from - 1 then
+			room += 1
+		end
+	end
+	return math.max(1, room)
+end
+
+function Cart.worth(name: string, variant: number): number
+	return Animals.ByName[name].Income * Animals.Variants[variant].Pay
+end
+
+function Cart.cargo(k: number, name: string, variant: number, world: number): Cargo
+	return { K = k, Name = name, Variant = variant, World = world, Worth = Cart.worth(name, variant) }
+end
+
+function Cart.least(list: { Cargo }): number
+	local at = 1
+	for index, cargo in list do
+		if cargo.Worth < list[at].Worth then
+			at = index
+		end
+	end
+	return at
+end
+
+function Cart.best(list: { Cargo }): number
+	local at = 1
+	for index, cargo in list do
+		if cargo.Worth > list[at].Worth then
+			at = index
+		end
+	end
+	return at
+end
+
+return Cart

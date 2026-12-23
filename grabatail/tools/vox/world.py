@@ -11,10 +11,11 @@ import props1
 import props2
 import props3
 import props4
+import props5
 import vox
 from chunks import BIOMES, LEN, WIDE, centre, chunk, rise
 
-PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL}
+PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL}
 PIECES = dict(A1=("A", 3), A2=("A", 8), B=("B", 4), C=("C", 6), D=("D", 5))
 # near the road / in the fields / on the cliffs / one landmark: name -> weight, scale range
 DECO = dict(
@@ -127,11 +128,12 @@ def build(pool, tmp, write_rigs):
         data["Pieces"].setdefault(b, {})[p] = d
     for b, ms in by.items():
         vox.write_glb(f"{tmp}/W_{b}.glb", ms)
-    groups = [[] for _ in range(GROUPS)]
+    groups = [[] for _ in range(GROUPS + 1)]
     size = [0] * GROUPS
     for n, ms, rig in pool.map(prop, list(PROPS)):
-        k = int(np.argmin(size))
-        size[k] += sum(len(g["P"]) for g in ms)
+        k = GROUPS if n in props5.ALL else int(np.argmin(size))
+        if k < GROUPS:
+            size[k] += sum(len(g["P"]) for g in ms)
         groups[k] += ms
         for q, v in rig["parts"].items():
             data["Props"][n if q == "Mesh" else f"{n}_{q}"] = dict(size=v["size"], centre=v["centre"], pivot=v["pivot"])

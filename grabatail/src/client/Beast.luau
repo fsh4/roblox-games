@@ -10,7 +10,7 @@ local Mover = require(script.Parent.Mover)
 local Shade = require(script.Parent.Shade)
 
 export type Mood = "Sleep" | "Wake" | "Run" | "Mad" | "Idle"
-type Joint = { Part: MeshPart, Pivot: Vector3, Centre: CFrame, Side: number }
+type Joint = { Part: MeshPart, Pivot: Vector3, Centre: CFrame, Side: number, Skin: string }
 
 local Beast = {}
 Beast.__index = Beast
@@ -18,6 +18,7 @@ Beast.__index = Beast
 local store: { [string]: { [string]: MeshPart } } = {}
 local resting: { any } = {}
 local REST = 36
+local INK = Color3.new(0.02, 0.02, 0.05)
 local away = CFrame.new(0, -4000, 0)
 local SHOWN: { [string]: string } = { Sleep = "EyesShut", Mad = "EyesMad" }
 local STROLL: { [string]: string } = { Gallop = "Trot", Lope = "Trot", Slide = "Waddle" }
@@ -50,6 +51,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		old.Pitch, old.Jump, old.Fold, old.Lean, old.LeanV = 0, 0, 0, 0, 0
 		old.Stroll, old.Nod, old.Look = false, 0, 0
 		old:hold(false)
+		old:dark(false)
 		old:fade(0, 1)
 		old:face("Run")
 		return old
@@ -76,6 +78,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 			Pivot = Vector3.new(spec.pivot.X * side, spec.pivot.Y, spec.pivot.Z) * size,
 			Centre = CFrame.new(Vector3.new(spec.centre.X * side, spec.centre.Y, spec.centre.Z) * size),
 			Side = side,
+			Skin = part.TextureID,
 		}
 	end
 	for _, slot in { "Body", "Head", "Jaw", "EyesOpen", "EyesShut", "EyesMad", "WingR", "WingL", "Tail" } do
@@ -117,6 +120,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		Mood = "" :: string,
 		Held = false,
 		Ghost = 0,
+		Dark = false,
 		Lean = 0,
 		LeanV = 0,
 		Pitch = 0,
@@ -160,6 +164,16 @@ function Beast.hold(self: Beast, on: boolean)
 		local tail = self.Joints.Tail
 		if tail then
 			tail.Part.Transparency = if on then 1 else 0
+		end
+	end
+end
+
+function Beast.dark(self: Beast, on: boolean)
+	if self.Dark ~= on then
+		self.Dark = on
+		for _, joint in self.Joints do
+			joint.Part.TextureID = if on then "" else joint.Skin
+			joint.Part.Color = INK
 		end
 	end
 end

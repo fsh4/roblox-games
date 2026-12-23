@@ -78,7 +78,7 @@ function Marks.target(beast: any, ok: boolean, dt: number)
 	Mover.put(holder, CFrame.new(beast.Core.Position + Vector3.new(0, beast.Tall * 0.55 + 4 + math.sin(clock * 9) * 0.5, 0)))
 end
 
-type Tag = { Gui: BillboardGui, Name: TextLabel, Rank: TextLabel, Arrow: ImageLabel, Key: string }
+type Tag = { Gui: BillboardGui, Name: TextLabel, Rank: TextLabel, Arrow: ImageLabel, Key: string, Beam: Color3 }
 local pool: { Tag } = {}
 
 local function make(): Tag
@@ -92,7 +92,7 @@ local function make(): Tag
 	image.Size = UDim2.fromScale(3 / 13, 3 / 7.4)
 	image.Image = Assets.Images.Point or ""
 	image.Parent = gui
-	return { Gui = gui, Name = Signs.line(gui, 0, 0.33, Theme.White), Rank = Signs.line(gui, 0.33, 0.24, Theme.White), Arrow = image, Key = "" }
+	return { Gui = gui, Name = Signs.line(gui, 0, 0.33, Theme.White), Rank = Signs.line(gui, 0.33, 0.24, Theme.White), Arrow = image, Key = "", Beam = CREAM }
 end
 
 function Marks.tag(list: { { Beast: any, Name: string, Variant: number } })
@@ -112,11 +112,12 @@ function Marks.tag(list: { { Beast: any, Name: string, Variant: number } })
 				Cards.dye(tag.Name, { Id = 0, Name = row.Name, Variant = row.Variant, Size = 1, Odds = 2 })
 				tag.Rank.Text = rank.Name
 				tag.Rank.TextColor3 = Util.hex(rank.Top)
-				tag.Arrow.ImageColor3 = Util.hex(rank.Top):Lerp(Util.hex(rank.Low), 0.4)
+				tag.Beam = if row.Variant > 1 then Util.hex(Animals.Variants[row.Variant].Color) else Util.hex(rank.Top):Lerp(Util.hex(rank.Low), 0.4)
+				tag.Arrow.ImageColor3 = tag.Beam
 			end
 			tag.Gui.Enabled = true
 			local beast = row.Beast
-			Flair.pillar(index, beast.Core.Position - Vector3.new(0, beast.Tall * 0.5, 0), tag.Arrow.ImageColor3, key)
+			Flair.pillar(index, beast.Core.Position - Vector3.new(0, beast.Tall * 0.5, 0), tag.Beam, key)
 			Mover.put(tag.Gui.Adornee :: BasePart, CFrame.new(beast.Core.Position + Vector3.new(0, beast.Tall * 0.55 + 8 + math.sin(clock * 5 + index) * 0.4, 0)))
 		elseif tag then
 			tag.Gui.Enabled = false

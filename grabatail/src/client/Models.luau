@@ -27,6 +27,8 @@ for name in infos do
 end
 parts.Windmill = { "Windmill", "Windmill_Sails" }
 parts.Crate = { "Crate", "Crate_Lid" }
+parts.GoldCrate = { "GoldCrate", "GoldCrate_Lid" }
+parts.LuckyChest = { "LuckyChest", "LuckyChest_Lid" }
 parts.Cannon = { "Cannon", "Cannon_Barrel" }
 Models.Infos = infos
 Models.Parts = parts
@@ -46,6 +48,11 @@ end
 function Models.offset(name: string, scale: number): CFrame
 	local info = infos[name]
 	return CFrame.new((info.pivot + info.centre) * scale)
+end
+
+function Models.hinge(name: string, scale: number, angle: number): CFrame
+	local info = infos[name]
+	return CFrame.new(info.pivot * scale) * CFrame.Angles(angle, 0, 0) * CFrame.new(info.centre * scale)
 end
 
 function Models.folder(name: string): Instance

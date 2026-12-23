@@ -25,14 +25,14 @@ type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: Bi
 type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Pets: TextLabel, Count: TextLabel, Levels: TextLabel, Costs: TextLabel, Plate: BillboardGui, Face: ImageLabel, Names: TextLabel, Rates: TextLabel, Call: BillboardGui?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
 
 local Pen = {}
-Pen.Hide = nil :: number?
+Pen.Hide = {} :: { [number]: boolean }
 Pen.Quiet = false
 local me = Players.LocalPlayer
 local folder = Instance.new("Folder")
 folder.Name = "Pens"
 folder.Parent = Workspace
 
-local SHOW = { 1, 1.14, 1.28, 1.42 }
+local SHOW = { 1, 1.14, 1.28, 1.42, 1.62 }
 local PRAISE = "rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150"
 local WALK, TROT = 5.5, 13
 local HUSH = 0.22
@@ -182,7 +182,7 @@ end
 
 local function size(pet: Catch.Pet): number
 	local even = Fit.scale(pet.Name, 8.4, 8.2, 7)
-	return math.min(even ^ 0.6 * SHOW[pet.Size], Fit.scale(pet.Name, 13.5, 13, 9.5))
+	return math.min(even ^ 0.6 * SHOW[pet.Size], Fit.scale(pet.Name, 14.5, 13.5, 10.5))
 end
 Pen.size = size
 
@@ -199,7 +199,7 @@ end
 local function pick(yard: Yard, guest: Guest?): Vector3
 	local best, room = Vector3.zero, -math.huge
 	for _ = 1, 7 do
-		local at = Layout.spot(yard.Index, yard.Slots, math.random(), math.random())
+		local at = Layout.keep(yard.Index, yard.Slots, Layout.spot(yard.Index, yard.Slots, math.random(), math.random()), if guest then guest.Round else 3)
 		local free = clear(yard, at, guest)
 		if free > room then
 			best, room = at, free
@@ -223,7 +223,7 @@ local function fill(yard: Yard)
 	local seen: { [number]: boolean } = {}
 	for _, row in yard.Rows do
 		local id = row[1]
-		if not (yard.Owner == me.UserId and Pen.Hide == id) then
+		if not (yard.Owner == me.UserId and Pen.Hide[id]) then
 			seen[id] = true
 			if not yard.Guests[id] then
 				local pet: Catch.Pet = { Id = id, Name = Animals.List[row[2]].Name, Variant = row[3], Size = row[4], Odds = 2 }
@@ -331,7 +331,7 @@ local function think(yard: Yard, guest: Guest, friend: Vector3?)
 	elseif friend and math.random() < 0.45 then
 		local away = (guest.At - friend) * FLAT
 		guest.Act = "Trot"
-		guest.Goal = Layout.keep(yard.Index, yard.Slots, friend + (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis) * (guest.Round + 3.5))
+		guest.Goal = Layout.keep(yard.Index, yard.Slots, friend + (if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis) * (guest.Round + 3.5), guest.Round)
 	else
 		guest.Act = "Walk"
 		guest.Goal = pick(yard, guest)
@@ -349,7 +349,7 @@ local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
 	local goal = guest.Goal
 	if goal then
 		local gap = (goal - guest.At) * FLAT
-		if gap.Magnitude < 0.8 then
+		if gap.Magnitude < 0.8 or guest.Rest < -11 then
 			think(yard, guest, friend)
 		else
 			yaw = math.atan2(-gap.X, -gap.Z)
@@ -376,7 +376,7 @@ local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
 			end
 		end
 	end
-	guest.At = Layout.keep(yard.Index, yard.Slots, guest.At)
+	guest.At = Layout.keep(yard.Index, yard.Slots, guest.At, guest.Round)
 	local swing = (yaw - guest.Yaw + math.pi) % (math.pi * 2) - math.pi
 	guest.Yaw += math.clamp(swing * 4, -2.6, 2.6) * dt
 	guest.Hop = math.max(0, guest.Hop - dt)

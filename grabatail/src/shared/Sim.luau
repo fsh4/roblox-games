@@ -1,5 +1,6 @@
 --!strict
 local Animals = require(script.Parent.Animals)
+local Cart = require(script.Parent.Cart)
 local Catch = require(script.Parent.Catch)
 local Config = require(script.Parent.Config)
 local Gloves = require(script.Parent.Gloves)
@@ -32,6 +33,8 @@ export type Mount = {
 	Tall: number,
 	Hop: number,
 	World: number,
+	Hold: number,
+	Tame: boolean?,
 	Free: boolean?,
 	Rescue: boolean?,
 }
@@ -55,6 +58,7 @@ Sim.__index = Sim
 local WAKE, BOLT = 0.5, 0.95
 local HANG = 6.6
 local RAMP, RISE = 58, 13
+local powersOf = { "Magnet", "Purse", "Helmet", "Balloon" }
 
 function Sim.mount(k: number, name: string, variant: number, s: number, u: number, world: number): Mount
 	local info = Animals.ByName[name]
@@ -62,7 +66,7 @@ function Sim.mount(k: number, name: string, variant: number, s: number, u: numbe
 	local body = rig.parts.Body
 	return {
 		K = k, Name = name, Variant = variant, Info = info, S = s, U = u, V = 0, VU = 0, Y = 0, Age = 0, Mad = false, Warned = false, Close = 12, Lane = u, Beat = k * 1.7,
-		Rear = rig.marks.TailPivot.Z, Front = body.size.Z / 2 + 2, Tall = body.pivot.Y + body.centre.Y + body.size.Y / 2, Hop = 0, World = world,
+		Rear = rig.marks.TailPivot.Z, Front = body.size.Z / 2 + 2, Tall = body.pivot.Y + body.centre.Y + body.size.Y / 2, Hop = 0, World = world, Hold = Cart.hold(name, variant),
 	}
 end
 
@@ -128,6 +132,15 @@ function Sim.new(o: Options)
 		Misses = 0,
 		Bonks = 0,
 		Saves = 0,
+		Cart = {} :: { Cart.Cargo },
+		Room = Cart.room(o.Start),
+		Rush = false,
+		Magnet = 0,
+		Purse = 0,
+		Balloon = 0,
+		Helmet = false,
+		Nears = 0,
+		Close = {} :: { [number]: boolean },
 	}, Sim)
 	self:fill()
 	return self
@@ -179,12 +192,58 @@ end
 
 function Sim.pay(self: Sim, amount: number, why: string)
 	local gain = amount * self:multiplier() * (1 + 0.1 * #self.Hitch) * Worlds.List[self.World].Coin
+	if self.Rush or self.Purse > 0 then
+		gain *= Config.Rush.Coins
+	end
+	if why == "Coin" and self.Luck.Stampede and self.Luck.Wild == 2 then
+		gain *= 3
+	end
 	self.Coins += gain
 	self:emit("Coins", gain, why)
 end
 
 function Sim.heal(self: Sim, part: number)
 	self.Grip = math.min(self.Max, self.Grip + self.Max * part)
+end
+
+function Sim.tame(self: Sim, mount: Mount)
+	mount.Tame = true
+	local cargo = Cart.cargo(mount.K, mount.Name, mount.Variant, mount.World)
+	table.insert(self.Cart, cargo)
+	local lost
+	if #self.Cart > self.Room then
+		lost = table.remove(self.Cart, Cart.least(self.Cart))
+	end
+	self:emit("Tame", mount, cargo, lost)
+end
+
+function Sim.power(self: Sim, name: string)
+	if name == "Helmet" then
+		self.Helmet = true
+	elseif name == "Magnet" then
+		self.Magnet = Config.Powers.Magnet
+	elseif name == "Purse" then
+		self.Purse = Config.Powers.Purse
+	else
+		self.Balloon = Config.Powers.Balloon
+		self.VY = 26
+	end
+	self:emit("Power", name)
+end
+
+function Sim.chest(self: Sim, item: Road.Item)
+	local dice = item.Who or 1
+	if dice <= 450 then
+		self:pay(30, "Chest")
+		self:emit("Chest", item, "Coins")
+	elseif dice <= 700 then
+		self:heal(1)
+		self:emit("Chest", item, "Grip")
+	else
+		self:pay(12, "Chest")
+		self:emit("Chest", item, powersOf[dice % #powersOf + 1])
+		self:power(powersOf[dice % #powersOf + 1])
+	end
 end
 
 function Sim.reach(self: Sim, mount: Mount): number
@@ -222,7 +281,7 @@ function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
 	if index then
 		table.remove(self.Herd, index)
 	end
-	mount.Age, mount.Mad, mount.Warned, mount.Rescue = 0, false, false, nil
+	mount.Age, mount.Mad, mount.Warned, mount.Rescue, mount.Tame = 0, false, false, nil, nil
 	mount.V = math.max(mount.V, self.VS * 0.7)
 	self.Mount = mount
 	self.Last = mount
@@ -255,6 +314,14 @@ function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
 		self:pay((if perfect then 8 else 3) * Animals.Variants[mount.Variant].Coins, if perfect then "Perfect" else "Land")
 	end
 	self:emit("Grab", mount, how, { Perfect = perfect, New = fresh })
+	local rush = Animals.rush(mount.Name, mount.Variant)
+	if rush > 0 then
+		self.Rush = true
+		self.Power = Config.Rush.Fast
+		self.BoostMax = if rush == 2 then Config.Rush.Long else Config.Rush.Time
+		self.Boost = self.BoostMax
+		self:emit("Rush", mount, self.BoostMax)
+	end
 end
 
 function Sim.cool(self: Sim, time: number)
@@ -328,6 +395,8 @@ function Sim.tumble(self: Sim, why: string)
 	self.T = 0
 	self.Cool = 0
 	self.Boost = 0
+	self.Rush = false
+	self.Balloon = 0
 	self.Mount = nil
 	self.Combo = 0
 	self.VY = 26
@@ -365,6 +434,10 @@ function Sim.home(self: Sim): boolean
 	if self.Phase ~= "Drag" or self.Top - self.Start < Config.Home.Metres then
 		return false
 	end
+	local mount = self.Mount :: Mount
+	if not mount.Tame then
+		self:tame(mount)
+	end
 	self.Phase = "Over"
 	self.T = 0
 	self.Safe = true
@@ -391,6 +464,12 @@ function Sim.revive(self: Sim)
 end
 
 function Sim.bonk(self: Sim, item: Road.Item)
+	if self.Helmet then
+		self.Helmet = false
+		self.VY = 14
+		self:emit("Helmet", item)
+		return
+	end
 	self.Grip -= self.Max * Config.Grip.Bonk * self.Glove.Soft
 	self.VY = 24
 	self.Bonks += 1
@@ -414,9 +493,10 @@ function Sim.touch(self: Sim, before: number, mountBefore: number?)
 	for index = math.max(first, 0), last do
 		for _, item in self.Road:items(index) do
 			if not self.Taken[item.Key] then
-				if item.Kind == "Coin" or item.Kind == "Honey" or item.Kind == "Hitch" then
-					local wide = if item.Kind == "Coin" then 4.6 else 5.6
-					local near = item.S > before - 3 and item.S <= self.S + 3 and math.abs(item.U - self.U) < wide and math.abs(item.Y - self.Y) < 7
+				if item.Kind == "Coin" or item.Kind == "Honey" or item.Kind == "Hitch" or item.Kind == "Power" or item.Kind == "Chest" then
+					local pull = item.Kind == "Coin" and self.Magnet > 0
+					local wide = if pull then Config.Powers.Reach elseif item.Kind == "Coin" then 4.6 elseif item.Kind == "Chest" then 7 else 5.6
+					local near = item.S > before - 3 and item.S <= self.S + 3 and math.abs(item.U - self.U) < wide and (pull or math.abs(item.Y - self.Y) < 7)
 					local front = mount and mountBefore and item.Kind ~= "Hitch" and item.S > mountBefore - 3 and item.S <= mount.S + 3 and math.abs(item.U - mount.U) < wide and math.abs(item.Y - mount.Y) < 7
 					if (near or front) and self.Phase ~= "Leap" then
 						self.Taken[item.Key] = true
@@ -427,6 +507,11 @@ function Sim.touch(self: Sim, before: number, mountBefore: number?)
 						elseif item.Kind == "Honey" then
 							self:heal(Config.Grip.Honey)
 							self:emit("Take", item)
+						elseif item.Kind == "Power" then
+							self:emit("Take", item)
+							self:power(item.Name :: string)
+						elseif item.Kind == "Chest" then
+							self:chest(item)
 						elseif mount and #self.Hitch < 24 then
 							table.insert(self.Hitch, item.Who :: number)
 							self.Longest = math.max(self.Longest, #self.Hitch)
@@ -440,21 +525,30 @@ function Sim.touch(self: Sim, before: number, mountBefore: number?)
 						self:emit("Ramp", item)
 					end
 				elseif item.Kind == "Rock" then
-					if mount and mountBefore and item.S > mountBefore + 8 and item.S <= mount.S + 8 and math.abs(item.U - mount.U) < item.Half + 1.5 and mount.Y < 5 then
+					local at = Road.where(item, self.Clock)
+					if mount and mountBefore and item.S > mountBefore + 8 and item.S <= mount.S + 8 and math.abs(at - mount.U) < item.Half + 1.5 and mount.Y < 5 then
 						if mount.Info.Smash or self.Boost > 0 then
 							self.Taken[item.Key] = true
-							self:pay(2, "Smash")
+							self:pay(if mount.Info.Smash then 5 else 2, "Smash")
 							self:emit("Smash", item)
 						else
 							mount.Hop = 1
 						end
 					end
-					if not self.Taken[item.Key] and item.S > before and item.S <= self.S + 1 and math.abs(item.U - self.U) < item.Half + 0.8 and self.Y < 4.5 and (self.Phase == "Drag" or self.Phase == "Tumble") then
-						self.Taken[item.Key] = true
-						if self.Boost > 0 then
-							self:emit("Smash", item)
-						else
-							self:bonk(item)
+					local gap = math.abs(at - self.U) - item.Half - 0.8
+					if not self.Taken[item.Key] and not self.Close[item.Key] and item.S > before and item.S <= self.S + 1 and self.Y < 4.5 then
+						if gap < 0 and (self.Phase == "Drag" or self.Phase == "Tumble") then
+							self.Taken[item.Key] = true
+							if self.Boost > 0 then
+								self:emit("Smash", item)
+							else
+								self:bonk(item)
+							end
+						elseif gap >= 0 and gap < Config.Near and self.Phase == "Drag" then
+							self.Close[item.Key] = true
+							self.Nears += 1
+							self:pay(2, "Near")
+							self:emit("Near", item, if at > self.U then 1 else -1)
 						end
 					end
 				end
@@ -504,6 +598,9 @@ function Sim.step(self: Sim, dt: number, steer: number)
 	end
 	self.T += dt
 	self.Cool = math.max(0, self.Cool - dt)
+	self.Magnet = math.max(0, self.Magnet - dt)
+	self.Purse = math.max(0, self.Purse - dt)
+	self.Balloon = math.max(0, self.Balloon - dt)
 	local before = self.S
 	local mount = self.Mount
 	if phase == "Aim" then
@@ -542,6 +639,9 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		local m = mount :: Mount
 		local info = m.Info
 		m.Age += dt
+		if not m.Tame and m.Age >= m.Hold then
+			self:tame(m)
+		end
 		if not m.Warned and m.Age > info.Patience * 0.7 then
 			m.Warned = true
 			self:emit("Warn", m)
@@ -553,6 +653,7 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		local boost = self.Boost > 0
 		self.Boost = math.max(0, self.Boost - dt)
 		if boost and self.Boost == 0 then
+			self.Rush = false
 			self:emit("Calm")
 		end
 		m.V = Util.toward(m.V, info.Speed * (if m.Mad then 1.12 elseif boost then 1 + self.Power else 1), (if boost then 130 else 42) * dt)
@@ -574,7 +675,7 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		local lift = self:lift(m.S)
 		local fly = if info.Fly then Util.approach(m.Y, info.Fly + math.sin(m.Beat * 3) * 1.4, 2.2, dt) else 0
 		m.Y = math.max(lift, fly) + math.sin(m.Hop * math.pi) * 5
-		local ground = math.max(self:lift(self.S), if info.Fly then math.max(0, m.Y - 4.5) else 0)
+		local ground = math.max(self:lift(self.S), if info.Fly then math.max(0, m.Y - 4.5) else 0, math.min(1, self.Balloon) * 7.5)
 		self.VY -= 95 * dt
 		self.Y += self.VY * dt
 		if self.Y <= ground then
@@ -683,7 +784,16 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		self:aim()
 	end
 	self:herd(dt)
+	local gate = self.Top // Config.Gate
 	self.Top = math.max(self.Top, self.S)
+	if self.Top // Config.Gate > gate then
+		self:emit("Gate", (gate + 1) * Config.Gate)
+	end
+	local room = Cart.room(self.Top)
+	if room > self.Room then
+		self.Room = room
+		self:emit("Room", room)
+	end
 	local world = Worlds.at(self.S)
 	if world > self.World then
 		self.World = world

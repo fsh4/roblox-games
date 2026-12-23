@@ -14,7 +14,7 @@ check("character stands in the hub", a.Character and not a.Character.HumanoidRoo
 check("leaderstats", a.leaderstats.Best.Value == 0 and a.leaderstats["Coins/s"].Value == 0)
 
 local junk = { 0 / 0, -1, 1e300, "x", "", true, {}, { 1, 2 }, { a = 1 }, 2.5, string.rep("z", 5000), 99 }
-for _, name in { "Start", "Grab", "Step", "Over", "End", "Home", "Follow", "Pull", "Buy", "Wear", "Gift", "Set", "Boards", "Slot", "Place", "Best", "Sell", "SellBarn", "Pens", "Nope" } do
+for _, name in { "Start", "Grab", "Step", "Over", "End", "Home", "Follow", "Pull", "Buy", "Wear", "Gift", "Set", "Boards", "Slot", "Place", "Best", "Sell", "SellBarn", "Pens", "Train", "Rep", "Bar", "Nope" } do
 	for i, value in junk do
 		if name ~= "Gift" and not (name == "Start" and value == 1) then
 			send(a, name, value, junk[(i % #junk) + 1], junk[(i + 3) % #junk + 1])
@@ -29,7 +29,8 @@ state(a, 5)
 state(a, {})
 state(a, { 1, 2, 3 })
 World.run(1.2)
-check("junk input does nothing", pa.Coins == 0 and pa.Runs == 0 and pa.Glove == "Bare" and #pa.Worn == 0 and next(pa.Tails) == nil and #pa.Pets == 0 and pa.Slots == 6, pa.Coins)
+check("junk input does nothing", pa.Coins == 0 and pa.Runs == 0 and pa.Glove == "Bare" and #pa.Worn == 0 and next(pa.Tails) == nil and #pa.Pets == 0 and pa.Slots == 6 and pa.Trained <= Config.Train.Gain[1] * 40 and pa.Bar == 1 and pa.Set.Show == 1, pa.Trained)
+local warmed = pa.Trained
 
 act(a, "Start", 3)
 check("locked world refused", Runs.Live[a] == nil)
@@ -64,7 +65,7 @@ World.run(0.5)
 local result = la.Result and la.Result[1]
 check("result arrives", result ~= nil and result.Top <= 1300 and result.Record, result and result.Top)
 check("coins are capped", result and result.Coins < 12000 and math.abs(pa.Coins - result.Coins) < 20, pa.Coins)
-check("grip grows", pa.Trained > 5 and result.Grip > result.Was, pa.Trained)
+check("grip grows", pa.Trained > warmed + 5 and result.Grip > result.Was, pa.Trained)
 check("the held animal comes home", result.Catch and result.Catch.Pet.Name == held.Name and pa.Pets[1].Name == held.Name and result.Catch.Pet.Size >= 2, result.Catch and result.Catch.Pet.Name)
 check("a fall never counts as home", result.Safe == false and result.Catch.Count.Fell == true)
 check("the luck shown is the luck rolled", math.abs(Catch.luck(result.Catch.Count) - result.Catch.Luck) < 1e-6)
@@ -98,7 +99,7 @@ pa.Pets = {}
 pa.Coins = 200
 act(a, "Buy", "King")
 check("too expensive", pa.Glove == "Bare" and pa.Coins == 200)
-pa.Coins = 300
+pa.Coins = 550
 act(a, "Buy", "Garden")
 check("glove bought", pa.Glove == "Garden" and pa.Coins == 50 and a:GetAttribute("Glove") == "Garden", pa.Coins)
 act(a, "Buy", "Bare")
@@ -110,7 +111,7 @@ check("cannot wear unowned tail", #pa.Worn == 0)
 act(a, "Wear", "Pig:1")
 check("wear a tail", pa.Worn[1] == "Pig:1" and a:GetAttribute("Worn") == "Pig:1")
 for _, info in Suite.shared("Animals").List do
-	pa.Tails[info.Name] = 15
+	pa.Tails[info.Name] = 127
 end
 for _, info in Suite.shared("Animals").List do
 	send(a, "Wear", info.Name .. ":4")
@@ -160,10 +161,13 @@ check("second chance revives", pay(501, "p4") == "PurchaseGranted" and la.Revive
 Products.Items[1].Id, Products.Items[2].Id = 0, 0
 
 local b, lb, pb = Suite.arrive(12, "Ben")
-state(a, row(400, { [13] = string.rep("x", 9000) }))
+state(a, row(300, { [13] = string.rep("x", 9000) }))
+World.run(0.3)
+check("text in the trailer numbers is not passed on", lb.State == nil or lb.State[2][1] ~= 300)
+state(a, row(400, { [13] = 21, [14] = 0, [15] = 0, [16] = string.rep("x", 9000) }))
 World.run(0.3)
 check("others see the rider", lb.State and lb.State[1] == 11 and lb.State[2][1] == 400)
-check("only twelve numbers are passed on", lb.State and #lb.State[2] == 12, lb.State and #lb.State[2])
+check("only fifteen numbers are passed on", lb.State and #lb.State[2] == 15 and lb.State[2][13] == 21, lb.State and #lb.State[2])
 act(b, "Follow", 11)
 check("guest joins", Runs.Live[b] and Runs.Live[b].Lead == a and la.Join and la.Join[1] == 12)
 for _ = 1, 10 do
@@ -197,7 +201,7 @@ World.leave(b)
 World.run(1.5)
 check("leader leaves: guest gets a result", Runs.Live[a] == nil and la.n.Result == results + 2, la.n.Result)
 local kept = Engine.Stores[store].u12
-check("leader's ride is saved with the animal", kept.Profile.Runs == 1 and kept.Profile.Best >= 300 and #kept.Profile.Pets == 1 and kept.Lock == nil)
+check("leader's ride is saved with the animal", kept.Profile.Runs == 1 and kept.Profile.Bar == 1 and kept.Profile.Best >= 300 and #kept.Profile.Pets == 1 and kept.Lock == nil)
 
 pa.Pets = {}
 local coins, best = pa.Coins, pa.Best

@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
 local Data = require(Shared.Data.World) :: any
 local Road = require(Shared.Road)
 local Util = require(Shared.Util)
@@ -11,13 +12,17 @@ local Buddy = require(script.Parent.Buddy)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Pose = require(script.Parent.Pose)
+local Signs = require(script.Parent.Signs)
+local Store = require(script.Parent.Store)
+local Theme = require(script.Parent.UI.Theme)
 local Water = require(script.Parent.Water)
 
 local RoadView = {}
 
 type Chunk = { Folder: Folder, Parts: { BasePart }, Offsets: { CFrame }, Todo: { any }, World: string, Id: string }
-type Thing = { Item: Road.Item, Part: MeshPart?, Buddy: Buddy.Buddy?, Name: string, Base: CFrame, Spin: number }
-type Slot = { Index: number, Chunk: Chunk, Things: { Thing }, Gate: { MeshPart }? }
+type Thing = { Item: Road.Item, Part: MeshPart?, Lid: MeshPart?, Buddy: Buddy.Buddy?, Name: string, Base: CFrame, Spin: number }
+type Post = { Name: string, Part: MeshPart, Board: BasePart? }
+type Slot = { Index: number, Chunk: Chunk, Things: { Thing }, Posts: { Post } }
 
 local free: { [string]: { Chunk } } = {}
 local slots: { [number]: Slot } = {}
@@ -32,6 +37,8 @@ local pieces: { [string]: { [string]: MeshPart } } = {}
 local clock = 0
 RoadView.Folder = folder
 RoadView.Ahead = 4
+local EDGE, FLAG = 33, 29
+local WHEEL = 5
 
 local function pieceSource(world: string, id: string): MeshPart
 	local map = pieces[world]
@@ -115,6 +122,13 @@ local function spawn(road: Road.Road, item: Road.Item): Thing?
 		return { Item = item, Name = "Honey", Part = Models.take("Honey", extras), Base = base * CFrame.new(0, 3.4, 0), Spin = 0 }
 	elseif item.Kind == "Hitch" then
 		return { Item = item, Name = "Hitch", Buddy = Buddy.new(item.Who :: number, extras), Base = base * CFrame.new(0, 3, 0) * CFrame.Angles(0, math.pi, 0), Spin = item.S }
+	elseif item.Kind == "Power" then
+		local name = "Power" .. (item.Name :: string)
+		return { Item = item, Name = name, Part = Models.take(name, extras), Base = base * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, math.pi, 0), Spin = item.S * 0.05 }
+	elseif item.Kind == "Chest" then
+		return { Item = item, Name = "LuckyChest", Part = Models.take("LuckyChest", extras), Lid = Models.take("LuckyChest_Lid", extras), Base = base * CFrame.Angles(0, math.pi, 0), Spin = item.S }
+	elseif item.Phase and item.Name then
+		return { Item = item, Name = item.Name, Part = Models.take(item.Name, extras), Base = base, Spin = 0 }
 	elseif item.Name then
 		local part = Models.take(item.Name, extras)
 		part.CFrame = base * Models.offset(item.Name, 1)
@@ -126,8 +140,45 @@ end
 local function drop(thing: Thing)
 	if thing.Part then
 		Models.give(thing.Name, thing.Part)
+		if thing.Lid then
+			Models.give("LuckyChest_Lid", thing.Lid)
+		end
 	elseif thing.Buddy then
 		thing.Buddy:free()
+	end
+end
+
+local function post(slot: Slot, name: string, at: CFrame): Post
+	local part = Models.take(name, extras)
+	part.CFrame = at * Models.offset(name, 1)
+	local item: Post = { Name = name, Part = part }
+	table.insert(slot.Posts, item)
+	return item
+end
+
+local function side(piece: Road.Piece, s: number): number
+	if s == piece.S or piece.Id == "A1" or piece.Id == "D" or piece.Id == "B" then
+		return 1
+	end
+	local world = Worlds.List[piece.World].Name
+	return if piece.Id == "A2" or world == "Savanna" or world == "Moon" then -1 else 1
+end
+
+local function mark(road: Road.Road, slot: Slot, piece: Road.Piece)
+	local s = math.ceil(piece.S / Config.Gate) * Config.Gate
+	if s > 0 and s < piece.S + Road.Length and Worlds.List[Worlds.at(s)].From ~= s then
+		local hand = side(piece, s)
+		local at = road:frame(s, EDGE * hand) * CFrame.Angles(0, math.pi + hand * 0.22, 0)
+		local screen = Signs.screen(at * CFrame.new(0, 8, -1.08), 10, 3, 50, extras)
+		local label = Signs.line(screen, 0.06, 0.88, Theme.White)
+		label.Text = Util.comma(s) .. " m"
+		post(slot, "MileSign", at).Board = screen.Parent :: BasePart
+	end
+	local best = if Store.Profile then Store.Profile.Best else 0
+	if best >= Config.Gate and best >= piece.S and best < piece.S + Road.Length then
+		for _, hand in { 1, -1 } do
+			post(slot, "RecordFlag", road:frame(best, FLAG * hand) * CFrame.Angles(0, if hand > 0 then math.pi else 0, 0))
+		end
 	end
 end
 
@@ -152,13 +203,11 @@ local function open(road: Road.Road, index: number, taken: { [number]: boolean }
 			end
 		end
 	end
-	local slot: Slot = { Index = index, Chunk = chosen, Things = things }
+	local slot: Slot = { Index = index, Chunk = chosen, Things = things, Posts = {} }
 	if index > 0 and Worlds.List[piece.World].From == piece.S then
-		local name = "Gate" .. world
-		local gate = Models.take(name, extras)
-		gate.CFrame = road:frame(piece.S + 2, 0) * Models.offset(name, 1)
-		slot.Gate = { gate }
+		post(slot, "Gate" .. world, road:frame(piece.S + 2, 0))
 	end
+	mark(road, slot, piece)
 	slots[index] = slot
 end
 
@@ -171,8 +220,11 @@ local function shut(index: number)
 	for _, thing in slot.Things do
 		drop(thing)
 	end
-	if slot.Gate then
-		Models.give("Gate" .. slot.Chunk.World, slot.Gate[1])
+	for _, item in slot.Posts do
+		Models.give(item.Name, item.Part)
+		if item.Board then
+			item.Board:Destroy()
+		end
 	end
 	move(slot.Chunk, nil)
 	local key = slot.Chunk.World .. slot.Chunk.Id
@@ -225,7 +277,12 @@ function RoadView.ready(road: Road.Road, s: number)
 	end
 end
 
-function RoadView.step(s: number, dt: number)
+local function wheel(road: Road.Road, thing: Thing, now: number)
+	local u = Road.where(thing.Item, now)
+	Mover.put(thing.Part :: MeshPart, road:frame(thing.Item.S, u, WHEEL) * CFrame.Angles(0, 0, -u / WHEEL) * Models.offset(thing.Name, 1))
+end
+
+function RoadView.step(s: number, dt: number, road: Road.Road?, now: number?)
 	Water.drift(dt)
 	clock += dt
 	for _, slot in slots do
@@ -236,6 +293,19 @@ function RoadView.step(s: number, dt: number)
 					Mover.put(thing.Part :: MeshPart, thing.Base * CFrame.Angles(0, clock * 3.4 + thing.Spin, 0))
 				elseif thing.Name == "Honey" then
 					Mover.put(thing.Part :: MeshPart, thing.Base * CFrame.new(0, math.sin(clock * 3) * 0.4 + 0.4, 0) * CFrame.Angles(0, clock * 1.6, 0))
+				elseif thing.Item.Phase then
+					if road then
+						wheel(road, thing, now or clock)
+					end
+				elseif thing.Item.Kind == "Power" then
+					local at = thing.Base * CFrame.new(0, math.sin(clock * 3 + thing.Spin) * 0.5, 0) * CFrame.Angles(0, math.sin(clock * 1.8 + thing.Spin) * 0.7, 0)
+					Mover.put(thing.Part :: MeshPart, at * Models.offset(thing.Name, 1))
+				elseif thing.Lid then
+					local beat = (clock * 0.9 + thing.Spin) % 1
+					local hop = if beat < 0.24 then math.sin(beat / 0.24 * math.pi) else 0
+					local at = thing.Base * CFrame.new(0, hop * 0.9, 0) * CFrame.Angles(0, 0, math.sin(beat * 26) * 0.05 * hop)
+					Mover.put(thing.Part :: MeshPart, at * Models.offset("LuckyChest", 1))
+					Mover.put(thing.Lid, at * Models.hinge("LuckyChest_Lid", 1, hop * 0.32))
 				elseif thing.Buddy then
 					local hop = math.abs(math.sin(clock * 5 + thing.Spin))
 					thing.Buddy:pose(thing.Base * CFrame.new(0, hop * 1.1, 0), Pose.cheer(clock + thing.Spin))

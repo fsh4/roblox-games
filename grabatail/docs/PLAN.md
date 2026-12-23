@@ -1,53 +1,55 @@
-# GRAB A TAIL - plan (version 11 design)
+# GRAB A TAIL - plan (version 12 design)
 
-Universe 6019046692, place 17581720949. Older designs: `docs/archive`.
+Universe 6019046692, place 17581720949. Older designs: `docs/archive` (v11 with the clip measurements).
 
-## Version 11 (this round)
-What the owner said about v10: wrong mood, washed out light, broken river and wheel, cannon in front of the shop, pens glued together and too small, music does not fit, UI in the wrong places.
-
-### Measured in the owner's clips and places
-| | Snipe For Animals | Throw Food For Animals | ours v10 | ours v11 |
-|---|---|---|---|---|
-| players per server | 6 | 5 | 8 | 6 |
-| pen, first level | 38 x 36, step 40 | 47 x 47, step 50 | 28 x 28, step 30 | 38 x 36, step 48 |
-| pen, last level | 38 x 75, grows to the back | 47 x 69 | 28 x 52 | 38 x 72 |
-| cap sign | "8 > 10, $20K" at the gate | same | hidden | "MAX PETS 6 > 8" + price at the gate |
-| shops | both sides of the start line, dashed zone in front | tents at the front corners | side walls, cannon in front | both sides of the start line, dashed zone, opens by itself |
-| grass on screen | hue 107, saturation 0.95 | hue 110, 0.95 | hue 86, 0.43 | base colour of the clip, same light |
-Steal a Brainrot: 8 bases, 10 spots each, more floors by rebirth. Grow a Garden: plot grows to three sides, never to the front, so the gate never moves; three buttons (Seeds, Garden, Sell) on the upper edge bring you there.
+## Version 12 (this round)
+The owner approved the research list and left every open answer to us ("answer them yourself, take what fits the balance"). Hard wishes: trailer 1 -> 3, a bigger crate show with nothing in front of the camera, a clean skip setting, coloured global chat line for very rare wins, 3 new looks, a training station like the Folk pull-up pack, better VFX and SFX.
 
 ### Decisions
-1. Light: settings of the Snipe place (no sun shadows, exposure 0.5, no environment light), so colours on screen are the colours we paint. Own block-cloud sky. Dot shadows under animals.
-2. Lobby: road gate in the middle of the front wall, GLOVES left and SELL right of it, tunnels further out, boards on the left wall, statue and cannon on the right side with free space around. Brown brick cliffs with grass hanging over the edge.
-3. Pens: six, 10 studs apart, waterfall in the middle gap. Raised floor, real gate, a barn at the back that grows with the level, own fence per level. Animals are bigger, Massive ones are as big as the barn.
-4. River: strips of falling water that move, foam blocks, stream with moving lines and stones, sound of the fall.
-5. UI: windows as white studded sheets with ears and a tail (every window is an animal), PEN ROAD SHOP SELL stuck to the upper edge, stats as three clean rows bottom left.
-6. Sound: voice at the grab, quiet voices in the pens, songs only where they belong.
-7. Start: the sleepy face opens its eyes with every swing.
-8. First minutes: one short line at the top, chevrons on the ground, hand on the button, HUD parts appear when they are needed.
-Discovery (creator docs, June 2026): play-through rate and first play bounce count most, then play days in 28 days. So the first grab must happen in the first 20 seconds.
-
-### Built in this round
-- `Dial.luau`: the start meter is the sleepy face of the animal, its own tail is the needle, the mouth is the gauge.
-- `Guide.luau`: lobby steps read from the profile (grab, new pet, first glove, ride), ends by itself. Side buttons and the upper tabs stay hidden until the first ride is over.
-- Zones in front of the stalls (`Hub.luau`): shop and trader open when you walk up, stay shut after closing until you leave (`tools/sim/zones.luau`).
-- Own avatar waits next to the crate and cheers, pets play in the pen, shopkeepers look at you.
-- Resting animals on the client are capped at 36, so long sessions stay flat.
-- Live as place version 15, server size 6.
+| Item | Decision | Why |
+|---|---|---|
+| A1 trailer | YES. Hold an animal long enough (1.5 s Common ... 5 s Secret, more for skins) and it is tamed. Little carts on a rope behind the player, one per animal: 1, second at 2,500 m, third at 7,000 m. Full: the least valuable one hops off. | last-held only made 36 % of the best animal; Rodeo Stampede keeps every animal you befriend |
+| A2 HOME or fall | HOME = every cart, full luck. Fall = only the best one, half luck. Nothing tamed = the one you hold. | push your luck, nobody leaves with nothing |
+| A3 + B3 + B7 show | Own stage far away from the lobby, only for the player who opens. Crate, black silhouette, "1 in N" that multiplies with every step, size steps, flash, name. Length by odds. Several crates: worst first, quick; best last, full. | clips 1-5 use the same grammar |
+| B4 skip | Tap skips one step. Setting "Crate show": Always / 1 in 1K+ / 1 in 100K+ / Never. | |
+| B5 news | banner and coloured chat line in the server from 1 in 10,000; all servers from 1 in 100,000 (rate limited) | 1 in 1,000 would be a line every 24 s |
+| B6 photo | later (needs a permission window each time) | |
+| C1 odds | unchanged, competitors sit at the same numbers | |
+| C2 first luck | third run at the latest gives one Golden crate; one Rainbow walks by in run 4 | |
+| C3 pity | every 10th crate is a gold crate with 2x luck, horseshoe with ten nails shows the way | Sol's RNG does it every 10th roll |
+| C4 + J1 odds | "Odds" window: skins, sizes, ranks, with and without own luck. Luck pass hidden where paid random items are restricted. | Roblox rule |
+| C5 looks | Candy 1/60 x5, Lava 1/300 x14, Galaxy 1/6,000 x100, plus size Titanic 1/1,500 x50 | gaps in the ladder Golden 1/25 x3, Diamond 1/120 x8, Rainbow 1/600 x25 |
+| A4 prices | pen levels and gloves x4 (checked with `tools/sim`) | three carts triple the income |
+| B1 bell | rare skins ring from their side, light pillar in the colour of the skin | |
+| B2 Rush | grabbing a Diamond or better: slow motion, 3-5 s fast, no grip loss, obstacles break, coins x2 | |
+| D1 D2 | lucky chest every 900 m; magnet, golden horseshoe, helmet, balloon | |
+| D3 | one rolling thing per world with a warning circle | |
+| D4 | sign every 500 m, flag at the own record | |
+| D6 E2 | Smashers earn coins from obstacles, near miss pays | |
+| F1 training | pull-up station in the own pen, six bars, one per world; reps give Grip; next world shown as "640 / 900" | Snipe: dummy next to the plot with the price sign of the next one; Steal an Egg: treadmill in the base |
+| G1 | the 8 minute stampede changes: Lucky (2x luck), Golden (more gold on the road), Giant (bigger animals) | |
+| later | trading, merge, rebirth, quests, notifications, ads, fourth cart pass | |
 
 ## Reference systems (videos + guides)
 - Throw an Egg: strength -> height -> luck; zone bar I/II/III; reveal with "1 in N"; pets in a fenced pen pay per second; one big orange button; server timer bottom right.
 - Snipe For Animals: 3-6 animals in view, marker over each; hit -> dice multiply the luck; size (Large, Huge, Massive) and mutation; pen with $/s, slot sign "8 > 10 $20K", yellow ground arrows, server banner for rare catches.
 - Steal a Brainrot: one thing at a time, commons heavily weighted, timed server luck windows.
 
-## Loop v9
+### State: live as place version 19 (2026-12-23)
+- Station: `Pens.gym(index)`, right wall of the pen, front to the middle; animals keep out of it (`Pens.keep`). Client `Gym.luau` and `UI/GymBar.luau`, server `Train.luau`. A rep takes 2.2 s, a tap makes it 1.05 s, 900 s without a real tap ends it.
+- After the crate show the player stands inside the own pen and looks at the new animal; the camera stays inside the fence.
+- If the crate show breaks, `Crate.bail` opens the result card, so nobody is stuck.
+- The stampede sign says what is on: "3x rare looks", "3x road coins", "3x big animals".
+- Checked: offline tests, 18 broken-on-purpose parts, 8 bot sessions in all six worlds, 24 crate shows in a row (no growth), cloud test, 123 of 123 sounds on a real server. Not checked: a real phone, the all-servers chat line with two live servers, a real purchase.
+
+## Loop v12
 1. Own pen in the lobby (6 pens, 6 players). Walk to the sleeping animals at the road, GRAB appears only when close.
-2. Drag run: wider road, fewer animals, leap from one to the next. Every metre, perfect grab and rare tail raises LUCK (clover card, top right).
-3. The run ends when the grip is gone, on a fall, or with HOME. You always bring home the animal you held last. HOME keeps the full luck, a fall halves it (push your luck, but nobody leaves with nothing).
-4. Crate drops into the own pen: shakes, silhouette, size roll and skin roll, "1 in N", name.
-5. It walks in the pen and pays coins per second. Max pets 6 -> 18 in 7 pen levels. Barn for the rest, sell in the panel.
-6. Coins -> gloves (grip, reach, luck), slots. Further worlds -> rarer animals.
-7. Every 8 minutes 90 s Lucky Stampede for all servers (small timer, bottom right): luck x2, golden odds x3.
+2. Drag run: hold an animal until it is tamed, it hops into a cart (1, second at 2,500 m, third at 7,000 m), leap to the next. Metres, perfect grabs and rare tails raise LUCK.
+3. HOME brings every cart plus the animal in hand with full luck. Fall or no grip: only the best one, half luck.
+4. Crate show on its own stage: worst first and quick, best last and full.
+5. The animals walk in the pen and pay coins per second. Max pets 6 -> 18 in 7 pen levels. Barn for the rest, sell in the panel.
+6. Coins -> gloves, pen, pull-up bars. Further worlds -> rarer animals.
+7. Every 8 minutes 90 s Stampede for all servers: Lucky, Golden or Giant.
 
 ## The start: the tail is the meter
 The animal sleeps at the line, its tail swings through a ring in front of the player. One tap: perfect inside 0.38, good inside 0.74 of the swing, else a slip (the animal still wakes and runs, without a boost).
@@ -55,6 +57,7 @@ Waiting pays: the swing speeds up in three steps, x1 (0.8 s), x2 (0.57 s), x3 (0
 Boost = 0.35 ... 0.95 extra speed for 1.2 ... 2.6 s, no grip loss, rocks break. A perfect start also sets the combo to its level. 50 ms are forgiven for touch delay. All numbers live in `src/shared/Swing.luau`, checked by `tools/sim/swing.luau`.
 
 ## Sound
+Tame, Room, Rush, Near, Gate, Power, Chest, Bell, Heart, Step and Rep are built from lumina-sfx by `tools/audio/lumina.py`.
 `Recordings.luau` (Roblox licensed recordings by id and window), `Voices.luau` (takes and pitch for all 37 animals), `Mix.luau` (target loudness), `Loudness.luau` (measured, generated by `tools/audio/levels.py`), `Sound.luau` (groups Effects > Hits, Beds; Music, which makes room for the hits).
 Music: fair in the lobby, muffled while the tail swings, opens on the start, one song per world, own song for the Lucky Stampede, slows down and gets dull when the grip ends.
 Leap = swoosh, latch, voice of the new animal and a note that climbs with the combo.
@@ -62,7 +65,9 @@ Checks: `tools/audio/check.py` (nothing asked for is missing), `tools/sim/ear.lu
 
 ## Rarity and luck
 Rarity: Common, Uncommon, Rare, Epic, Legendary, Mythic. Weight inside a world: 40/27/17/9/5/2 style, plus Unicorn 1 in 300.
-Size at the reveal: Normal, Big 1/4 (x2), Huge 1/20 (x5), Massive 1/150 (x15). Skin: Golden 1/25 (x3), Diamond 1/120 (x8), Rainbow 1/600 (x25). Chance = base * luck, capped at 60 %. A skin seen on the road is kept.
+Size at the reveal: Normal, Big 1/4 (x2), Huge 1/20 (x5), Massive 1/150 (x15), Titanic 1/1,500 (x50).
+Look: Golden 1/25 (x3), Candy 1/60 (x5), Diamond 1/120 (x8), Lava 1/300 (x14), Rainbow 1/600 (x25), Galaxy 1/6,000 (x100). Chance = base * luck. A look seen on the road is kept. All chances are in the "Odds" window (Tail Index).
+
 Luck = 1 + distance part + perfect grabs + glove + friends + pass + event. The server computes it from its own numbers.
 
 Lobby walk speed is `Config.Walk` = 20.
@@ -79,18 +84,19 @@ Leap 0.9 s after a landing (button shows the ring), missed swipe 0.6 s and costs
 | Snow Peaks | 13,500 | Penguin, Arctic Fox, Moose, Polar Bear, Mammoth |
 | Dino Valley | 22,000 | Raptor, Ankylosaurus, Triceratops, T-Rex, Dragon |
 | The Moon | 33,000 | Moon Bunny, Space Cat, Robo Dog, Axolotl, Moon Wolf, Star Whale; about half of the herd, the rest from every world |
-37 animals with the Unicorn, 4 looks each: 148 tails in the album.
+37 animals with the Unicorn, 7 looks each: 259 tails in the album.
 
 ## Money
-Income is settled on the server from the time that passed, the client only shows it. Pen 6 -> 18 pets, level prices 0 / 900 / 25K / 400K / 8M / 200M / 5B, barn 60, sell = 45 s of income.
-Gloves 0 / 250 / 2,500 / 25K / 300K / 4M / 50M / 800M. Pace of a simulated player: 5 min $10-430/s, 4 h $4.7-9.5M/s with 18 pets and the last glove.
+Income is settled on the server from the time that passed, the client only shows it. Pen 6 -> 18 pets, level prices 0 / 1.5K / 60K / 1.5M / 32M / 800M / 20B, barn 60, sell = 45 s of income.
+Gloves 0 / 500 / 10K / 100K / 1.2M / 16M / 200M / 3.2B. Bars 0 / 1.2K / 75K / 2.5M / 60M / 1.5B, Grip per rep 2 / 5 / 11 / 26 / 55 / 130.
+Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5 min, 1K after 10, 21K after 30, 464K after 60, 10.7M after 2 h, 22M after 3 h.
 
 ## Tech
 - `Guard.luau` runs every lobby and ride part on its own, so one error cannot stop the others. `Run.watch` brings a player who is stuck for 9 s back to the lobby. The first time an error shows up it is printed as `[Guard]` in the F9 console.
 - Avatars are R15 with one fixed height and width; every pose is written on the joints before physics.
 - Voxel models: `tools/vox` (python) -> GLB -> Open Cloud -> `.rbxm` in `assets/models`, so nothing is loaded from the web at runtime.
 - `tools/vox/check.py` looks for flicker (coplanar faces), loose parts and eyes that are not seated in the head.
-- Offline play tests in `tools/sim`: tests, pens, economy, balance, panels, long, multi, tour, worlds, reveals, moon, swing, aims, ear, back (falls and homes in a row, then the lobby UI and shop must work), rescue (breaks 18 functions on purpose, the player must still get back to a working lobby), savanna (new player reaches it for the first time), chain (many short rides). `tools/shots.sh` draws their frames.
+- Offline play tests in `tools/sim`: tests, pens, carts, gym, stage, trailer, balance, panels, long, multi, tour, worlds, reveals, moon, swing, aims, ear, back (falls and homes in a row, then the lobby UI and shop must work), rescue (breaks 18 functions on purpose, the player must still get back to a working lobby), savanna (new player reaches it for the first time), chain (many short rides). `tools/shots.sh` draws their frames.
 - `tools/cloudtest.luau` checks a saved version on a real Roblox server before it is published.
 - Store pictures: `python3 tools/vox/poster.py <dir> icon_art t_rex t_pen t_moon home` from the frames of worlds 5, worlds 6, tour and first; `tools/storepage.py` uploads them.
 

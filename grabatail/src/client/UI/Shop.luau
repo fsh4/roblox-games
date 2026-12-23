@@ -12,6 +12,7 @@ local Net = require(script.Parent.Parent.Net)
 local Store = require(script.Parent.Parent.Store)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
+local Odds = require(script.Parent.Odds)
 local Shine = require(script.Parent.Shine)
 local Tabs = require(script.Parent.Tabs)
 local Theme = require(script.Parent.Theme)
@@ -97,6 +98,9 @@ local function passes(profile: any)
 	local looks = { "Orange", "Yellow", "Teal" }
 	for index, pass in Products.Passes do
 		local has = profile.Passes[pass.Key] == true
+		if pass.Key == "Luck" and profile.Gated and not has then
+			continue
+		end
 		local card = face(looks[index], index, pass.Key)
 		card.Size = UDim2.new(1, 0, 0, 208)
 		Shine.spin(Kit.art(card, "Rays", 330, UDim2.fromOffset(130, 100), Theme.White, 0.55, 2), index)
@@ -108,6 +112,9 @@ local function passes(profile: any)
 				MarketplaceService:PromptGamePassPurchase(me, pass.Id)
 			end
 		end)
+		if pass.Key == "Luck" then
+			Kit.button(card, { W = 150, H = 62, Paint = "Purple", Text = "Odds", TextSize = 38, At = UDim2.fromOffset(664, 24), Name = "Odds", Z = 7 }, Odds.open)
+		end
 		if pass.Key == "Luck" and not has then
 			Shine.stars(card, 4, 50, 7)
 			Kit.text(card, { Text = "OP!", Size = 54, Color = Theme.Bad, At = UDim2.new(1, -100, 0, 0), Box = UDim2.fromOffset(100, 56), Z = 7 }).Rotation = 9
@@ -176,7 +183,7 @@ end
 
 function Shop.start()
 	Store.watch(function(_, keys)
-		if panel.Shown and (keys.Glove or keys.Gloves or keys.Passes or keys.Buy) then
+		if panel.Shown and (keys.Glove or keys.Gloves or keys.Passes or keys.Buy or keys.Gated) then
 			fill()
 		end
 		if keys.Buy then

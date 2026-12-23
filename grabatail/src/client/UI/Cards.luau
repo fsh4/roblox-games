@@ -54,14 +54,25 @@ function Cards.title(parent: Instance, pet: Catch.Pet, size: number, at: UDim2, 
 	return label
 end
 
+local DYES: { [number]: { string } } = {
+	[4] = { "ff6b7c", "ffc94a", "8dff5a", "5fd0ff", "d18bff" },
+	[5] = { "ffffff", "ff9fd2", "ffffff", "8fe3ff" },
+	[6] = { "ffe66b", "ff9a2e", "ff3d1f" },
+	[7] = { "8fe8ff", "a57bff", "ff7fd8" },
+}
+
 function Cards.dye(label: TextLabel, pet: Catch.Pet)
 	local old = label:FindFirstChildOfClass("UIGradient")
 	if old then
 		old:Destroy()
 	end
-	if pet.Variant == 4 then
-		local k = ColorSequenceKeypoint.new
-		Kit.new("UIGradient", { Color = ColorSequence.new({ k(0, Color3.fromHex("ff6b7c")), k(0.25, Color3.fromHex("ffc94a")), k(0.5, Color3.fromHex("8dff5a")), k(0.75, Color3.fromHex("5fd0ff")), k(1, Color3.fromHex("d18bff")) }), Parent = label })
+	local dye = DYES[pet.Variant]
+	if dye then
+		local keys = {}
+		for index, hex in dye do
+			keys[index] = ColorSequenceKeypoint.new((index - 1) / (#dye - 1), Color3.fromHex(hex))
+		end
+		Kit.new("UIGradient", { Color = ColorSequence.new(keys), Rotation = if pet.Variant == 6 then 90 else 0, Parent = label })
 	elseif pet.Variant > 1 then
 		Kit.fade(label, Theme.White, Util.hex(Animals.Variants[pet.Variant].Color))
 	else

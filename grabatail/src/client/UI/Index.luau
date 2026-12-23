@@ -12,6 +12,7 @@ local Store = require(script.Parent.Parent.Store)
 local Cards = require(script.Parent.Cards)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
+local Odds = require(script.Parent.Odds)
 local Tabs = require(script.Parent.Tabs)
 local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
@@ -26,10 +27,13 @@ local skin = 1
 local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Size = UDim2.new(0, 798, 1, -84) })
 local side = Kit.new("Frame", { Name = "Side", Position = UDim2.new(1, -372, 0, 8), Size = UDim2.new(0, 368, 1, -94), ZIndex = 4, Parent = body })
 local foot = Kit.new("Frame", { Name = "Foot", Position = UDim2.new(0, 6, 1, -68), Size = UDim2.new(1, -8, 0, 64), ZIndex = 4, Parent = body })
-local bar = Kit.bar(foot, 744, 54, UDim2.fromOffset(2, 5), Theme.Cash)
+local bar = Kit.bar(foot, 640, 54, UDim2.fromOffset(2, 5), Theme.Cash)
 local barText = Kit.text(bar.Root, { Text = "", Size = 44, Z = 5 })
 Kit.icon(bar.Root, "TailTiger", 104, UDim2.new(1, 6, 0.5, 4), nil, 7).Rotation = 24
-local bonus = Kit.text(foot, { Text = "", Size = 60, Color = Theme.Gold, X = Enum.TextXAlignment.Right, Box = UDim2.new(1, -4, 1, 0) })
+Kit.button(foot, { W = 150, H = 62, Paint = "Purple", Text = "Odds", TextSize = 42, At = UDim2.new(1, -4, 0, 0), Anchor = Vector2.new(1, 0), Name = "Odds" }, function()
+	Odds.open()
+end)
+local bonus = Kit.text(foot, { Text = "", Size = 52, Color = Theme.Gold, X = Enum.TextXAlignment.Right, Box = UDim2.new(1, -172, 1, 0) })
 
 local function percent(value: number): string
 	return "+" .. string.format("%.4g", value) .. "%"
@@ -44,19 +48,23 @@ local function detail(profile: any)
 	local known = (profile.Tails[chosen] or 0) ~= 0
 	local own = Grip.owns(profile.Tails, chosen, skin)
 	local card = Cards.plate(side, rank, 20, { Size = UDim2.fromScale(1, 1) })
-	Shine.spin(Kit.art(card, "Rays", 360, UDim2.new(0.5, 0, 0, 142), Theme.White, 0.5, 2), 0)
+	Shine.spin(Kit.art(card, "Rays", 330, UDim2.new(0.5, 0, 0, 124), Theme.White, 0.5, 2), 0)
 	Kit.text(card, { Text = rank.Name, Size = 36, Color = Util.hex(rank.Top), X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(14, 8), Box = UDim2.new(1, -20, 0, 38), Z = 6 })
-	Cards.animal(card, chosen, skin, 236, UDim2.new(0.5, 0, 0, 138), own, 4)
-	Kit.text(card, { Text = if known then info.Show else "???", Size = math.min(60, 640 / #info.Show), At = UDim2.fromOffset(8, 256), Box = UDim2.new(1, -16, 0, 62), Z = 5 })
-	Kit.text(card, { Text = percent(Animals.bonus(chosen, skin) / 4) .. " Grip", Size = 46, Color = Theme.Gold, At = UDim2.fromOffset(8, 316), Box = UDim2.new(1, -16, 0, 48), Z = 5 })
-	local row = Kit.new("Frame", { Position = UDim2.fromOffset(0, 388), Size = UDim2.new(1, 0, 0, 78), ZIndex = 4, Parent = card })
-	Kit.row(row, 8, true, Enum.HorizontalAlignment.Center)
-	for variant, kind in Animals.Variants do
+	Cards.animal(card, chosen, skin, 206, UDim2.new(0.5, 0, 0, 122), own, 4)
+	Kit.text(card, { Text = if known then info.Show else "???", Size = math.min(60, 640 / #info.Show), At = UDim2.fromOffset(8, 220), Box = UDim2.new(1, -16, 0, 62), Z = 5 })
+	Kit.text(card, { Text = percent(Animals.bonus(chosen, skin) / 4) .. " Grip", Size = 46, Color = Theme.Gold, At = UDim2.fromOffset(8, 276), Box = UDim2.new(1, -16, 0, 48), Z = 5 })
+	local rows = {}
+	for index = 1, 2 do
+		rows[index] = Kit.new("Frame", { Position = UDim2.fromOffset(0, 332 + (index - 1) * 80), Size = UDim2.new(1, 0, 0, 72), ZIndex = 4, Parent = card })
+		Kit.row(rows[index], 9, true, Enum.HorizontalAlignment.Center)
+	end
+	for step, variant in Animals.Ladder do
+		local kind = Animals.Variants[variant]
 		local has = Grip.owns(profile.Tails, chosen, variant)
-		local spot = Kit.new("TextButton", { Name = kind.Id, Text = "", AutoButtonColor = false, BackgroundColor3 = if variant == 1 then Theme.Empty else Util.hex(kind.Color), Size = UDim2.fromOffset(78, 78), LayoutOrder = variant, ZIndex = 4, Parent = row })
-		Kit.round(spot, 18)
+		local spot = Kit.new("TextButton", { Name = kind.Id, Text = "", AutoButtonColor = false, BackgroundColor3 = if variant == 1 then Theme.Empty else Util.hex(kind.Color), Size = UDim2.fromOffset(72, 72), LayoutOrder = step, ZIndex = 4, Parent = rows[if step <= 4 then 1 else 2] })
+		Kit.round(spot, 16)
 		Kit.stroke(spot, if variant == skin then 7 else 5, if variant == skin then Theme.White else nil, true)
-		Cards.animal(spot, chosen, variant, 76, UDim2.fromScale(0.5, 0.48), has, 5)
+		Cards.animal(spot, chosen, variant, 70, UDim2.fromScale(0.5, 0.48), has, 5)
 		spot.Activated:Connect(function()
 			skin = variant
 			Audio.play("Click")
@@ -89,10 +97,11 @@ fill = function()
 			Cards.animal(plate, info.Name, 1, 170, UDim2.new(0.5, 0, 0, 78), mask ~= 0, 4)
 			Kit.text(plate, { Text = if mask ~= 0 then info.Show else "???", Size = if mask ~= 0 then math.min(38, 290 / #info.Show) else 40, At = UDim2.new(0, 2, 1, -78), Box = UDim2.new(1, -4, 0, 40), Z = 5 })
 			local dots = Kit.new("Frame", { Position = UDim2.new(0, 0, 1, -36), Size = UDim2.new(1, 0, 0, 20), ZIndex = 5, Parent = plate })
-			Kit.row(dots, 8, true, Enum.HorizontalAlignment.Center)
-			for variant, kind in Animals.Variants do
+			Kit.row(dots, 4, true, Enum.HorizontalAlignment.Center)
+			for step, variant in Animals.Ladder do
+				local kind = Animals.Variants[variant]
 				local has = Grip.owns(profile.Tails, info.Name, variant)
-				Kit.card(dots, if has then Util.hex(kind.Color) else Theme.Ink, 6, 3, { Size = UDim2.fromOffset(18, 18), LayoutOrder = variant, ZIndex = 5 })
+				Kit.card(dots, if has then Util.hex(kind.Color) else Theme.Ink, 6, 3, { Size = UDim2.fromOffset(17, 17), LayoutOrder = step, ZIndex = 5 })
 			end
 			spot.Activated:Connect(function()
 				chosen, skin = info.Name, 1
@@ -102,8 +111,8 @@ fill = function()
 		end
 	end
 	local count = Grip.count(profile.Tails)
-	bar.Set(count / (#Animals.List * 4))
-	barText.Text = count .. " / " .. #Animals.List * 4 .. " Tails"
+	bar.Set(count / (#Animals.List * #Animals.Variants))
+	barText.Text = count .. " / " .. #Animals.List * #Animals.Variants .. " Tails"
 	bonus.Text = percent(Grip.bonus(profile.Tails) * 100) .. " Grip"
 	detail(profile)
 end

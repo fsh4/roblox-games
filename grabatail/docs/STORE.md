@@ -8,21 +8,22 @@ Grab a Tail
 
 Grab a sleeping animal by the tail. It wakes up. It runs. You do not let go.
 
-Get dragged down the road, leap to a rarer animal, and bring home the last one you hold. It moves into your own pen and makes coins every second, even while you ride.
+Hold on long enough and it is yours: it hops into the cart behind you. Fill up to 3 carts, then go home before your grip is gone. Fall, and only the best one stays with you.
 
 HOW TO PLAY
 - Walk up to an animal and grab its tail
 - Dodge rocks, take coins, leap from tail to tail
-- Go home in time: the longer the ride, the better your luck
-- Open your crate. Big? Huge? MASSIVE?
+- Longer rides give better luck
+- Open your crates. Big? Huge? TITANIC?
 
 WHAT IS IN HERE
 - 37 animals in 6 worlds, from chickens to dinosaurs to a flying star whale
-- 4 sizes and 4 looks: normal, golden, diamond and rainbow
-- Your own pen and barn that everybody can visit
-- Lucky Stampede every 8 minutes: 2x luck for everybody
+- 5 sizes and 7 looks, all the way to Candy, Lava and Galaxy
+- Your own pen: animals make coins every second
+- Train your grip at the pull-up bar
+- A Stampede every 8 minutes: Lucky, Golden or Giant
+- Lucky chests, power-ups and a gold crate every 10th crate
 - Join a friend's ride and hang on behind them
-- 8 gloves, a daily gift and an album with 148 tails
 
+All crate odds are in the game: Tail Index > Odds.
 Works on phone, tablet, PC and gamepad.
-Tip: a perfect grab gives you more luck!

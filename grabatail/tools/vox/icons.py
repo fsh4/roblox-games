@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 import icons2
+import icons3
 import props2
 import vox
 from props1 import one
@@ -393,6 +394,7 @@ MAKE = dict(Coin=coin, Honey=props2.honey, Grip=grip, Tails=tails, Shop=shop, Gi
 
 
 MAKE.update(icons2.MAKE)
+MAKE.update(icons3.MAKE)
 
 
 def outline(im, width, color=NAVY, soft=1.2):
@@ -581,6 +583,8 @@ if __name__ == "__main__":
             animals()
         elif what == "more":
             sheet(icons2.MORE, "More")
+        elif what == "extra":
+            sheet(icons3.EXTRA, "Extra")
         elif what == "art":
             icons2.art(IMAGES)
             swish()

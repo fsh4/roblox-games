@@ -219,11 +219,10 @@ end
 
 local mouths: { Part } = {}
 local mouth = 0
-function Audio.call(animal: string, at: Vector3, far: number, loud: number?, pitch: number?)
+function Audio.at(name: string, at: Vector3, far: number, loud: number?, pitch: number?)
 	if not Audio.Effects then
 		return
 	end
-	local name, own = line(animal)
 	mouth = mouth % VOICES + 1
 	local part = mouths[mouth]
 	if not part then
@@ -240,7 +239,14 @@ function Audio.call(animal: string, at: Vector3, far: number, loud: number?, pit
 	end
 	if sound then
 		roll(sound, far)
-		start(sound, name, loud or 1, own * (pitch or 1))
+		start(sound, name, loud or 1, pitch or 1)
+	end
+end
+
+function Audio.call(animal: string, at: Vector3, far: number, loud: number?, pitch: number?)
+	if Audio.Effects then
+		local name, own = line(animal)
+		Audio.at(name, at, far, loud, own * (pitch or 1))
 	end
 end
 

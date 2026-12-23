@@ -16,7 +16,7 @@ function Grip.count(tails: Tails): (number, number)
 	local all, species = 0, 0
 	for _, mask in tails do
 		species += 1
-		for bit = 0, 3 do
+		for bit = 0, #Animals.Variants - 1 do
 			if bit32.btest(mask, bit32.lshift(1, bit)) then
 				all += 1
 			end
@@ -29,7 +29,7 @@ function Grip.bonus(tails: Tails): number
 	local sum = 0
 	for name, mask in tails do
 		if Animals.ByName[name] then
-			for variant = 1, 4 do
+			for variant = 1, #Animals.Variants do
 				if bit32.btest(mask, bit32.lshift(1, variant - 1)) then
 					sum += Animals.bonus(name, variant)
 				end

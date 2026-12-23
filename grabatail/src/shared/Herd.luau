@@ -6,7 +6,7 @@ local Worlds = require(script.Parent.Worlds)
 local Herd = {}
 
 export type Entry = { Name: string, Weight: number, Rank: number }
-export type Luck = { Boost: number, Gold: string?, First: boolean?, Stampede: boolean? }
+export type Luck = { Boost: number, Gold: string?, First: boolean?, Stampede: boolean?, Wild: number?, Treat: number? }
 
 local BEFORE, AFTER, SECRET, OWN = 0.22, 0.05, 1 / 700, 2.6
 
@@ -66,12 +66,13 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 	end
 	local variant = 1
 	local edge = 0
-	for index = #Animals.Variants, 2, -1 do
+	for step = #Animals.Ladder, 2, -1 do
+		local index = Animals.Ladder[step]
 		local odds = Animals.Variants[index].Odds * luck.Boost
 		if index == 2 and luck.Gold == name then
 			odds *= 5
 		end
-		if luck.Stampede then
+		if luck.Stampede and (luck.Wild or 1) == 1 then
 			odds *= 3
 		end
 		if world > 5 then
@@ -82,6 +83,9 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 			variant = index
 			break
 		end
+	end
+	if luck.Treat == k then
+		variant = Animals.better(variant, 4)
 	end
 	if luck.First then
 		if k == 5 then

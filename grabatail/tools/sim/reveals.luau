@@ -9,18 +9,38 @@ World.run(0.8)
 local ctx = World.client(p)
 World.run(1.2)
 local Crate, Run = World.module(ctx, "Crate"), World.module(ctx, "Run")
-for index, row in { { "Chicken", 1, 1, 5 }, { "Sheep", 2, 2, 700 }, { "Lion", 1, 3, 2400 }, { "Giraffe", 3, 1, 9000 }, { "TRex", 4, 4, 1500000 }, { "Dragon", 1, 2, 120000 }, { "Ankylosaurus", 4, 4, 9400000 }, { "StarWhale", 1, 2, 640000 }, { "MoonWolf", 1, 1, 8800 } } do
+local Catch = World.module(ctx, "CrateScript")
+local function pet(id, name, variant, size, odds)
+	return { Pet = { Id = 900 + id, Name = name, Variant = variant, Size = size, Odds = odds }, How = "Pen", Sold = 0 }
+end
+local shows = {
+	a = { list = { pet(1, "Chicken", 1, 1, 5) }, at = { 0.75, 1.2, 2.6 } },
+	b = { list = { pet(2, "Sheep", 2, 2, 700) }, at = { 1.05, 1.8, 2.3, 3.8 } },
+	c = { list = { pet(3, "Lion", 3, 3, 84000) }, at = { 1.5, 2.3, 3.1, 3.9, 4.8, 6.6 } },
+	d = { list = { pet(4, "TRex", 7, 5, 940000000) }, at = { 2.5, 3.3, 4.1, 5, 5.9, 6.8, 7.4, 9.5 } },
+	e = { list = { pet(5, "Duck", 1, 1, 8), pet(6, "Cow", 1, 2, 60), pet(7, "Goat", 2, 1, 260), pet(8, "Elephant", 6, 2, 27000) }, at = { 0.8, 2.4, 6.2, 12 } },
+	f = { list = { pet(9, "Unicorn", 4, 4, 9000000) }, gold = true, at = { 0.7, 2.2, 8.5 } },
+}
+for key, case in shows do
+	if case.gold then
+		case.list[1].Count = { Tenth = true }
+	end
+	local done
 	World.within(ctx, function()
 		Run.State = "Result"
 		World.module(ctx, "UI.Menu").show(false)
-		Crate.play({ Pet = { Id = 900 + index, Name = row[1], Variant = row[2], Size = row[3], Odds = row[4] }, How = "Pen", Sold = 0 }, function() end)
-	end)
-	World.run(3.4, 30, function()
-		World.within(ctx, function()
-			Crate.step(1 / 30)
+		Crate.play(case.list, function()
+			done = World.Engine.Time
 		end)
 	end)
-	World.snapshot("v" .. index, p)
+	local from, now = World.Engine.Time, 0
+	for index, at in case.at do
+		World.run(at - now, 60)
+		now = at
+		World.snapshot(key .. index, p)
+	end
+	World.run(4)
+	print(key, "done after", done and math.floor((done - from) * 100) / 100, "on", Crate.On)
 	World.within(ctx, Crate.clear)
 	World.run(0.2)
 end

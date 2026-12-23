@@ -12,3 +12,6 @@ All recordings in this folder are CC0 (public domain) files from OpenGameArt.org
 | wind_whoosh_loop | https://opengameart.org/content/wind-whoosh-loop |
 | yak | https://opengameart.org/content/yak-imitation |
 | swish_7 | https://opengameart.org/content/swishes-sound-pack |
+
+`tools/audio/lumina.py` cuts and mixes effects rendered with LuminaBench/lumina-sfx (code MIT, sounds under the Lumina Open Game Audio License 1.0, for use inside a game).
+Recordings inside those effects are CC0: Leather (Vendarro), Wooden Chest Open and Wooden Chest Lid Latches Open (The_Frisbee_of_Peace), Sheep bells (banasz), Squeaking tram departing (dersinnsspace), all from freesound.org.

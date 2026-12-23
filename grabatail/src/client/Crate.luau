@@ -5,161 +5,371 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
+local Config = require(Shared.Config)
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
-local Assets = require(script.Parent.Assets)
 local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Camera = require(script.Parent.Camera)
+local Fit = require(script.Parent.Fit)
+local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
+local Input = require(script.Parent.Input)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Pen = require(script.Parent.Pen)
 local Pose = require(script.Parent.Pose)
-local Signs = require(script.Parent.Signs)
+local Script = require(script.Parent.CrateScript)
 local Audio = require(script.Parent.Sound)
+local Stage = require(script.Parent.Stage)
+local Store = require(script.Parent.Store)
 local Cards = require(script.Parent.UI.Cards)
-local Input = require(script.Parent.Input)
 local Reveal = require(script.Parent.UI.Reveal)
 
 local Crate = { On = false }
 local me = Players.LocalPlayer
 local away = CFrame.new(0, -4000, 0)
-local INSIDE = 14.5
-local UPRIGHT, CHEER = 3, 2.4
-local DROP, SHAKES, OPEN = 0.5, { 0.72, 1.14, 1.5 }, 1.95
+local WHITE = Color3.new(1, 1, 1)
+local INSIDE, UPRIGHT, CHEER = 14.5, 3, 2.2
+local HIGH, LONG, WIDE = 17, 25, 22
+local SIDES = { Vector3.new(15, 0, 8), Vector3.new(-15, 0, 9), Vector3.new(3, 0, 16) }
+local NIGHT, DEEP = Util.hex("1d1857"), Util.hex("0d0a2c")
 
-local folder = Instance.new("Folder")
-folder.Name = "Reveal"
-folder.Parent = Workspace
-local box: MeshPart = nil :: any
-local lid: MeshPart = nil :: any
-local rays: ImageLabel = nil :: any
-local glow: ImageLabel = nil :: any
-local halo: BillboardGui = nil :: any
-
-type Show = { T: number, Pet: Catch.Pet, How: string, Sold: number, Home: CFrame, Beast: Beast.Beast?, Step: number, Lid: CFrame, LidV: Vector3, Done: () -> (), Told: boolean, Color: Color3, Big: number, Side: number }
+type Row = { Pet: Catch.Pet, How: string, Sold: number, Gold: boolean, Tier: number, Full: boolean, Beats: { Script.Beat } }
+type Box = { Kind: string, Body: MeshPart, Lid: MeshPart, Side: Vector3, Late: number, Landed: boolean }
+type Extra = { Beast: Beast.Beast, Side: Vector3, From: Vector3, T: number }
+type Show = {
+	Rows: { Row }, Index: number, T: number, Beat: number, Clock: number, Boxes: { Box }, Extras: { Extra }, Beast: Beast.Beast?, Size: number, Dark: boolean,
+	Shake: number, ShakeT: number, Open: number, Fly: CFrame, FlyV: Vector3, Pop: number, Shown: number, Told: boolean, Finished: boolean, Done: () -> (), Side: number, Orbit: number, Color: Color3, Tapped: number,
+}
 local show: Show?
+local line: Highlight?
 
-local function make()
-	if box then
-		return
+local function outline(beast: Beast.Beast?, color: Color3?)
+	local item = line
+	if not item then
+		local made = Instance.new("Highlight")
+		made.FillColor = Color3.new(0, 0, 0)
+		made.FillTransparency = 0
+		made.OutlineTransparency = 0
+		made.DepthMode = Enum.HighlightDepthMode.Occluded
+		made.Enabled = false
+		made.Parent = Stage.Folder
+		line, item = made, made
 	end
-	box = Models.clone("Crate")
-	lid = Models.clone("Crate_Lid")
-	box.CFrame, lid.CFrame = away, away
-	box.Parent, lid.Parent = folder, folder
-	halo = Signs.bill(Vector3.zero, 34, 34, 400, folder, 0)
-	halo.Enabled = false
-	local function picture(name: string, z: number): ImageLabel
-		local image = Instance.new("ImageLabel")
-		image.BackgroundTransparency = 1
-		image.Size = UDim2.fromScale(1, 1)
-		image.Image = Assets.Images[name] or ""
-		image.ZIndex = z
-		image.Parent = halo
-		return image
+	local light = item :: Highlight
+	light.Adornee = if beast then beast.Folder else nil
+	light.Enabled = beast ~= nil
+	if color then
+		light.OutlineColor = color
 	end
-	glow = picture("Glow", 1)
-	rays = picture("Rays", 2)
 end
 
-local function shot(dt: number)
-	local s = show :: Show
-	local beast = s.Beast
-	if beast then
-		local high = beast.High
-		local short = (Workspace.CurrentCamera :: Camera).ViewportSize.Y < 560
-		local far = math.clamp(math.max(high * 2, beast.Long * 1.7) + 1.5, 10, 30) * (if short then 1.2 else 1)
-		local near = math.min(far, math.clamp(far * 0.72, INSIDE, 17.5))
-		local fov = math.min(math.deg(math.atan(math.tan(math.rad(28)) * far / near)) * 2, 84)
-		local eye, aim = s.Home * CFrame.new(near * 0.15, high * 0.5 + near * 0.24, -near), s.Home * CFrame.new(0, high * (if short then 0.42 else 0.52), 0)
-		Camera.step({ Eye = eye.Position, Aim = aim.Position, Fov = fov, Rate = 6 }, dt, Vector3.zero)
-		return
-	end
-	local near = math.clamp((s.T - DROP) / (OPEN - DROP), 0, 1)
-	local eye, aim = s.Home * CFrame.new(3.6, 9.4 - near * 1.4, -17.5 + near * 2.5), s.Home * CFrame.new(0, 3.4, 0)
-	Camera.step({ Eye = eye.Position, Aim = aim.Position, Fov = 62 - near * 8, Rate = 7 }, dt, Vector3.zero)
+local function scale(pet: Catch.Pet, size: number): number
+	return math.min(Fit.scale(pet.Name, 8.2, 7.4, 7) * Catch.Sizes[size].Scale, Fit.scale(pet.Name, LONG, HIGH, WIDE))
 end
 
-local function owner(dt: number)
+local function swap(pet: Catch.Pet, size: number, dark: boolean)
 	local s = show :: Show
-	local character = me.Character
-	if not character then
+	if s.Beast and s.Size == size and s.Dark == dark then
 		return
 	end
-	local beast, k = s.Beast, s.T - OPEN
-	if beast then
-		s.Side = Util.approach(s.Side, 3.4 + beast.Long * 0.42, 7, dt)
+	if s.Beast then
+		s.Beast:free()
 	end
-	local at = s.Home * CFrame.new(-s.Side, 0, if beast then -0.6 else -2.6) * CFrame.Angles(0, if beast then -0.3 else -0.8, 0)
-	if beast and k > CHEER + s.Big * 0.5 then
-		Avatar.rest(character, at * CFrame.new(0, UPRIGHT, 0))
-		return
-	end
-	local pose = if beast then Pose.cheer(k) else Pose.eager(s.T * (1 + s.T * 0.35))
-	local hop = if beast then math.abs(math.sin(k * 8)) * 0.9 else 0
-	Avatar.set(character, at * CFrame.new(0, hop - Pose.sole(pose), 0), pose)
-end
-
-local function place(k: number, bounce: number, twist: number)
-	local s = show :: Show
-	local at = s.Home * CFrame.new(0, k + bounce, 0) * CFrame.Angles(0, 0, twist)
-	Mover.put(box, at * Models.offset("Crate", 1))
-	Mover.put(lid, at * Models.offset("Crate_Lid", 1))
-	s.Lid = at * Models.offset("Crate_Lid", 1)
-end
-
-local function burst()
-	local s = show :: Show
-	local at = s.Home.Position
-	Mover.put(box, away)
-	Fx.debris(at + Vector3.new(0, 2, 0), { "d99a55", "a9683a", "e8b878" }, 16, Vector3.new(0, 8, 0))
-	Fx.burst("Dust", at + Vector3.new(0, 1, 0), 18, "ffe7bd")
-	Fx.burst("Star", at + Vector3.new(0, 4, 0), 20 + s.Big * 8, Cards.rank(s.Pet.Name).Top)
-	Fx.shake(0.35 + s.Big * 0.08)
-	if s.Big >= 3 then
-		Fx.burst("Confetti", at + Vector3.new(0, 9, 0), 24 + s.Big * 6)
-	end
-	local beast = Beast.new(s.Pet.Name, s.Pet.Variant, folder, Pen.size(s.Pet))
+	local beast = Beast.new(pet.Name, pet.Variant, Stage.Folder, scale(pet, size))
 	beast:face("Run")
-	s.Beast = beast
-	halo.Enabled = true
-	glow.ImageColor3, rays.ImageColor3 = s.Color, s.Color:Lerp(Color3.new(1, 1, 1), 0.35)
-	s.LidV = Vector3.new(math.random(-8, 8), 46, 14)
-	Audio.play("Burst")
-	Audio.play(if s.Big >= 5 then "Jackpot" elseif s.Big >= 3 then "Lucky" else "New", if s.Big < 3 then 1 + s.Big * 0.08 else 1)
-	task.delay(0.16, Audio.voice, beast.Name, 1.1)
+	beast:dark(dark)
+	s.Beast, s.Size, s.Dark, s.Pop = beast, size, dark, 0
+	outline(if dark then beast else nil, s.Color)
 end
 
-local function skip()
-	local s = show
-	if s then
-		if s.T < OPEN then
-			s.T = OPEN
-			s.Step = 4
-		elseif s.T > OPEN + 0.35 then
-			s.T = math.max(s.T, OPEN + 1.5)
+local function middle(): Vector3
+	local s = show :: Show
+	return (Stage.At * CFrame.new(0, if s.Beast then s.Beast.High * 0.5 else 3.6, 0)).Position
+end
+
+local function paint(color: Color3, strong: number)
+	local s = show :: Show
+	s.Color = color
+	Stage.light(color, 62 + strong * 9, math.max(0, 0.4 - strong * 0.08))
+	if line then
+		line.OutlineColor = color:Lerp(WHITE, 0.35)
+	end
+end
+
+local function lid(box: Box, at: CFrame, angle: number)
+	Mover.put(box.Body, at * Models.offset(box.Kind, 1))
+	Mover.put(box.Lid, at * Models.hinge(box.Kind .. "_Lid", 1, angle))
+end
+
+local function drop(row: number)
+	local s = show :: Show
+	local box = s.Boxes[row]
+	if box then
+		Models.give(box.Kind, box.Body)
+		Models.give(box.Kind .. "_Lid", box.Lid)
+		s.Boxes[row] = nil
+	end
+end
+
+local function rarity(row: Row): Color3
+	local rank = Animals.ByName[row.Pet.Name].Rarity
+	return Util.hex(if row.Pet.Variant > 1 then Animals.Variants[row.Pet.Variant].Color elseif rank == 1 then "62aeff" else Cards.rank(row.Pet.Name).Low)
+end
+
+local acts: { [string]: (Row, any, boolean) -> () } = {}
+
+function acts.Land(row: Row, _: any, quiet: boolean)
+	if quiet then
+		return
+	end
+	local at = Stage.At.Position
+	Audio.play("Land", 0.8, 1.1)
+	Audio.play("Bonk", 0.7, 0.4)
+	Fx.shake(0.4)
+	Fx.burst("Dust", at + Vector3.new(0, 0.8, 0), 18, "ffffff")
+	Flair.wave(Stage.At * CFrame.new(0, 0.4, 0), "ffffff", 24)
+end
+
+function acts.Shake(row: Row, step: number, quiet: boolean)
+	local s = show :: Show
+	s.Shake, s.ShakeT = step, 0
+	local colour = Util.hex(Script.Lights[math.min(step, #Script.Lights)])
+	paint(colour, step)
+	if row.Tier >= 3 then
+		Stage.tone(NIGHT, 5)
+	end
+	if quiet then
+		return
+	end
+	Audio.play("Knock", 0.86 + step * 0.12)
+	if row.Tier >= 3 then
+		Audio.play("Heart", 0.94 + step * 0.05)
+	end
+	Fx.shake(0.1 + step * 0.05)
+	Fx.burst("Glow", Stage.At.Position + Vector3.new(0, 6.6, 0), 4 + step * 3, colour:ToHex())
+	Flair.wave(Stage.At * CFrame.new(0, 0.4, 0), colour:ToHex(), 18 + step * 4)
+end
+
+function acts.Open(row: Row, value: number, quiet: boolean)
+	local s = show :: Show
+	local at = Stage.At
+	local box = s.Boxes[s.Index]
+	s.Open = 0
+	if box then
+		s.Fly = at * Models.offset(box.Kind .. "_Lid", 1)
+		s.FlyV = Vector3.new(math.random(-9, 9), 50, 16)
+		Mover.put(box.Body, away)
+	end
+	Fx.debris(at.Position + Vector3.new(0, 2, 0), if row.Gold then { "ffd84a", "f2a21c", "fff0a8" } else { "d99a55", "a9683a", "e8b878" }, 16, Vector3.new(0, 8, 0))
+	Fx.burst("Dust", at.Position + Vector3.new(0, 1, 0), 16, "ffe7bd")
+	Fx.shake(0.45)
+	Audio.play("Burst")
+	Reveal.wait(nil)
+	if quiet then
+		return
+	end
+	paint(Util.hex(Cards.rank(row.Pet.Name).Low), 1)
+	swap(row.Pet, 1, true)
+	Stage.tone(if row.Tier >= 5 then DEEP elseif row.Tier >= 2 then NIGHT else Util.hex("2f49b8"), 7)
+	Reveal.count(1, value, if row.Tier > 1 then 0.32 else 0.2)
+	Reveal.tag(Cards.rank(row.Pet.Name).Name, Util.hex(Cards.rank(row.Pet.Name).Top))
+end
+
+function acts.Skin(row: Row, value: number, _: boolean)
+	local skin = Animals.Variants[row.Pet.Variant]
+	local color = Util.hex(skin.Color)
+	paint(color, 3)
+	Reveal.count(nil, value, 0.3)
+	Reveal.tag(skin.Name .. " x" .. math.floor(1 / skin.Odds + 0.5), color)
+	Audio.play("Step", 1)
+	Fx.shake(0.28)
+	local s = show :: Show
+	s.Pop = 0
+	Fx.burst("Star", middle(), 18, skin.Color)
+	Flair.wave(Stage.At * CFrame.new(0, 0.4, 0), skin.Color, 40, 0.6)
+end
+
+function acts.Grow(row: Row, value: { number }, _: boolean)
+	local size = value[1]
+	local kind = Catch.Sizes[size]
+	local color = Util.hex(kind.Color)
+	paint(color, 1 + size)
+	swap(row.Pet, size, true)
+	Reveal.count(nil, value[2], 0.3)
+	Reveal.tag(string.upper(kind.Name), color)
+	Audio.play("Step", 1 + size * 0.09)
+	Fx.shake(0.2 + size * 0.09)
+	Fx.burst("Ring", Stage.At.Position + Vector3.new(0, 1, 0), 10 + size * 2, kind.Color)
+	Flair.wave(Stage.At * CFrame.new(0, 0.4, 0), kind.Color, 30 + size * 10, 0.6)
+end
+
+function acts.Show(row: Row, _: any, quiet: boolean)
+	local s = show :: Show
+	local color = rarity(row)
+	local pet = row.Pet
+	drop(s.Index)
+	s.Open, s.Orbit = 9, 0
+	swap(pet, pet.Size, false)
+	paint(color, 2 + row.Tier)
+	Stage.tone(color:Lerp(Color3.new(0, 0, 0), if row.Tier >= 4 then 0.5 else 0.3), 9)
+	Stage.Spin = 1 + row.Tier * 0.35
+	Reveal.bars(false)
+	Reveal.show(pet, row.How, row.Sold)
+	local total = (Store.Profile and Store.Profile.Crates or #s.Rows) - #s.Rows + s.Index
+	Reveal.nails((total - 1) % Config.Cart.Tenth + 1)
+	Reveal.wait(nil)
+	Audio.muffle(0, 0.3)
+	local at = middle()
+	Audio.play(if row.Tier >= 4 then "Jackpot" elseif row.Tier >= 2 then "Lucky" else "New", if row.Tier < 2 then 1.08 else 1)
+	Fx.burst("Star", at, 14 + row.Tier * 9, color:ToHex())
+	Flair.wave(Stage.At * CFrame.new(0, 0.4, 0), color:ToHex(), 34 + row.Tier * 8, 0.6)
+	Fx.shake(0.25 + row.Tier * 0.09)
+	if row.Tier >= 2 then
+		Reveal.flash(0.25 + row.Tier * 0.08)
+		Fx.burst("Confetti", at + Vector3.new(0, 6, 0), 18 + row.Tier * 12)
+	end
+	if row.Tier >= 3 then
+		Reveal.praise(Script.Words[row.Tier], color)
+	end
+	if not quiet or row.Tier >= 2 then
+		task.delay(0.14, function()
+			Audio.voice(pet.Name, 1.1)
+		end)
+	end
+end
+
+local function prompt(): string
+	return if Input.Kind == "Touch" then "Tap to skip" elseif Input.Kind == "Pad" then "Press A to skip" else "Press SPACE to skip"
+end
+
+local function begin(index: number)
+	local s = show :: Show
+	local row = s.Rows[index]
+	s.Index, s.T, s.Beat, s.Shake, s.ShakeT, s.Open, s.Told, s.Orbit = index, 0, 1, 0, 9, -1, false, 0
+	outline(nil)
+	Reveal.crate(index, #s.Rows, row.Gold)
+	Reveal.bars(row.Full and row.Tier >= 4)
+	if row.Full then
+		Stage.tone(if row.Gold then Util.hex("d98a12") else Util.hex("3f7bff"), 5, index == 1)
+		Stage.light(if row.Gold then Util.hex("ffe27a") else Util.hex("9fd4ff"), 66, 0.35)
+		Stage.Spin = 1
+		Reveal.wait(prompt())
+		if row.Tier >= 3 then
+			Audio.muffle(0.75, 0.6)
 		end
 	end
 end
 
-function Crate.play(catch: any, done: () -> ())
-	make()
-	local index = Pen.mine() or 1
-	local pet: Catch.Pet = catch.Pet
-	local rank = Cards.rank(pet.Name)
-	local big = (if pet.Odds >= 100000 then 6 elseif pet.Odds >= 5000 then 5 elseif pet.Odds >= 500 then 4 elseif pet.Odds >= 80 then 3 elseif pet.Odds >= 15 then 2 else 1)
-	local home = Layout.crate(index)
-	show = { T = 0, Pet = pet, How = catch.How, Sold = catch.Sold, Home = home, Step = 0, Lid = away, LidV = Vector3.zero, Done = done, Told = false, Color = Util.hex(rank.Low), Big = big, Side = 8.2 }
+local function finish()
+	local s = show :: Show
+	if not s.Finished then
+		s.Finished = true
+		Crate.On = false
+		ContextActionService:UnbindAction("CrateSkip")
+		Reveal.done()
+		s.Done()
+	end
+end
+
+local function follow()
+	local s = show :: Show
+	if s.Index >= #s.Rows then
+		finish()
+		return
+	end
+	local beast = s.Beast
+	if beast then
+		local row = s.Rows[s.Index]
+		local small = Fit.scale(row.Pet.Name, 9, 8, 7.5)
+		local kept = Beast.new(row.Pet.Name, row.Pet.Variant, Stage.Folder, math.min(small, scale(row.Pet, row.Pet.Size)))
+		kept:face("Idle")
+		kept.Stroll = true
+		table.insert(s.Extras, { Beast = kept, Side = SIDES[(#s.Extras) % #SIDES + 1], From = Stage.At.Position, T = 0 })
+		beast:free()
+		s.Beast = nil
+		Audio.play("Leap", 1.1, 0.8)
+	end
+	Reveal.clear()
+	begin(s.Index + 1)
+end
+
+local function run(quiet: boolean)
+	local s = show :: Show
+	local row = s.Rows[s.Index]
+	local beat = row.Beats[s.Beat]
+	s.Beat += 1
+	if beat.Kind == "Next" then
+		follow()
+	else
+		acts[beat.Kind](row, beat.Value, quiet)
+	end
+end
+
+local function skip()
+	local s = show
+	if not s or s.Finished or s.Clock - s.Tapped < 0.18 then
+		return
+	end
+	s.Tapped = s.Clock
+	local row = s.Rows[s.Index]
+	local opened, shown = false, false
+	for index = 1, s.Beat - 1 do
+		opened = opened or row.Beats[index].Kind == "Open"
+		shown = shown or row.Beats[index].Kind == "Show"
+	end
+	local goal = if shown then "Next" elseif opened then "Show" else "Open"
+	while s.Beat <= #row.Beats do
+		local beat = row.Beats[s.Beat]
+		if beat.Kind == goal then
+			s.T = beat.At
+			return
+		end
+		if beat.Kind == "Land" then
+			(s.Boxes[s.Index] :: Box).Landed = true
+		end
+		s.Beat += 1
+	end
+end
+
+local function wanted(pet: Catch.Pet): boolean
+	local set = Store.Profile and Store.Profile.Set
+	return pet.Odds >= Script.Gate[(set and set.Show) or 1]
+end
+
+function Crate.play(list: { any }, done: () -> ())
+	local rows: { Row }, boxes: { Box } = {}, {}
+	for index, item in list do
+		local pet: Catch.Pet = item.Pet
+		local full = wanted(pet)
+		local gold = item.Count ~= nil and item.Count.Tenth == true
+		local tier = Script.tier(pet.Odds)
+		rows[index] = { Pet = pet, How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Beats = Script.make(pet, tier, full, index == 1, index == #list) }
+	end
+	show = {
+		Rows = rows, Index = 1, T = 0, Beat = 1, Clock = 0, Boxes = boxes, Extras = {}, Size = 0, Dark = false, Shake = 0, ShakeT = 9, Open = -1, Fly = away, FlyV = Vector3.zero,
+		Pop = 9, Shown = 0, Told = false, Finished = false, Done = done, Side = 8.2, Orbit = 0, Color = WHITE, Tapped = 0,
+	}
+	Stage.show()
+	local late = 0
+	for index, row in rows do
+		if row.Full then
+			local kind = if row.Gold then "GoldCrate" else "Crate"
+			boxes[index] = { Kind = kind, Body = Models.take(kind, Stage.Folder), Lid = Models.take(kind .. "_Lid", Stage.Folder), Side = SIDES[(index - 2) % #SIDES + 1], Late = late, Landed = false }
+			late += 0.14
+		end
+	end
+	Fx.Floor = Stage.At.Position.Y
 	Crate.On = true
 	Pen.Quiet = true
-	Pen.stage(home.Position)
 	Camera.cut()
 	Camera.hold()
 	Reveal.Skip = skip
-	Reveal.wait(if Input.Kind == "Touch" then "Tap to open" elseif Input.Kind == "Pad" then "Press A to open" else "Press SPACE to open")
+	Reveal.open()
+	begin(1)
 	ContextActionService:BindActionAtPriority("CrateSkip", function(_, state)
 		if state == Enum.UserInputState.Begin then
 			skip()
@@ -168,75 +378,133 @@ function Crate.play(catch: any, done: () -> ())
 	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.E)
 end
 
+local function shot(dt: number)
+	local s = show :: Show
+	local row = s.Rows[s.Index]
+	local short = (Workspace.CurrentCamera :: Camera).ViewportSize.Y < 560
+	local beast = s.Beast
+	local swing = math.sin(s.Clock * 0.5) * 0.1 + s.Orbit
+	if beast then
+		local high, long = beast.High, beast.Long
+		local room = if s.Finished then 2.04 else 1.86
+		local far = math.clamp(math.max(high * room, long * 1.6) + 1.5, 12, 46) * (if short then 1.12 else 1)
+		local near = math.min(far, math.clamp(far * 0.72, INSIDE, 26))
+		local punch = if s.Pop < 0.35 then (1 - s.Pop / 0.35) * 5 else 0
+		local fov = math.min(math.deg(math.atan(math.tan(math.rad(28)) * far / near)) * 2, 84) - punch
+		local base = Stage.At * CFrame.Angles(0, swing, 0)
+		local eye, aim = base * Vector3.new(near * 0.15, high * 0.42 + near * 0.2, -near), Stage.At * Vector3.new(0, high * (if not s.Finished then 0.66 elseif short then 0.44 else 0.52), 0)
+		Camera.step({ Eye = eye, Aim = aim, Fov = fov, Rate = if s.Finished then 3 else 7 }, dt, Vector3.zero)
+		return
+	end
+	local k = math.clamp(s.T / math.max(Script.opened(row.Beats), 0.5), 0, 1)
+	local base = Stage.At * CFrame.Angles(0, swing, 0)
+	Camera.step({ Eye = base * Vector3.new(3.4 * (1 - k), 9.6 - k * 2.4, -20 + k * 5.5), Aim = Stage.At * Vector3.new(0, 3.6, 0), Fov = 62 - k * 11, Rate = 7 }, dt, Vector3.zero)
+end
+
+local function owner(dt: number)
+	local s = show :: Show
+	local character = me.Character
+	if not character then
+		return
+	end
+	local beast = s.Beast
+	local bright = beast ~= nil and not s.Dark
+	s.Side = Util.approach(s.Side, if beast then 3.8 + math.max(beast.Long * 0.4, beast.High * 0.42) else 8.2, 7, dt)
+	local at = Stage.At * CFrame.new(-s.Side, 0, if beast then 2 else -2.8) * CFrame.Angles(0, if bright then -0.3 else -0.85, 0)
+	if bright and s.Pop > CHEER then
+		Avatar.rest(character, at * CFrame.new(0, UPRIGHT, 0))
+		return
+	end
+	local pose = if bright then Pose.cheer(s.Pop) else Pose.eager(s.T * (1 + s.T * 0.2))
+	local hop = if bright then math.abs(math.sin(s.Pop * 8)) * 0.9 else 0
+	Avatar.set(character, at * CFrame.new(0, hop - Pose.sole(pose), 0), pose)
+end
+
+local function crates(dt: number)
+	local s = show :: Show
+	for index, box in s.Boxes do
+		local mine = index == s.Index
+		if mine and s.Open >= 0 then
+			s.Open += dt
+			s.FlyV -= Vector3.new(0, 95 * dt, 0)
+			s.Fly = (CFrame.new(s.FlyV * dt) * s.Fly) * CFrame.Angles(dt * 7, 0, dt * 4)
+			Mover.put(box.Lid, if s.Open < 1.1 then s.Fly else away)
+			continue
+		end
+		local fall = math.clamp((s.Clock - box.Late) / Script.Drop, 0, 1)
+		local up = 44 * (1 - fall * fall)
+		if index > 1 and not mine then
+			lid(box, Stage.At * CFrame.new(box.Side + Vector3.new(0, up, 0)) * CFrame.Angles(0, -box.Side.X * 0.03, 0), 0)
+		elseif mine then
+			local at = Stage.At
+			if index > 1 then
+				local k = math.clamp(s.T / Script.Drop, 0, 1)
+				at = Stage.At * CFrame.new(box.Side * (1 - k) + Vector3.new(0, math.sin(k * math.pi) * 9, 0)) * CFrame.Angles(0, k * math.pi * 2, 0)
+			else
+				at = Stage.At * CFrame.new(0, up, 0)
+			end
+			s.ShakeT += dt
+			local k = math.clamp(s.ShakeT / 0.3, 0, 1)
+			local strong = if s.Shake > 0 then 0.5 + s.Shake * 0.24 else 0
+			local bounce, twist = math.sin(k * math.pi) * strong, math.sin(k * math.pi * 3) * (1 - k) * (0.05 + s.Shake * 0.045)
+			local gape = if s.Shake > 0 then math.sin(k * math.pi) * (0.16 + s.Shake * 0.07) + math.min(s.Shake, 5) * 0.025 else 0
+			lid(box, at * CFrame.new(0, bounce, 0) * CFrame.Angles(0, 0, twist), gape)
+		end
+	end
+end
+
 function Crate.step(dt: number)
 	local s = show
 	if not s then
 		return
 	end
+	s.Clock += dt
 	s.T += dt
-	local t = s.T
-	local at = s.Home.Position
-	if t < OPEN then
-		if t < DROP then
-			local k = t / DROP
-			place(46 * (1 - k * k), 0, 0)
-		else
-			if s.Step == 0 then
-				s.Step = 1
-				Audio.play("Land", 0.8, 1.2)
-				Audio.play("Bonk", 0.7, 0.5)
-				Fx.shake(0.5)
-				Fx.burst("Dust", at + Vector3.new(0, 0.6, 0), 20, "ffe7bd")
-			end
-			local bounce, twist = math.max(0, math.sin((t - DROP) * 15)) * 1.1 * math.max(0, 1 - (t - DROP) * 5), 0
-			for index, when in SHAKES do
-				if t >= when then
-					local k = math.clamp((t - when) / 0.3, 0, 1)
-					bounce += math.sin(k * math.pi) * (0.5 + index * 0.35)
-					twist += math.sin(k * math.pi * 3) * (1 - k) * (0.07 + index * 0.05)
-					if s.Step == index then
-						s.Step = index + 1
-						Audio.play("Knock", 0.9 + index * 0.14)
-						Fx.shake(0.12 + index * 0.06)
-						Fx.burst("Glow", at + Vector3.new(0, 6.5, 0), 3 + index * 3, Cards.rank(s.Pet.Name).Top)
-					end
-				end
-			end
-			place(0, bounce, twist)
+	s.Pop += dt
+	for _ = 1, 12 do
+		local row = s.Rows[s.Index]
+		local beat = row.Beats[s.Beat]
+		if s.Finished or not beat or s.T < beat.At then
+			break
 		end
+		run(false)
+	end
+	local row = s.Rows[s.Index]
+	if row.Tier >= 4 and s.Dark then
+		s.Orbit = Util.approach(s.Orbit, if row.Tier >= 5 then 0.75 else 0.4, 0.9, dt)
 	else
-		if not s.Beast then
-			burst()
-		end
-		local k = t - OPEN
-		s.LidV -= Vector3.new(0, 95 * dt, 0)
-		s.Lid = (CFrame.new(s.LidV * dt) * s.Lid) * CFrame.Angles(dt * 6, 0, dt * 4)
-		Mover.put(lid, if s.Lid.Position.Y > -8 and k < 1.6 then s.Lid else away)
-		local beast = s.Beast :: Beast.Beast
-		beast.Jump = if k < 0.6 then math.sin(k / 0.6 * math.pi) * 6.5 else math.abs(math.sin((k - 0.6) * 6)) * 0.7 * math.max(0, 1 - (k - 0.6))
-		local turn = if k < 0.6 then (1 - k / 0.6) * math.pi * 2 else 0
-		beast:pose(s.Home * CFrame.Angles(0, -0.5 + turn, 0), 0, 0, 0, dt)
-		local grow = math.min(1, k / 0.3)
-		local wide = math.max(30, beast.High * 4.4) * grow
-		halo.Size = UDim2.fromScale(wide, wide)
-		rays.Rotation = t * 28
-		local holder = halo.Parent :: BasePart
-		local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
-		local mid = at + Vector3.new(0, beast.High * 0.5, 0)
-		Mover.put(holder, CFrame.new(mid + (mid - eye).Unit * 9))
-		if k > 0.18 and not s.Told then
-			s.Told = true
-			Reveal.show(s.Pet, s.How, s.Sold)
-		end
-		if k > 1.7 and Crate.On then
-			Crate.On = false
-			ContextActionService:UnbindAction("CrateSkip")
-			Reveal.done()
-			s.Done()
-		end
+		s.Orbit = Util.approach(s.Orbit, 0, 2.4, dt)
+	end
+	crates(dt)
+	local beast = s.Beast
+	if beast then
+		local k = s.Pop
+		local leap = if s.Dark then 2.2 else 5.5
+		beast.Jump = if k < 0.5 then math.sin(k / 0.5 * math.pi) * leap else math.abs(math.sin((k - 0.5) * 6)) * 0.6 * math.max(0, 1 - (k - 0.5))
+		local turn = if not s.Dark and k < 0.5 then (1 - k / 0.5) * math.pi * 2 else 0
+		beast:pose(Stage.At * CFrame.Angles(0, -0.5 + turn, 0), 0, 0, 0, dt)
+	end
+	for _, extra in s.Extras do
+		extra.T += dt
+		local k = math.clamp(extra.T / 0.45, 0, 1)
+		local at = extra.From:Lerp(Stage.At * extra.Side, k) + Vector3.new(0, math.sin(k * math.pi) * 6, 0)
+		extra.Beast:pose(CFrame.new(at) * CFrame.Angles(0, extra.Side.X * 0.035, 0), 0, 0, 0, dt)
 	end
 	shot(dt)
 	owner(dt)
+	Stage.step(dt, middle())
+end
+
+function Crate.bail()
+	local s = show
+	if s and not s.Finished then
+		s.Finished = true
+		Crate.On = false
+		ContextActionService:UnbindAction("CrateSkip")
+		Reveal.hide()
+		Audio.muffle(0, 0.3)
+		s.Done()
+	end
 end
 
 function Crate.clear()
@@ -245,32 +513,46 @@ function Crate.clear()
 	Crate.On = false
 	ContextActionService:UnbindAction("CrateSkip")
 	Reveal.hide()
+	Stage.hide()
+	outline(nil)
+	Audio.muffle(0, 0.4)
+	Fx.Floor = 0
 	Pen.Quiet = false
-	Pen.stage(nil)
-	if box then
-		Mover.put(box, away)
-		Mover.put(lid, away)
-		halo.Enabled = false
-	end
+	local home = Layout.crate(Pen.mine() or 1)
+	local spots: { number } = {}
 	if s then
-		local id = s.Pet.Id
-		if me.Character then
-			Avatar.rest(me.Character, s.Home * CFrame.new(-s.Side, UPRIGHT, -0.6) * CFrame.Angles(0, -0.3, 0))
-			Avatar.free(me.Character)
+		for _, box in s.Boxes do
+			Models.give(box.Kind, box.Body)
+			Models.give(box.Kind .. "_Lid", box.Lid)
+		end
+		for _, extra in s.Extras do
+			extra.Beast:free()
 		end
 		if s.Beast then
-			local _, yaw = (s.Home * CFrame.Angles(0, -0.5, 0)):ToOrientation()
 			s.Beast:free()
-			if Pen.Hide == id then
-				Pen.Hide = nil
-				Pen.refresh()
-				Pen.from(id, s.Home.Position, yaw)
+		end
+		if me.Character then
+			Avatar.rest(me.Character, home * CFrame.new(-5.5, UPRIGHT, -9) * CFrame.Angles(0, math.pi + 0.5, 0))
+			Avatar.free(me.Character)
+		end
+		for _, row in s.Rows do
+			if Pen.Hide[row.Pet.Id] then
+				table.insert(spots, row.Pet.Id)
 			end
 		end
 	end
-	if Pen.Hide then
-		Pen.Hide = nil
+	if next(Pen.Hide) then
+		table.clear(Pen.Hide)
 		Pen.refresh()
+	end
+	if #spots > 0 then
+		Pen.stage(home.Position)
+		local _, yaw = (home * CFrame.Angles(0, -0.5, 0)):ToOrientation()
+		for index, id in spots do
+			local side = (index - (#spots + 1) / 2) * 7
+			Pen.from(id, (home * CFrame.new(side, 0, math.abs(side) * 0.3)).Position, yaw)
+		end
+		Pen.stage(nil)
 	end
 end
 

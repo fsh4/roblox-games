@@ -1,0 +1,82 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared.Config)
+local Util = require(Shared.Util)
+local Worlds = require(Shared.Worlds)
+local Net = require(script.Parent.Parent.Net)
+local Audio = require(script.Parent.Parent.Sound)
+local Store = require(script.Parent.Parent.Store)
+local Kit = require(script.Parent.Kit)
+local Theme = require(script.Parent.Theme)
+local Toast = require(script.Parent.Toast)
+
+local GymBar = {}
+local WIDE = 560
+
+local box = Kit.group("Gym", Vector2.new(0.5, 0), UDim2.new(0.5, -70, 0.19, 0), WIDE, 64)
+local track = Kit.bar(box, WIDE, 58, UDim2.fromOffset(0, 3), Theme.Hand)
+local words = Kit.text(track.Root, { Text = "", Size = 44, Z = 5 })
+Kit.icon(box, "Grip", 92, UDim2.fromOffset(2, 30), nil, 7)
+local plus = Kit.text(box, { Text = "", Size = 70, Color = Theme.Hand, At = UDim2.fromOffset(0, 74), Box = UDim2.new(1, 0, 0, 74), Z = 6 })
+local offer = Kit.button(box, { W = 236, H = 96, Paint = "Lime", Text = "", TextSize = 46, Icon = "Up", IconSize = 78, IconAt = UDim2.fromOffset(34, 42), TextAt = UDim2.fromOffset(62, -1), TextBox = UDim2.new(1, -72, 1, 0), At = UDim2.new(1, 26, 0.5, 0), Anchor = Vector2.new(0, 0.5), Name = "Next", Shine = 4 }, function()
+	local profile = Store.Profile
+	local price = Config.Train.Price[profile.Bar + 1]
+	if price and Store.coins() < price then
+		Audio.play("No")
+		Toast.say("You need " .. Util.short(price - Store.coins()) .. " more coins", true)
+	elseif price then
+		Net.send("Bar")
+	end
+end)
+box.Visible = false
+local rich: boolean? = nil
+
+function GymBar.fill()
+	local profile = Store.Profile
+	local have = math.floor(profile.Max)
+	local goal: number?
+	for index, need in Config.Train.Need do
+		if have < need then
+			goal = index
+			break
+		end
+	end
+	if goal then
+		local from, to = Config.Train.Need[goal - 1], Config.Train.Need[goal]
+		words.Text = Worlds.List[goal].Show .. "  " .. Util.short(have) .. " / " .. Util.short(to)
+		track.Paint(Util.hex(Worlds.List[goal].Color))
+		track.Set(math.max(0.03, (have - from) / (to - from)))
+	else
+		words.Text = Util.short(have) .. " Grip"
+		track.Set(1)
+	end
+	local price = Config.Train.Price[profile.Bar + 1]
+	offer.Root.Visible = price ~= nil
+	if price then
+		offer.Say("$" .. Util.short(price))
+		local now = Store.coins() >= price
+		if now ~= rich then
+			rich = now
+			offer.Paint(if now then "Lime" else "Grey")
+		end
+	end
+end
+
+function GymBar.show(on: boolean)
+	box.Visible = on
+	plus.Text = ""
+	if on then
+		GymBar.fill()
+		Kit.pop(box, 0.7)
+	end
+end
+
+function GymBar.rep(gain: number, quick: boolean)
+	plus.Text = "+" .. gain .. " Grip"
+	plus.Rotation = math.random(-4, 4)
+	Kit.pop(plus, if quick then 0.4 else 0.6, 0.28)
+end
+
+return GymBar

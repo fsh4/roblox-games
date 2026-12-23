@@ -4,7 +4,7 @@ local Config = require(script.Parent.Config)
 local Herd = require(script.Parent.Herd)
 
 export type Pet = { Id: number, Name: string, Variant: number, Size: number, Odds: number, Barn: boolean? }
-export type Count = { Metres: number, Perfects: number, Glove: number, Friends: number, Pass: boolean, Stampede: boolean, Fell: boolean }
+export type Count = { Metres: number, Perfects: number, Glove: number, Friends: number, Pass: boolean, Stampede: boolean, Fell: boolean, Tenth: boolean?, Giant: boolean? }
 
 local Catch = {}
 
@@ -13,23 +13,42 @@ Catch.Sizes = {
 	{ Name = "Big", Pay = 2, Odds = 1 / 5, Scale = 1.35, Color = "8dff5a" },
 	{ Name = "Huge", Pay = 5, Odds = 1 / 24, Scale = 1.75, Color = "ffb52e" },
 	{ Name = "Massive", Pay = 15, Odds = 1 / 160, Scale = 2.4, Color = "ff5fa2" },
+	{ Name = "Titanic", Pay = 50, Odds = 1 / 1500, Scale = 3.1, Color = "b06bff" },
 }
-Catch.Cap = 0.6
+Catch.Caps = { 0, 0.6, 0.35, 0.3, 0.2, 0.15, 0.08 }
+local ALL = { 1, 2, 3, 4, 5 }
 
 function Catch.luck(c: Count): number
 	local value = 1 + math.max(c.Metres, 0) * Config.Luck.Metre + c.Perfects * Config.Luck.Perfect + c.Glove + math.min(c.Friends, 5) * Config.Luck.Friend
-	return value * (if c.Pass then 2 else 1) * (if c.Stampede then 2 else 1) * (if c.Fell then 0.5 else 1)
+	return value * (if c.Pass then 2 else 1) * (if c.Stampede then 2 else 1) * (if c.Fell then 0.5 else 1) * (if c.Tenth then 2 else 1)
 end
 
-local function roll(rng: Random, rows: { any }, luck: number): number
+function Catch.share(odds: number, step: number, luck: number): number
+	return math.min(odds * luck, Catch.Caps[step])
+end
+
+local function roll(rng: Random, rows: { any }, order: { number }, luck: number): number
 	local dice, edge = rng:NextNumber(), 0
-	for index = #rows, 2, -1 do
-		edge += math.min(rows[index].Odds * luck, Catch.Cap / (index - 1))
+	for step = #order, 2, -1 do
+		edge += Catch.share(rows[order[step]].Odds, step, luck)
 		if dice < edge then
-			return index
+			return order[step]
 		end
 	end
 	return 1
+end
+
+function Catch.chances(skins: boolean, luck: number): { number }
+	local rows: { any } = if skins then Animals.Variants else Catch.Sizes
+	local order = if skins then Animals.Ladder else ALL
+	local out, left = {}, 1
+	for step = #order, 2, -1 do
+		local share = math.min(Catch.share(rows[order[step]].Odds, step, luck), left)
+		out[step] = share
+		left -= share
+	end
+	out[1] = left
+	return out
 end
 
 function Catch.odds(name: string, variant: number, size: number, world: number): number
@@ -45,9 +64,9 @@ function Catch.odds(name: string, variant: number, size: number, world: number):
 	return math.max(2, math.floor(value / step + 0.5) * step)
 end
 
-function Catch.open(rng: Random, id: number, name: string, variant: number, world: number, luck: number, first: boolean?): Pet
-	local size = roll(rng, Catch.Sizes, luck)
-	local skin = math.max(variant, roll(rng, Animals.Variants, luck))
+function Catch.open(rng: Random, id: number, name: string, variant: number, world: number, luck: number, first: boolean?, least: number?, giant: boolean?): Pet
+	local size = roll(rng, Catch.Sizes, ALL, luck * (if giant then 3 else 1))
+	local skin = Animals.better(Animals.better(variant, roll(rng, Animals.Variants, Animals.Ladder, luck)), least or 1)
 	if first then
 		size = math.max(size, 2)
 	end

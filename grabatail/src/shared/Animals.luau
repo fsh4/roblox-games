@@ -106,7 +106,24 @@ Animals.Variants = {
 	{ Id = "G", Suffix = "_G", Name = "Golden", Power = 2, Coins = 5, Pay = 3, Odds = 1 / 25, Color = "ffcf2e" },
 	{ Id = "D", Suffix = "_D", Name = "Diamond", Power = 4, Coins = 15, Pay = 8, Odds = 1 / 120, Color = "6fdcff" },
 	{ Id = "R", Suffix = "_R", Name = "Rainbow", Power = 8, Coins = 50, Pay = 25, Odds = 1 / 600, Color = "ff7fe0" },
+	{ Id = "C", Suffix = "_C", Name = "Candy", Power = 3, Coins = 8, Pay = 5, Odds = 1 / 60, Color = "ff8fc6" },
+	{ Id = "L", Suffix = "_L", Name = "Lava", Power = 6, Coins = 25, Pay = 14, Odds = 1 / 300, Color = "ff6a1f" },
+	{ Id = "X", Suffix = "_X", Name = "Galaxy", Power = 14, Coins = 120, Pay = 100, Odds = 1 / 6000, Color = "9a6bff" },
 }
+Animals.Ladder = { 1, 2, 5, 3, 6, 4, 7 }
+Animals.Step = {} :: { [number]: number }
+for step, variant in Animals.Ladder do
+	Animals.Step[variant] = step
+end
+
+function Animals.better(a: number, b: number): number
+	return if Animals.Step[a] >= Animals.Step[b] then a else b
+end
+
+function Animals.rush(name: string, variant: number): number
+	local step = Animals.Step[variant]
+	return if step >= Animals.Step[4] then 2 elseif step >= Animals.Step[3] or Animals.ByName[name].Rarity >= 6 then 1 else 0
+end
 
 function Animals.title(name: string, variant: number): string
 	local info = Animals.ByName[name]
