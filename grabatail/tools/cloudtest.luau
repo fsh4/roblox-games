@@ -39,7 +39,7 @@ try("mesh ids", function()
 	return n .. " mesh parts"
 end)
 try("server modules", function()
-	for _, name in { "Data", "Tell", "Runs", "Shop", "Hub", "Boards", "Characters", "Track" } do
+	for _, name in { "Data", "Badges", "Tell", "Runs", "Shop", "Hub", "Boards", "Characters", "Track" } do
 		require(SSS.Server[name])
 	end
 	return "loaded"
@@ -69,6 +69,26 @@ try("data store", function()
 	local value = store:GetAsync("probe")
 	store:RemoveAsync("probe")
 	return result.A == 1 and value.A == 1
+end)
+try("products", function()
+	local Market = game:GetService("MarketplaceService")
+	local list, found = require(Shared.Products), {}
+	for _, pass in list.Passes do
+		local info = Market:GetProductInfoAsync(pass.Id, Enum.InfoType.GamePass)
+		assert(info.IsForSale and info.PriceInRobux == pass.Price, pass.Key)
+		table.insert(found, pass.Key)
+	end
+	for _, item in list.Items do
+		local info = Market:GetProductInfoAsync(item.Id, Enum.InfoType.Product)
+		assert(info.PriceInRobux == item.Price, item.Key)
+		table.insert(found, item.Key)
+	end
+	for _, badge in require(Shared.Badges) do
+		local info = game:GetService("BadgeService"):GetBadgeInfoAsync(badge.Id)
+		assert(info.IsEnabled, badge.Key)
+		table.insert(found, badge.Key)
+	end
+	return table.concat(found, " ")
 end)
 local Sim, Road, Herd, Grip, Worlds = require(Shared.Sim), require(Shared.Road), require(Shared.Herd), require(Shared.Grip), require(Shared.Worlds)
 local function play(seed, start, trained, skill, first)

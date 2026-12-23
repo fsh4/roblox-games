@@ -568,7 +568,7 @@ function World.snapshot(name, player, options)
 	end
 	local roots = {}
 	for _, item in workspace:GetChildren() do
-		if item.Name ~= "Walk" and mine(item) then
+		if item.Name ~= "Walk" and mine(item) and not (options.only and not table.find(options.only, item.Name)) then
 			table.insert(roots, item)
 		end
 	end
