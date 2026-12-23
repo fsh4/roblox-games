@@ -87,7 +87,8 @@ def badges():
     names = re.findall(r'^\ta\("(\w+)"', open(os.path.join(ROOT, "src/shared/Animals.luau")).read(), re.M)
     os.makedirs(OUT, exist_ok=True)
     for key, known, animal, color, name, line in re.findall(r'Key = "(\w+)", Id = (\d+), Animal = "(\w+)", Color = "(\w+)", Name = "([^"]+)", Line = "([^"]+)"', open(source).read()):
-        path = icon("Badge" + key, "AnimalsN", 5, names.index(animal), color)
+        at = names.index(animal)
+        path = icon("Badge" + key, f"AnimalsN{at // 16 + 1}", 4, at % 16, color)
         if sys.argv[1] != "badges" or known != "0":
             continue
         status, reply = send(f"https://apis.roblox.com/legacy-badges/v1/universes/{UNIVERSE}/badges", {"name": name, "description": line, "paymentSourceType": "1", "expectedCost": "0", "isActive": "true"}, path, "files")

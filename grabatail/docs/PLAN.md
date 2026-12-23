@@ -1,86 +1,64 @@
-# GRAB A TAIL - plan (2026-12-23)
+# GRAB A TAIL - plan (version 9 design, live since 2026-12-23 as place version 10)
 
-Universe 6019046692, place 17581720949. The older half-made version is only a reference; this is a rebuild.
-Kept from it: the offline Roblox stand-in used for tests (tools/sim) and the frame viewer idea (tools/view).
+Universe 6019046692, place 17581720949. The first design is kept in `docs/archive/PLAN-v8.md`.
 
-## One sentence
-Grab a sleeping animal's tail, get dragged down an endless road, leap from tail to tail, and see how far you hold on.
+Order of work: 1 animals, 2 R15, 3 run, 4 lobby + pens, 5 UI + loading, 6 sound/VFX/light, 7 tests + publish + notes.
 
-## Why this shape
-- Current hits are "verb + animal", one number that grows with distance, rare animals further out
-  (Snipe For Animals, Throw Food For Animals, Drag An Egg). The title and thumbnail explain the game.
-- Rodeo Stampede (300M+ downloads) proved "leave the mount before it gets angry, land on the next one".
-  No good version of that exists on Roblox; ours is the funny one, because you hang on behind.
-- Ragdoll comedy and "with friends" games are the other two things growing right now.
+## What was wrong in v8 (own check of every picture)
+- Eyes were plates in front of the face: they went into the snout, brows floated, three eye states shared planes.
+- Head, legs and wings shared the body grid, so faces were coplanar (flicker) at every joint.
+- Ellipsoid bodies made noisy one-brick steps. LihFolk critters are big rounded boxes, big heads, flush dark eyes with iris and two glints, blush.
+- Lobby 272x256 and crowded: trees in the cannon and boards, bunting through roofs, props jammed at the gate, noisy lawn.
+- Herd every 24-38 studs: 7-9 animals in view. Road half width 16.5.
+- GRAB shown from 38 studs away; leap and swipe had no cooldown.
+- Nothing to own or show: no pen, no reveal, no luck.
+- UI: dark pills and cream panels, not the genre.
 
-## Lessons from Kervan
-| Mistake | Rule here |
-|---|---|
-| Fun came after minutes | First tail in hand in under 10 seconds |
-| Many buttons | One action: tap. One movement: left/right |
-| Months of scope | One loop, polished; content is data |
-| Loud or scary sounds | Quiet mix, funny sounds, music low |
-| Forced tutorial | No tutorial screens, one line on the action button |
+## Reference systems (videos + guides)
+- Throw an Egg: strength -> height -> luck; zone bar I/II/III; reveal with "1 in N"; pets in a fenced pen pay per second; one big orange button; server timer bottom right.
+- Snipe For Animals: 3-6 animals in view, marker over each; hit -> dice multiply the luck; size (Large, Huge, Massive) and mutation; pen with $/s, slot sign "8 > 10 $20K", yellow ground arrows, server banner for rare catches.
+- Steal a Brainrot: one thing at a time, commons heavily weighted, timed server luck windows.
 
-## Core loop (one run, 30 s to 5 min)
-1. A sleeping animal lies in front of you. Tap GRAB. It wakes, looks back at you, bolts.
-2. You are dragged behind it. Move left/right: collect coins, dodge rocks, pick up hitchhikers.
-3. GRIP is the only bar. It drains by animal, more when the animal gets MAD (each has a patience time).
-4. A ring on the road shows where you would land. Tap to LEAP; land the ring on another animal to grab its tail.
-   Good landing = grip back. Perfect landing = more grip and coins. First time on a species = NEW TAIL, full grip.
-5. Miss = tumble. While tumbling, one tap can still grab a tail that passes by (SCRAMBLE).
-6. Grip 0 or no rescue = run over. AGAIN starts the next run in under 2 seconds.
+## Loop v9
+1. Own pen in the lobby (8 pens, 8 players). Walk to the sleeping animals at the road, GRAB appears only when close.
+2. Drag run: wider road, fewer animals, leap from one to the next. Every metre, perfect grab and rare tail raises LUCK (clover card, top right).
+3. The run ends when the grip is gone, on a fall, or with HOME. You always bring home the animal you held last. HOME keeps the full luck, a fall halves it (push your luck, but nobody leaves with nothing).
+4. Crate drops into the own pen: shakes, silhouette, size roll and skin roll, "1 in N", name.
+5. It walks in the pen and pays coins per second. Slots 4 -> 16. Barn for the rest, sell in the panel.
+6. Coins -> gloves (grip, reach, luck), slots. Further worlds -> rarer animals.
+7. Every 8 minutes 90 s Lucky Stampede for all servers (small timer, bottom right): luck x2, golden odds x3.
 
-## Surprises
-- Human chain: hitchhikers (granny, chef, astronaut, viking...) and real friends hang on to your ankles. Longer
-  chain = more coins and slower grip drain. Rocks knock the last ones off.
-- Cannon in the hub: fires you into a friend's run, you land on the end of the chain.
-- Nine tails: you wear the tails you win, up to nine, fanned out behind you. Each tail adds grip.
-- Variants met on the road: Golden, Diamond, Rainbow (same animal, rarer, stronger tail).
-- Every animal drags differently: speed, patience, weave and hops are data per animal.
+## Rarity and luck
+Rarity: Common, Uncommon, Rare, Epic, Legendary, Mythic. Weight inside a world: 40/27/17/9/5/2 style, plus Unicorn 1 in 300.
+Size at the reveal: Normal, Big 1/4 (x2), Huge 1/20 (x5), Massive 1/150 (x15). Skin: Golden 1/25 (x3), Diamond 1/120 (x8), Rainbow 1/600 (x25). Chance = base * luck, capped at 60 %. A skin seen on the road is kept.
+Luck = 1 + distance part + perfect grabs + glove + friends + pass + event. The server computes it from its own numbers.
+
+## Cooldowns
+Leap 0.9 s after a landing (button shows the ring), missed swipe 0.6 s and costs grip, new run 1.5 s after coming home, all buys 0.3 s.
 
 ## World
-Hub: fairground in a valley (pond, giant tree island, orange bridge, waterfall, grey cliffs, snowy peaks).
-Road, distance in metres (1 stud = 1 m):
-| World | From | Animals |
+| World | From (m) | Own animals |
 |---|---|---|
-| Meadow | 0 | Chicken, Pig, Sheep, Goat, Cow |
+| Meadow | 0 | Chicken, Duck, Pig, Sheep, Goat, Cow ... |
 | Savanna | 2,500 | Ostrich, Zebra, Giraffe, Lion, Rhino, Elephant |
-| Jungle | 7,000 | Capybara, Crocodile, Gorilla, Tiger |
+| Jungle | 7,000 | Capybara, Red Panda, Peacock, Crocodile, Gorilla, Tiger |
 | Snow Peaks | 13,500 | Penguin, Arctic Fox, Moose, Polar Bear, Mammoth |
-| Dino Valley | 22,000 | Raptor, Triceratops, T-Rex, Dragon |
-| The Moon | 33,000 | Every animal above, low gravity |
-The Unicorn is rare (one in three hundred) and runs in every world. Simulated players reach Savanna in 1-2 minutes, Jungle in about 7, Snow in 15-20, Dino in 22-33, Moon in 32-45.
-Reaching a world opens its gate in the hub: start there next time.
+| Dino Valley | 22,000 | Raptor, Ankylosaurus, Triceratops, T-Rex, Dragon |
+| The Moon | 33,000 | Moon Bunny, Space Cat, Robo Dog, Axolotl, Moon Wolf, Star Whale; about half of the herd, the rest from every world |
+37 animals with the Unicorn, 4 looks each: 148 tails in the album.
 
-## Progress
-- Grip: +1 per 20 m dragged. Worn tails add percent. Gloves (coins) slow the drain.
-- Tail Book: species x 4 variants. Golden animal of the day. Daily gift.
-- Boards: farthest, longest chain, most tails. No passive income, no loot boxes, no pop-ups.
-- Passes: 2x Grip 199, 2x Coins 149, Lucky Herd 249. Products: second chance 19, coin packs 29 / 99 / 399.
-- Badges: First Tail, Savanna, Jungle, Snow Peaks, Dino Valley. The Moon badge is still to be made (free badges
-  are limited to five a day).
-
-## Look
-LihFolk stud voxel style for everything: animals, trees, cliffs. One stud texture, flat palette, soft sun.
-UI: county fair (awning stripes, rosettes, ticket stubs), navy outline, cream cards, one lime action colour.
+## Money
+Income is settled on the server from the time that passed, the client only shows it. Pen 4 -> 16 spots, prices 500 ... 6B, barn 60, sell = 45 s of income.
+Gloves 0 / 250 / 2,500 / 25K / 300K / 4M / 50M / 800M. Pace of a simulated player: 5 min $10-430/s, 4 h $1.8-4.5M/s with 16 spots and the last glove.
 
 ## Tech
-- Voxel models are written in Python (tools/vox), exported as GLB with vertex colours, uploaded, and saved as
-  .rbxm so the place file already contains them. No loading from the web at runtime.
-- The road is built on each client from chunks. The runner's client simulates; it sends 12 states/s; the server
-  owns seed, time, rewards and limits (speed, grip, herd index). Characters are anchored and posed on every client.
-- R6 characters, built by the server, so everyone looks and flops the same.
-- Targets: phone 30+ fps, under 250k triangles in view, server size 8.
+- Avatars are R15 with one fixed height and width; every pose is written on the joints before physics.
+- Voxel models: `tools/vox` (python) -> GLB -> Open Cloud -> `.rbxm` in `assets/models`, so nothing is loaded from the web at runtime.
+- `tools/vox/check.py` looks for flicker (coplanar faces), loose parts and eyes that are not seated in the head.
+- Offline play tests in `tools/sim`: tests, pens, economy, balance, panels, long, multi, tour, worlds, reveals, moon. `tools/shots.sh` draws their frames.
+- `tools/cloudtest.luau` checks a saved version on a real Roblox server before it is published.
+- Store pictures: `python3 tools/vox/poster.py <dir> icon_art t_rex t_pen t_moon home` from the frames of worlds 5, worlds 6, tour and first; `tools/storepage.py` uploads them.
 
-## Steps
-1. Voxel tool + animals. 2. World chunks + hub. 3. Run feel. 4. Hub, chain, cannon. 5. Progress, UI, saves.
-6. Sounds, effects. 7. Tests (offline, cloud), publish, store page, icon. 8. Notes and report.
-
-## Store page
-Text in docs/STORE.md, pictures in assets/store. `tools/vox/poster.py` draws them from the game's own models and
-road frames (`tools/sim/backs.luau`); `tools/storepage.py` uploads them and sets icon, game page and homepage pictures.
-
-## Status
-Version 8 is live since 2026-12-23. Not done by a tool: the Maturity and Compliance questionnaire, a play test on a
-real phone, a real purchase, a real badge award.
+## Open
+Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).
+Ideas for later: trading between players, a weekly animal, a code box for social media.

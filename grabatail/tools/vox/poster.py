@@ -1,11 +1,11 @@
 """Store icon and thumbnails, posed from the game's own animals. python poster.py out_dir name [name ...]"""
-import importlib
+import json
 import math
 import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 import check
 import vox
@@ -47,12 +47,9 @@ def save(model):
     return path
 
 
-def animal(name, root, pose=None, mood="EyesOpen", tail=True, face=None):
+def animal(name, root, pose=None, mood="EyesOpen", tail=True, skin=""):
     m = check.zoo()[name]()
-    if face:
-        face(m)
-        m.name += "X"
-    path = save(m)
+    path = "A_" + name
     b, pose, world, out = m.brick, pose or {}, {}, []
 
     def place(part):
@@ -68,12 +65,13 @@ def animal(name, root, pose=None, mood="EyesOpen", tail=True, face=None):
         if part.startswith("Eyes") and part != mood or part == "Tail" and not tail:
             continue
         w = place(part)
-        out.append(dict(glb=path, node=part, cf=cf(w)))
+        node = part if part.startswith("Eyes") else part + skin
+        out.append(dict(glb=path, node=node, cf=cf(w)))
         if part in ("LegF", "LegB"):
             at = np.array(p.pivot) * b
             other = root @ (move(0, 0, 0) if p.parent is None else np.linalg.inv(root) @ place(p.parent))
             flip = move(-at[0], at[1], at[2]) @ pose.get(part + "2", pose.get(part, np.eye(4))) @ move(*-at)
-            out.append(dict(glb=path, node=part, cf=cf(other @ flip)))
+            out.append(dict(glb=path, node=node, cf=cf(other @ flip)))
     return out, m, place("Body") @ move(*np.array(m.marks["TailPivot"]) * b)
 
 
@@ -201,10 +199,10 @@ def hero_sheet():
     return dict(name="hero", w=1280, h=560, items=out, parts=[], sky="#9fdcf7", cam=dict(p=[0, 5, -22], t=[0, 3, 0], fov=32), shadow=30, sunDir=[-.5, .9, -.75], **SUN)
 
 
-def hung(model, hand, up, front, pose=None, reach=2.1):
+def hung(model, hand, up, front, pose=None, reach=2.1, bulk=1.0):
     """the person whose hands are at a point, body pointing along up"""
     up = np.array(up, float) / np.linalg.norm(up)
-    return person(model, aim(np.array(hand) - up * reach, up, front), {**HANG, **(pose or {})})
+    return person(model, aim(np.array(hand) - up * reach * bulk, up, front) @ size(bulk), {**HANG, **(pose or {})})
 
 
 def bow(a, b, sag, n=14):
@@ -212,14 +210,14 @@ def bow(a, b, sag, n=14):
     return [a + (b - a) * i / n + np.array((0, -sag * math.sin(math.pi * i / n), 0)) for i in range(n + 1)]
 
 
-def chase(name, beast, root, pose, hand, up, tone, cam, roll=70, thick=(2.0, .34), body=None, who=None, wide=1024, tall=1024, reach=6, front=(.05, .1, -1), face=None):
+def chase(name, beast, root, pose, hand, up, tone, cam, roll=70, thick=(2.0, .34), body=None, who=None, wide=1024, tall=1024, reach=6, front=(.05, .1, -1), mood="EyesOpen", skin="", bulk=1.0):
     """layers from back to front: the animal, its tail, the person on the end"""
-    out, m, tail = animal(beast, root, pose, "EyesMad", tail=False, face=face)
+    out, m, tail = animal(beast, root, pose, mood, tail=False, skin=skin)
     up = np.array(up) / np.linalg.norm(up)
     a, b, back = tail[:3, 3], np.array(hand, float), tail[:3, 2] / np.linalg.norm(tail[:3, 2])
     pts = [(1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * (a + back * reach) + 3 * (1 - t) * t * t * (b + up * reach) + t ** 3 * (b - up * .7) for t in np.linspace(0, 1, 18)]
     rope = line(pts, np.linspace(thick[0], thick[1], len(pts)), tone, name + "Tail")
-    man = hung(who or hero(), hand, up, front, dict(Head=turn(-6, 0, roll) @ size(1.22), **(body or {})))
+    man = hung(who or hero(), hand, up, front, dict(Head=turn(-6, 0, roll) @ size(1.22), **(body or {})), bulk=bulk)
     view = dict(w=wide, h=tall, parts=[], clear=True, cam=dict(p=list(cam[0]), t=list(cam[1]), fov=cam[2]), shadow=40, sunDir=[-.5, .9, -.75], **SUN)
     return [dict(name=f"{name}_{i}", items=part, **view) for i, part in enumerate((out + rope, man))]
 
@@ -239,29 +237,6 @@ def stack(out, name, count=2, width=9):
 
 REX = dict(Body=turn(-4, 0, 0), Jaw=turn(-26, 0, 0), LegF=turn(-30, 0, 0), LegF2=turn(28, 0, 0), LegB=turn(-34, 0, 0), LegB2=turn(30, 0, 0))
 RED = ("ff7a52", "a82f22", 15)
-
-
-def glare(m):
-    for k in ("EyesOpen", "EyesShut", "EyesMad"):
-        del m.parts[k]
-    eyes(m, .99, 40, -20, 5, 5, brow="35150f")
-    e = m.parts["EyesMad"]
-    e.paint((e.A < 6) & (e.Y < 44) & (e.Z > -21), "ffffff", True)
-    e.paint((e.A < 4) & (e.Y > 40) & (e.Y < 44) & (e.Z > -21), "ffc21c", True)
-    e.paint((e.A > 1) & (e.A < 3) & (e.Y > 40) & (e.Y < 43) & (e.Z > -21), "35150f", True)
-
-
-def stare(m):
-    """the angry eyes with a pupil that can be seen from the side"""
-    e = m.parts["EyesMad"]
-    face = np.isin(e.v, [vox.pack("ffe9e0"), vox.pack("e02a2a")])
-    low, wide, bottom = e.A[face].min(), e.A[face].max() - e.A[face].min(), e.Y[face].min()
-    e.paint(face, "ffffff", True)
-    e.paint((e.A < low + wide + .6) & (e.A > low + wide - 1.4) & (e.Y < bottom + 1.6) & (e.Z < e.Z[face].max() + .1), "231a33", True)
-
-
-def rex(name="rex", look=126, nod=-24, at=(6, 0, 5), spin=-96, hand=(-4.6, 5.6, -13), up=(.95, .12, .2), cam=((-2.5, 7.5, -31), (-.4, 8.2, 0), 48), big=1.3, mood="EyesMad", **more):
-    return chase(name, "TRex", move(*at) @ turn(0, spin, 0) @ size(.78), {**REX, "Head": turn(nod, look, 0) @ size(big), mood: move(0, 0, 0)}, hand, up, RED, cam, face=glare, **more)
 
 
 def rays(w, h, at, inner, outer, light, count=22, power=.3):
@@ -300,7 +275,7 @@ def icon(out):
     art = Image.open(out + "/icon_art.png")
     im = rays(1024, 1024, (.42, .4), "d9ff6a", "35b84a", "f4ffb0", 20, .42)
     glow(im, art, 30, (255, 255, 230), .75)
-    for x, y, s, r in ((520, 940, 190, 0), (640, 985, 160, 60), (400, 985, 140, 20)):
+    for x, y, s, r in ((250, 830, 190, 0), (130, 870, 140, 60), (390, 870, 130, 20)):
         puff(im, x, y, s, r, (255, 240, 205))
     im.alpha_composite(art)
     im.convert("RGB").save(out + "/icon.png")
@@ -322,77 +297,150 @@ def streaks(w, h, at, seed, count=70, alpha=170, start=.4):
     return out
 
 
-def thumb(out, name, back, dust, light=(255, 250, 225), shade=(20, 14, 46), seed=1, flip=False):
+def gaze(eye, to):
+    eye, to = np.array(eye, float), np.array(to, float)
+    z = (eye - to) / np.linalg.norm(eye - to)
+    x = np.cross((0, 1, 0), z)
+    x /= np.linalg.norm(x)
+    y = np.cross(z, x)
+    return list(eye) + [float(v) for v in np.stack([x, y, z], 1).ravel()]
+
+
+DROP = ("Coin", "Ob", "Hay", "Honey", "Hat")
+
+
+def backdrop(name, file, shot, eye, to, fov=40, w=1920, h=1080):
+    """an empty view of the real map, out of a frame that the offline game saved"""
+    road = next(s for s in json.load(open(f"{HERE}/../../build/{file}.json")) if s["name"] == shot)
+    items = [i for i in road["items"] if i["glb"][:2] in ("P_", "W_", "H_") and not i["node"].startswith(DROP)]
+    return {**road, "name": name, "w": w, "h": h, "items": items, "parts": [], "decals": [], "puffs": [], "plates": [], "boards": [], "beams": [], "screens": None, "gui": None, "cam": dict(cf=gaze(eye, to), fov=fov)}
+
+
+def thumb(out, name, dust=(), light=(255, 250, 225), shade=(20, 14, 46), seed=1, lines=True, stars=0):
     art = Image.open(f"{out}/{name}.png")
-    im = Image.open(f"{out}/../shots/{back}.png").convert("RGB").resize(art.size, Image.LANCZOS)
-    if flip:
-        im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    im = ImageEnhance.Color(im.filter(ImageFilter.GaussianBlur(2.2))).enhance(1.18).point(lambda v: min(255, int(v * 1.08 + 6))).convert("RGBA")
+    im = Image.open(f"{out}/{name}_back.png").convert("RGB").resize(art.size, Image.LANCZOS)
+    im = ImageEnhance.Color(im.filter(ImageFilter.GaussianBlur(2.4))).enhance(1.2).point(lambda v: min(255, int(v * 1.1 + 6))).convert("RGBA")
+    rng, night = np.random.default_rng(seed), im.getpixel((900, 8))
+    for _ in range(stars):
+        sx, sy, k = int(rng.integers(10, art.width - 10)), int(rng.integers(6, art.height // 2)), int(rng.choice((2, 2, 3, 3, 5)))
+        if max(abs(a - b) for a, b in zip(im.getpixel((sx, sy))[:3], night)) < 26:
+            ImageDraw.Draw(im).rectangle((sx - k, sy - k, sx + k, sy + k), fill=(255, 250, 215, 255))
     y, x = np.mgrid[0:art.height, 0:art.width]
     edge = np.clip(np.hypot((x / art.width - .5) * 1.1, np.maximum(y / art.height - .45, 0) * 1.2) - .36, 0, 1) * .9
     dark = Image.new("RGBA", art.size, shade + (0,))
     dark.putalpha(Image.fromarray((np.clip(edge, 0, .55) * 255).astype(np.uint8)))
     im.alpha_composite(dark)
-    im.alpha_composite(streaks(*art.size, (.5, .5), seed))
+    if lines:
+        im.alpha_composite(streaks(*art.size, (.5, .5), seed))
     glow(im, art, 34, light, .7)
     for px, py, s, r in dust:
         puff(im, px, py, s, r, (255, 240, 205))
     im.alpha_composite(art)
-    im.convert("RGB").save(f"{out}/{name}_done.png")
+    return im
+
+
+def tag(im, text, x, y, tall, colour, thick=.16):
+    font = ImageFont.truetype(TMP + "/FredokaOne.ttf", tall)
+    ImageDraw.Draw(im).text((x, y), text, font=font, fill=colour, anchor="mm", stroke_width=round(tall * thick), stroke_fill="#1c1430")
 
 
 RUN = dict(LegF=turn(38, 0, 0), LegF2=turn(20, 0, 0), LegB=turn(-36, 0, 0), LegB2=turn(-18, 0, 0))
 WIDE = dict(wide=1920, tall=1080)
 
 
-def friends(scene, name, hand, up, looks, bend=(0, 0, 0), roll=70, reach=2.1, legs=3.0):
+def friends(scene, name, hand, up, looks, bend=(0, 0, 0), roll=70, reach=2.1, legs=3.0, bulk=1.0):
     """more people, each one holding the feet of the one before"""
     up = np.array(up, float) / np.linalg.norm(up)
-    feet = np.array(hand, float) - up * (reach + legs)
+    feet = np.array(hand, float) - up * (reach + legs) * bulk
     out = []
     for i, (hair, shirt, pants, skin, mouth) in enumerate(looks):
         up = up + np.array(bend)
         up /= np.linalg.norm(up)
-        out.append(dict(scene, name=f"{name}_{i + 2}", items=hung(hero(f"{name}{i}", mouth, hair, skin, shirt, pants), feet, up, (.05, .1, -1), dict(Head=turn(-6, 0, roll) @ size(1.22)))))
-        feet = feet - up * (reach + legs)
+        out.append(dict(scene, name=f"{name}_{i + 2}", items=hung(hero(f"{name}{i}", mouth, hair, skin, shirt, pants), feet, up, (.05, .1, -1), dict(Head=turn(-6, 0, roll) @ size(1.22)), bulk=bulk)))
+        feet = feet - up * (reach + legs) * bulk
     return out
 
 
-def pig():
-    hand, up = (-1.2, 7.4, -9), (.95, .2, .1)
-    made = chase("t_pig", "Pig", move(9.6, .4, 2) @ turn(0, -84, 0) @ size(1.9), {**RUN, "Body": turn(5, 0, 0), "Head": turn(-4, 84, 0) @ size(1.2)}, hand, up, ("ff9db0", "ff6f92", 11), ((-1, 9, -33), (-1.4, 7.4, 0), 46), reach=5, thick=(1.0, .34), face=stare, **WIDE)
-    return made + friends(made[1], "t_pig", hand, up, [("cap", "ffcf3a", "5b4bd6", "e0a070", "grin"), ("pink", "9b5cff", "2b3350", "ffd9b0", "scream")], (.02, .16, 0))
+def rex(name, at, hand, up, cam, look=112, nod=-18, big=1.3, scale=.78, **more):
+    return chase(name, "TRex", move(*at) @ turn(0, -92, 0) @ size(scale), {**REX, "Head": turn(nod, look, 0) @ size(big)}, hand, up, RED, cam, thick=(2.0, .5), **more)
 
 
-def lion():
-    return chase("t_lion", "Lion", move(8, .4, 4) @ turn(0, -84, 0) @ size(1.72), {**RUN, "Body": turn(5, 0, 0), "Head": turn(-4, 92, 0) @ size(1.15)}, (-5.6, 7.6, -11), (.9, -.3, .1), ("f2b33c", "b9651f", 12), ((-1, 9, -33), (-1, 8, 0), 46), reach=8, thick=(.8, .34), face=stare, **WIDE)
+def moon():
+    hand, up = (-1.6, 9.0, -9), (.95, .28, .1)
+    sky = ("4a43c9", "7d78ff", 9)
+    made = chase("t_moon", "StarWhale", move(9.6, 6.6, 5) @ turn(-3, -27, 7) @ size(.86), {}, hand, up, sky, ((-1, 9.6, -33), (-1.2, 9.4, 0), 46), reach=5, thick=(.9, .4), bulk=1.12, **WIDE)
+    return made + friends(made[1], "t_moon", hand, up, [("cap", "ffcf3a", "5b4bd6", "e0a070", "grin"), ("pink", "9b5cff", "2b3350", "ffd9b0", "scream")], (.02, .14, 0), bulk=1.12)
 
 
-def big():
-    return rex("t_rex", 124, nod=-18, spin=-92, at=(8.6, 0, 7), hand=(-4.2, 6.4, -13), up=(.92, .3, .1), reach=9, thick=(2.3, .4), big=1.34, cam=((-1, 9.8, -31), (-.6, 9.4, 0), 42.5), **WIDE)
+PROUD = dict(ArmR=turn(-168, 0, -22), ArmL=turn(-168, 0, 22), LegR=turn(6, 0, 7), LegL=turn(-6, 0, -7), Head=turn(6, 0, 0) @ size(1.3))
+PEN = [
+    ("TRex", "_R", (7.4, 0, 9), 10, .84, dict(Jaw=turn(-20, 0, 0), Head=turn(-2, 0, 0) @ size(1.12))),
+        ("StarWhale", "", (-19, 8.4, 12), -24, .74, {}),
+    ("Lion", "_G", (-7.6, 0, 1), -9, 1.1, dict(Head=turn(0, 0, 0) @ size(1.08))),
+    ("Unicorn", "_D", (19, 0, 4), 18, 1.12, {}),
+    ("Axolotl", "", (-17.4, 0, -4), -30, .95, {}),
+    ("Pig", "_G", (11.2, 0, -5), 12, 1.05, {}),
+]
+
+
+def pen():
+    view = dict(w=1920, h=1080, parts=[], clear=True, cam=dict(p=[0, 8.6, -54], t=[0, 9.4, 0], fov=31), shadow=50, sunDir=[.45, .8, -1], **SUN)
+    layers = [animal(name, move(*at) @ turn(0, yaw, 0) @ size(k), pose, skin=skin)[0] for name, skin, at, yaw, k, pose in PEN]
+    man = person(hero("Proud", "grin"), move(1.4, 5.2, -10) @ size(1.7), PROUD)
+    return [dict(view, name=f"t_pen_{i}", items=part) for i, part in enumerate(layers + [man])]
 
 
 ALL = dict(
-    icon_art=lambda: rex("icon_art", 124, nod=-18, spin=-92, at=(4, 0, 7), hand=(-2.7, 5.6, -14), up=(.86, .48, .2), reach=8.4, thick=(2.3, .4), big=1.34, cam=((-2, 9.8, -31), (-.6, 9.1, 0), 45)),
-    t_pig=pig, t_lion=lion, t_rex=big,
+    icon_art=lambda: rex("icon_art", (4.4, 0, 6), (-5.2, 6.4, -13), (.62, .78, .1), ((-1.6, 9.4, -33), (-.6, 8.6, 0), 48), bulk=1.45, roll=60, reach=8),
+    t_rex=lambda: rex("t_rex", (9.4, 0, 7), (-4.4, 7.2, -12), (.9, .4, .1), ((-1, 9.6, -33), (-1, 8.6, 0), 45), reach=10, bulk=1.35, **WIDE),
+    t_moon=moon, t_pen=pen,
+)
+BACKS = dict(
+    t_rex=lambda: backdrop("t_rex_back", "worlds5", "w5ride", (-22, 9, -22185), (-24, 12, -22275), 46),
+    t_moon=lambda: backdrop("t_moon_back", "worlds6", "w6ride", (-70, 9, -33172), (-72, 15, -33262), 50),
+    t_pen=lambda: backdrop("t_pen_back", "tour", "t_pen", (-73, 9, 134), (-120, 9.6, 134), 42),
 )
 THUMBS = dict(
-    t_pig=dict(back="back1_1", dust=((800, 800, 190, 10), (930, 850, 150, 80), (1035, 890, 110, 30), (440, 830, 150, 60), (540, 860, 100, 0)), seed=3),
-    t_lion=dict(back="back2_1", dust=((930, 850, 200, 10), (1075, 900, 150, 80), (1180, 930, 100, 30), (470, 820, 160, 60), (580, 850, 100, 0)), seed=5),
-    t_rex=dict(back="back5_1", dust=((790, 850, 200, 10), (930, 900, 150, 80), (1040, 935, 100, 30), (560, 900, 150, 40)), light=(255, 225, 255), seed=8),
+    t_rex=dict(dust=((590, 850, 190, 10), (470, 880, 130, 40), (790, 840, 170, 80), (900, 880, 120, 30)), light=(255, 225, 255), seed=8),
+    t_moon=dict(light=(210, 215, 255), seed=5, stars=130),
+    t_pen=dict(lines=False),
 )
+WORDS = dict(t_pen=((("1 in 3.3M", 1200, 92, 118, "#ffd23c")), ("$4.5M/s", 1200, 196, 78, "#7dff4a")))
+
+
+def home(out):
+    """the picture of the loading screen, with the logo"""
+    im = Image.open(out + "/../cover/cover_back.png").convert("RGBA").resize((2340, 1080), Image.LANCZOS).crop((210, 0, 2130, 1080))
+    art = Image.open(out + "/../cover/cover_art.png").convert("RGBA")
+    art = art.resize((2050, round(1080 * 2050 / 2340)), Image.LANCZOS)
+    lay = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    lay.paste(art, (-65, 1080 - art.height + 26))
+    glow(im, lay, 30, (255, 250, 225), .55)
+    im.alpha_composite(lay)
+    logo = Image.open(out + "/../logo_a.png").convert("RGBA")
+    logo = logo.resize((690, round(690 * logo.height / logo.width)), Image.LANCZOS)
+    glow(im, Image.new("RGBA", im.size, (0, 0, 0, 0)), 4)
+    im.alpha_composite(logo, (610, 26))
+    im.convert("RGB").save(out + "/t_home_done.png")
+
 
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    made = [ALL[n]() for n in sys.argv[2:] if n in ALL]
-    if made:
-        shoot([s for m in made for s in (m if isinstance(m, list) else [m])], out)
-    for n, m in zip([n for n in sys.argv[2:] if n in ALL], made):
-        if isinstance(m, list):
-            stack(out, n, len(m))
-    if "icon" in sys.argv:
+    names = [n for n in sys.argv[2:] if n in ALL]
+    made = {n: ALL[n]() for n in names}
+    scenes = [s for m in made.values() for s in m] + [BACKS[n]() for n in names if n in BACKS]
+    if scenes:
+        shoot(scenes, out)
+    for n, m in made.items():
+        stack(out, n, len(m), 7 if n == "t_pen" else 9)
+    if "icon_art" in names:
         icon(out)
-    for n in THUMBS:
-        if n in sys.argv:
-            thumb(out, n, **THUMBS[n])
+    if "home" in sys.argv:
+        home(out)
+    for n in names:
+        if n in THUMBS:
+            im = thumb(out, n, **THUMBS[n])
+            for row in WORDS.get(n, ()):
+                tag(im, *row)
+            im.convert("RGB").save(f"{out}/{n}_done.png")

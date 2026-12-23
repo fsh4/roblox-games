@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from icons import outline, punch
-from poster import HANG, aim, animal, hero, line, move, person, size, turn
+from poster import DROP, HANG, aim, animal, gaze, hero, line, move, person, size, turn
 from sheet import TMP, shoot
 
 LIGHT = dict(sunPower=2.1, amb=1.9, ambTop="#ffffff", ambBottom="#c9c4e6", shadow=60, sunDir=[.45, .75, -1])
@@ -67,22 +67,10 @@ def art(out):
     return im
 
 
-DROP = ("Coin", "Ob", "Hay", "Honey", "Hat")
-
-
-def look(eye, to):
-    eye, to = np.array(eye, float), np.array(to, float)
-    z = (eye - to) / np.linalg.norm(eye - to)
-    x = np.cross((0, 1, 0), z)
-    x /= np.linalg.norm(x)
-    y = np.cross(z, x)
-    return list(eye) + [float(v) for v in np.stack([x, y, z], 1).ravel()]
-
-
 def back(out):
     road = next(s for s in json.load(open(ROAD)) if s["name"] == "ride")
     items = [i for i in road["items"] if i["glb"].split("/")[-1][:2] in ("P_", "W_") and not i["node"].startswith(DROP)]
-    scene = {**road, "name": "cv_back", "w": W, "h": H, "items": items, "decals": [], "puffs": [], "plates": [], "boards": [], "screens": None, "gui": None, "cam": dict(cf=look([0, 7, -140], [0, 10.9, -192]), fov=33.4, t=[0, 0, -230])}
+    scene = {**road, "name": "cv_back", "w": W, "h": H, "items": items, "decals": [], "puffs": [], "plates": [], "boards": [], "screens": None, "gui": None, "cam": dict(cf=gaze([0, 7, -140], [0, 10.9, -192]), fov=33.4, t=[0, 0, -230])}
     shoot([scene], TMP)
     im = Image.open(TMP + "/cv_back.png").convert("RGB").filter(ImageFilter.GaussianBlur(1.6))
     im = ImageEnhance.Color(im).enhance(1.22).point(lambda v: min(255, int(v * 1.04 + 4)))
