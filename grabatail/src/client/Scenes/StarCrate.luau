@@ -17,7 +17,8 @@ local Reveal = require(client.UI.Reveal)
 local Films = require(script.Parent.Films)
 
 local StarCrate = { Time = 1 }
-local FADE = 0.45
+local FADE, HOLD = 0.45, 0.45
+local held: number? = nil
 local mist = Util.hex("e9dfff")
 local away = CFrame.new(0, -4000, 0)
 local pond: Part = nil :: any
@@ -71,7 +72,8 @@ end
 local function free()
 	if scene then
 		Films.stop(scene)
-		scene = nil
+		scene, held = nil, nil
+		Reveal.film(nil)
 		Stage.veil(false)
 		Reveal.clear()
 		Camera.cut()
@@ -83,9 +85,9 @@ function StarCrate.leap(name: string, variant: number)
 	local spot = Stage.At.Position
 	local low = CFrame.new(spot.X, spot.Y - 1, spot.Z)
 	scene = Films.start({ Name = name, Variant = variant, Low = low, Character = Players.LocalPlayer.Character, From = CFrame.identity, Fov = 60, Mode = mode })
-	clock, goal = 0, 0
+	clock, goal, held = 0, 0, nil
+	Reveal.film(Reveal.Skip)
 	Stage.veil(true)
-	Reveal.bars(true)
 	Audio.play(if wet then "Deep" else "Riser", 1.1)
 	Spray.burst({ At = Stage.At.Position + Vector3.new(0, 5, 0), Count = 34, Size = 1.2, Up = 66, Out = 24, Wide = 4, Colors = colors, Floor = Stage.At.Position.Y, Life = 1.4 })
 	Fx.burst("Shock", Stage.At.Position + Vector3.new(0, 8, 0), 1, tone)
@@ -95,9 +97,14 @@ function StarCrate.on(): boolean
 	return scene ~= nil and clock >= 0 and clock < StarCrate.Time
 end
 
+function StarCrate.press(on: boolean)
+	held = if on and StarCrate.on() then clock else nil
+end
+
 function StarCrate.land()
 	local seen = scene ~= nil and clock > StarCrate.Time * 0.8
 	free()
+	Reveal.open()
 	clock = StarCrate.Time
 	goal, wide = if wet then 34 else 0, if wet then 34 else 0
 	white = if seen then FADE else 0
@@ -112,6 +119,17 @@ end
 function StarCrate.step(dt: number)
 	if clock >= 0 then
 		clock += dt
+		local from = held
+		if from and scene then
+			Reveal.fill((clock - from) / HOLD)
+			if clock - from >= HOLD then
+				held = nil
+				local fn = Reveal.Skip
+				if fn then
+					fn()
+				end
+			end
+		end
 		if scene and clock < StarCrate.Time then
 			Films.step(scene, clock, dt)
 		end

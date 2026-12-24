@@ -10,7 +10,6 @@ local Camera = require(script.Parent.Camera)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Guard = require(script.Parent.Guard)
-local Input = require(script.Parent.Input)
 local Mover = require(script.Parent.Mover)
 local Net = require(script.Parent.Net)
 local Pose = require(script.Parent.Pose)
@@ -26,11 +25,12 @@ export type Cast = { Name: string, Variant: number, Beast: Beast.Beast, Rope: an
 
 local Cutscene = { On = false }
 local CLUTTER = { "Word", "Hint", "NewTail", "Events", "Toast", "News" }
-local TWICE, REST, AGAIN, FIRST = 2, 50, 90, 0.5
+local TWICE, REST, AGAIN, HOLD = 2, 50, 90, 0.45
 local play: any
 local length = 0
 local finish: (() -> ())?
 local clock, last = 0, -1e4
+local held: number? = nil
 
 local drama = Instance.new("ColorCorrectionEffect")
 drama.Name = "Drama"
@@ -74,10 +74,6 @@ function Cutscene.kind(name: string, variant: number, new: boolean, show: number
 	return if now - last >= AGAIN then "Quick" else "Splash"
 end
 
-local function prompt(): string
-	return if Input.Kind == "Touch" then "Tap to skip" elseif Input.Kind == "Pad" then "Press A to skip" else "Press SPACE to skip"
-end
-
 function Cutscene.stop()
 	local state, done = play, finish
 	if not Cutscene.On then
@@ -86,7 +82,8 @@ function Cutscene.stop()
 	Cutscene.On = false
 	play, finish = nil, nil
 	ContextActionService:UnbindAction("SceneSkip")
-	Reveal.Skip = nil
+	Reveal.film(nil)
+	held = nil
 	drama.Enabled = false
 	Kit.unpark()
 	Guard.run("SceneStop", Ride.Stop, state)
@@ -103,7 +100,7 @@ function Cutscene.stop()
 end
 
 local function skip()
-	if Cutscene.On and clock > FIRST then
+	if Cutscene.On then
 		Cutscene.stop()
 	end
 end
@@ -131,14 +128,10 @@ function Cutscene.play(cast: Cast, mode: Films.Mode, done: () -> ()): boolean
 	Audio.calm(0.4)
 	Audio.muffle(0.8, 0.25)
 	Kit.park(CLUTTER)
-	Reveal.Skip = skip
-	Reveal.open()
-	Reveal.bars(true)
-	Reveal.wait(prompt())
+	held = nil
+	Reveal.film(skip)
 	ContextActionService:BindActionAtPriority("SceneSkip", function(_, state_)
-		if state_ == Enum.UserInputState.Begin then
-			skip()
-		end
+		held = if state_ == Enum.UserInputState.Begin then clock else nil
 		return Enum.ContextActionResult.Sink
 	end, false, 3000, Enum.KeyCode.Space, Enum.KeyCode.ButtonA, Enum.KeyCode.E)
 	return true
@@ -150,7 +143,9 @@ function Cutscene.step(dt: number)
 	end
 	local h = math.min(dt, 0.1)
 	clock += h
-	if clock >= length then
+	local from = held
+	Reveal.fill(if from then (clock - from) / HOLD else 0)
+	if clock >= length or (from and clock - from >= HOLD) then
 		Cutscene.stop()
 		return
 	end

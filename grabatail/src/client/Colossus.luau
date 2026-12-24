@@ -17,6 +17,13 @@ Colossus.__index = Colossus
 local away = CFrame.new(0, -4000, 0)
 local PAIR = { LegF = true, ShinF = true, LegB = true, ShinB = true, FootB = true }
 local PATH = { "Tail", "Tail2", "Tail3", "Tail4" }
+local FEEL: { [string]: { number } } = {
+	Body = { 3.2, 0.75 }, Neck = { 2.8, 0.62 }, Head = { 3, 0.55 }, Jaw = { 6.5, 0.5 }, Tail = { 2.2, 0.5 }, Tail2 = { 1.9, 0.45 }, Tail3 = { 1.6, 0.4 }, Tail4 = { 1.4, 0.36 },
+	EarR = { 2.6, 0.32 }, EarL = { 2.4, 0.32 }, Trunk = { 2.6, 0.6 }, Trunk2 = { 2.2, 0.5 }, Trunk3 = { 1.9, 0.42 }, WingR = { 5, 0.7 }, WingL = { 5, 0.7 }, TipR = { 3.4, 0.5 }, TipL = { 3.4, 0.5 },
+}
+local STIFF = { 9, 0.9 }
+local TRAIL: { [string]: number } = { Tail = 0.5, Tail2 = 0.75, Tail3 = 1, Tail4 = 1.2, Trunk2 = 0.5, Trunk3 = 0.8 }
+local STEP = 1 / 90
 
 local function far(spec: any): Vector3
 	local c, h = spec.centre, spec.size / 2
@@ -103,6 +110,7 @@ function Colossus.new(name: string, variant: number, parent: Instance, scale: nu
 	local self = setmetatable({
 		Name = name, Variant = variant, Folder = folder, Bones = bones, Rim = rim, Scale = scale, High = high * scale, Hip = rig.LegB.pivot.Y * scale,
 		Glow = Aura.new(variant, rig.Body.size.X * scale, high * scale, rig.Body.size.Z * scale, true), Clock = os.clock(),
+		Angles = {} :: { [string]: Vector3 }, Speeds = {} :: { [string]: Vector3 }, Root = nil :: CFrame?, Stride = 0, Drift = Vector3.zero, Sway = 0, Dyed = nil :: Color3?,
 		At = {} :: { [string]: CFrame }, Pivots = {} :: { [string]: Vector3 }, Last = tail, Tip = far(rig[tail]), Mood = "",
 	}, Colossus)
 	for _, bone in bones do
@@ -114,7 +122,7 @@ end
 
 export type Colossus = typeof(Colossus.new("TRex", 1, workspace, 1))
 
-function Colossus.pose(self: Colossus, root: CFrame, shape: Shape, unseen: boolean?)
+function Colossus.pose(self: Colossus, root: CFrame, shape: Shape, unseen: boolean?, trial: boolean?)
 	local at = self.At
 	for _, bone in self.Bones do
 		local key = bone.Name
@@ -124,13 +132,82 @@ function Colossus.pose(self: Colossus, root: CFrame, shape: Shape, unseen: boole
 			frame *= CFrame.Angles(0, turn.Y, 0) * CFrame.Angles(turn.X, 0, turn.Z)
 		end
 		at[key] = frame
-		Mover.put(bone.Part, if unseen then away else frame * bone.Centre)
+		if not trial then
+			Mover.put(bone.Part, if unseen then away else frame * bone.Centre)
+		end
+	end
+	if trial then
+		return
 	end
 	local now = os.clock()
 	if self.Glow and not unseen then
 		Aura.step(self.Glow, root, at.Body or root, 0, now - self.Clock)
 	end
 	self.Clock = now
+end
+
+function Colossus.walk(self: Colossus, stem: CFrame, reach: number): number
+	local last = self.Root
+	if last then
+		self.Stride += ((stem.Position - last.Position) * Vector3.new(1, 0, 1)).Magnitude / (self.Hip * reach)
+	end
+	return self.Stride
+end
+
+function Colossus.low(self: Colossus): number
+	local low = math.huge
+	for _, bone in self.Bones do
+		local key = string.sub(bone.Name, 1, 4)
+		if key == "Shin" or key == "Foot" then
+			local half = bone.Part.Size / 2
+			local frame = self.At[bone.Name] * bone.Centre
+			low = math.min(low, (frame * Vector3.new(0, -half.Y, half.Z)).Y, (frame * Vector3.new(0, -half.Y, -half.Z)).Y)
+		end
+	end
+	return low
+end
+
+function Colossus.act(self: Colossus, stem: CFrame, shape: Shape, dt: number, floor: number?)
+	local last = self.Root
+	local fresh = last == nil or dt <= 0
+	if last and dt > 0 then
+		local moved = stem:VectorToObjectSpace(stem.Position - last.Position) / dt / self.Scale
+		local turn = last:ToObjectSpace(stem)
+		local k = 1 - math.exp(-9 * dt)
+		self.Drift += (moved - self.Drift) * k
+		self.Sway += (math.atan2(-turn.LookVector.X, -turn.LookVector.Z) / dt - self.Sway) * k
+	end
+	self.Root = stem
+	local lag = Vector3.new(math.clamp(self.Drift.Y * 0.012, -0.32, 0.32), math.clamp(-self.Sway * 0.26, -0.5, 0.5), 0)
+	local eased: Shape = {}
+	local count = math.max(1, math.ceil(dt / STEP))
+	local h = dt / count
+	for _, bone in self.Bones do
+		local key = bone.Name
+		local goal = shape[key] or Vector3.zero
+		local loose = TRAIL[key]
+		if loose then
+			goal += lag * loose
+		end
+		local now, speed = self.Angles[key], self.Speeds[key]
+		if fresh or not now then
+			now, speed = goal, Vector3.zero
+		else
+			local feel = FEEL[key] or STIFF
+			local w = feel[1] * math.pi * 2
+			for _ = 1, count do
+				speed += ((goal - now) * w * w - speed * 2 * feel[2] * w) * h
+				now += speed * h
+			end
+		end
+		self.Angles[key], self.Speeds[key] = now, speed
+		eased[key] = now
+	end
+	if floor then
+		self:pose(stem, eased, false, true)
+		stem += Vector3.new(0, floor - self:low(), 0)
+	end
+	self:pose(stem, eased)
 end
 
 function Colossus.hide(self: Colossus)
@@ -169,6 +246,10 @@ function Colossus.face(self: Colossus, mood: string)
 end
 
 function Colossus.ink(self: Colossus, color: Color3?, glow: Color3?)
+	if self.Dyed == color then
+		return
+	end
+	self.Dyed = color
 	for _, bone in self.Bones do
 		local paint = if bone.Eyes then glow else color
 		bone.Part.TextureID = if paint then "" else bone.Skin

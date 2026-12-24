@@ -160,4 +160,17 @@ function Gait.add(shape: Shape, key: string, turn: Vector3): Shape
 	return shape
 end
 
+function Gait.mix(a: Shape, b: Shape, k: number): Shape
+	local shape: Shape = {}
+	for key, turn in a do
+		shape[key] = turn:Lerp(b[key] or Vector3.zero, k)
+	end
+	for key, turn in b do
+		if not a[key] then
+			shape[key] = turn * k
+		end
+	end
+	return shape
+end
+
 return Gait

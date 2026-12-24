@@ -36,6 +36,11 @@ function Camera.cut()
 	fresh = true
 end
 
+function Camera.shift(travel: Vector3)
+	eye += travel
+	aim += travel
+end
+
 function Camera.hold()
 	local camera = Workspace.CurrentCamera :: Camera
 	camera.CameraType = Enum.CameraType.Scriptable

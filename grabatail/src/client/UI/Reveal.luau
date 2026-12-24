@@ -21,15 +21,21 @@ cover.Activated:Connect(function()
 		fn()
 	end
 end)
-local bars: { Frame } = {}
-for index = 0, 1 do
-	bars[index + 1] = Kit.new("Frame", { Name = "Bar", BackgroundColor3 = Theme.Ink, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, index), Position = UDim2.new(0.5, 0, index, if index == 0 then -90 else 90), Size = UDim2.new(1.4, 0, 0, 0), ZIndex = 0, Visible = false, Parent = Kit.Gui })
-end
 local white = Kit.new("Frame", { Name = "Flash", BackgroundColor3 = Theme.White, BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromScale(-0.1, -0.1), Size = UDim2.fromScale(1.2, 1.2), ZIndex = 0, Parent = Kit.Gui })
 
 local skipBox = Kit.group("SkipHint", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -34), 700, 50)
 local skipText = Kit.text(skipBox, { Text = "", Size = 42 })
 skipBox.Visible = false
+local filmBox = Kit.group("FilmSkip", Vector2.new(1, 0), UDim2.new(1, -28, 0, if Kit.Phone then 20 else 28), 190, 74)
+local leave: (() -> ())? = nil
+local filmKey = Kit.button(filmBox, { W = 190, H = 74, Paint = "Dark", Text = "SKIP", TextSize = 38, Name = "Skip" }, function()
+	local fn = leave
+	if fn then
+		fn()
+	end
+end)
+local filmFill = Kit.new("Frame", { Name = "Hold", BackgroundColor3 = Theme.Gold, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0, 0, 0, 8), ZIndex = 6, Parent = filmKey.Face })
+filmBox.Visible = false
 local praiseBox = Kit.group("Praise", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -70), 1400, 130)
 local praise = Kit.text(praiseBox, { Text = "", Size = 104, Line = 10 })
 praise.Rotation = -3
@@ -78,8 +84,23 @@ function Reveal.open()
 	cover.Visible = true
 end
 
+function Reveal.film(fn: (() -> ())?)
+	leave = fn
+	filmBox.Visible = fn ~= nil
+	filmFill.Size = UDim2.new(0, 0, 0, 8)
+	if fn then
+		cover.Visible = false
+		skipBox.Visible = false
+		Kit.pop(filmBox, 0.6, 0.3)
+	end
+end
+
+function Reveal.fill(k: number)
+	filmFill.Size = UDim2.new(math.clamp(k, 0, 1), 0, 0, 8)
+end
+
 function Reveal.shown(): boolean
-	return cover.Visible or box.Visible or bars[1].Visible
+	return filmBox.Visible or cover.Visible or box.Visible
 end
 
 function Reveal.wait(text: string?)
@@ -160,19 +181,6 @@ function Reveal.title(top: string, topColor: Color3, text: string, color: Color3
 	Kit.pop(box, 0.35, 0.4)
 end
 
-function Reveal.bars(on: boolean)
-	Kit.tween(box, 0.4, { Position = UDim2.new(0.5, 0, if on then 0.09 else 0.035, 0) })
-	for _, bar in bars do
-		if on then
-			bar.Visible = true
-			bar.Size = UDim2.new(1.4, 0, 0, 90)
-			Kit.tween(bar, 0.5, { Size = UDim2.new(1.4, 0, 0.075, 90) })
-		elseif bar.Visible then
-			Kit.tween(bar, 0.4, { Size = UDim2.new(1.4, 0, 0, 90) })
-		end
-	end
-end
-
 function Reveal.praise(text: string, color: Color3)
 	praise.Text = text
 	praise.TextColor3 = color:Lerp(Theme.White, 0.25)
@@ -213,9 +221,9 @@ function Reveal.clear()
 end
 
 function Reveal.done()
+	Reveal.film(nil)
 	cover.Visible = false
 	skipBox.Visible, stepBox.Visible, praiseBox.Visible = false, false, false
-	Reveal.bars(false)
 end
 
 function Reveal.hide()
@@ -223,9 +231,6 @@ function Reveal.hide()
 	Reveal.clear()
 	nailBox.Visible = false
 	white.BackgroundTransparency = 1
-	for _, bar in bars do
-		bar.Visible = false
-	end
 end
 
 return Reveal

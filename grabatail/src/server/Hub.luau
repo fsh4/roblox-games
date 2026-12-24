@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local World = require(Shared.Data.World) :: any
 
+local LINE = World.Hub.line
 local Hub = {}
 
 local function block(size: Vector3, at: CFrame, query: boolean, parent: Instance): Part
@@ -33,7 +34,7 @@ function Hub.start()
 	for _, row in World.Hub.solids do
 		block(Vector3.new(row[5], row[6], row[7]), CFrame.new(row[1], row[2], row[3]) * CFrame.Angles(0, math.rad(row[4]), 0), false, folder)
 	end
-	local wall = block(Vector3.new(520, 80, 4), CFrame.new(0, 40, -30), false, folder)
+	local wall = block(Vector3.new(560, 120, 48), CFrame.new(0, 50, LINE - 24), false, folder)
 	wall.Name = "Front"
 	folder.Parent = Workspace
 end

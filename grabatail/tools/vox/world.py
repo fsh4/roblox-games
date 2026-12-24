@@ -156,6 +156,7 @@ def build(pool, tmp, write_rigs):
     data["Hub"]["fall"] = dict(x=hub.FALL[0], w=hub.FALL[1] * 2, z=hub.BACK, y=hub.HILL)
     data["Hub"]["strips"] = [list(r) for r in hub.FALLS]
     data["Hub"]["creek"] = dict(z=sum(hub.CREEK) / 2, w=hub.SIDE, d=hub.CREEK[1] - hub.CREEK[0])
+    data["Hub"]["line"] = hub.LINE
     data["Hub"]["basin"] = dict(x=hub.BASIN[0], z=hub.BASIN[1], w=hub.BASIN[2] * 2, d=hub.BASIN[3] * 2)
     data["Hub"]["boxes"] = [list(b) for b in hub.boxes(f)]
     data["Hub"]["solids"] = hub.solids(f, size)

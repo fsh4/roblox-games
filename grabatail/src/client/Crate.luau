@@ -243,7 +243,6 @@ function acts.Show(row: Row, _: any, quiet: boolean)
 	Stage.tone(color:Lerp(Color3.new(0, 0, 0), if row.Tier >= 4 then 0.5 else 0.3), 9)
 	Stage.dusk(0.42)
 	Stage.Spin = 1 + row.Tier * 0.35
-	Reveal.bars(false)
 	Reveal.show(pet, row.How, row.Sold)
 	local total = (Store.Profile and Store.Profile.Crates or #s.Rows) - #s.Rows + s.Index
 	Reveal.nails((total - 1) % Config.Cart.Tenth + 1)
@@ -289,7 +288,6 @@ local function begin(index: number)
 	s.Index, s.T, s.Beat, s.Shake, s.ShakeT, s.Open, s.Told, s.Orbit = index, 0, 1, 0, 9, -1, false, 0
 	outline(nil)
 	Reveal.crate(index, #s.Rows, row.Gold)
-	Reveal.bars(row.Full and row.Tier >= 4)
 	if row.Full then
 		Stage.tone(if row.Gold then Util.hex("d98a12") else Util.hex("3f7bff"), 5, index == 1)
 		Stage.light(if row.Gold then Util.hex("ffe27a") else Util.hex("9fd4ff"), 66, 0.35)
@@ -449,7 +447,10 @@ function Crate.play(list: { any }, done: () -> ())
 	Reveal.open()
 	begin(1)
 	ContextActionService:BindActionAtPriority("CrateSkip", function(_, state)
-		if state == Enum.UserInputState.Begin then
+		local down = state == Enum.UserInputState.Begin
+		if StarCrate.on() then
+			StarCrate.press(down)
+		elseif down then
 			skip()
 		end
 		return Enum.ContextActionResult.Sink

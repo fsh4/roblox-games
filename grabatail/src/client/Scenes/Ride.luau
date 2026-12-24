@@ -6,7 +6,8 @@ local Mover = require(script.Parent.Parent.Mover)
 local Signs = require(script.Parent.Parent.Signs)
 
 local away = CFrame.new(0, -4000, 0)
-local CLEAR = 46
+local CLEAR = 60
+local GLIDE = 34
 
 local Scene = {}
 
@@ -29,15 +30,29 @@ function Scene.Start(cast: any, mode: Films.Mode): any
 		end
 	end
 	Signs.hush(cast.Beast.Folder)
-	s.Vanish = function()
-		for _, part in cast.Rope.Parts do
+	local rope: { [BasePart]: CFrame } = {}
+	for _, part in cast.Rope.Parts do
+		rope[part], kept[part] = part.CFrame, part.CFrame
+	end
+	for _, part in cast.Beast.Folder:GetDescendants() do
+		if part:IsA("BasePart") then
 			kept[part] = part.CFrame
 		end
-		for _, part in cast.Beast.Folder:GetDescendants() do
-			if part:IsA("BasePart") then
-				kept[part] = part.CFrame
+	end
+	local from, gone = cast.Beast.Spot, 0
+	s.Coast = function(k: number, dt: number): Vector3
+		local speed = GLIDE * (1 - k) ^ 1.6 + 5
+		gone += speed * dt
+		local shift = Vector3.new(0, 0, -gone)
+		cast.Beast:pose(from + shift, speed, 0, 0, dt)
+		for part, at in rope do
+			if at.Position.Y > -1000 then
+				Mover.put(part, at + shift)
 			end
 		end
+		return spot + shift
+	end
+	s.Vanish = function()
 		for part, at in kept do
 			if at.Position.Y > -1000 then
 				Mover.put(part, away)

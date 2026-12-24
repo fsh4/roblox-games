@@ -28,30 +28,29 @@ function Films.of(name: string): Director.Film?
 	return films[name]
 end
 
-local function shots(name: string, mode: Mode): { { any } }
-	return if name == "StarWhale" then WHALE[mode] else (films[name] :: any)[mode]
-end
-
 function Films.length(name: string, mode: Mode): number
+	local film = films[name]
+	if film then
+		return Director.length(film, mode)
+	end
 	local all = 0
-	for _, row in shots(name, mode) do
+	for _, row in WHALE[mode] do
 		all += row[2]
 	end
 	return all
 end
 
 function Films.start(set: Set): any
-	local list = shots(set.Name, set.Mode)
 	if set.Name == "StarWhale" then
 		local back = if set.Mode == "Long" or set.Mode == "Short" then BACK else 0
-		return GiantWhale.start({ Name = set.Name, Variant = set.Variant, Low = set.Low, At = set.Low * CFrame.new(0, GiantWhale.High, back), Character = set.Character, From = set.From, Fov = set.Fov, Shots = list :: any })
+		return GiantWhale.start({ Name = set.Name, Variant = set.Variant, Low = set.Low, At = set.Low * CFrame.new(0, GiantWhale.High, back), Character = set.Character, From = set.From, Fov = set.Fov, Shots = WHALE[set.Mode] :: any })
 	end
-	return Director.start({ Film = films[set.Name], Variant = set.Variant, Low = set.Low, Character = set.Character, From = set.From, Fov = set.Fov, Shots = list })
+	return Director.start({ Film = films[set.Name], Variant = set.Variant, Low = set.Low, Character = set.Character, From = set.From, Fov = set.Fov, Mode = set.Mode })
 end
 
 function Films.step(s: any, t: number, dt: number)
 	if s.Film then
-		Director.step(s, t, dt)
+		Director.run(s, t, dt)
 	else
 		GiantWhale.step(s, t, dt)
 	end

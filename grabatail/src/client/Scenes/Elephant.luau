@@ -5,121 +5,104 @@ local Gait = require(client.Gait)
 local Pose = require(client.Pose)
 local Audio = require(client.Sound)
 local D = require(script.Parent.Director)
+local Track = require(script.Parent.Track)
 
 local V = Vector3.new
 local PI = math.pi
-local sin = math.sin
-local shots: { [string]: D.Shot } = {}
+local at = Track.at
 
-local function sun(s: any, x: number, y: number, size: number)
-	D.panel(s, "Moonface", V(x, y, -900), size, 0, "ffd27a")
+local REST = -71
+local WALK = Track.new({ { 0, -185, 60 }, { 1.7, REST } })
+local TRUNK = Track.new({ { 0, V(0, 0.05, 0.15) }, { 0.9, V(-0.12, 0, 0.1) }, { 1.75, V(0, 0, 0.1) }, { 2, V(-0.04, 0.06, 0.5) }, { 3.1, V(0.75, 0.7, 0.7) }, { 4.1, V(1.7, 0.65, 0.3) }, { 4.5, V(1.55, 0.6, 0.3) }, { 4.75, V(2.2, 0.5, 0.1) }, { 5.5, V(1, 0.6, 0.4) }, { 6, V(0.75, 0.75, 0.75) }, { 7.4, V(0.7, 0.75, 0.75) } })
+local TIP = Track.new({ { 1.75, V(0, 3, 0) }, { 2, V(0, 3, 0) }, { 3.1, V(0, 58, 34) }, { 4.1, V(0, 97, 12) }, { 4.5, V(0, 94, 17) }, { 4.9, V(0, 126, -8) }, { 5.5, V(0, 97, -20) }, { 7.4, V(0, 97, -20) } })
+local SEAT = Track.new({ { 0, V(8, 3, 20) }, { 1.7, V(26, 5, 24) }, { 3, V(46, 8, 26) }, { 4.2, V(26, 14, 44) }, { 5, V(8, 12, 66) }, { 6, V(-6, -8, 112) }, { 7.4, V(-2, -14, 104) } })
+local LOOK = Track.new({ { 0, V(0, 46, -110) }, { 1.4, V(-4, 36, -50) }, { 2.4, V(-6, 12, -30) }, { 3.4, V(0, 0, -40) }, { 4.4, V(0, -4, -70) }, { 5.4, V(0, -14, -30) }, { 7.4, V(0, -18, 0) } })
+local FOV = Track.new({ { 0, 78 }, { 2, 72 }, { 3.6, 76 }, { 4.6, 82 }, { 6, 70 }, { 7.4, 74 } })
+local ROLL = Track.new({ { 0, 0 }, { 2.6, 0.06 }, { 4, -0.05 }, { 5.4, 0 }, { 7.4, 0 } })
+local CALL = Track.new({ { 5.6, 0 }, { 5.95, -0.2 }, { 6.25, 1 }, { 7.4, 1 } })
+local TOSS = 4.62
+
+local function cam(t: number): (Vector3, Vector3, number, number)
+	local spot = at(TIP, t)
+	return spot + at(SEAT, t), spot + at(LOOK, t), at(FOV, t), at(ROLL, t)
 end
 
-function shots.March(s: any, u: number, k: number, dt: number)
-	if D.cue(s, "ink") then
-		s.Giant:ink(Color3.fromRGB(74, 28, 30))
+local function play(s: any, t: number, dt: number)
+	local z = at(WALK, t)
+	local pace = math.clamp(Track.flow(WALK, t) / 40, 0, 1)
+	local call = at(CALL, t)
+	local p = s.Giant:walk(D.place(s, 0, 0, z, PI), 0.72)
+	local shape = Gait.mix(Gait.stand(s.Clock), Gait.walk(p, 1.1), pace)
+	local curl = at(TRUNK, t)
+	shape.Trunk, shape.Trunk2, shape.Trunk3 = V(curl.X, 0, 0), V(curl.Y, 0, 0), V(curl.Z, 0, 0)
+	local flap = math.sin(s.Clock * 5) * 0.22 + 0.25
+	shape.EarR, shape.EarL = V(0, -flap - math.max(call, 0) * 0.7, 0), V(0, flap + math.max(call, 0) * 0.7, 0)
+	Gait.add(shape, "Head", V(-0.16 * D.span(t, 1.2, 1.7) * (1 - D.span(t, 2, 2.6)) + 0.12 * D.hump((t - 4.5) / 0.5) + 0.1 * call, 0, 0))
+	s.Giant:face(if (t > 2.7 and t < 2.86) or (t > 5.2 and t < 5.36) then "Shut" else "Open")
+	D.act(s, 0, 0, z, PI, shape, dt, 0)
+	if pace > 0.15 then
+		D.step(s, p, PI, "d9a860", "Stomp", 1, 0.3)
 	end
-	sun(s, 30, 190, 620)
-	D.pose(s, -70 + u * 46, 0, -240, -PI / 2, Gait.walk(u * 5 + 0.6, 1))
-	D.steps(s, u, 0.6, "ffb870", "Stomp", 1.2, 16)
-	D.stand(s, 0, 0, 0, 0, 0, Pose.brace(s.Clock), false)
-	D.look(s, V(5 - k * 2, 2.4, 15 - k), V(2, 50, -170), 64 - k * 5, dt, 0.02)
-end
-
-function shots.Call(s: any, u: number, k: number, dt: number)
-	if D.cue(s, "ink2") then
-		s.Giant:ink(nil)
-		s.Giant:rim(Color3.fromRGB(255, 220, 150))
-	end
-	sun(s, 260, 220, 480)
-	local up = D.out(u / 0.34) * (1 - D.ease((u - 0.44) / 0.14))
-	local call = D.out((u - 0.62) / 0.2)
-	local shape = Gait.stand(s.Clock)
-	if u < 0.62 then
-		Gait.rear(shape, up, s.Clock)
-		shape.Trunk = V(0.9 * up, 0, 0)
-		shape.Trunk2 = V(0.8 * up, 0, 0)
+	local tip = s.Giant:spot("Trunk3", V(0, -2.4, 0))
+	local held = D.span(t, 1.72, 2)
+	if t < TOSS then
+		local feet = s.At * V(0, 3, 0)
+		local spot = feet:Lerp(tip, held)
+		s.Last3 = spot
+		D.rider(s, CFrame.new(spot) * s.At.Rotation * CFrame.Angles(-0.1 * held, 0, math.sin(s.Clock * 2.4) * 0.12 * held), if held < 0.4 then Pose.brace(s.Clock) else Pose.mix(Pose.flail(s.Clock * 0.7), Pose.cheer(s.Clock), D.span(t, 3, 3.8)), false)
 	else
-		Gait.trumpet(shape, call, s.Clock)
+		local k = D.span(t, TOSS, 5.45)
+		local seat = s.Giant:top("Head", 3) + V(0, 1.4, 0)
+		local from = s.Last3 or seat
+		local spot = from:Lerp(seat, k) + V(0, math.sin(k * PI) * 34, 0)
+		D.rider(s, CFrame.new(spot) * s.At.Rotation * CFrame.Angles(k * PI * 2, PI * D.span(t, TOSS, 5.3), 0), if k < 0.95 then Pose.flail(s.Clock) elseif t < 6 then Pose.sit(s.Clock) else Pose.cheer(s.Clock), false)
 	end
-	D.pose(s, 6, 0, -118, PI + 0.3, shape)
-	if D.cue(s, "stomp", u > 0.56) then
-		D.quake(s, 0, -84, 420, 26, "ffc98a", "Stomp", 1.5)
-		D.chunks(s, V(0, 2, -76), 26, 7, 100, 70, 40, { "b8642e", "d98a3e", "8a4522" })
-		Fx.shake(1)
+	if D.at(s, 0.1) then
+		Audio.play("Savanna", 1, 0.6)
 	end
-	if D.cue(s, "call", u > 0.68) then
-		Audio.play("Trumpet", 1, 1.4)
-		Fx.burst("Shock", s.Giant:spot("Trunk3", V(0, -4, 0)), 1, "fff2d8")
+	if D.at(s, 1.75) then
+		Audio.play("Swipe", 0.8, 0.8)
+		Fx.burst("Dust", s.At * V(0, 2, 0), 12, "e8c080")
 	end
-	if u > 0.68 and D.every(s, 0.1, dt) then
-		Fx.shake(0.5)
-		Fx.burst("Blast", s.Giant:spot("Trunk3", V(0, -4, 0)), 6, "fff2d8", s.At:VectorToWorldSpace(V(0, 0.2, 1)))
+	if D.at(s, 2.15) then
+		Audio.play("Sweep", 0.8, 0.8)
 	end
-	local push = D.out((u - 0.56) / 0.7)
-	D.stand(s, 0, D.hump((u - 0.56) / 0.6) * 3, push * 7, 0, 0.4 * push, if u > 0.56 then Pose.flail(s.Clock * 0.8) else Pose.brace(s.Clock), false)
-	D.look(s, V(-7, 2.6, 23), V(3, 54, -84), 78, dt, -0.05)
-end
-
-function shots.Fountain(s: any, u: number, k: number, dt: number)
-	if D.cue(s, "water") then
-		Audio.play("Geyser", 1, 1.2)
-		Audio.play("Harp", 1.1, 0.7)
+	if D.at(s, 3.6) then
+		Audio.play("Glory", 1, 0.9)
 	end
-	sun(s, -300, 210, 420)
-	D.panel(s, "Bow", V(70, 170, -520), 520, 1 - 0.8 * D.ease((u - 0.25) / 0.4))
-	local shape = Gait.stand(s.Clock)
-	Gait.trumpet(shape, 1, s.Clock)
-	shape.Head = V(0.35, sin(s.Clock * 3) * 0.12, 0)
-	D.pose(s, 30, 0, -220, PI - 0.7, shape)
-	if D.every(s, 0.045, dt) then
-		local tip = s.Giant:spot("Trunk3", V(0, -4, 0))
-		local way = s.At:VectorToWorldSpace(V(-0.3, 1, 0.25)).Unit
-		Fx.burst("Blast", tip, 9, "a9e4ff", way)
-		D.chunks(s, D.near(s, tip), 6, 5, 130, 60, 6, { "5ac8ff", "a9e8ff", "ffffff", "3aa0f0" })
-		Fx.burst("Twinkle", tip + V(0, 40, 0), 2, "e8fbff")
+	if D.at(s, TOSS) then
+		Audio.play("Leap", 0.9, 1)
 	end
-	D.stand(s, 0, 0, 0, -0.3, -0.12, Pose.cheer(s.Clock), false)
-	D.look(s, V(9 - k * 3, 2.6, 20 - k * 2), V(8, 64, -130), 72, dt, 0.04)
-end
-
-function shots.Ride(s: any, u: number, k: number, dt: number)
-	if D.cue(s, "ride") then
-		s.Giant:ink(nil)
-		D.panel(s, "Bow", nil, 1, 1)
+	if D.at(s, 5.45) then
+		Audio.play("Land", 1.1, 0.8)
+		Fx.burst("Star", s.Giant:top("Head", 3), 8, "ffe27a")
 	end
-	sun(s, -180, 200, 560)
-	D.hero(s, u, k, dt, { Gait = Gait.gallop, Rate = 7.8, Speed = 180, High = 0, Dust = "ffb870", Trail = { "ffd27a", "ffffff", "ff9a5a" }, Spark = "Star", Bob = 3 })
-end
-
-function shots.Charge(s: any, u: number, k: number, dt: number)
-	if D.cue(s, "charge") then
-		D.calm()
-		Audio.play("Trumpet", 1.2, 1.1)
+	if D.at(s, 6.12) then
+		Audio.play("Trumpet", 0.9, 1.2)
+		Audio.play("Geyser", 1, 1.1)
+		Fx.shake(0.4)
 	end
-	sun(s, 0, 220, 640)
-	local near = D.ease(k / 0.92) ^ 1.2
-	local shape = Gait.gallop(s.Clock * 8.6, 1)
-	shape.EarR, shape.EarL = V(0, -1 - sin(s.Clock * 9) * 0.3, 0), V(0, 1 + sin(s.Clock * 9) * 0.3, 0)
-	shape.Trunk, shape.Trunk2 = V(0.5 + near * 0.5, 0, 0), V(0.7 * near, 0, 0)
-	D.pose(s, 0, 0, -320 + near * 232, PI, shape)
-	D.steps(s, u, 0.3, "ffb870", "Stomp", 1.1, 16)
-	if D.every(s, 0.08, dt) then
-		Fx.burst("Smoke", s.At * V(math.random(-70, 70), 6, -330 + near * 270), 5, "ffc98a")
+	if t > 6.15 then
+		s.Wet = (s.Wet or 0) - dt
+		if s.Wet <= 0 then
+			s.Wet = 0.04
+			local mouth = s.Giant:spot("Trunk3", V(0, -4.2, 0))
+			local eye = s.At * (cam(t))
+			local way = (eye + V(0, 6, 0) - mouth).Unit
+			Fx.burst("Foam", mouth, 6, "dff6ff", way)
+			Fx.burst("Blast", mouth, 4, "8fdcff", way)
+			Fx.shake(0.16)
+		end
 	end
-	D.look(s, V(0, 8, 14), V(0, 54, -90), 70 + near * 16, dt, sin(u * 14) * 0.03)
-	D.wash("ffdca0", (k - 0.74) / 0.22)
+	D.panel(s, "Moonface", V(-170, 230, -900), 260, 0, "fff2b8")
+	D.tint(Color3.fromRGB(255, 240, 220), 0.08, 0.08, 0)
 end
 
 return {
-	Name = "Elephant", Theme = "Sunset", Size = 6.4, Tone = "ffd27a", Mist = "ffdca0", Colors = { "ffd27a", "ffffff", "ff9a5a", "ffe9b0" }, Grab = "Stomp",
+	Name = "Elephant", Theme = "Sunset", Size = 5.4, Tone = "ffd27a", Mist = "dff6ff", Colors = { "ffd27a", "ffffff", "8fdcff", "ff9f43" }, Grab = "Trumpet",
+	Long = 7.4, From = 4.1, Title = 5.2, Cam = cam, Play = play,
 	Scatter = {
-		{ Names = { "Acacia", "Acacia", "Baobab" }, Count = 22, Near = 300, Far = 640, Size = { 1.8, 3 }, Seed = 25 },
-		{ Names = { "DryGrass", "Termite", "Rock", "Bush" }, Count = 22, Near = 40, Far = 220, Size = { 1.4, 2.6 }, Seed = 14, Lane = 60 },
+		{ Names = { "Acacia", "Acacia", "Baobab" }, Count = 26, Near = 270, Far = 640, Size = { 1.8, 3 }, Seed = 25 },
+		{ Names = { "DryGrass", "Termite", "Rock", "Bush" }, Count = 26, Near = 60, Far = 240, Size = { 1.4, 2.6 }, Seed = 14, Lane = 60 },
 	},
-	Shots = shots,
-	Road = { { "Grab", 0.7 }, { "March", 1.3 }, { "Call", 1.45 }, { "Fountain", 1.25 }, { "Ride", 1.4 }, { "Charge", 0.95 }, { "Back", 0.9 } },
-	Long = { { "March", 1.25 }, { "Call", 1.4 }, { "Fountain", 1.2 }, { "Ride", 1.4 }, { "Charge", 0.95 } },
-	Short = { { "Call", 1.35 }, { "Charge", 0.9 } },
-	Quick = { { "Grab", 0.45 }, { "Ride", 1.3 }, { "Back", 0.7 } },
 } :: D.Film

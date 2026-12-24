@@ -51,6 +51,8 @@ local Wipe = require(script.Parent.UI.Wipe)
 local Hub = { Fine = false }
 local me = Players.LocalPlayer
 local GRAB = 11
+local LINE = Data.Hub.line
+local told = 0
 local ROAD = CFrame.new(0, 3.2, 47)
 local FACE = CFrame.new(0, 3.2, 1.5)
 local STAND = Lobby.spot("Podium")[6]
@@ -205,6 +207,17 @@ local function choose()
 			if far < best then
 				best, pick = far, gate
 			end
+		end
+	end
+	local body = me.Character and me.Character.PrimaryPart
+	local edge = if body then body.CFrame.Position else nil
+	if edge and edge.Z < LINE + 7 and math.abs(edge.X) < 42 then
+		if not pick and gates[1].Beast then
+			pick = gates[1]
+		end
+		if edge.Z < LINE + 2.2 and os.clock() - told > 9 then
+			told = os.clock()
+			Toast.say("Grab a tail to hit the road")
 		end
 	end
 	if pick then

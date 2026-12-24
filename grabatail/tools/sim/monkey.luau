@@ -22,6 +22,7 @@ local result = gui:FindFirstChild("Result", true)
 local gear = gui:FindFirstChild("Options", true)
 local leap = gui:FindFirstChild("Leap", true)
 local cover = gui:FindFirstChild("SkipArea", true)
+local film = gui:FindFirstChild("FilmSkip", true)
 local worst, blank, faults, shows, rides, trail = 0, 0, 0, 0, 0, {}
 local Guard = World.module(ctx, "Guard")
 local note = Guard.note
@@ -74,7 +75,7 @@ local told = 0
 local function look(dt)
 	local sim = Run.now()
 	local riding = Run.State == "Run" and sim ~= nil and sim.Phase ~= "Over"
-	local ok = riding or Run.State == "Follow" or (Crate.On and cover.Visible) or result.Visible or gear.Visible or (Modal.Current ~= nil and Modal.Current.Root.Visible)
+	local ok = riding or Run.State == "Follow" or (Crate.On and (cover.Visible or film.Visible)) or result.Visible or gear.Visible or (Modal.Current ~= nil and Modal.Current.Root.Visible)
 	blank = if ok then 0 else blank + dt
 	worst = math.max(worst, blank)
 	if blank > 3.6 + Engine.Latency * 2 and told < 6 then

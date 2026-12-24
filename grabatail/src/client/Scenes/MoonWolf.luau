@@ -5,145 +5,123 @@ local Gait = require(client.Gait)
 local Pose = require(client.Pose)
 local Audio = require(client.Sound)
 local D = require(script.Parent.Director)
+local Track = require(script.Parent.Track)
 
 local V = Vector3.new
 local PI = math.pi
-local sin = math.sin
-local shots: { [string]: D.Shot } = {}
+local at = Track.at
 
-local function moon(s: any, x: number, y: number, size: number, clear: number?)
-	D.panel(s, "Moonface", V(x, y, -900), size, clear or 0, "fff6da")
+local CLIFF = V(-30, 92, -264)
+local WAY = Track.new({
+	{ 2.95, CLIFF, V(0, 0, 0) }, { 3.05, CLIFF, V(30, 50, 240) }, { 3.75, V(26, 98, -84) }, { 4.5, V(66, 66, 24) }, { 5.1, V(72, 0, 118), V(4, -60, 110) }, { 5.55, V(72, 0, 138), V(0, 0, 0) },
+	{ 6.05, V(66, 0, 126) }, { 6.5, V(52, 0, 104) }, { 7.4, V(8, 18, 34), V(-60, 10, -130) },
+})
+local FACE = Track.new({ { 1.9, -PI / 2 - 0.25 }, { 2.6, -2.88 }, { 5.2, -2.9 }, { 5.95, -5.86 }, { 7.4, -5.8 } })
+local HOWL = Track.new({ { 0.35, 0 }, { 0.6, -0.3 }, { 1, 1 }, { 1.8, 1 }, { 2.15, 0 } })
+local SQUAT = Track.new({ { 2.35, 0 }, { 2.8, 1 }, { 2.95, 1 }, { 3.1, 0 } })
+local LAND = Track.new({ { 5.08, 0 }, { 5.22, 1 }, { 5.7, 0 } })
+local EYE = Track.new({ { 0, V(-1, 2.6, 18) }, { 2.6, V(-6, 2.6, 15) }, { 3.9, V(-14, 3, 2) }, { 5, V(-9, 3, -13) }, { 6.2, V(-7, 3.4, -18) }, { 7.4, V(-5, 5, -20) } })
+local FOV = Track.new({ { 0, 44 }, { 2.4, 50 }, { 3.6, 78 }, { 5.2, 74 }, { 6.4, 64 }, { 7.4, 82 } })
+local ROLL = Track.new({ { 0, 0 }, { 3, -0.04 }, { 4.1, 0.14 }, { 5.3, -0.03 }, { 7.4, 0 } })
+local LIFT = Track.new({ { 0, 14 }, { 2.4, 16 }, { 3.6, 44 }, { 5, 46 }, { 7.4, 44 } })
+local MOON = Track.new({ { 0, -10 }, { 3, 30 } })
+
+local function cam(t: number): (Vector3, Vector3, number, number)
+	local spot = at(WAY, t - 0.05)
+	return at(EYE, t), spot + V(0, at(LIFT, t), 0), at(FOV, t), at(ROLL, t)
 end
 
-local function cliff(s: any, on: boolean)
-	for index, part in s.Extra do
-		part.CFrame = if on then s.At * s.Slabs[index] else CFrame.new(0, -4000, 0)
+local function play(s: any, t: number, dt: number)
+	local spot, yaw = at(WAY, t), at(FACE, t)
+	local howl, squat, land = at(HOWL, t), at(SQUAT, t), at(LAND, t)
+	local fly = D.span(t, 3, 3.12) * (1 - D.span(t, 5, 5.16))
+	local lunge = D.span(t, 6.55, 6.75)
+	local flat = Vector3.new(spot.X, 0, spot.Z)
+	local p = s.Giant:walk(s.At * CFrame.new(flat), 0.8)
+	local prowl = D.span(t, 5.7, 6) * (1 - lunge)
+	local shape = Gait.mix(Gait.stand(s.Clock), Gait.walk(p, 1.1), prowl)
+	shape = Gait.mix(shape, Gait.leap({}, D.span(t, 3, 5.1)), fly)
+	shape = Gait.mix(shape, Gait.leap({}, 0.2 + D.span(t, 6.6, 7.4) * 0.4), lunge)
+	Gait.add(shape, "Neck", V(0.42 * howl - 0.2 * squat - 0.24 * prowl, 0, 0))
+	Gait.add(shape, "Head", V(0.5 * howl + 0.1 * prowl, 0, 0))
+	local low = squat + land * 0.8
+	for _, side in { "R", "L" } do
+		Gait.add(shape, "LegF" .. side, V(0.5 * low, 0, 0))
+		Gait.add(shape, "ShinF" .. side, V(-0.95 * low, 0, 0))
+		Gait.add(shape, "LegB" .. side, V(0.55 * low, 0, 0))
+		Gait.add(shape, "ShinB" .. side, V(-1 * low, 0, 0))
 	end
-end
-
-function shots.Howl(s: any, u: number, k: number, dt: number)
-	if D.cue(s, "ink") then
+	shape.Jaw = V(-0.5 * math.max(howl, 0) - 0.85 * lunge - 0.25 * prowl, 0, 0)
+	local air = math.max(fly, lunge)
+	D.act(s, spot.X, spot.Y, spot.Z, yaw, shape, dt, if air > 0.02 then nil else spot.Y)
+	if D.at(s, 0) then
 		s.Giant:ink(Color3.fromRGB(14, 18, 48), Color3.fromRGB(255, 226, 120))
-		Audio.play("Hunt", 1, 1.2)
-	end
-	cliff(s, true)
-	moon(s, 40, 330, 720)
-	local up = D.ease((u - 0.1) / 0.45)
-	local shape = Gait.stand(s.Clock)
-	shape.Neck = V(0.5 * up, 0, 0)
-	shape.Head = V(0.55 * up + sin(s.Clock * 26) * 0.015 * up, 0, 0)
-	shape.Jaw = V(-0.4 * up, 0, 0)
-	D.pose(s, 24, 91, -262, -PI / 2, shape)
-	if D.cue(s, "ring", u > 0.5) then
-		Fx.burst("Shock", s.Giant:spot("Head", V(0, 6, -6)), 1, "fff0c0")
-	end
-	if u > 0.5 and D.every(s, 0.28, dt) then
-		Fx.burst("Shock", s.Giant:spot("Head", V(0, 6, -6)), 1, "fff0c0")
-	end
-	D.stand(s, 0, 0, 0, 0, -0.1, Pose.brace(s.Clock), false)
-	D.look(s, V(-4 + k, 2.2, 15 - k * 2), V(4, 84 + k * 8, -200), 66 - k * 8, dt, 0.02)
-end
-
-function shots.Eyes(s: any, u: number, k: number, dt: number)
-	if D.cue(s, "ink2") then
-		cliff(s, false)
 		s.Giant:face("Shut")
-		s.Giant:rim(Color3.fromRGB(255, 226, 150))
-		Audio.play("Growl", 1.15, 1)
 	end
-	moon(s, 0, 300, 560)
-	local shape = Gait.walk(s.Clock * 3.2, 0.7)
-	shape.Neck = V(-0.35, 0, 0)
-	shape.Head = V(0.25, 0, 0)
-	shape.Jaw = V(-0.25 * D.ease((u - 0.4) / 0.2), 0, 0)
-	D.pose(s, 0, 0, -30 + u * 16, PI, shape)
-	if D.cue(s, "open", u > 0.32) then
-		s.Giant:ink(nil)
+	if D.at(s, 0.75) then
+		Audio.play("Wolf", 0.8, 1.1)
+	end
+	if howl > 0.8 and D.every(s, 0.3, dt) then
+		Fx.burst("Ring", s.Giant:spot("Head", V(0, 1, -6)), 1, "ffe9a0")
+	end
+	if D.at(s, 2.1) then
 		s.Giant:face("Mad")
-		Audio.play("Shine", 0.7, 0.8)
-		Fx.shake(0.5)
-		for _, side in { 0.9, -0.9 } do
+		Audio.play("Growl", 0.7, 0.8)
+		for _, side in { -1, 1 } do
 			Fx.burst("Flare", s.Giant:eye(side), 1, "ffd84a")
-			Fx.burst("Twinkle", s.Giant:eye(side), 5, "ffe9a0")
 		end
 	end
-	local head = D.head(s)
-	D.look(s, head + V(8 - k * 4, -10, 96 - k * 14), head + V(0, 8, 0), 48 - k * 6, dt, 0.03)
-end
-
-function shots.Leap(s: any, u: number, k: number, dt: number)
-	if D.cue(s, "leap") then
+	if D.at(s, 3) then
 		s.Giant:ink(nil)
-		s.Giant:face("Mad")
-		Audio.play("Sweep", 0.8, 1.1)
-		Audio.play("Hunt", 1.25, 0.6)
-		Fx.shake(0.6)
+		Audio.play("Leap", 0.6, 1.1)
+		Audio.play("Sweep", 0.7, 0.9)
+		D.chunks(s, CLIFF + V(0, 2, 40), 18, 8, 40, 60, 40, { "2a3268", "141a44", "5b66b0" }, V(0, 0, 40))
 	end
-	moon(s, 0, 370, 900)
-	local slow = k + 0.05 * sin(k * PI * 2)
-	local at = V(-215 + slow * 430, 20 + sin(slow * PI) * 130, -215)
-	D.pose(s, at.X, at.Y, at.Z, -PI / 2, Gait.leap({ Tail = V(0.2, 0, 0), Tail2 = V(0.2, 0, 0) }, slow))
-	local hand = D.hang(s, V(1, 0.6 - slow * 1.2, 0), s.Clock)
-	D.wake(s, { hand, hand - V(0, 5, 0), hand - V(0, 10, 0) }, { "fff0c0", "9fb6ff", "ffffff" })
-	if D.every(s, 0.06, dt) then
-		Fx.burst("Comet", hand, 4, s.Colors[math.floor(u * 18) % #s.Colors + 1])
+	if D.at(s, 3.7) then
+		Audio.play("Glory", 1, 0.8)
 	end
-	if D.cue(s, "land", k > 0.92) then
-		D.quake(s, 190, -215, 260, 8, "8fa4ff", "Stomp", 1)
+	if D.at(s, 5.08) then
+		Audio.play("Land", 0.6, 1.2)
+		Audio.play("Stomp", 0.8, 1.2)
+		Fx.shake(0.42)
+		D.quake(s, spot.X, spot.Z, 220, 16, "9fb6ff")
 	end
-	D.look(s, V(-8 + k * 16, 22, 40), V(at.X * 0.26, 56 + at.Y * 0.3, -215), 70 - k * 4, dt, -0.03 + k * 0.06)
-end
-
-function shots.Ride(s: any, u: number, k: number, dt: number)
-	if D.cue(s, "ride") then
-		s.Giant:ink(nil)
-		s.Giant:face("Mad")
+	if t > 5.1 and t < 5.55 and D.every(s, 0.05, dt) then
+		Fx.burst("Smoke", s.At * (spot + V(math.random(-24, 24), 5, 20)), 2, "9fb6ff")
 	end
-	moon(s, -160, 300, 620)
-	D.hero(s, u, k, dt, { Gait = Gait.gallop, Rate = 9.6, Speed = 220, High = 0, Dust = "8fa4ff", Trail = { "fff0c0", "ffffff", "9fb6ff" }, Spark = "Twinkle", Bob = 5 })
-end
-
-function shots.Lunge(s: any, u: number, k: number, dt: number)
-	if D.cue(s, "lunge") then
-		D.calm()
-		Audio.play("Growl", 1.4, 1.1)
+	if D.at(s, 6.5) then
+		Audio.play("BigRoar", 1.35, 1)
+		Fx.shake(0.4)
+		for _, side in { -1, 1 } do
+			Fx.burst("Flare", s.Giant:eye(side), 1, "ffd84a")
+		end
 	end
-	moon(s, 0, 360, 760)
-	local near = D.ease(k / 0.9) ^ 1.4
-	local shape = Gait.gallop(s.Clock * 10.4, 1 - near * 0.3)
-	shape.Neck = V(-0.25 * near, 0, 0)
-	shape.Jaw = V(-0.85 * D.ease((k - 0.3) / 0.35), 0, 0)
-	shape.Head = V(0.2 * near, 0, 0)
-	D.pose(s, 0, D.hump((k - 0.4) / 0.6) * 26, -330 + near * 266, PI, shape)
-	D.steps(s, u, 0.3, "8fa4ff", "Stomp", 0.8)
-	D.look(s, V(0, 14, 10), V(0, 46 + near * 6, -90), 68 + near * 18, dt, sin(u * 12) * 0.02)
-	if D.cue(s, "bite", k > 0.74) then
-		Audio.play("Snap", 1, 1)
-		Fx.shake(1)
+	D.wake(s, if fly > 0.3 then { s.Giant:tip(), s.Giant:eye(1), s.Giant:eye(-1) } else nil, { "9fb6ff", "ffe27a", "ffe27a" })
+	D.panel(s, "Moonface", if t < 5 then V(at(MOON, t) - 70, 455, -900) else nil, 430, 0, "fff6da")
+	for index, part in s.Extra do
+		part.CFrame = s.At * s.Slabs[index]
 	end
-	D.wash("fff3d0", (k - 0.74) / 0.2)
+	local spin = -PI * D.span(t, 3.2, 4.9)
+	local duck = D.span(t, 3.1, 3.5) * (1 - D.span(t, 4.6, 5))
+	D.stand(s, 0, -0.5 * duck, 0, spin, 0.16 * duck, Pose.brace(s.Clock), false)
+	D.tint(nil, 0.06, 0.14, 0)
 end
 
 return {
-	Name = "MoonWolf", Theme = "Night", Size = 7.2, Tone = "ffe9a0", Mist = "fff3d0", Colors = { "ffe9a0", "9fb6ff", "ffffff", "c7a8ff" }, Grab = "Howl",
+	Name = "MoonWolf", Theme = "Night", Size = 6.6, Tone = "ffe9a0", Mist = "fff3d0", Colors = { "ffe9a0", "9fb6ff", "ffffff", "c7a8ff" }, Grab = "Howl",
+	Long = 7.4, From = 2.7, Title = 5.3, Cam = cam, Play = play,
 	Scatter = {
-		{ Names = { "Pine" }, Count = 30, Near = 300, Far = 640, Size = { 2, 3.4 }, Seed = 18 },
-		{ Names = { "MoonRock", "MoonCrystal", "DarkRock" }, Count = 16, Near = 60, Far = 220, Size = { 1.4, 2.8 }, Seed = 8, Lane = 70 },
+		{ Names = { "Pine" }, Count = 34, Near = 330, Far = 640, Size = { 2, 3.4 }, Seed = 18 },
+		{ Names = { "MoonRock", "MoonCrystal", "DarkRock" }, Count = 16, Near = 60, Far = 260, Size = { 1.4, 2.8 }, Seed = 8, Lane = 130 },
 	},
-	Shots = shots,
-	Road = { { "Grab", 0.7 }, { "Howl", 1.5 }, { "Eyes", 0.95 }, { "Leap", 1.45 }, { "Ride", 1.4 }, { "Lunge", 0.95 }, { "Back", 0.9 } },
-	Long = { { "Howl", 1.45 }, { "Eyes", 0.95 }, { "Leap", 1.4 }, { "Ride", 1.4 }, { "Lunge", 0.95 } },
-	Short = { { "Leap", 1.3 }, { "Lunge", 0.9 } },
-	Quick = { { "Grab", 0.45 }, { "Ride", 1.3 }, { "Back", 0.7 } },
 	Setup = function(s: any)
-		s.Slabs = {
-			CFrame.new(-20, 44, -266), CFrame.new(-120, 26, -270) * CFrame.Angles(0, 0.2, 0.05), CFrame.new(-210, 8, -276) * CFrame.Angles(0, 0.4, 0),
-			CFrame.new(72, 78, -264) * CFrame.Angles(0, 0, 0.06), CFrame.new(-40, 8, -230) * CFrame.Angles(0, 0.3, 0),
-		}
-		for index, size in { V(190, 96, 96), V(130, 92, 90), V(130, 70, 90), V(80, 26, 70), V(200, 40, 70) } do
-			local part = D.part(Enum.PartType.Block, Enum.Material.SmoothPlastic, "141a44")
-			part.Size = size
-			s.Extra[index] = part
+		s.Slabs = {}
+		for _, row in {
+			{ V(210, 92, 100), V(-30, 46, -270), 0 }, { V(130, 70, 96), V(-150, 35, -276), 0.2 }, { V(120, 44, 90), V(-236, 22, -280), 0.4 }, { V(110, 56, 90), V(106, 28, -276), -0.2 }, { V(230, 26, 74), V(-40, 13, -222), 0.06 }, { V(110, 12, 60), V(-10, 6, -178), -0.1 },
+			{ V(200, 5, 96), V(-30, 92.4, -269), 0 }, { V(124, 5, 92), V(-150, 70.4, -275), 0.2 }, { V(104, 5, 86), V(106, 56.4, -275), -0.2 },
+		} do
+			table.insert(s.Slabs, CFrame.new(row[2] :: Vector3) * CFrame.Angles(0, row[3] :: number, 0))
+			D.solid(s, row[1] :: Vector3, if (row[1] :: Vector3).Y == 5 then "6a78c8" else "2c3780")
 		end
 	end,
 } :: D.Film

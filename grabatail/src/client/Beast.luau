@@ -135,6 +135,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		Tail = CFrame.new(),
 		Head = CFrame.new(),
 		Core = CFrame.new(),
+		Spot = CFrame.new(),
 		Hidden = false,
 		Step = 0,
 		Steps = 0,
@@ -213,6 +214,7 @@ local sin, cos, abs, max = math.sin, math.cos, math.abs, math.max
 function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: number, dt: number)
 	local info = self.Info
 	local stroll = self.Stroll
+	self.Spot = at
 	local gait = if stroll then STROLL[info.Gait] or info.Gait else info.Gait
 	local mood = self.Mood
 	self.Clock += dt

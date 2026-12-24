@@ -51,7 +51,7 @@ end
 local function props(): { any }
 	local list = {}
 	for _, folder in library:GetChildren() do
-		if string.sub(folder.Name, 1, 2) == "P_" then
+		if string.sub(folder.Name, 1, 2) == "P_" or folder.Name == "A_Charms" then
 			table.insert(list, folder)
 		end
 	end
