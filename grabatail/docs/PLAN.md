@@ -136,7 +136,7 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 
 ## Version 16 (place version 26)
 - Saves: ProfileStore (`Config.SaveKey` tails_v2) with session locking. The first visit copies the old save out of tails_v1, which is only read. No session means play without saving, never a second copy.
-- Trade: opens at 1,500 trained grip or one rebirth. Every animal has a unique tag. Both sides save the pending swap, then one record in `Trades_v1` decides Commit or Abort for both (`Ledger.luau`), so a crash between two saves cannot copy an animal.
+- Trade: opens at 1,500 grip (the number on the HUD) or one rebirth. Every animal has a unique tag. Both sides save the pending swap, then one record in `Trades_v1` decides Commit or Abort for both (`Ledger.luau`), so a crash between two saves cannot copy an animal.
 - Difficulty: world drains 1 / 5 / 28 / 170 / 1,000 / 6,000. The gates show the grip they need in green or red, a gate that is too hard has an orange "Hard! Grab" button. Life sim, skill 0.6: Moon after about 134 minutes (60 before).
 - Leap: the target glows, the distance depends on the ride, strong riders are faster in early worlds. Rare animals sometimes lie beside the road and run when seen.
 - Worn tails: the strongest counts fully, the others add part of their power (`Config.Worn`). Pull ups are faster, Equip Best moves animals into the pen, known beginner animals open quickly.
