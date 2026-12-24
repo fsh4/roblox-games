@@ -20,7 +20,7 @@ end
 local function whole()
 	local why
 	World.within(ctx, function()
-		why = Menu.wrong()
+		why = Menu.wrong(true)
 	end)
 	return Run.State == "Hub" and Menu.free() and why == nil, tostring(why) .. " " .. Run.State
 end

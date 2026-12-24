@@ -3,6 +3,7 @@ local Perks = {
 	Pal = 0.1,
 	Pals = 5,
 	Boost = 2,
+	Vip = 1.2,
 	Longest = 6 * 3600,
 	Kinds = { "Luck", "Coins" },
 	Welcome = { Coins = 1500, Luck = 15 },

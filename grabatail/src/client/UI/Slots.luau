@@ -14,19 +14,22 @@ local SIZE, GAP = 100, 12
 type Slot = { Root: Frame, Fill: Frame, Icon: ImageLabel, Note: TextLabel, Tick: ImageLabel, State: string, Key: string }
 local list: { Slot } = {}
 local PINK, WAIT = Color3.fromHex("ff6fb5"), Color3.fromHex("5d6078")
-local COUNT = #Config.Cart.Slots
+local BASE = #Config.Cart.Slots
+local COUNT = BASE + 1
 
 function Slots.build(parent: Instance, y: number)
 	for index = 1, COUNT do
-		local root = Kit.card(parent, WAIT, 18, 5, { Name = "Slot" .. index, Size = UDim2.fromOffset(SIZE, SIZE), Position = UDim2.new(1, -(COUNT - index) * (SIZE + GAP) - 4, 0, y), AnchorPoint = Vector2.new(1, 0), ZIndex = 3 })
-		local clip = Kit.new("Frame", { Name = "Clip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), ClipsDescendants = true, ZIndex = 1, Parent = root })
+		local card = Kit.card(parent, WAIT, 18, 5, { Name = "Slot" .. index, Size = UDim2.fromOffset(SIZE, SIZE), AnchorPoint = Vector2.new(1, 0), ZIndex = 3 })
+		card.Position = UDim2.new(1, -(BASE - index) * (SIZE + GAP) - 4, 0, y)
+		card.Visible = index <= BASE
+		local clip = Kit.new("Frame", { Name = "Clip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), ClipsDescendants = true, ZIndex = 1, Parent = card })
 		local fill = Kit.card(clip, PINK, 18, 0, { Name = "Fill", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromOffset(SIZE, SIZE), ZIndex = 1 })
 		Kit.fade(fill, Theme.White, Color3.fromHex("c4c7d4"))
-		local icon = Kit.icon(root, "Trolley", SIZE * 0.96, UDim2.fromScale(0.5, 0.48), nil, 3)
-		local note = Kit.text(root, { Text = "", Size = 32, At = UDim2.new(0, -10, 1, -36), Box = UDim2.new(1, 20, 0, 36), Z = 5 })
-		local tick = Kit.icon(root, "Check", 46, UDim2.fromScale(0.94, 0.08), nil, 6)
+		local icon = Kit.icon(card, "Trolley", SIZE * 0.96, UDim2.fromScale(0.5, 0.48), nil, 3)
+		local note = Kit.text(card, { Text = "", Size = 32, At = UDim2.new(0, -10, 1, -36), Box = UDim2.new(1, 20, 0, 36), Z = 5 })
+		local tick = Kit.icon(card, "Check", 46, UDim2.fromScale(0.94, 0.08), nil, 6)
 		tick.Visible = false
-		list[index] = { Root = root, Fill = clip, Icon = icon, Note = note, Tick = tick, State = "", Key = "" }
+		list[index] = { Root = card, Fill = clip, Icon = icon, Note = note, Tick = tick, State = "", Key = "" }
 	end
 end
 
@@ -56,6 +59,13 @@ function Slots.reset()
 end
 
 function Slots.live(sim: any)
+	local more = if sim.Big then 1 else 0
+	if list[COUNT].Root.Visible ~= sim.Big then
+		for index, slot in list do
+			slot.Root.Visible = index <= BASE + more
+			slot.Root.Position = UDim2.new(1, -(BASE + more - index) * (SIZE + GAP) - 4, 0, slot.Root.Position.Y.Offset)
+		end
+	end
 	local mount = sim.Mount
 	local cart = sim.Cart
 	local wait = if mount and not mount.Tame and sim.Phase == "Drag" then math.clamp(mount.Age / mount.Hold, 0, 1) else nil
@@ -69,7 +79,7 @@ function Slots.live(sim: any)
 	for index, slot in list do
 		local cargo = cart[index]
 		if index > sim.Room then
-			put(slot, "Lock", "Lock", string.format("%.4gK", Config.Cart.Slots[index] / 1000))
+			put(slot, "Lock", "Lock", string.format("%.4gK", (Config.Cart.Slots[index - more] or 0) / 1000))
 		elseif wait and (index == swap or (not cargo and index == #cart + 1)) then
 			put(slot, "Hold", Icons.animal(mount.Name, mount.Variant), "")
 			slot.Fill.Size = UDim2.fromScale(1, wait)

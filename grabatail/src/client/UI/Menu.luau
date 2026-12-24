@@ -208,7 +208,10 @@ function Menu.ridden()
 	rode = true
 end
 
-function Menu.wrong(): string?
+function Menu.wrong(due: boolean): string?
+	if due and not hub then
+		return "menu left off"
+	end
 	local free = Menu.free()
 	if want[gear] ~= free then
 		return "menu thinks " .. tostring(want[gear])
@@ -308,6 +311,7 @@ local function tick(dt: number)
 end
 
 function Menu.start()
+	show()
 	for _, tab in tabs do
 		tab.Badge.Visible = false
 	end

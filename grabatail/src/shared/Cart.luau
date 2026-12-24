@@ -10,8 +10,8 @@ function Cart.hold(name: string, variant: number): number
 	return Config.Cart.Hold[Animals.ByName[name].Rarity] + Config.Cart.Skin[variant]
 end
 
-function Cart.room(top: number): number
-	local room = 0
+function Cart.room(top: number, big: boolean?): number
+	local room = if big then 1 else 0
 	for _, from in Config.Cart.Slots do
 		if top >= from - 1 then
 			room += 1

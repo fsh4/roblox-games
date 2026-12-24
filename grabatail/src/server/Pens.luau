@@ -139,12 +139,13 @@ function Pens.away(player: Player): number
 	if not profile then
 		return 0
 	end
-	local gone = math.clamp(os.time() - profile.Seen, 0, Config.Pen.Away)
+	local night = player:GetAttribute("Night") == true
+	local gone = math.clamp(os.time() - profile.Seen, 0, if night then Config.Pen.Night else Config.Pen.Away)
 	profile.Seen = os.time()
 	if gone < 60 then
 		return 0
 	end
-	return math.floor(Money.rate(player) * gone * Config.Pen.AwayRate)
+	return math.floor(Money.rate(player) * gone * (if night then Config.Pen.NightRate else Config.Pen.AwayRate))
 end
 
 function Pens.start()

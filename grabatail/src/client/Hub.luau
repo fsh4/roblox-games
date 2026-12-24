@@ -435,6 +435,7 @@ local function tidy()
 	Wipe.mend()
 end
 
+local ready = false
 local ill, well, looked = 0, 0, 0
 local function whole()
 	if os.clock() - looked > 1 then
@@ -445,7 +446,7 @@ local function whole()
 		ill, well = 0, 0
 		return
 	end
-	local why = Menu.wrong()
+	local why = Menu.wrong(ready)
 	if why then
 		well = 0
 		ill += 0.1
@@ -525,7 +526,7 @@ function Hub.start()
 		if state == "Run" then
 			Menu.ridden()
 		end
-		Menu.show(state == "Hub" and me:GetAttribute("Loaded") == 1)
+		Menu.show(state == "Hub" and ready)
 		if state ~= "Hub" then
 			Events.show(if state == "Run" then "Ride" else "")
 		end
@@ -546,10 +547,18 @@ function Hub.start()
 		end
 	end)
 	task.spawn(function()
-		while me:GetAttribute("Loaded") ~= 1 do
+		while me:GetAttribute("Loaded") ~= 1 or not Store.Profile do
 			task.wait(0.1)
 		end
+		ready = true
 		Menu.show(Run.State == "Hub")
+		local away = Store.Profile.Away or 0
+		if away >= 1 then
+			task.delay(2.2, function()
+				Toast.say("Your pen earned " .. Util.short(math.floor(away)) .. " coins while you were away")
+				Audio.play("Coins")
+			end)
+		end
 		local function tick()
 			Guard.run("Watch", Run.watch, 0.1)
 			Guard.run("Whole", whole)

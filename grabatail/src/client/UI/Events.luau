@@ -95,6 +95,13 @@ function Events.step(all: boolean?)
 			end
 		end
 	end
+	local high = 0
+	for _, event in list do
+		if event.Root.Visible and event.Line.Visible then
+			event.Line.Position = UDim2.new(0, WIDE + GAP - x - event.Root.Position.X.Offset - 412, 0.5, -20 - high)
+			high += 44
+		end
+	end
 end
 
 Events.add("Stampede", "Bull", function(now)

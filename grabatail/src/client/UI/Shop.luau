@@ -95,16 +95,15 @@ end
 
 local function passes(profile: any)
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 20), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
-	local looks = { "Orange", "Yellow", "Teal" }
 	for index, pass in Products.Passes do
 		local has = profile.Passes[pass.Key] == true
 		if pass.Key == "Luck" and profile.Gated and not has then
 			continue
 		end
-		local card = face(looks[index], index, pass.Key)
+		local card = face(pass.Paint or "Orange", index, pass.Key)
 		card.Size = UDim2.new(1, 0, 0, 208)
 		Shine.spin(Kit.art(card, "Rays", 330, UDim2.fromOffset(130, 100), Theme.White, 0.55, 2), index)
-		Kit.icon(card, "Pass" .. pass.Key, 200, UDim2.fromOffset(130, 98), nil, 4)
+		Kit.icon(card, pass.Icon or "Crown", 200, UDim2.fromOffset(130, 98), nil, 4)
 		Kit.text(card, { Text = pass.Name, Size = 72, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(262, 26), Box = UDim2.fromOffset(560, 74), Z = 5 })
 		Kit.text(card, { Text = pass.Line, Size = 38, Font = Theme.Body, Wrap = true, X = Enum.TextXAlignment.Left, Y = Enum.TextYAlignment.Top, At = UDim2.fromOffset(264, 104), Box = UDim2.fromOffset(540, 84), Z = 5 })
 		buy(card, 268, UDim2.new(1, -28, 0.5, 8), Vector2.new(1, 0.5), if has then "Owned" else robux(pass.Price), if has then "White" else "Lime", function()
@@ -182,7 +181,18 @@ function Shop.open(key: string?)
 end
 
 function Shop.start()
-	Store.watch(function(_, keys)
+	local owned = 99
+	Store.watch(function(profile, keys)
+		if profile.Passes then
+			local now = 0
+			for _, has in profile.Passes do
+				now += if has then 1 else 0
+			end
+			if now > owned then
+				Audio.play("New")
+			end
+			owned = now
+		end
 		if panel.Shown and (keys.Glove or keys.Gloves or keys.Passes or keys.Buy or keys.Gated) then
 			fill()
 		end

@@ -886,13 +886,13 @@ local function step(dt: number)
 	if sent >= 1 / Config.StateRate and not ended then
 		sent = 0
 		local last = self.Last
-		local codes = { 0, 0, 0 }
+		local codes = { 0, 0, 0, 0 }
 		for index, cargo in loads do
 			codes[index] = Animals.Index[cargo.Name] * 10 + cargo.Variant
 		end
 		packet = {
 			math.round(self.S * 100) / 100, math.round(self.U * 100) / 100, math.round(self.Y * 100) / 100, table.find(Others.Phases, shown) or 2, Animals.Index[last.Name], last.Variant,
-			math.round(last.S * 100) / 100, math.round(last.U * 100) / 100, math.round(last.Y * 100) / 100, if m and m.Mad then 1 else 0, math.round(self.LeapT * 100) / 100, #self.Hitch, codes[1], codes[2], codes[3], math.round(math.clamp(self.Grip / self.Max, 0, 1) * 100),
+			math.round(last.S * 100) / 100, math.round(last.U * 100) / 100, math.round(last.Y * 100) / 100, if m and m.Mad then 1 else 0, math.round(self.LeapT * 100) / 100, #self.Hitch, codes[1], codes[2], codes[3], math.round(math.clamp(self.Grip / self.Max, 0, 1) * 100), codes[4],
 		}
 		Net.state(packet)
 	end
@@ -984,7 +984,7 @@ function Run.begin(index: number, quick: boolean?): boolean
 		ended, asked = false, false
 		rate, want, stop, lesson = 1, 1, 0, 0
 		best, told, broke = profile.Best, false, false
-		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Count = count(profile, offer) } :: any)
+		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Big = me:GetAttribute("Trailer") == true, Count = count(profile, offer) } :: any)
 		sim = s
 		local ride = Rider.new(folder)
 		rider = ride

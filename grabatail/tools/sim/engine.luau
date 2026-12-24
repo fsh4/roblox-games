@@ -199,6 +199,11 @@ roblox.implementProperty("MarketplaceService", "ProcessReceipt", function(inst)
 end, function(inst, value)
 	data(inst).receipt = value
 end)
+roblox.implementProperty("TextChatService", "OnIncomingMessage", function(inst)
+	return data(inst).incoming
+end, function(inst, value)
+	data(inst).incoming = value
+end)
 local function method(class, name, fn)
 	roblox.implementMethod(class, name, fn)
 end
@@ -261,7 +266,7 @@ method("ContentProvider", "PreloadAsync", function(_, list)
 		assert(typeof(item) == "Instance" or (type(item) == "string" and item ~= ""), "PreloadAsync needs instances or ids")
 		table.insert(Engine.Preloads, item)
 	end
-	task.wait(0.1)
+	task.wait(Engine.Slow or 0.1)
 end)
 method("ReplicatedFirst", "RemoveDefaultLoadingScreen", function() end)
 method("Instance", "GetPropertyChangedSignal", function(inst, name)
@@ -434,8 +439,14 @@ method("UserInputService", "GetFocusedTextBox", function()
 	return nil
 end)
 method("StarterGui", "SetCore", function() end)
-method("MarketplaceService", "UserOwnsGamePassAsync", function()
-	return false
+Engine.Owned = {}
+Engine.Flaky = 0
+method("MarketplaceService", "UserOwnsGamePassAsync", function(_, id, pass)
+	if Engine.Flaky > 0 then
+		Engine.Flaky -= 1
+		error("HTTP 429")
+	end
+	return (Engine.Owned[id] or {})[pass] == true
 end)
 method("MarketplaceService", "PromptGamePassPurchase", function() end)
 method("MarketplaceService", "PromptProductPurchase", function() end)

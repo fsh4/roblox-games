@@ -141,8 +141,9 @@ local function name(yard: Yard)
 	local player = if yard.Owner ~= 0 then Players:GetPlayerByUserId(yard.Owner) else nil
 	yard.Plate.Enabled = player ~= nil
 	yard.Face.Image = if player then string.format(PRAISE, player.UserId) else ""
-	yard.Names.Text = if not player then "" elseif player == me then "My Pen" else player.DisplayName
-	yard.Names.TextColor3 = if player == me then Theme.Gold else Theme.White
+	local vip = player ~= nil and player:GetAttribute("Vip") == true
+	yard.Names.Text = if not player then "" elseif player == me then "My Pen" elseif vip then "VIP " .. player.DisplayName else player.DisplayName
+	yard.Names.TextColor3 = if player == me or vip then Theme.Gold else Theme.White
 	yard.Rates.Text = if player then Cards.rate(yard.Rate) else ""
 	yard.Pets.Text = if player then "Pets" else "Free Pen"
 	yard.Count.Text = if player then count(yard) .. " / " .. yard.Slots else ""

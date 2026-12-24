@@ -72,8 +72,12 @@ local function world(index: number): { any }
 	return list
 end
 
+local reached = 0
 local function part(value: number)
-	Players.LocalPlayer:SetAttribute("Loaded", value)
+	if value > reached then
+		reached = value
+		Players.LocalPlayer:SetAttribute("Loaded", value)
+	end
 end
 
 function Preload.start()

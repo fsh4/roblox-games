@@ -14,6 +14,7 @@ local Util = require(Shared.Util)
 local Config = require(Shared.Config)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
+local Passes = require(script.Parent.Passes)
 local Pens = require(script.Parent.Pens)
 local Quests = require(script.Parent.Quests)
 local Runs = require(script.Parent.Runs)
@@ -46,6 +47,10 @@ local function scale(profile: Data.Profile): number
 	return math.max(1, math.floor(1 + profile.Best / 2500), math.floor(Catch.total(profile.Pets) * 600 / DAILY[#DAILY]))
 end
 
+local function present(player: Player, profile: Data.Profile): number
+	return scale(profile) * (if Passes.has(player, "Vip") then 2 else 1)
+end
+
 local function pack(player: Player, item: Products.Item): number
 	return math.max(item.Coins or 0, math.floor(Money.rate(player) * (item.Minutes or 0) * 60))
 end
@@ -63,16 +68,22 @@ function Shop.send(player: Player)
 	local open, streak = gift(profile)
 	Tell.to(player, "Profile", {
 		Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Worn = profile.Worn, Gloves = profile.Gloves, Glove = profile.Glove, Runs = profile.Runs,
-		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away, Crates = profile.Crates, Bar = profile.Bar, Boost = profile.Boost, Rebirths = profile.Rebirths, Invites = profile.Invites, Gated = player:GetAttribute("Gated") == true, Spare = Spares.read(profile),
-		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = scale(profile), Days = DAILY }, Gold = Runs.gold(), Road = Runs.Road,
-		Passes = { Grip = player:GetAttribute("Grip") == true, Coins = player:GetAttribute("Coins") == true, Luck = player:GetAttribute("Luck") == true },
+		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away, Crates = profile.Crates, Bar = profile.Bar, Boost = profile.Boost, Rebirths = profile.Rebirths, Invites = profile.Invites, Gated = player:GetAttribute("Gated") == true, Spare = Spares.read(player, profile),
+		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = present(player, profile), Days = DAILY }, Gold = Runs.gold(), Road = Runs.Road,
+		Passes = Passes.all(player),
 	})
 end
 
 local function pass(player: Player, key: string)
 	Money.settle(player)
 	player:SetAttribute(key, true)
-	Tell.to(player, "Patch", { Passes = { Grip = player:GetAttribute("Grip") == true, Coins = player:GetAttribute("Coins") == true, Luck = player:GetAttribute("Luck") == true }, Max = Runs.max(player), Income = Money.rate(player) })
+	local profile = Data.get(player)
+	if not profile then
+		return
+	end
+	local open, streak = gift(profile)
+	Tell.to(player, "Patch", { Passes = Passes.all(player), Max = Runs.max(player), Income = Money.rate(player), Spare = Spares.read(player, profile), Gift = { Open = open, Streak = streak, Scale = present(player, profile), Days = DAILY } })
+	Pens.show(player)
 end
 
 local function receipt(info: any): Enum.ProductPurchaseDecision
@@ -113,6 +124,7 @@ end
 
 function Shop.start()
 	local function join(player: Player, _profile: any)
+		Passes.check(player, pass)
 		look(player)
 		Runs.stats(player)
 		Track.step(player, "Joined")
@@ -123,20 +135,11 @@ function Shop.start()
 			player:SetAttribute("Gated", true)
 			Tell.to(player, "Patch", { Gated = true })
 		end
-		for _, item in Products.Passes do
-			if item.Id > 0 then
-				local ok, owns = pcall(function()
-					return MarketplaceService:UserOwnsGamePassAsync(player.UserId, item.Id)
-				end)
-				if ok and owns then
-					pass(player, item.Key)
-				end
-			end
-		end
 	end
 	Data.Ready:Connect(join)
 	Tell.on("Hello", function(player)
 		if Data.wait(player) then
+			Passes.wait(player)
 			Shop.send(player)
 			Quests.send(player)
 			Runs.offer(player)
@@ -205,11 +208,11 @@ function Shop.start()
 		if not open then
 			return
 		end
-		local amount = DAILY[streak] * scale(profile)
+		local amount = DAILY[streak] * present(player, profile)
 		profile.Gift.Day = Runs.day()
 		profile.Gift.Streak = streak
 		Money.add(player, amount, "Gift")
-		Money.tell(player, { Gift = { Open = false, Streak = streak, Scale = scale(profile), Days = DAILY }, Won = amount })
+		Money.tell(player, { Gift = { Open = false, Streak = streak, Scale = present(player, profile), Days = DAILY }, Won = amount })
 	end)
 	Tell.on("Set", function(player, key: any, value: any)
 		local profile = Data.get(player)
@@ -228,12 +231,11 @@ function Shop.start()
 		end
 	end)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, id, bought)
-		if bought then
-			for _, item in Products.Passes do
-				if item.Id == id then
-					pass(player, item.Key)
-				end
-			end
+		local item = if bought then Passes.find(id) else nil
+		if item and not Passes.has(player, item.Key) then
+			pass(player, item.Key)
+			Track.event(player, "Pass" .. item.Key)
+			Tell.to(player, "Toast", item.Name .. " is yours. Thank you!")
 		end
 	end)
 	MarketplaceService.ProcessReceipt = receipt

@@ -80,7 +80,7 @@ function Train.start()
 		if now - work.At < Config.Train.Quick * 0.8 then
 			return
 		end
-		work.Idle = if quick == true then 0 else work.Idle + math.min(now - work.At, Config.Train.Beat)
+		work.Idle = if quick == true or player:GetAttribute("Auto") then 0 else work.Idle + math.min(now - work.At, Config.Train.Beat)
 		work.At = now
 		if work.Idle > Config.Train.Rest then
 			stop(player)

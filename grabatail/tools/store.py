@@ -17,8 +17,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 UNIVERSE = 6019046692
 SOURCE = os.path.join(ROOT, "src/shared/Products.luau")
 OUT = os.path.join(ROOT, "assets/store")
+SHEETS = {"Vip": ("Gloss", 6), "Trailer": ("Extra", 5), "Auto": ("Extra", 9), "Night": ("Toy", 11)}
 CELLS = {"Grip": 8, "Coins": 9, "Luck": 10, "Chance": 11, "Coins1": 12, "Coins2": 13, "Coins3": 14}
-COLORS = {"Grip": "ff5fa2", "Coins": "5fb4ff", "Luck": "8ee53f", "Chance": "ff5fa2", "Coins1": "5fb4ff", "Coins2": "8ee53f", "Coins3": "b98cff"}
+COLORS = {"Vip": "ffc21a", "Trailer": "ff5a5a", "Auto": "5fb4ff", "Night": "b98cff", "Grip": "ff5fa2", "Coins": "5fb4ff", "Luck": "8ee53f", "Chance": "ff5fa2", "Coins1": "5fb4ff", "Coins2": "8ee53f", "Coins3": "b98cff"}
 
 
 def icon(key, sheet="Gear", columns=4, cell=None, color=None):
@@ -67,10 +68,11 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     text = open(SOURCE).read()
     split = text.index("Items = (")
-    rows = re.finditer(r'\{ Key = "(\w+)", Id = (\d+), Name = "([^"]+)", Price = (\d+),(?: Coins = \d+,)? Line = "([^"]+)" \}', text)
+    rows = re.finditer(r'\{ Key = "(\w+)", Id = (\d+), Name = "([^"]+)", Price = (\d+),(?: Coins = \d+,)? Line = "([^"]+)"(?:, Icon = "\w+", Paint = "\w+")? \}', text)
     for row in list(rows):
         key, known, name, price, line = row.groups()
-        path = icon(key)
+        sheet, cell = SHEETS.get(key, ("Gear", None))
+        path = icon(key, sheet, 4, cell)
         if sys.argv[1] != "create" or known != "0":
             continue
         kind = "game-passes/v1/universes/%d/game-passes" if row.start() < split else "developer-products/v2/universes/%d/developer-products"

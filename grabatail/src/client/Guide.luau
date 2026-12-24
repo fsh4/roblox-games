@@ -14,6 +14,7 @@ local Store = require(script.Parent.Store)
 local Kit = require(script.Parent.UI.Kit)
 local Menu = require(script.Parent.UI.Menu)
 local Theme = require(script.Parent.UI.Theme)
+local Toast = require(script.Parent.UI.Toast)
 
 local Guide = { Step = "" }
 
@@ -164,7 +165,7 @@ function Guide.step(at: Vector3?, dt: number)
 	end
 	local goal = row.Goal
 	local close = goal ~= nil and ((at - goal) * Vector3.new(1, 0, 1)).Magnitude < CLOSE
-	say(if close and row.Near then row.Near else row.Text)
+	say(if Toast.up() then "" elseif close and row.Near then row.Near else row.Text)
 	Menu.point(if close then nil else row.Tab)
 	if goal and not close then
 		lay(at, goal)

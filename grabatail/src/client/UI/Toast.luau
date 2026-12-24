@@ -33,6 +33,10 @@ local function place(): UDim2
 	return UDim2.new(0.5, 0, 0, (if Kit.Phone then 60 else 128) + if under then 176 * Kit.size("Hud") else 0)
 end
 
+function Toast.up(): boolean
+	return shown
+end
+
 function Toast.say(text: string, bad: boolean?)
 	at += 1
 	local mine = at
@@ -157,6 +161,7 @@ function Toast.speak(text: string)
 end
 
 function Toast.start()
+	Chat.start()
 	Net.on("Say", Toast.speak)
 	Net.on("Toast", Toast.say)
 	Net.on("News", Toast.news)

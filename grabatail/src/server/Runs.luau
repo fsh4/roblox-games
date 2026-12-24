@@ -51,6 +51,7 @@ export type Run = {
 	Held: Held,
 	Log: { [number]: Held },
 	Cart: { Cart.Cargo },
+	Big: boolean,
 	Perfects: number,
 	Safe: boolean,
 	First: boolean,
@@ -123,7 +124,7 @@ local function begin(player: Player, world: number, lead: Player?): Run?
 	local run: Run = {
 		Seed = o.Seed, World = world, Start = o.Start, Luck = o.Luck, At = os.clock(), S = o.Start, Top = o.Start, Coins = 0, Grabs = 0, Hitch = 0, New = {}, Seen = {}, LastGrab = 0,
 		Lead = lead, Joined = 0, Chance = false, Over = false, Pulls = 0, PullAt = 0, Pay = multiplier(player, profile),
-		Held = held, Log = { [0] = held }, Cart = {}, Perfects = 0, Safe = false, First = profile.Runs == 0, Crew = 0, Seat = 1, Extra = {},
+		Held = held, Log = { [0] = held }, Cart = {}, Perfects = 0, Safe = false, First = profile.Runs == 0, Big = player:GetAttribute("Trailer") == true, Crew = 0, Seat = 1, Extra = {},
 	}
 	live[player] = run
 	for _, fn in Runs.Began do
@@ -174,11 +175,11 @@ end
 
 local function load(run: Run, list: any, now: number)
 	run.Held.Till = now
-	local room = Cart.room(run.Top)
+	local room = Cart.room(run.Top, run.Big)
 	local cart: { Cart.Cargo } = {}
 	local used: { [number]: boolean } = {}
 	if type(list) == "table" then
-		for index = 1, math.min(#list, #Config.Cart.Slots) do
+		for index = 1, math.min(#list, #Config.Cart.Slots + (if run.Big then 1 else 0)) do
 			local k = list[index]
 			local log = if type(k) == "number" then run.Log[k] else nil
 			if log and not used[k] and #cart < room and ((log.Till or now) - log.At >= Cart.hold(log.Name, log.Variant) * 0.8 - 0.4 or (run.Safe and log == run.Held)) then
@@ -425,8 +426,8 @@ function Runs.start()
 		if not s then
 			return
 		end
-		local clean = table.create(16, 0)
-		for index = 1, 16 do
+		local clean = table.create(17, 0)
+		for index = 1, 17 do
 			local value = if index > 12 then data[index] or 0 else data[index]
 			if type(value) ~= "number" or value ~= value then
 				return

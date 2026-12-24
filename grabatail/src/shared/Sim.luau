@@ -42,7 +42,7 @@ export type Mount = {
 	Chase: boolean?,
 }
 
-export type Options = {
+export type Options = { Big: boolean?,
 	Road: Road.Road,
 	Seed: number,
 	Start: number,
@@ -141,7 +141,8 @@ function Sim.new(o: Options)
 		Bonks = 0,
 		Saves = 0,
 		Cart = {} :: { Cart.Cargo },
-		Room = Cart.room(o.Start),
+		Big = (o.Big == true) :: boolean,
+		Room = Cart.room(o.Start, o.Big),
 		Rush = false,
 		Magnet = 0,
 		Purse = 0,
@@ -907,7 +908,7 @@ function Sim.step(self: Sim, dt: number, steer: number)
 	if self.Top // Config.Gate > gate then
 		self:emit("Gate", (gate + 1) * Config.Gate)
 	end
-	local room = Cart.room(self.Top)
+	local room = Cart.room(self.Top, self.Big)
 	if room > self.Room then
 		self.Room = room
 		self:emit("Room", room)

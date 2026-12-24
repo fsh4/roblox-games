@@ -210,6 +210,9 @@ local function mine(dt: number)
 		Gym.stop()
 		return
 	end
+	if me:GetAttribute("Auto") then
+		Gym.tap()
+	end
 	cycle += dt / (if clock < fast then Config.Train.Quick else Config.Train.Beat)
 	if cycle >= TOP and not counted then
 		counted = true

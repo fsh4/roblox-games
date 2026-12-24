@@ -212,7 +212,7 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 			end
 			r.Rider:crew(hitch, true)
 			local carts = {}
-			for index = 13, 15 do
+			for _, index in { 13, 14, 15, 17 } do
 				local code = y[index] or 0
 				local load = Animals.List[code // 10]
 				if near and load and Animals.Variants[code % 10] then

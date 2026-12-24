@@ -214,6 +214,9 @@ fill = function()
 end
 
 local function show(sell: boolean, id: number?)
+	if not Store.Profile then
+		return
+	end
 	chosen, sure, selling = id or 0, 0, sell
 	panel.Title(if sell then "Sell Pets" else "My Pets")
 	list.CanvasPosition = Vector2.zero

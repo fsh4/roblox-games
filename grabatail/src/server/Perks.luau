@@ -31,7 +31,7 @@ end
 
 function Perks.coins(player: Player): number
 	local profile = Data.get(player)
-	return Rules.friends(Perks.pals(player)) * Rebirth.coins(if profile then profile.Rebirths else 0) * (if Perks.boosted(player, "Coins") then Rules.Boost else 1)
+	return Rules.friends(Perks.pals(player)) * Rebirth.coins(if profile then profile.Rebirths else 0) * (if Perks.boosted(player, "Coins") then Rules.Boost else 1) * (if player:GetAttribute("Vip") then Rules.Vip else 1)
 end
 
 function Perks.luck(player: Player): number

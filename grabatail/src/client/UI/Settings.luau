@@ -30,7 +30,7 @@ local function row(key: string, name: string, line: string, look: string, y: num
 	}
 end
 local SHOWS = {
-	{ "SMART", "Lime", "Full show for new and good animals" },
+	{ "SMART", "Lime", "Full show for good ones" },
 	{ "1K+", "Blue", "Full show from 1 in 1,000" },
 	{ "100K+", "Purple", "Full show from 1 in 100,000" },
 	{ "NEVER", "Red", "Straight to the animal" },
