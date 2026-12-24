@@ -59,7 +59,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 	local source = library(name)
 	local rig = Rigs[name]
 	local suffix = Animals.Variants[variant].Suffix
-	local folder = Instance.new("Folder")
+	local folder = Instance.new("Model")
 	folder.Name = name
 	local joints: { [string]: Joint } = {}
 	local function add(slot: string, from: string, side: number)

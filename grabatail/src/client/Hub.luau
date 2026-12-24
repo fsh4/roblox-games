@@ -308,11 +308,11 @@ local function guide(dt: number)
 			target = gates[1].Beast
 		end
 		if spot then
-			Marks.ring(spot * CFrame.new(0, 0.3, 0), string.sub(asking, 1, 4) == "Gate", dt)
+			Marks.ring(spot * CFrame.new(0, 0.3, 0), string.sub(asking, 1, 4) == "Gate", true, dt)
 		else
-			Marks.ring(CFrame.new(0, -4000, 0), false, dt)
+			Marks.ring(CFrame.new(0, -4000, 0), false, true, dt)
 		end
-		Marks.target(target, true, dt)
+		Marks.target(target, true, true, nil, nil, dt, spot == nil)
 	else
 		Marks.hide()
 	end

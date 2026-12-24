@@ -10,6 +10,7 @@ local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Rules = require(Shared.Crew)
 local Gloves = require(Shared.Gloves)
+local Grip = require(Shared.Grip)
 local Products = require(Shared.Products)
 local Rarity = require(Shared.Rarity)
 local Road = require(Shared.Road)
@@ -25,6 +26,7 @@ local Dial = require(script.Parent.Dial)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Guard = require(script.Parent.Guard)
+local Hide = require(script.Parent.Hide)
 local Input = require(script.Parent.Input)
 local Lobby = require(script.Parent.Lobby)
 local Marks = require(script.Parent.Marks)
@@ -123,6 +125,7 @@ local function release()
 		rider = nil
 	end
 	table.clear(rung)
+	Hide.clear()
 	Others.Mine = nil
 	Marks.hide()
 	Dial.hide()
@@ -273,6 +276,9 @@ local function handle(self: Sim.Sim, event: { any })
 		Audio.muffle(0, 0.25)
 		Audio.pace(1 + math.min(self.Combo, 12) * 0.006, 0.4)
 		Hud.combo(self:multiplier(), self.Combo)
+		if info.Weak and b == "Land" then
+			Hud.word("Too strong! Need " .. Util.short(self:need(a)), "ff6b5e", 2, 1.2)
+		end
 		if info.New then
 			Audio.play("New")
 			Hud.tail(a.Name, a.Variant)
@@ -285,6 +291,19 @@ local function handle(self: Sim.Sim, event: { any })
 			lesson = 4
 			hint("Grip")
 		end
+	elseif kind == "Startle" then
+		local beast = herd[a]
+		if beast then
+			local at = beast.Core.Position
+			beast:face("Wake")
+			Hide.burst(a)
+			Marks.shout(beast)
+			Audio.at("Pop", at, 220, 1, 0.8)
+			Audio.call(a.Name, at, 260, 1)
+			Fx.burst("Dust", at - Vector3.new(0, beast.Tall * 0.4, 0), 12, Worlds.List[self.World].Dust)
+		end
+	elseif kind == "Chase" then
+		Audio.voice(a.Name, 0.5, 1.05)
 	elseif kind == "Warn" then
 		Audio.play("Warn")
 	elseif kind == "Mad" then
@@ -346,7 +365,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Sky.set(a, 2.2)
 		Audio.song(tune(a), 0.9)
 		Audio.play("World")
-		Hud.world(a)
+		Hud.world(a, Grip.need(Worlds.List[a].From), self.Max)
 		Net.send("Step", Worlds.List[a].Name)
 	elseif kind == "Swipe" then
 		Audio.play("Swipe", 0.95 + math.random() * 0.1)
@@ -462,6 +481,24 @@ local function lead(): (Vector3, Vector3, number)
 	return eye, aim, fov
 end
 
+local function parked(mount: Sim.Mount, t: number): (Vector3, Vector3)
+	local r = getRoad()
+	local self = sim :: Sim.Sim
+	local beast = herd[mount]
+	local tall = math.max(if beast then beast.High else mount.Tall, 5)
+	local front, back = mount.S + mount.Front, self.S - 2
+	local long = front - back
+	local screen = (Workspace.CurrentCamera :: Camera).ViewportSize
+	local wide = math.clamp(screen.X / math.max(screen.Y, 1), 0.6, 2.4)
+	local half = math.tan(math.rad(29))
+	local far = math.max(tall * 0.72 / half, long * 0.4 / (half * wide)) + long * 0.32 + 5
+	local hand = if mount.U > 4 then -1 else 1
+	local angle = 0.62 + math.min(t, 1.4) * 0.16
+	local centre = (front + back) / 2 + long * 0.08
+	local eye = r:point(centre + math.cos(angle) * far, math.clamp(mount.U + math.sin(angle) * far * hand, -44, 44), tall * 0.62 + far * 0.2)
+	return eye, r:point(centre, mount.U, tall * 0.46)
+end
+
 local function camera(dt: number, travel: Vector3)
 	local self = sim :: Sim.Sim
 	local r = getRoad()
@@ -472,7 +509,8 @@ local function camera(dt: number, travel: Vector3)
 		Camera.step({ Eye = r:point(self.S - 12, self.U + 3.5, 5.2), Aim = r:point(m.S + 2, m.U, 3.6), Fov = 60 + self.Power * 12, Rate = 7 }, dt, Vector3.zero)
 	elseif self.Safe and self.Mount then
 		local m = self.Mount :: Sim.Mount
-		Camera.step({ Eye = r:point(m.S + m.Front + 9, m.U + 8, 6 + m.Tall * 0.45), Aim = r:point(m.S - m.Rear * 0.6, m.U - 0.5, m.Tall * 0.42), Fov = 62, Rate = 3.4 }, dt, travel * 0.9)
+		local eye, aim = parked(m, self.T)
+		Camera.step({ Eye = eye, Aim = aim, Fov = 58, Rate = if self.T < 0.12 then 5 else 3.6 }, dt, travel * 0.9)
 	elseif self.Phase == "Over" then
 		local at = (rider :: Rider.Rider).Root.Position
 		Camera.step({ Eye = at + Vector3.new(6, 7, -13), Aim = at + Vector3.new(0, 1.5, 0), Fov = 60, Rate = 2.6 }, dt, travel * 0.6)
@@ -637,8 +675,22 @@ local function step(dt: number)
 			made += 1
 		end
 		if beast and mount ~= self.Mount then
-			beast:face(if self:still() then "Idle" elseif mount.Mad then "Mad" else "Run")
-			beast:pose(r:frame(mount.S, mount.U, mount.Y), mount.V, mount.VU, mount.Y, moving)
+			local wait = mount.Wait
+			local spot = r:frame(mount.S, mount.U, mount.Y)
+			if wait then
+				local out = math.sign(mount.Lane)
+				if wait == 0 then
+					Hide.put(mount, spot)
+				end
+				local turned = 1 - math.clamp((wait - 0.12) / 0.4, 0, 1)
+				spot *= CFrame.Angles(0, out * 2.35 * turned * turned * (3 - 2 * turned), 0)
+				beast.Jump = if wait > 0 and wait < 0.42 then math.sin(wait / 0.42 * math.pi) * (2 + beast.Tall * 0.25) else 0
+				beast:face(if wait == 0 then "Idle" elseif wait < 0.42 then "Wake" else "Run")
+			else
+				beast.Jump = 0
+				beast:face(if self:still() then "Idle" elseif mount.Mad then "Mad" else "Run")
+			end
+			beast:pose(spot, mount.V, mount.VU, mount.Y, moving)
 			local offset = beast.Core.Position - eye
 			local along = offset:Dot(sight) / far
 			local beside = (offset - sight / far * along).Magnitude
@@ -675,10 +727,12 @@ local function step(dt: number)
 	if self.Phase == "Drag" or self.Phase == "Leap" or (self.Phase == "Tumble" and self.Lock) then
 		local ok = self.Lock ~= nil and (self.Phase ~= "Leap" or math.abs(self.Lock.U - self.U) < Config.Leap.SideReach + self.Glove.Reach)
 		if self.Phase == "Tumble" then
-			Marks.target(herd[self.Lock :: Sim.Mount], true, dt)
+			Marks.target(herd[self.Lock :: Sim.Mount], true, true, nil, nil, dt)
 		else
-			Marks.ring(r:frame(self.Ring, self.U, 0.25), ok, dt)
-			Marks.target(if self.Lock then herd[self.Lock] else nil, ok, dt)
+			local lock = self.Lock
+			local ready = ok and (self.Phase == "Leap" or self.Cool == 0)
+			Marks.ring(r:frame(self.Ring, self.U, 0.25), ready, self.Sweet, dt)
+			Marks.target(if lock then herd[lock] else nil, ready, self.Sweet, if lock then self:need(lock) else nil, self.Max, dt)
 		end
 	else
 		Marks.hide()
@@ -721,6 +775,8 @@ local function step(dt: number)
 	Audio.loop("Gallop", if riding and (m :: Sim.Mount).Y < 2 then hoof else 0, 0.85 + hoof * 0.35)
 	Audio.loop("Slide", if (riding or self.Phase == "Tumble") and self.Y < 1 then 0.9 else 0, 0.9 + hoof * 0.2)
 	Guard.run("Others.step", Others.step, r, self.S, dt)
+	Hide.step(self.S, moving)
+	Marks.step(moving)
 	Fx.step(moving)
 	Flair.step(moving)
 	if self.Phase == "Drag" and self.Boost > 0 then

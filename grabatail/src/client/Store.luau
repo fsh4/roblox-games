@@ -19,6 +19,9 @@ function Store.watch(fn: (any, { [string]: boolean }) -> ())
 end
 
 local function changed(keys: { [string]: boolean })
+	if not Store.Profile then
+		return
+	end
 	for _, fn in watchers do
 		task.spawn(fn, Store.Profile, keys)
 	end

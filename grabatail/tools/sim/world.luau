@@ -460,6 +460,14 @@ World.gui = dumpGui
 
 local function parts(roots, focus, range)
 	local items, simple = {}, {}
+	local shine = {}
+	for _, item in game:GetService("Workspace"):GetDescendants() do
+		if item.ClassName == "Highlight" and item.Enabled and item.Adornee then
+			for _, child in item.Adornee:GetDescendants() do
+				shine[child] = { color(item.FillColor), 1 - item.FillTransparency, color(item.OutlineColor) }
+			end
+		end
+	end
 	local function visit(item)
 		if item:IsA("BasePart") and item.Transparency < 0.98 and item.ClassName ~= "Terrain" then
 			local size, cf = item.Size, item.CFrame
@@ -468,7 +476,7 @@ local function parts(roots, focus, range)
 				if item.ClassName == "MeshPart" then
 					local row = meshes[item.MeshId]
 					if row then
-						table.insert(items, { glb = row[1], node = row[2], cf = { cf:GetComponents() }, size = { size.X, size.Y, size.Z }, alpha = 1 - math.max(item.Transparency, 0), shadow = item.CastShadow, color = if item.TextureID == "" then color(item.Color) else nil })
+						table.insert(items, { glb = row[1], node = row[2], cf = { cf:GetComponents() }, size = { size.X, size.Y, size.Z }, alpha = 1 - math.max(item.Transparency, 0), shadow = item.CastShadow, color = if item.TextureID == "" then color(item.Color) else nil, glow = shine[item] })
 					end
 				else
 					local shape = "box"

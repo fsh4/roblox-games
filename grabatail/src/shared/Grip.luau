@@ -50,6 +50,16 @@ function Grip.drain(s: number, species: string, glove: string, hitch: number, cl
 	return Config.Grip.Drain * Worlds.drain(s) * info.Pull * save * help * math.exp(clock * Config.Grip.Tire)
 end
 
+function Grip.need(s: number, species: string?): number
+	local pull = if species then Animals.ByName[species].Pull else 1
+	return Config.Grip.Drain * Worlds.drain(math.max(s, 0)) * pull * Config.Power.Hold
+end
+
+function Grip.fast(max: number, s: number): number
+	local over = max / Grip.need(s)
+	return math.clamp(math.log(over / Config.Power.From) / math.log(Config.Power.Full / Config.Power.From), 0, 1)
+end
+
 function Grip.train(from: number, to: number): number
 	return if to > from then (to - from) * Config.Grip.PerMetre * Worlds.drain((from + to) / 2) ^ Config.Grip.TrainPower else 0
 end

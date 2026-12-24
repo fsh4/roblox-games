@@ -102,6 +102,15 @@ window.render = async (i) => {
       m.castShadow = it.shadow !== false; m.receiveShadow = true;
       tris += src.geometry.index.count / 3;
       scene.add(m);
+      if (it.glow && (it.alpha ?? 1) > .1) {
+        const col = c => new THREE.Color().setRGB(...c, THREE.SRGBColorSpace);
+        const over = new THREE.Mesh(src.geometry, new THREE.MeshBasicMaterial({ color: col(it.glow[0]), transparent: true, opacity: it.glow[1], depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+        over.matrixAutoUpdate = false; over.matrix.copy(M); scene.add(over);
+        const bb = src.geometry.boundingBox, c = bb.getCenter(new THREE.Vector3()), z = bb.getSize(new THREE.Vector3());
+        const real = it.size || [z.x, z.y, z.z], g = [0, 1, 2].map(i => 1 + .34 / Math.max(real[i], .5));
+        const line = new THREE.Mesh(src.geometry, new THREE.MeshBasicMaterial({ color: col(it.glow[2]), side: THREE.BackSide }));
+        line.matrixAutoUpdate = false; line.matrix.copy(M).multiply(new THREE.Matrix4().makeTranslation(c.x, c.y, c.z)).multiply(new THREE.Matrix4().makeScale(...g)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); scene.add(line);
+      }
     }
   }
   for (const p of s.parts || []) {

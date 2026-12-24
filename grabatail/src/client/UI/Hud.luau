@@ -396,8 +396,11 @@ function Hud.tail(name: string, variant: number)
 	task.spawn(showTail)
 end
 
-function Hud.world(index: number)
+function Hud.world(index: number, need: number?, max: number?)
 	local world = Worlds.List[index]
+	if need and max then
+		Hud.hint((if max < need then "<p>" else "<g>") .. Util.short(need) .. " grip" .. (if max < need then "</p>" else "</g>") .. " to ride well here", 3)
+	end
 	Hud.word(world.Show, Util.hex(world.Color):Lerp(Theme.White, 0.3):ToHex(), 4, 1.7)
 	Kit.pop(hereIcon, 1.6, 0.4)
 end
