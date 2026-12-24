@@ -8,15 +8,15 @@ World.run(2)
 local ctx = World.client(p)
 local Run, Cutscene, Reveal, Fx = World.module(ctx, "Run"), World.module(ctx, "Cutscene"), World.module(ctx, "UI.Reveal"), World.module(ctx, "Fx")
 local profile = World.server("Data").get(p)
-profile.Runs, profile.Best, profile.Trained = 9, 42000, 90000
+profile.Runs, profile.Best, profile.Trained = 9, 42000, 9e8
 World.run(1)
 Fx.shake = function() end
 local wash, veil = Reveal.wash, 0
 Reveal.wash = function(color, amount)
-	veil = amount
+	veil = math.max(amount, 0)
 	return wash(color, amount)
 end
-local WORLD = { TRex = 5, Dragon = 5, Unicorn = 1, Reindeer = 4, Mammoth = 4, MoonWolf = 6, Tiger = 3, Elephant = 2 }
+local WORLD = { TRex = 7, Dragon = 7, Unicorn = 1, Reindeer = 6, Mammoth = 6, MoonWolf = 9, Tiger = 4, Elephant = 3, StarWhale = 9, GoldenPoodle = 2, GarbageKing = 2, Mermaid = 5, Kraken = 5, Yeti = 6, Brachiosaurus = 7, ClawMachine = 8, CometFox = 9, Kitsune = 10, Phoenix = 10, Hydra = 10, WorldSerpent = 10 }
 local name = process.args[1] or "TRex"
 World.within(ctx, function()
 	Run.begin(WORLD[name])
@@ -34,7 +34,7 @@ World.run(1 / 60, 60)
 local camera = World.Engine.camera(World.Clients[p])
 local last, flow, turn
 local cuts, time, steep, jump = 0, 0, 0, 0
-while Cutscene.On and time < 14 do
+while Cutscene.On and time < 20 do
 	World.run(1 / 60, 60)
 	time += 1 / 60
 	local now = camera.CFrame

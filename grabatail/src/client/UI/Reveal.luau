@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Util = require(Shared.Util)
+local Assets = require(script.Parent.Parent.Assets)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
@@ -26,6 +27,7 @@ local white = Kit.new("Frame", { Name = "Flash", BackgroundColor3 = Theme.White,
 local skipBox = Kit.group("SkipHint", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -34), 700, 50)
 local skipText = Kit.text(skipBox, { Text = "", Size = 42 })
 skipBox.Visible = false
+local streaks = Kit.new("ImageLabel", { Name = "Streaks", BackgroundTransparency = 1, Image = Assets.Images.Lines, ImageTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5), SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 0, Visible = false, Parent = Kit.Gui })
 local filmBox = Kit.group("FilmSkip", Vector2.new(1, 0), UDim2.new(1, -28, 0, if Kit.Phone then 20 else 28), 190, 74)
 local leave: (() -> ())? = nil
 local filmKey = Kit.button(filmBox, { W = 190, H = 74, Paint = "Dark", Text = "SKIP", TextSize = 38, Name = "Skip" }, function()
@@ -166,6 +168,15 @@ function Reveal.flash(strong: number)
 	Kit.tween(white, 0.45, { BackgroundTransparency = 1 })
 end
 
+function Reveal.lines(k: number)
+	streaks.Visible = k > 0.02
+	if streaks.Visible then
+		local beat = math.floor(os.clock() * 18)
+		streaks.ImageTransparency = 1 - math.clamp(k, 0, 1) * 0.8
+		streaks.Rotation = beat * 47 % 360
+	end
+end
+
 function Reveal.wash(color: Color3, strong: number)
 	white.BackgroundColor3 = color
 	white.BackgroundTransparency = 1 - strong
@@ -231,6 +242,7 @@ function Reveal.hide()
 	Reveal.clear()
 	nailBox.Visible = false
 	white.BackgroundTransparency = 1
+	Reveal.lines(0)
 end
 
 return Reveal

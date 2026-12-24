@@ -3,6 +3,7 @@ import { drawGui, drawBoards, loadImages, tint } from '/gui.js';
 import { GLTFLoader } from '/three/examples/jsm/loaders/GLTFLoader.js';
 
 const scenes = await (await fetch('/scene.json')).json();
+for (const scene of scenes) for (const key of ['items', 'panels', 'plates', 'parts', 'puffs', 'beams', 'boards', 'decals', 'screens']) if (scene[key] && !Array.isArray(scene[key])) scene[key] = [];
 const loader = new GLTFLoader();
 const cache = {};
 function linear(g) {

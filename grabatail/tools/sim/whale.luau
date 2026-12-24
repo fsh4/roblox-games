@@ -55,7 +55,12 @@ for index, t in at do
 	now = t
 	World.snapshot("w" .. index, p)
 end
-World.run(0.6, 60)
+for _ = 1, 60 do
+	if not Cutscene.On then
+		break
+	end
+	World.run(0.1, 60)
+end
 check("the scene ends by itself", not Cutscene.On)
 check("the ride waited", sim.S - held < 60, sim.S - held)
 World.snapshot("w33", p)

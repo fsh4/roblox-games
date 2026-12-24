@@ -16,6 +16,7 @@ export type Theme = {
 	Shine: number?,
 	Tile: { Image: string, Count: number, Color: string, Clear: number }?,
 	Weather: Air?,
+	Void: boolean?,
 }
 
 local function light(ambient: string, outdoor: string, bright: number, expo: number): { [string]: any }
@@ -75,6 +76,71 @@ local Themes: { [string]: Theme } = {
 		Light = light("d0a090", "e2b49c", 2.1, 0.08), Air = air("ff9c50", "c4562f", 0.14), Tone = tone("fff2e2", 0.12), Sky = "SkySunset", Floor = "d98a3e", Shine = 0,
 		Tile = { Image = "Blocks", Count = 9, Color = "9c4f22", Clear = 0.1 },
 		Weather = { Image = "Puff", Rate = 26, Life = 2.4, Speed = 12, Size = { 2, 7 }, Fall = Vector3.new(16, 2, 0), Color = "ffcf8a", Glow = 0.2, Spin = 30, Spread = 60 },
+	},
+	Dusk = {
+		Light = light("a88a9c", "c49cac", 1.9, 0.06), Air = air("c4566a", "7a2f52", 0.13), Tone = tone("fff0ea", 0.12), Sky = "SkySunset", Floor = "5a5468", Shine = 0.04,
+		Tile = { Image = "Blocks", Count = 9, Color = "332e42", Clear = 0.05 },
+		Weather = { Image = "Bit", Rate = 22, Life = 2.6, Speed = 10, Size = { 1.6, 1.2 }, Fall = Vector3.new(18, 1, 6), Color = "f4e6d0", Glow = 0.1, Spin = 260, Spread = 90 },
+	},
+	Gala = {
+		Light = light("9c86b8", "b49ace", 1.9, 0.08), Air = air("4a2a72", "28164a", 0.1), Tone = tone("fff4ea", 0.12), Sky = "SkyNight", Floor = "3a2858", Shine = 0.1,
+		Tile = { Image = "Blocks", Count = 9, Color = "1c1232", Clear = 0.05 },
+		Weather = { Image = "Bit", Rate = 46, Life = 3, Speed = 6, Size = { 1.3, 1 }, Fall = Vector3.new(2, -5, 0), Color = "ffd84a", Glow = 0.7, Spin = 320, Spread = 120 },
+	},
+	Reef = {
+		Light = light("8cc0d8", "a4d8ec", 2, 0.06), Air = air("2fa4d8", "1a6cae", 0.2), Tone = tone("e8fbff", 0.14), Floor = "f0d8a2", Shine = 0,
+		Faces = { SkyboxLf = "SkyReef", SkyboxRt = "SkyReef", SkyboxBk = "SkyReef", SkyboxFt = "SkyReefSun", SkyboxUp = "SkyReefUp", SkyboxDn = "SkyReefDn" },
+		Tile = { Image = "Blocks", Count = 9, Color = "cfae74", Clear = 0.05 },
+		Weather = { Image = "Glow", Rate = 60, Life = 3, Speed = 7, Size = { 0.5, 1.3 }, Fall = Vector3.new(0, 5, 0), Color = "e8fdff", Glow = 0.5, Rise = true, Spread = 60 },
+	},
+	Abyss = {
+		Light = light("86a0b0", "9cb8c8", 1.8, 0.1), Air = air("2c5a6c", "16323f", 0.17), Tone = tone("e8faff", 0.06), Sky = "SkyRain", Floor = "14465c", Shine = 0.1,
+		Tile = { Image = "WaveFloor", Count = 8, Color = "8fd4e2", Clear = 0.1 },
+		Weather = { Image = "Drop", Rate = 220, Life = 0.6, Speed = 130, Size = { 6, 6 }, Fall = Vector3.new(-30, -60, 0), Color = "d6f4ff", Glow = 0.2, Spread = 5 },
+	},
+	Alps = {
+		Light = light("a4bcd8", "bcd2ec", 1.6, -0.02), Air = air("d8ecff", "a8ccf0", 0.14), Tone = tone("f6fbff", 0.1), Floor = "e6f1fc", Shine = 0,
+		Faces = { SkyboxLf = "SkySnow", SkyboxRt = "SkySnow", SkyboxBk = "SkySnow", SkyboxFt = "SkySnowSun", SkyboxUp = "SkySnowUp", SkyboxDn = "SkySnowDn" },
+		Tile = { Image = "Blocks", Count = 8, Color = "b4d0ec", Clear = 0.15 },
+		Weather = { Image = "Glow", Rate = 110, Life = 1.8, Speed = 26, Size = { 1, 0.7 }, Fall = Vector3.new(-20, -10, 40), Color = "ffffff", Glow = 0.4, Spread = 30 },
+	},
+	Fern = {
+		Light = light("b090c4", "c8a4d8", 1.8, 0.02), Air = air("ff9ed0", "b45ac4", 0.16), Tone = tone("fff2fa", 0.12), Floor = "5d9444", Shine = 0,
+		Faces = { SkyboxLf = "SkyDino", SkyboxRt = "SkyDino", SkyboxBk = "SkyDino", SkyboxFt = "SkyDinoSun", SkyboxUp = "SkyDinoUp", SkyboxDn = "SkyDinoDn" },
+		Tile = { Image = "Blocks", Count = 9, Color = "3a6a2c", Clear = 0.05 },
+		Weather = { Image = "Leaf", Rate = 26, Life = 3, Speed = 7, Size = { 1.6, 1.3 }, Fall = Vector3.new(8, -5, 3), Color = "c8f07a", Glow = 0.2, Spin = 160, Spread = 90 },
+	},
+	Arcade = {
+		Light = light("c49ab8", "d8b0cc", 1.7, 0), Air = air("ffb8d8", "f48ac0", 0.1), Tone = tone("fff6f8", 0.14), Floor = "ff8cc0", Shine = 0.05,
+		Faces = { SkyboxLf = "SkyToy", SkyboxRt = "SkyToy", SkyboxBk = "SkyToy", SkyboxFt = "SkyToySun", SkyboxUp = "SkyToyUp", SkyboxDn = "SkyToyDn" },
+		Tile = { Image = "CheckFloor", Count = 10, Color = "ffe48a", Clear = 0 },
+		Weather = { Image = "Bit", Rate = 40, Life = 2.8, Speed = 8, Size = { 1.5, 1.1 }, Fall = Vector3.new(3, -6, 2), Color = "7ae0ff", Glow = 0.4, Spin = 320, Spread = 140 },
+	},
+	Comet = {
+		Light = light("948cdc", "a49cf0", 2, 0.1), Air = air("2a1f86", "1a1260", 0.02), Tone = tone("f2f0ff", 0.14), Floor = "3a2c8c", Shine = 0, Void = true,
+		Faces = { SkyboxLf = "SkyMoon", SkyboxRt = "SkyMoon", SkyboxBk = "SkyMoon", SkyboxFt = "SkyMoonSun", SkyboxUp = "SkyMoonUp", SkyboxDn = "SkyMoonDn" },
+		Weather = { Image = "Star", Rate = 70, Life = 1.2, Speed = 20, Size = { 1.2, 0.2 }, Fall = Vector3.new(0, 0, 160), Color = "cfe6ff", Glow = 1, Spin = 60, Spread = 180 },
+	},
+	Shrine = {
+		Light = light("9a80b8", "b494cc", 1.9, 0.08), Air = air("5a2468", "2f1244", 0.14), Tone = tone("fbeeff", 0.12), Sky = "SkyNight", Floor = "4c2a4e", Shine = 0,
+		Tile = { Image = "Blocks", Count = 9, Color = "2a1230", Clear = 0.05 },
+		Weather = { Image = "Leaf", Rate = 34, Life = 3, Speed = 6, Size = { 1.7, 1.4 }, Fall = Vector3.new(6, -6, 4), Color = "ff5a4a", Glow = 0.4, Spin = 180, Spread = 120 },
+	},
+	Ash = {
+		Light = light("b88c80", "cca08c", 1.9, 0.04), Air = air("d85a3a", "8a2a2a", 0.15), Tone = tone("fff0e6", 0.12), Floor = "6a4244", Shine = 0,
+		Faces = { SkyboxLf = "SkyMyth", SkyboxRt = "SkyMyth", SkyboxBk = "SkyMyth", SkyboxFt = "SkyMythSun", SkyboxUp = "SkyMythUp", SkyboxDn = "SkyMythDn" },
+		Tile = { Image = "Blocks", Count = 9, Color = "3c2024", Clear = 0.05 },
+		Weather = { Image = "Glow", Rate = 60, Life = 2.4, Speed = 14, Size = { 1.2, 0.2 }, Fall = Vector3.new(4, 8, 0), Color = "ffb84a", Glow = 1, Rise = true, Spread = 60 },
+	},
+	Swamp = {
+		Light = light("7ca48c", "8cb89c", 1.9, 0.1), Air = air("3a7a5a", "1a4a38", 0.2), Tone = tone("eefff2", 0.08), Sky = "SkyGrove", Floor = "24503c", Shine = 0.12,
+		Tile = { Image = "WaveFloor", Count = 10, Color = "5fae7a", Clear = 0.35 },
+		Weather = { Image = "Puff", Rate = 16, Life = 3, Speed = 6, Size = { 6, 14 }, Fall = Vector3.new(5, 0, 0), Color = "a8e0b8", Glow = 0.1, Spin = 20, Spread = 180 },
+	},
+	Fjord = {
+		Light = light("84a4d0", "98bae4", 1.9, 0.1), Air = air("2f7aa8", "1a4470", 0.13), Tone = tone("ecf8ff", 0.12), Sky = "SkyAurora", Floor = "15486a", Shine = 0.1,
+		Tile = { Image = "WaveFloor", Count = 7, Color = "8fd8f0", Clear = 0.1 },
+		Weather = { Image = "Glow", Rate = 60, Life = 2.6, Speed = 12, Size = { 0.9, 0.6 }, Fall = Vector3.new(-10, -5, 0), Color = "ffffff", Glow = 0.5, Spread = 40 },
 	},
 }
 

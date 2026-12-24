@@ -365,6 +365,50 @@ function shots.Face(s: any, u: number, k: number, dt: number)
 	end
 end
 
+function shots.Pass(s: any, u: number, k: number, dt: number)
+	if cue(s, "pass") then
+		Camera.cut()
+		Audio.play("Whalesong", 0.9)
+		Audio.play("Gale", 0.8, 0.9)
+		s.Giant:rim(Util.hex(s.Tone):Lerp(WHITE, 0.2))
+	end
+	local glide = 0.04 + 0.96 * (k - 0.05 * math.sin(k * math.pi * 2))
+	local dip = ease((k - 0.45) / 0.5)
+	local shape = Giant.swim(s.Clock * 1.9, 0.13)
+	shape.Jaw, shape.Head = 0.05, 0.05
+	shape.Lift, shape.Tip, shape.Sweep = 0.3 - dip * 0.35, 0.25, 0.1
+	s.Giant:pose(s.At * CFrame.new(0, 78 + dip * 30, -330 + 590 * glide) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0.04 + dip * 0.24, 0, 0.05), shape)
+	body(s, dt, 0, 0.55)
+	local hand = s.Giant:spot("Fluke", Vector3.new(0, 5, 114))
+	local catch = ease((k - 0.8) / 0.12)
+	lift(s.At)
+	if catch < 1 then
+		local foot = s.At * Vector3.new(0, STAND + 0.35, 0)
+		local spot: Vector3 = foot:Lerp(hand - Vector3.new(0, 4, 0), catch)
+		rider(s, CFrame.new(spot) * s.At.Rotation * CFrame.Angles(0.3 * (1 - catch), 0, 0), if catch > 0 then Pose.flail(s.Clock) else Pose.brace(s.Clock), false)
+	else
+		hanging(s, s.At:VectorToWorldSpace(Vector3.new(0, 0.5, 1)), s.Clock)
+	end
+	drama(Util.hex("ece6ff"), 0.12, 0.14, 0)
+	sky(s, Vector3.new(-300, 700, -1500), 1000, 0.15, 0.6)
+	local aim = Vector3.new(0, 44 + ease(k / 0.5) * 40 - dip * 18, -70 + k * 20):Lerp(s.At:PointToObjectSpace(hand), ease((k - 0.74) / 0.14) * 0.85)
+	look(s, Vector3.new(6 + k * 3, 2, 19 + dip * 8), aim, 84 - k * 6, dt, 0.05 - k * 0.1)
+	s.Glint -= dt
+	if s.Glint <= 0 then
+		s.Glint = 0.06
+		Fx.burst("Gust", s.At * Vector3.new(math.random(-20, 20), 4 + math.random() * 10, -30), if k < 0.6 then 3 else 0, "cfe6ff", s.At:VectorToWorldSpace(Vector3.zAxis))
+		if k < 0.6 then
+			Fx.burst("Sky", Constellation.spot(s.Giant, math.random(1, 22)), 3, s.Tone)
+		end
+		Fx.shake(0.12)
+	end
+	if cue(s, "catch", k > 0.8) then
+		Audio.play("Leap", 0.8, 1)
+		Audio.play("Riser", 2, 0.7)
+		Fx.shake(0.5)
+	end
+end
+
 local function arc(k: number): (Vector3, Vector3)
 	return Vector3.new(-318 + 636 * k, -306 + 400 * math.sin(math.pi * k), -310), Vector3.new(636, 400 * math.pi * math.cos(math.pi * k), 0).Unit
 end

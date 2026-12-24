@@ -26,12 +26,68 @@ local ROLL = Track.new({ { 0, 0 }, { 3, -0.04 }, { 4.1, 0.14 }, { 5.3, -0.03 }, 
 local LIFT = Track.new({ { 0, 14 }, { 2.4, 16 }, { 3.6, 44 }, { 5, 46 }, { 7.4, 44 } })
 local MOON = Track.new({ { 0, -10 }, { 3, 30 } })
 
+local PACK = 7.35
+local CHARGE = Track.new({ { PACK, -560, 170 }, { 9.7, -96, 220 }, { 10.7, 170, 270 } })
+local JUMP = Track.new({ { 9.65, 0, 0 }, { 9.7, 0, 130 }, { 10.25, 58 }, { 10.7, 66 } })
+local SIDES = { { -74, -58, 0.92 }, { 78, -76, 0.86 }, { -146, -130, 0.8 } }
+local wild = Track.cam({ { PACK, V(-30, 9, 40) }, { 8.6, V(12, 7, 30) }, { 9.7, V(16, 5, 34) }, { 10.7, V(6, 5, 60) } }, { { PACK, V(0, 60, -460) }, { 8.6, V(-6, 52, -240) }, { 9.7, V(0, 58, -90) }, { 10.7, V(0, 104, 60) } }, { { PACK, 46 }, { 8.6, 58 }, { 9.7, 78 }, { 10.7, 90 } }, { { PACK, 0.08 }, { 9, -0.06 }, { 10.7, 0.02 } })
+
+local function hunt(s: any, t: number, dt: number)
+	local z, y = at(CHARGE, t), at(JUMP, t)
+	local air = D.span(t, 9.66, 9.8)
+	if not s.Loose then
+		s.Loose = true
+		s.Giant.Root = nil
+		for _, part in s.Extra do
+			part.CFrame = CFrame.new(0, -4000, 0)
+		end
+		D.dark()
+		Audio.play("Hunt", 1, 1)
+		Audio.play("Wolf", 1, 1)
+		Audio.play("Riser", 1.3, 0.8)
+	end
+	s.Paw = (s.Paw or 0) + dt * 11
+	local lead = Gait.mix(Gait.gallop(s.Paw, 1.05), Gait.leap({}, math.clamp((t - 9.6) / 1.3, 0, 0.7)), air)
+	lead.Jaw = V(-0.3 - 0.6 * air, 0, 0)
+	s.Giant:rim(Color3.fromRGB(255, 233, 160))
+	D.act(s, 0, y + (1 - air) * math.max(0, math.sin(s.Paw + 1.9)) * 6, z, PI, lead, dt)
+	D.hang(s, V(math.sin(t * 6) * 0.2, 0.12, -1), s.Clock)
+	for index, wolf in s.Pack do
+		local row = SIDES[index]
+		local late = Gait.mix(Gait.gallop(s.Paw * 1.04 + index * 1.7, 1.05), Gait.leap({}, math.clamp((t - 9.7 - index * 0.06) / 1.3, 0, 0.7)), D.span(t, 9.74 + index * 0.06, 9.9 + index * 0.06))
+		late.Jaw = V(-0.3, 0, 0)
+		wolf:act(D.place(s, row[1] + math.sin(t * 2 + index) * 8, at(JUMP, t - 0.08 - index * 0.05) + math.max(0, math.sin(s.Paw + index * 1.7)) * 6, z + row[2], PI), late, dt)
+	end
+	D.step(s, s.Paw, PI / 2, "9fb6ff", "Hoof", 0.8, 0.16)
+	if D.every(s, 0.05, dt) and air < 0.5 then
+		Fx.burst("Smoke", s.At * V(math.random(-150, 110), 6, z - 60), 2, "9fb6ff")
+	end
+	if D.at(s, 9.7) then
+		D.impact(s)
+		Audio.play("Leap", 0.6, 1.2)
+		Audio.play("BigRoar", 1.3, 1.1)
+		D.chunks(s, V(0, 3, z), 30, 7, 70, 70, 60, { "2a3268", "141a44", "5b66b0" }, V(0, 0, 60))
+	end
+	D.lines(D.span(t, 8, 9) * 0.6 + air * 0.3)
+	D.wake(s, { s.Giant:tip(), s.Giant:eye(1), s.Giant:eye(-1) }, { "9fb6ff", "ffe27a", "ffe27a" })
+	D.panel(s, "Moonface", V(20, 250, -900), 470, 0, "fff6da")
+	D.wash("0a0e24", 1 - (t - PACK) / 0.3)
+	D.tint(nil, 0.06, 0.14, 0)
+end
+
 local function cam(t: number): (Vector3, Vector3, number, number)
+	if t >= PACK then
+		return wild(t)
+	end
 	local spot = at(WAY, t - 0.05)
 	return at(EYE, t), spot + V(0, at(LIFT, t), 0), at(FOV, t), at(ROLL, t)
 end
 
 local function play(s: any, t: number, dt: number)
+	if t >= PACK then
+		hunt(s, t, dt)
+		return
+	end
 	local spot, yaw = at(WAY, t), at(FACE, t)
 	local howl, squat, land = at(HOWL, t), at(SQUAT, t), at(LAND, t)
 	local fly = D.span(t, 3, 3.12) * (1 - D.span(t, 5, 5.16))
@@ -101,6 +157,7 @@ local function play(s: any, t: number, dt: number)
 	for index, part in s.Extra do
 		part.CFrame = s.At * s.Slabs[index]
 	end
+	D.wash("0a0e24", D.span(t, 7.12, 7.34))
 	local spin = -PI * D.span(t, 3.2, 4.9)
 	local duck = D.span(t, 3.1, 3.5) * (1 - D.span(t, 4.6, 5))
 	D.stand(s, 0, -0.5 * duck, 0, spin, 0.16 * duck, Pose.brace(s.Clock), false)
@@ -109,13 +166,20 @@ end
 
 return {
 	Name = "MoonWolf", Theme = "Night", Size = 6.6, Tone = "ffe9a0", Mist = "fff3d0", Colors = { "ffe9a0", "9fb6ff", "ffffff", "c7a8ff" }, Grab = "Howl",
-	Long = 7.4, From = 2.7, Title = 5.3, Cam = cam, Play = play,
+	Long = 10.7, From = 6.4, Title = 5.3, Cam = cam, Play = play, Slow = { { 3.9, 4.4, 0.5 }, { 9.85, 10.2, 0.45 } }, Cuts = { PACK },
 	Scatter = {
 		{ Names = { "Pine" }, Count = 34, Near = 330, Far = 640, Size = { 2, 3.4 }, Seed = 18 },
 		{ Names = { "MoonRock", "MoonCrystal", "DarkRock" }, Count = 16, Near = 60, Far = 260, Size = { 1.4, 2.8 }, Seed = 8, Lane = 130 },
 	},
 	Setup = function(s: any)
-		s.Slabs = {}
+		s.Slabs, s.Pack = {}, {}
+		for index = 1, if s.Low then 2 else 3 do
+			local wolf = D.giant(s, "MoonWolf", 6.6 * SIDES[index][3])
+			wolf:ink(Color3.fromRGB(14, 18, 48), Color3.fromRGB(255, 226, 120))
+			wolf:face("Mad")
+			wolf:hide()
+			s.Pack[index] = wolf
+		end
 		for _, row in {
 			{ V(210, 92, 100), V(-30, 46, -270), 0 }, { V(130, 70, 96), V(-150, 35, -276), 0.2 }, { V(120, 44, 90), V(-236, 22, -280), 0.4 }, { V(110, 56, 90), V(106, 28, -276), -0.2 }, { V(230, 26, 74), V(-40, 13, -222), 0.06 }, { V(110, 12, 60), V(-10, 6, -178), -0.1 },
 			{ V(200, 5, 96), V(-30, 92.4, -269), 0 }, { V(124, 5, 92), V(-150, 70.4, -275), 0.2 }, { V(104, 5, 86), V(106, 56.4, -275), -0.2 },

@@ -55,4 +55,12 @@ function Track.flow(track: Track, t: number): any
 	return (Track.at(track, t + 0.01) - Track.at(track, t - 0.01)) / 0.02
 end
 
+function Track.cam(eye: { { any } }, look: { { any } }, fov: { { any } }, roll: { { any } }?, follow: ((number) -> Vector3)?): (number) -> (Vector3, Vector3, number, number)
+	local a, b, c, d = Track.new(eye), Track.new(look), Track.new(fov), Track.new(roll or { { 0, 0 }, { 1, 0 } })
+	return function(t: number)
+		local base = if follow then follow(t) else Vector3.zero
+		return base + Track.at(a, t), base + Track.at(b, t), Track.at(c, t), Track.at(d, t)
+	end
+end
+
 return Track

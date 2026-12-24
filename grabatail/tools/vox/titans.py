@@ -2,6 +2,7 @@
 python titans.py build [Name...] writes A_Titan<Name>.glb and src/shared/Data/TitanRigs.luau"""
 import importlib
 import os
+import pickle
 import sys
 from multiprocessing import Pool
 
@@ -14,7 +15,8 @@ import skins
 import vox
 from vox import Part
 
-HOME = dict(TRex="dino", Dragon="dino", Unicorn="dino", Mammoth="snow", Reindeer="snow", MoonWolf="moon", Tiger="jungle", Elephant="savanna")
+HOME = dict(TRex="dino", Dragon="dino", Unicorn="dino", Mammoth="snow", Reindeer="snow", MoonWolf="moon", Tiger="jungle", Elephant="savanna",
+            GoldenPoodle="city", GarbageKing="city", Mermaid="reef", Kraken="reef", Yeti="wild2", Brachiosaurus="wild2", ClawMachine="toys", CometFox="space2", Kitsune="myth", Phoenix="myth", Hydra="myth", WorldSerpent="myth")
 STEP = .03
 
 
@@ -94,26 +96,23 @@ def legs(m, front, back):
             split(m, name, low, p.Y < cut, (p.pivot[0], cut + .3, p.pivot[2]))
 
 
-def tail(m, axis, cuts):
+def tail(m, axis, cuts, parent="Body"):
+    """axis y or z: straight cuts; axis d: cuts by the distance from the root, for curled tails"""
     p = m.parts["Tail"]
     at = np.array(m.marks["TailPivot"])
-    lo = p.lo + at
-    q = Part("Tail", (0, 0, 0), p.n, at, "Body")
+    q = Part("Tail", (0, 0, 0), p.n, at, parent)
     q.v, q.flat = p.v, p.flat
-    q.lo = lo
+    q.lo = p.lo + at
     for k, a in zip("XYZ", at):
         setattr(q, k, getattr(p, k) + a)
     q.A = np.abs(q.X)
     m.parts["Tail"] = q
+    way = dict(y=q.Y - at[1], z=q.Z - at[2], d=np.hypot(q.Y - at[1], q.Z - at[2]))[axis]
     src = "Tail"
     for i, c in enumerate(cuts):
-        w = q.Y if axis == "y" else q.Z
-        lvl = c + at[1 if axis == "y" else 2]
-        cur = m.parts[src]
-        s = (cur.v > 0) & (np.abs((q.Y if axis == "y" else q.Z) - lvl) < 1)
-        mid = (0, q.Y[s].mean(), lvl) if axis == "z" else (0, lvl, q.Z[s].mean())
-        nxt = split(m, src, f"Tail{i + 2}", w > lvl, mid)
-        src = nxt.name
+        s = (m.parts[src].v > 0) & (np.abs(way - c) < 1)
+        mid = (0, c + at[1] if axis == "y" else q.Y[s].mean(), c + at[2] if axis == "z" else q.Z[s].mean())
+        src = split(m, src, f"Tail{i + 2}", way > c, mid).name
 
 
 def fangs(m, rows, colour="fffdf2"):
@@ -210,7 +209,103 @@ def elephant(m):
     tail(m, "y", (7,))
 
 
-CUT = dict(TRex=trex, Dragon=dragon, Unicorn=unicorn, Reindeer=reindeer, MoonWolf=wolf, Tiger=tiger, Mammoth=mammoth, Elephant=elephant)
+def limbs(m, x=None, y=None):
+    """cuts both wings (outside x) or both arms (below y) into a second joint"""
+    for s, a, b in ((1, "WingR", "TipR"), (-1, "WingL", "TipL")):
+        w = m.parts[a]
+        near = (w.v > 0) & (np.abs(w.X * s - x) < 1.1 if x else np.abs(w.Y - y) < 1.1)
+        spot = (x * s if x else w.X[near].mean(), y or w.Y[near].mean(), w.Z[near].mean())
+        split(m, a, b, w.X * s > x if x else w.Y < y, spot, lap=1)
+
+
+def poodle(m):
+    neck(m, lambda h: (h.Y < 28) & (h.Z > -14.1), (0, 21, -7), (0, 29, -9))
+    legs(m, 6, 6)
+    tail(m, "y", (6,))
+
+
+def king(m):
+    h = m.parts["Head"]
+    split(m, "Head", "Crown", (h.Y > 40) & (h.A < 8.1) & (h.Z > -13) & (h.Z < 3), (0, 40, -5), lap=0)
+    limbs(m, y=14)
+    legs(m, None, 5)
+    tail(m, "d", (7, 14, 20))
+
+
+def mermaid(m):
+    limbs(m, y=17)
+    tail(m, "z", (5,), "Hind")
+
+
+def kraken(m):
+    tail(m, "d", (6, 12, 18))
+
+
+def yeti(m):
+    limbs(m, y=14)
+    legs(m, None, 5)
+    tail(m, "d", (7,))
+
+
+def brachio(m):
+    neck(m, lambda h: (h.Y < 59.9) & (h.Z > -25), (0, 28, -9), (0, 60, -20))
+    p = m.parts["Neck"]
+    split(m, "Neck", "Neck2", p.Y > 44, (0, 44, -18))
+    m.parts["Head"].parent = "Neck2"
+    legs(m, 8, 8)
+    tail(m, "z", (13, 26, 38))
+
+
+def claw(m):
+    b = m.parts["Body"]
+    split(m, "Body", "Grab", (b.A < 4.1) & (b.Z > -3.1) & (b.Z < 3.1) & (b.Y > 31.9) & (b.Y < 40), (0, 40, 0), lap=0)
+    b = m.parts["Body"]
+    for s, n in ((1, "GrabR"), (-1, "GrabL")):
+        split(m, "Body", n, (b.X * s > 1.9) & (b.X * s < 4.1) & (b.A < 4.1) & (np.abs(b.Z) < 1.1) & (b.Y > 26.9) & (b.Y < 32), (s * 3, 33, 0), "Grab", 0)
+    tail(m, "d", (7, 14))
+
+
+def comet(m):
+    mouth(m, "Jaw", 21, -18.9, 5, (0, 21, -18))
+    neck(m, lambda h: (h.Y < 19) & (h.Z > -13), (0, 17, -7), (0, 21, -9))
+    legs(m, 6, 6)
+    tail(m, "z", (8, 15))
+
+
+def kitsune(m):
+    mouth(m, "Jaw", 23, -18.9, 5, (0, 23, -18), dark="3a1f24")
+    legs(m, 6, 6)
+    tail(m, "z", ())
+    p = m.parts["Tail"]
+    at = p.pivot
+    x, y = p.X, p.Y - at[1]
+    way = np.clip(np.round(np.arctan2(x, y) / .36), -4, 4)
+    far = np.hypot(x, y) > 4
+    for k in (-4, -3, -2, -1, 1, 2, 3, 4):
+        split(m, "Tail", f"Fan{k + 5}", far & (way == k), at, "Body", 1)
+
+
+def phoenix(m):
+    neck(m, lambda h: (h.Y < 26) & (h.Z > -12.1), (0, 19, -5), (0, 27, -8))
+    limbs(m, x=18)
+    legs(m, None, 5)
+    tail(m, "z", (11, 22))
+
+
+def hydra(m):
+    mouth(m, "Jaw", 45, -21.9, 7, (0, 45, -20))
+    fangs(m, ((3, 4, 42, 45, -31, -30), (0, 1, 42, 45, -31, -30)))
+    neck(m, lambda h: (h.Y < 43) & (h.Z > -20), (0, 24, -9), (0, 44, -13))
+    legs(m, 7, 7)
+    tail(m, "z", (8, 16))
+
+
+def serpent(m):
+    neck(m, lambda h: (h.Y < 30.9) & (h.Z > -21.5), (0, 12, -9), (0, 32, -15))
+    tail(m, "z", (9,), "Hind2")
+
+
+CUT = dict(GoldenPoodle=poodle, GarbageKing=king, Mermaid=mermaid, Kraken=kraken, Yeti=yeti, Brachiosaurus=brachio, ClawMachine=claw, CometFox=comet, Kitsune=kitsune, Phoenix=phoenix, Hydra=hydra, WorldSerpent=serpent, TRex=trex, Dragon=dragon, Unicorn=unicorn, Reindeer=reindeer, MoonWolf=wolf, Tiger=tiger, Mammoth=mammoth, Elephant=elephant)
 
 
 def titan(name):
@@ -267,5 +362,8 @@ if __name__ == "__main__":
     os.makedirs(build.TMP, exist_ok=True)
     with Pool(4) as pool:
         rigs = dict(pool.map(one, sys.argv[2:] or list(HOME), 1))
-    if len(rigs) == len(HOME):
-        build.write_rigs("TitanRigs", rigs)
+    kept = f"{build.TMP}/titanrigs.pkl"
+    old = pickle.load(open(kept, "rb")) if os.path.exists(kept) else {}
+    old.update(rigs)
+    pickle.dump(old, open(kept, "wb"))
+    build.write_rigs("TitanRigs", old, keep=True)

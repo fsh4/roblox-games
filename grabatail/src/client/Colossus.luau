@@ -20,7 +20,11 @@ local PATH = { "Tail", "Tail2", "Tail3", "Tail4" }
 local FEEL: { [string]: { number } } = {
 	Body = { 3.2, 0.75 }, Neck = { 2.8, 0.62 }, Head = { 3, 0.55 }, Jaw = { 6.5, 0.5 }, Tail = { 2.2, 0.5 }, Tail2 = { 1.9, 0.45 }, Tail3 = { 1.6, 0.4 }, Tail4 = { 1.4, 0.36 },
 	EarR = { 2.6, 0.32 }, EarL = { 2.4, 0.32 }, Trunk = { 2.6, 0.6 }, Trunk2 = { 2.2, 0.5 }, Trunk3 = { 1.9, 0.42 }, WingR = { 5, 0.7 }, WingL = { 5, 0.7 }, TipR = { 3.4, 0.5 }, TipL = { 3.4, 0.5 },
+	Neck2 = { 2.3, 0.55 }, Hind = { 2.4, 0.6 }, Hind2 = { 2, 0.5 }, Crown = { 3, 0.4 }, Grab = { 2, 0.35 }, GrabR = { 6, 0.6 }, GrabL = { 6, 0.6 },
 }
+for index = 1, 9 do
+	FEEL["Fan" .. index] = { 2.1 + index % 3 * 0.12, 0.42 }
+end
 local STIFF = { 9, 0.9 }
 local TRAIL: { [string]: number } = { Tail = 0.5, Tail2 = 0.75, Tail3 = 1, Tail4 = 1.2, Trunk2 = 0.5, Trunk3 = 0.8 }
 local STEP = 1 / 90
@@ -38,8 +42,21 @@ function Colossus.has(name: string): boolean
 	return Rigs[name] ~= nil
 end
 
-function Colossus.new(name: string, variant: number, parent: Instance, scale: number)
-	local rig = Rigs[name].parts
+local function branch(rig: any, stem: string): any
+	local kept = { [stem] = table.clone(rig[stem]) }
+	kept[stem].parent = nil
+	for _ = 1, 8 do
+		for key, spec in rig do
+			if spec.parent and kept[spec.parent] then
+				kept[key] = spec
+			end
+		end
+	end
+	return kept
+end
+
+function Colossus.new(name: string, variant: number, parent: Instance, scale: number, stem: string?)
+	local rig = if stem then branch(Rigs[name].parts, stem) else Rigs[name].parts
 	local source = Models.children("A_Titan" .. name)
 	if name == "Dragon" then
 		for key, part in Models.children("A_TitanDragonWing") do
@@ -61,7 +78,7 @@ function Colossus.new(name: string, variant: number, parent: Instance, scale: nu
 		part.CastShadow = false
 		part.Parent = folder
 		local flip = Vector3.new(side, 1, 1)
-		local base = if from then rig[spec.parent].pivot * (if PAIR[spec.parent] then flip else Vector3.one) else Vector3.zero
+		local base = if stem and not from then spec.pivot * flip elseif from then rig[spec.parent].pivot * (if PAIR[spec.parent] then flip else Vector3.one) else Vector3.zero
 		table.insert(bones, { Name = slot, Parent = from, Part = part, Skin = part.TextureID, Pivot = spec.pivot * flip, Gap = CFrame.new((spec.pivot * flip - base) * scale), Centre = CFrame.new(spec.centre * flip * scale), Eyes = string.sub(key, 1, 4) == "Eyes" })
 		made[slot] = true
 	end
@@ -108,10 +125,10 @@ function Colossus.new(name: string, variant: number, parent: Instance, scale: nu
 		high = math.max(high, spec.pivot.Y + spec.centre.Y + spec.size.Y / 2)
 	end
 	local self = setmetatable({
-		Name = name, Variant = variant, Folder = folder, Bones = bones, Rim = rim, Scale = scale, High = high * scale, Hip = rig.LegB.pivot.Y * scale,
-		Glow = Aura.new(variant, rig.Body.size.X * scale, high * scale, rig.Body.size.Z * scale, true), Clock = os.clock(),
+		Name = name, Variant = variant, Folder = folder, Bones = bones, Rim = rim, Scale = scale, High = high * scale, Hip = (rig.LegB or { pivot = { Y = high * 0.4 } }).pivot.Y * scale,
+		Glow = if stem then nil else Aura.new(variant, rig.Body.size.X * scale, high * scale, rig.Body.size.Z * scale, true), Clock = os.clock(),
 		Angles = {} :: { [string]: Vector3 }, Speeds = {} :: { [string]: Vector3 }, Root = nil :: CFrame?, Stride = 0, Drift = Vector3.zero, Sway = 0, Dyed = nil :: Color3?,
-		At = {} :: { [string]: CFrame }, Pivots = {} :: { [string]: Vector3 }, Last = tail, Tip = far(rig[tail]), Mood = "",
+		At = {} :: { [string]: CFrame }, Pivots = {} :: { [string]: Vector3 }, Last = tail, Tip = if rig[tail] then far(rig[tail]) else Vector3.zero, Mood = "",
 	}, Colossus)
 	for _, bone in bones do
 		self.Pivots[bone.Name] = bone.Pivot
@@ -121,6 +138,16 @@ function Colossus.new(name: string, variant: number, parent: Instance, scale: nu
 end
 
 export type Colossus = typeof(Colossus.new("TRex", 1, workspace, 1))
+
+function Colossus.piece(name: string, key: string, variant: number, scale: number, parent: Instance): MeshPart
+	local source = Models.children("A_Titan" .. name)
+	local part = (source[key .. Animals.Variants[variant].Suffix] or source[key]):Clone()
+	part.Size = Rigs[name].parts[key].size * scale
+	part.CFrame = away
+	part.CastShadow = false
+	part.Parent = parent
+	return part
+end
 
 function Colossus.pose(self: Colossus, root: CFrame, shape: Shape, unseen: boolean?, trial: boolean?)
 	local at = self.At

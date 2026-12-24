@@ -18,11 +18,11 @@ HOW TO PLAY
 
 WHAT IS IN HERE
 - 88 animals in 10 worlds, from chickens to a World Serpent
-- 5 sizes and 7 looks, all the way to Candy, Lava and Galaxy
+- 5 sizes and 7 looks, all the way to Galaxy
 - Your own pen: animals make coins every second
-- Train your grip: bars, ropes, a climbing wall and a dragon that spins you
+- Train your grip on bars, ropes, a climbing wall and a dragon
 - A Stampede every 8 minutes, and a big one every Saturday
-- Rare animals asleep on the road: the first rider there gets them
+- Rare animals asleep on the road: first one there gets them
 - Wear up to 9 tails: every tail makes you stronger
 - Trading, daily quests and rebirth
 - +10% coins for every friend in your server

@@ -319,6 +319,18 @@
   "hash": "4cee1df037facf3a",
   "id": 95534913765420
  },
+ "A_TitanBrachiosaurus": {
+  "hash": "b3a295323133b490",
+  "id": 87290488102132
+ },
+ "A_TitanClawMachine": {
+  "hash": "4da8c5fb85aa6334",
+  "id": 83616190468999
+ },
+ "A_TitanCometFox": {
+  "hash": "4371788656a6f098",
+  "id": 117129611903568
+ },
  "A_TitanDragon": {
   "hash": "e61e7cbba060b274",
   "id": 114695639418627
@@ -331,13 +343,41 @@
   "hash": "53b1516d1d149afe",
   "id": 84293387559897
  },
+ "A_TitanGarbageKing": {
+  "hash": "bbf12e27e0b4f259",
+  "id": 87385958983662
+ },
+ "A_TitanGoldenPoodle": {
+  "hash": "0af433dc0f684fa3",
+  "id": 89373676261144
+ },
+ "A_TitanHydra": {
+  "hash": "b9b062ba9b8726e0",
+  "id": 84864805656416
+ },
+ "A_TitanKitsune": {
+  "hash": "2cf3ff508407dd49",
+  "id": 131445110303295
+ },
+ "A_TitanKraken": {
+  "hash": "c89de6f6336b0773",
+  "id": 114140066688867
+ },
  "A_TitanMammoth": {
   "hash": "9b2783ef38d6455e",
   "id": 78967703459358
  },
+ "A_TitanMermaid": {
+  "hash": "b07aa82193e78216",
+  "id": 97548344818029
+ },
  "A_TitanMoonWolf": {
   "hash": "4ba9d38825e6a0ff",
   "id": 126611498922054
+ },
+ "A_TitanPhoenix": {
+  "hash": "751b53fb012a8b2f",
+  "id": 106021999089692
  },
  "A_TitanReindeer": {
   "hash": "7249a7bdd60a246b",
@@ -354,6 +394,14 @@
  "A_TitanUnicorn": {
   "hash": "d8673cc4b490486d",
   "id": 103939744046200
+ },
+ "A_TitanWorldSerpent": {
+  "hash": "1f8ffb4a3786c663",
+  "id": 74803315021630
+ },
+ "A_TitanYeti": {
+  "hash": "9b4a1d1603aa4f7d",
+  "id": 72105512722320
  },
  "A_ToyTrain": {
   "hash": "a5880b1f940b2ab5",

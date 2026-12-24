@@ -24,7 +24,7 @@ local Reveal = require(script.Parent.UI.Reveal)
 export type Cast = { Name: string, Variant: number, Beast: Beast.Beast, Rope: any, Root: CFrame, Pose: Pose.Pose, Character: Model?, Color: Color3 }
 
 local Cutscene = { On = false }
-local CLUTTER = { "Word", "Hint", "NewTail", "Events", "Toast", "News" }
+local CLUTTER = { "Riddle", "Word", "Hint", "NewTail", "Events", "Toast", "News" }
 local TWICE, REST, AGAIN, HOLD = 2, 50, 90, 0.45
 local play: any
 local length = 0

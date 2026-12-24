@@ -18,7 +18,7 @@ local function check(name, ok, got)
 	end
 end
 local profile = World.server("Data").get(p)
-profile.Runs, profile.Best, profile.Trained = 9, 42000, 90000
+profile.Runs, profile.Best, profile.Trained = 9, 42000, 9e8
 World.run(1)
 local sim
 local function ride(world)
@@ -31,7 +31,7 @@ local function ride(world)
 end
 local name, step, mode = process.args[2] or "TRex", tonumber(process.args[3] or "0.2"), process.args[4]
 local variant = tonumber(process.args[5] or "1")
-local WORLD = { TRex = 5, Dragon = 5, Unicorn = 1, Reindeer = 4, Mammoth = 4, MoonWolf = 6, Tiger = 3, Elephant = 2, StarWhale = 6 }
+local WORLD = { TRex = 7, Dragon = 7, Unicorn = 1, Reindeer = 6, Mammoth = 6, MoonWolf = 9, Tiger = 4, Elephant = 3, StarWhale = 9, GoldenPoodle = 2, GarbageKing = 2, Mermaid = 5, Kraken = 5, Yeti = 6, Brachiosaurus = 7, ClawMachine = 8, CometFox = 9, Kitsune = 10, Phoenix = 10, Hydra = 10, WorldSerpent = 10 }
 if mode == "quick" then
 	profile.Set.Scenes = { [name] = 5 }
 	World.server("Shop")
@@ -68,4 +68,5 @@ for n = 1, tonumber(process.args[6] or "60") do
 	World.snapshot(string.format("%s%02d", tag, n), p)
 end
 World.write(out)
+print(Guard.Last or "no faults")
 print(name, "failed", bad, "problems", World.problems())

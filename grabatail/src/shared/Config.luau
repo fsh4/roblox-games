@@ -44,7 +44,7 @@ return {
 	Train = { Rest = 900, Gain = Stations.Gain, Price = Stations.Price, Need = { 0, 700, 1400, 6500, 28000, 62000, 340000, 1200000, 3100000, 11000000 } },
 	Rush = { Time = 3, Long = 5, Fast = 0.35, Coins = 2 },
 	Powers = { Magnet = 8, Purse = 10, Balloon = 5, Reach = 24 },
-	Scenes = { "StarWhale", "TRex", "Dragon", "Unicorn", "Reindeer", "Mammoth", "MoonWolf", "Tiger", "Elephant" },
+	Scenes = { "StarWhale", "TRex", "Dragon", "Unicorn", "Reindeer", "Mammoth", "MoonWolf", "Tiger", "Elephant", "GoldenPoodle", "GarbageKing", "Mermaid", "Kraken", "Yeti", "Brachiosaurus", "ClawMachine", "CometFox", "Kitsune", "Phoenix", "Hydra", "WorldSerpent" },
 	Spare = { First = 1, Most = 2, Every = 48 * 3600, From = 500, Vip = 24 * 3600 },
 	Near = 4.5,
 	Gate = 500,

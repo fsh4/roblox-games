@@ -4,6 +4,7 @@ import hashlib
 import importlib
 import json
 import os
+import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -92,9 +93,16 @@ def lua(v, ind=0):
     return f"{v:g}"
 
 
-def write_rigs(name, rigs):
+def write_rigs(name, rigs, keep=False):
     d = ROOT + "/src/shared/Data"
     os.makedirs(d, exist_ok=True)
+    if keep:
+        text = open(f"{d}/{name}.luau").read()
+        for n, rig in rigs.items():
+            text = re.sub(r"\n\t" + n + r" = \{.*?\n\t\},", "", text, flags=re.S)
+            text = text[:text.rindex("\n}")] + "\n" + lua({n: rig})[2:-2] + "\n}" + text[text.rindex("\n}") + 2:]
+        open(f"{d}/{name}.luau", "w").write(text)
+        return
     with open(f"{d}/{name}.luau", "w") as f:
         f.write("--!nonstrict\nreturn " + lua(rigs) + " :: { [string]: any }\n")
 
