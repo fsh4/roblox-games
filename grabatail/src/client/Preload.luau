@@ -14,6 +14,7 @@ local Store = require(script.Parent.Store)
 local Preload = {}
 local LIMIT = 6
 local FIRST = { "Click", "Hover", "Open", "Close", "Grab", "Latch", "Swing", "Snore", "Perfect", "Chain", "Yank", "Boost", "Swoosh", "Leap", "Land", "Gallop", "Wind", "Slide", "Coin", "Pig1", "Pig2", "Pig3" }
+local PACK = { 12402863039, 14322954718, 87962185594365, 107202748597502, 17062452122 }
 local library = ReplicatedStorage:WaitForChild("Models")
 
 local lost: { [string]: boolean } = {}
@@ -40,6 +41,9 @@ local function images(): { any }
 	local list = {}
 	for _, id in Assets.Images do
 		table.insert(list, id)
+	end
+	for _, id in PACK do
+		table.insert(list, string.format("rbxassetid://%.0f", id))
 	end
 	return list
 end

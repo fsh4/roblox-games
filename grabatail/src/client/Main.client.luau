@@ -72,6 +72,17 @@ pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 end)
 
+local again = Instance.new("BindableEvent")
+again.Event:Connect(Run.reset)
+task.spawn(function()
+	for _ = 1, 20 do
+		if pcall(StarterGui.SetCore, StarterGui, "ResetButtonCallback", again) then
+			break
+		end
+		task.wait(0.5)
+	end
+end)
+
 Sky.set(1, 0)
 Net.open()
 Audio.song("Fair")

@@ -137,9 +137,16 @@ window.render = async (i) => {
     const q = new THREE.BufferGeometry().setFromPoints(pts); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); q.setIndex([0, 1, 2, 0, 2, 3]);
     scene.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: t, color: b.k, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })));
   }
+  renderer.domElement.style.filter = s.drama ? `saturate(${s.drama[0]}) contrast(${s.drama[1]}) brightness(${s.drama[2]})` : '';
+  const seen = {};
   for (const p of asList(s.puffs)) {
     const src = tint(p.img, null, p.k); if (!src) continue;
-    const t = await new THREE.TextureLoader().loadAsync(src); t.colorSpace = THREE.SRGBColorSpace;
+    const base = seen[src] ||= await new THREE.TextureLoader().loadAsync(src), t = base.clone(); t.colorSpace = THREE.SRGBColorSpace;
+    if (p.cell != null) { t.repeat.set(.25, .25); t.offset.set((p.cell % 4) / 4, .75 - Math.floor(p.cell / 4) / 4); }
+    if (p.flat) {
+      const q = new THREE.Mesh(new THREE.PlaneGeometry(p.s, p.s).rotateZ(p.r).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: p.a, depthWrite: false, side: THREE.DoubleSide }));
+      q.position.set(...p.at); scene.add(q); continue;
+    }
     const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: p.a, depthWrite: false, rotation: p.r }));
     m.position.set(...p.at); m.scale.set(p.s, p.h || p.s, 1); scene.add(m);
   }

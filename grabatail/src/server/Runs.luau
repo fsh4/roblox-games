@@ -483,6 +483,11 @@ function Runs.start()
 			Characters.hold(player, false)
 		end
 	end)
+	Tell.on("Reset", function(player)
+		if not live[player] then
+			Characters.reset(player)
+		end
+	end)
 	local wild = Stampede.at(workspace:GetServerTimeNow())
 	task.spawn(function()
 		while true do

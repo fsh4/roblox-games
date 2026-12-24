@@ -22,6 +22,7 @@ local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Camera = require(script.Parent.Camera)
 local Crew = require(script.Parent.Crew)
+local Cutscene = require(script.Parent.Cutscene)
 local Dial = require(script.Parent.Dial)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
@@ -37,6 +38,7 @@ local Rider = require(script.Parent.Rider)
 local RoadView = require(script.Parent.RoadView)
 local Sky = require(script.Parent.Sky)
 local Audio = require(script.Parent.Sound)
+local Spray = require(script.Parent.Spray)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.UI.Hud)
 local Modal = require(script.Parent.UI.Modal)
@@ -114,7 +116,69 @@ local function leave()
 	end
 end
 
+local due: { Mount: Sim.Mount, Kind: string, New: boolean }? = nil
+local shows, grace = 0, 0
+local packet: { number } = {}
+local idle = 0
+local GRACE = 0.9
+
+local function splash(mount: Sim.Mount)
+	local beast = herd[mount]
+	if not beast then
+		return
+	end
+	local at = beast.Core.Position
+	local low = Vector3.new(at.X, 0.4, at.Z)
+	local tone = if mount.Variant > 1 then Animals.Variants[mount.Variant].Color else "9ff2ff"
+	Audio.play("Breach", 1.08, 0.9)
+	Fx.shake(0.6)
+	Fx.burst("Swirl", low, 3, tone)
+	Fx.burst("Foam", low, 10)
+	Fx.burst("Sky", at, 22)
+	Spray.burst({ At = low, Count = 34, Size = 1.5, Up = 40, Out = 20, Wide = 6, Push = Vector3.new(0, 0, -30), Colors = { "4a36d6", "7d6bff", "a9dcff", "ffffff", "ffe27a" }, Floor = 0, Life = 1.4 })
+	Hud.word(Animals.title(mount.Name, mount.Variant) .. "!", tone, 2, 1)
+end
+
+local function resume()
+	if not sim or Run.State ~= "Run" then
+		return
+	end
+	rate, stop, grace = 1, 0, GRACE
+	Hud.run(true)
+	Fx.burst("Confetti", (rider :: Rider.Rider).Root.Position + Vector3.new(0, 5, 0), 26)
+	Audio.play("Latch")
+end
+
+local function perform()
+	local now, ride = due, rider
+	due = nil
+	if not now or not ride or not ride.Beast then
+		return
+	end
+	local mount = now.Mount
+	if now.Kind == "Full" then
+		local cast = { Name = mount.Name, Variant = mount.Variant, Beast = ride.Beast, Root = ride.Root, Pose = ride.Pose, Character = me.Character, Color = Util.hex(Animals.Variants[mount.Variant].Color) }
+		if Cutscene.play(mount.Name, cast, function()
+			resume()
+			if now.New then
+				Hud.tail(mount.Name, mount.Variant)
+			end
+		end) then
+			shows += 1
+			Marks.hide()
+			Dial.hide()
+			Hud.run(false)
+			return
+		end
+	end
+	splash(mount)
+	grace = GRACE * 0.6
+end
+
 local function release()
+	due, grace = nil, 0
+	Cutscene.stop()
+	Spray.clear()
 	for mount, beast in herd do
 		beast:free()
 		herd[mount] = nil
@@ -272,6 +336,11 @@ local function handle(self: Sim.Sim, event: { any })
 			stop = 0.04
 		end
 		cry(a.Name, 1.3)
+		if self.Phase ~= "Over" and Cutscene.has(a.Name) then
+			local set = Store.Profile.Set
+			local scene = Cutscene.kind(a.Name, a.Variant, info.New == true, self.Max, (set and set.Show) or 1, shows, os.clock())
+			due = if scene then { Mount = a, Kind = scene, New = info.New == true } else nil
+		end
 		Audio.muffle(0, 0.25)
 		Audio.pace(1 + math.min(self.Combo, 12) * 0.006, 0.4)
 		Hud.combo(self:multiplier(), self.Combo)
@@ -283,7 +352,9 @@ local function handle(self: Sim.Sim, event: { any })
 		end
 		if info.New then
 			Audio.play("New")
-			Hud.tail(a.Name, a.Variant)
+			if not due or due.Kind ~= "Full" then
+				Hud.tail(a.Name, a.Variant)
+			end
 			Fx.burst("Star", here + Vector3.new(0, 3, 0), 24, Animals.Variants[a.Variant].Color)
 			Fx.burst("Confetti", here + Vector3.new(0, 5, 0), 30)
 		elseif a.Variant > 1 then
@@ -629,6 +700,10 @@ local function step(dt: number)
 	end
 	rate += (want - rate) * math.min(1, dt * 14)
 	local pace = if stop > 0 then 0.12 else rate
+	if grace > 0 then
+		grace = math.max(0, grace - dt)
+		pace = math.min(pace, 0.25 + 0.75 * (1 - grace / GRACE))
+	end
 	local before = r:point(self.S, self.U)
 	local left = math.min(dt, 0.1) * pace
 	local steer = Input.read()
@@ -780,6 +855,7 @@ local function step(dt: number)
 	Hide.step(self.S, moving)
 	Marks.step(moving)
 	Fx.step(moving)
+	Spray.step(moving)
 	Flair.step(moving)
 	if self.Phase == "Drag" and self.Boost > 0 then
 		Flair.trail(ride.Root, Dial.Heat[self.Level])
@@ -798,10 +874,11 @@ local function step(dt: number)
 		for index, cargo in loads do
 			codes[index] = Animals.Index[cargo.Name] * 10 + cargo.Variant
 		end
-		Net.state({
+		packet = {
 			math.round(self.S * 100) / 100, math.round(self.U * 100) / 100, math.round(self.Y * 100) / 100, table.find(Others.Phases, shown) or 2, Animals.Index[last.Name], last.Variant,
 			math.round(last.S * 100) / 100, math.round(last.U * 100) / 100, math.round(last.Y * 100) / 100, if m and m.Mad then 1 else 0, math.round(self.LeapT * 100) / 100, #self.Hitch, codes[1], codes[2], codes[3], math.round(math.clamp(self.Grip / self.Max, 0, 1) * 100),
-		})
+		}
+		Net.state(packet)
 	end
 	if self.Phase == "Over" and not asked and self.T > (if self.Safe then 1.3 else 1.15) then
 		asked = true
@@ -889,7 +966,7 @@ function Run.begin(index: number, quick: boolean?): boolean
 		leave()
 		release()
 		ended, asked = false, false
-		rate, want, stop, lesson = 1, 1, 0, 0
+		rate, want, stop, lesson, shows = 1, 1, 0, 0, 0
 		best, told, broke = profile.Best, false, false
 		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Count = count(profile, offer) } :: any)
 		sim = s
@@ -1071,6 +1148,19 @@ function Run.back()
 	end
 end
 
+function Run.reset()
+	Cutscene.stop()
+	if Run.State == "Run" then
+		if sim and not ended then
+			finish()
+		end
+	elseif Run.State == "Follow" then
+		Run.back()
+	elseif Run.State == "Hub" then
+		Net.send("Reset")
+	end
+end
+
 function Run.now(): Sim.Sim?
 	return sim
 end
@@ -1198,8 +1288,17 @@ function Run.start()
 	end)
 	RunService.PreRender:Connect(function(dt)
 		if (Run.State == "Run" or Run.State == "Result") and sim and rider then
-			if not Guard.run("Ride", step, dt) then
+			if Cutscene.On and Run.State == "Run" then
+				Cutscene.step(dt)
+				idle += dt
+				if idle >= 1 / Config.StateRate and #packet > 0 then
+					idle = 0
+					Net.state(packet)
+				end
+			elseif not Guard.run("Ride", step, dt) then
 				broken += dt
+			elseif due then
+				Guard.run("Perform", perform)
 			end
 		elseif Run.State == "Follow" and follow then
 			if not Guard.run("Follow", guestStep, dt) then

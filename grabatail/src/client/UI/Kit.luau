@@ -30,6 +30,28 @@ Kit.Bar = screen("TailsBar", 6)
 Kit.Bar.IgnoreGuiInset = false
 Kit.Bar.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 
+local rest = screen("TailsRest", 1)
+rest.Enabled = false
+local parked: { [GuiObject]: Instance } = {}
+
+function Kit.park(names: { string })
+	for _, gui in { Kit.Gui, Kit.Bar, Kit.Top } do
+		for _, item in gui:GetChildren() do
+			if item:IsA("GuiObject") and table.find(names, item.Name) then
+				parked[item] = gui
+				item.Parent = rest
+			end
+		end
+	end
+end
+
+function Kit.unpark()
+	for item, gui in parked do
+		item.Parent = gui
+	end
+	table.clear(parked)
+end
+
 export type Kind = "Hud" | "Panel" | "Bar"
 local kinds: { [Instance]: Kind } = {}
 local scales: { [UIScale]: Kind } = {}

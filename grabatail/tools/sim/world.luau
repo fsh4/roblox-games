@@ -594,7 +594,7 @@ function World.snapshot(name, player, options)
 	local screens = {}
 	if player and not options.bare then
 		for _, item in player:FindFirstChildOfClass("PlayerGui"):GetChildren() do
-			local dumped = dumpGui(item)
+			local dumped = if item.ClassName == "ScreenGui" and not item.Enabled then nil else dumpGui(item)
 			if dumped then
 				table.insert(screens, dumped)
 			end
@@ -603,9 +603,9 @@ function World.snapshot(name, player, options)
 	local puffs = flats
 	for _, row in Engine.Bursts do
 		local age = Engine.Time - row.t
-		if age < 0.8 then
+		if age < 2 then
 			local item = row.item
-			for index = 1, math.min(row.n, 16) do
+			for index = 1, math.min(row.n, 40) do
 				local rng = Engine.Random.new(math.floor(row.t * 1000) + index * 97)
 				local life = item.Lifetime.Min + (item.Lifetime.Max - item.Lifetime.Min) * rng:NextNumber()
 				if age < life then
@@ -623,7 +623,15 @@ function World.snapshot(name, player, options)
 							size = keys[k].Value + (keys[k + 1].Value - keys[k].Value) * (x - keys[k].Time) / (keys[k + 1].Time - keys[k].Time)
 						end
 					end
-					table.insert(puffs, { at = { at.X, at.Y, at.Z }, s = size, img = item.Texture, k = color(item.Color.Keypoints[1].Value), a = 1 - math.clamp((x - 0.6) / 0.4, 0, 1) * 0.9, r = rng:NextNumber() * 6 })
+					local shown = 1 - math.clamp((x - 0.6) / 0.4, 0, 1) * 0.9
+					local fade = item.Transparency.Keypoints
+					for k = 1, #fade - 1 do
+						if x >= fade[k].Time and x <= fade[k + 1].Time and fade[k + 1].Time > fade[k].Time then
+							shown = 1 - (fade[k].Value + (fade[k + 1].Value - fade[k].Value) * (x - fade[k].Time) / (fade[k + 1].Time - fade[k].Time))
+						end
+					end
+					local cell = if item.FlipbookLayout and item.FlipbookLayout.Name == "Grid4x4" then math.min(15, math.floor(x * 16)) else nil
+					table.insert(puffs, { at = { at.X, at.Y, at.Z }, s = size, img = string.gsub(item.Texture, "rbxassetid://", "pack/"), k = color(item.Color.Keypoints[1].Value), a = shown, r = rng:NextNumber() * 6, cell = cell, flat = item.Orientation and item.Orientation.Name == "VelocityPerpendicular" or nil })
 				end
 			end
 		end
@@ -639,11 +647,14 @@ function World.snapshot(name, player, options)
 	local function hex(c)
 		return "#" .. c:ToHex()
 	end
+	local mood = game:GetService("Lighting"):FindFirstChild("Drama")
+	local drama = if mood and mood.Enabled then { 1 + mood.Saturation, 1 + mood.Contrast, 1 + mood.Brightness } else nil
 	World.Shots = World.Shots or {}
 	table.insert(World.Shots, {
 		name = name, w = camera.ViewportSize.X, h = camera.ViewportSize.Y,
 		cam = { cf = { cf:GetComponents() }, fov = options.fov or camera.FieldOfView, t = { cf.Position.X, 0, cf.Position.Z - 60 } },
 		items = items, parts = simple, boards = boards, plates = plates, decals = decals, beams = beams, puffs = puffs, screens = screens,
+		drama = drama,
 		light = { expo = lighting.ExposureCompensation, clock = lighting.ClockTime, ambient = hex(lighting.Ambient), outdoor = hex(lighting.OutdoorAmbient), bright = lighting.Brightness, haze = hex(air.Color), density = air.Density, tint = hex(tone.TintColor), sat = tone.Saturation },
 	})
 end

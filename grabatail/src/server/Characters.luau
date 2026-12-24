@@ -128,7 +128,15 @@ function Characters.spawn(player: Player)
 			item.CanTouch = false
 		end
 	end
-	character:PivotTo(Characters.spot())
+	character:PivotTo(if player.Character then Characters.home(player) else Characters.spot())
+	humanoid.HealthChanged:Connect(function(health)
+		if health <= 0 then
+			Characters.reset(player, character)
+		end
+	end)
+	if player:GetAttribute("Running") then
+		(character:WaitForChild("HumanoidRootPart") :: BasePart).Anchored = true
+	end
 	local before = player.Character
 	player.Character = character
 	character.Parent = Workspace
@@ -156,6 +164,24 @@ function Characters.hold(player: Player, on: boolean)
 	end
 end
 
+local fresh: { [Player]: number } = {}
+function Characters.reset(player: Player, from: Model?)
+	local character = player.Character
+	if not character or (from and from ~= character) then
+		return
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.Health = humanoid.MaxHealth
+	end
+	local now = os.clock()
+	if player:GetAttribute("Running") or now - (fresh[player] or -9) < 2 then
+		return
+	end
+	fresh[player] = now
+	task.spawn(Characters.spawn, player)
+end
+
 function Characters.start()
 	local physics = game:GetService("PhysicsService")
 	physics:RegisterCollisionGroup("People")
@@ -167,8 +193,11 @@ function Characters.start()
 				task.wait(1)
 				local character = player.Character
 				local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 				if not character or character.Parent == nil or not root then
 					Characters.spawn(player)
+				elseif humanoid and humanoid.Health <= 0 then
+					Characters.reset(player, character)
 				elseif not root.Anchored and root.Position.Y < -40 then
 					character:PivotTo(Characters.spot())
 				end
@@ -181,6 +210,7 @@ function Characters.start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		looks[player.UserId] = nil
+		fresh[player] = nil
 	end)
 end
 

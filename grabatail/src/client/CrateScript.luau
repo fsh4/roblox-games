@@ -28,7 +28,7 @@ local function round(value: number): number
 	return math.max(2, math.floor(value / step + 0.5) * step)
 end
 
-function Script.make(pet: Catch.Pet, tier: number, full: boolean, first: boolean, last: boolean, hype: boolean?): { Beat }
+function Script.make(pet: Catch.Pet, tier: number, full: boolean, first: boolean, last: boolean, hype: boolean?, leap: number?): { Beat }
 	local beats: { Beat } = {}
 	local t = 0
 	local function add(kind: string, value: any)
@@ -62,6 +62,10 @@ function Script.make(pet: Catch.Pet, tier: number, full: boolean, first: boolean
 	for size = 2, pet.Size do
 		add("Grow", { size, if size == pet.Size then pet.Odds else round(base * skin / Catch.Sizes[size].Odds) })
 		t += STEPS[tier] * rate
+	end
+	if leap then
+		add("Leap", nil)
+		t += leap
 	end
 	add("Show", nil)
 	t += HOLDS[tier] * (if last then 1 else 0.85) * (if hype then 1.25 else 1)

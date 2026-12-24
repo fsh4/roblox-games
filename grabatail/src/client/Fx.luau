@@ -18,7 +18,7 @@ holder.Size = Vector3.one
 holder.CFrame = CFrame.new(0, 0, 0)
 holder.Parent = Workspace
 
-type Spec = { Image: string, Size: { number }, Life: { number }, Speed: { number }, Spread: number, Fall: number, Drag: number?, Spin: number?, Light: number?, Color: string?, Many: { string }?, Square: boolean? }
+type Spec = { Image: string, Size: { number }, Life: { number }, Speed: { number }, Spread: number, Fall: number, Drag: number?, Spin: number?, Light: number?, Color: string?, Many: { string }?, Square: boolean?, Flat: boolean?, Flip: boolean?, Soft: boolean? }
 
 local specs: { [string]: Spec } = {
 	Dust = { Image = "Puff", Size = { 1.6, 4.2 }, Life = { 0.45, 0.85 }, Speed = { 6, 16 }, Spread = 55, Fall = -6, Drag = 3, Spin = 90, Color = "e9cf9a" },
@@ -32,6 +32,14 @@ local specs: { [string]: Spec } = {
 	Confetti = { Image = "Bit", Size = { 0.85, 0.7 }, Life = { 1.3, 2.3 }, Speed = { 16, 34 }, Spread = 70, Fall = -26, Drag = 2.6, Spin = 420, Color = "ffffff", Square = true, Many = { "ff5fa2", "ffd84a", "7be84a", "4ab8ff", "b97cff", "ff8a2a" } },
 	Leaf = { Image = "Leaf", Size = { 0.9, 0.6 }, Life = { 0.8, 1.4 }, Speed = { 8, 18 }, Spread = 80, Fall = -9, Drag = 2, Spin = 260, Color = "6fcf4a" },
 	Spark = { Image = "Glow", Size = { 1.6, 0.1 }, Life = { 0.2, 0.4 }, Speed = { 20, 40 }, Spread = 180, Fall = -20, Drag = 3, Light = 1, Color = "fff3b0" },
+	Foam = { Image = "Puff", Size = { 7, 19 }, Life = { 0.7, 1.5 }, Speed = { 24, 78 }, Spread = 50, Fall = -34, Drag = 1.6, Spin = 50, Color = "e4f3ff" },
+	Mist = { Image = "Puff", Size = { 1.6, 5 }, Life = { 0.5, 1 }, Speed = { 10, 30 }, Spread = 55, Fall = -30, Drag = 1.6, Spin = 50, Color = "e4f3ff" },
+	Sky = { Image = "Star", Size = { 3.4, 0.2 }, Life = { 0.9, 1.8 }, Speed = { 12, 46 }, Spread = 180, Fall = -8, Drag = 1.8, Spin = 160, Light = 0.8, Color = "ffe27a" },
+	Swirl = { Image = "rbxassetid://12402863039", Size = { 8, 46 }, Life = { 0.5, 0.8 }, Speed = { 0.02, 0.03 }, Spread = 0, Fall = 0, Spin = 260, Light = 0.8, Flat = true, Soft = true },
+	Crescent = { Image = "rbxassetid://14322954718", Size = { 14, 92 }, Life = { 0.6, 1.1 }, Speed = { 0.02, 0.03 }, Spread = 40, Fall = 0, Spin = 190, Light = 0.7, Flat = true, Soft = true },
+	Shock = { Image = "rbxassetid://87962185594365", Size = { 20, 84 }, Life = { 0.55, 0.6 }, Speed = { 0.02, 0.03 }, Spread = 0, Fall = 0, Light = 0.7, Flip = true },
+	Flare = { Image = "rbxassetid://107202748597502", Size = { 60, 4 }, Life = { 0.22, 0.3 }, Speed = { 0.02, 0.03 }, Spread = 0, Fall = 0, Light = 1 },
+	Twinkle = { Image = "rbxassetid://17062452122", Size = { 10, 1 }, Life = { 0.5, 1.2 }, Speed = { 18, 70 }, Spread = 180, Fall = 0, Drag = 3, Light = 1 },
 	Glow = { Image = "Star", Size = { 0.9, 0.1 }, Life = { 0.6, 1.1 }, Speed = { 1, 4 }, Spread = 180, Fall = 2, Spin = 120, Light = 0.7, Color = "ffffff" },
 }
 
@@ -46,7 +54,7 @@ local function emitter(name: string): Emitter
 	local dust = Instance.new("ParticleEmitter")
 	dust.Enabled = false
 	dust.Rate = 0
-	dust.Texture = Assets.Images[spec.Image] or "rbxasset://textures/particles/smoke_main.dds"
+	dust.Texture = Assets.Images[spec.Image] or (if string.sub(spec.Image, 1, 5) == "rbxas" then spec.Image else "rbxasset://textures/particles/smoke_main.dds")
 	dust.Lifetime = NumberRange.new(spec.Life[1], spec.Life[2])
 	dust.Speed = NumberRange.new(spec.Speed[1], spec.Speed[2])
 	dust.SpreadAngle = Vector2.new(spec.Spread, spec.Spread)
@@ -60,6 +68,17 @@ local function emitter(name: string): Emitter
 	dust.LightInfluence = if spec.Light then 0 else 0.6
 	dust.Color = ColorSequence.new(Util.hex(spec.Color or "ffffff"))
 	dust.EmissionDirection = Enum.NormalId.Top
+	if spec.Flat then
+		dust.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+	end
+	if spec.Flip then
+		dust.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+		dust.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	end
+	if spec.Soft then
+		dust.Rotation = NumberRange.new(-180, 180)
+		dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.1), NumberSequenceKeypoint.new(0.45, 0.45), NumberSequenceKeypoint.new(1, 1) })
+	end
 	dust.Parent = spot
 	return { Spot = spot, Dust = dust }
 end

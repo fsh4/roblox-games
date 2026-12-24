@@ -140,8 +140,24 @@ function Reveal.tag(text: string, color: Color3)
 end
 
 function Reveal.flash(strong: number)
+	white.BackgroundColor3 = Theme.White
 	white.BackgroundTransparency = 1 - math.min(strong, 0.6)
 	Kit.tween(white, 0.45, { BackgroundTransparency = 1 })
+end
+
+function Reveal.wash(color: Color3, strong: number)
+	white.BackgroundColor3 = color
+	white.BackgroundTransparency = 1 - strong
+end
+
+function Reveal.title(top: string, topColor: Color3, text: string, color: Color3)
+	ticket += 1
+	undye()
+	box.Visible, odds.Visible, row.Visible = true, true, false
+	odds.Text, odds.TextColor3 = top, topColor
+	name.Text, name.TextColor3 = text, color
+	name.TextSize = if #text > 24 then 68 else 90
+	Kit.pop(box, 0.35, 0.4)
 end
 
 function Reveal.bars(on: boolean)
@@ -184,6 +200,10 @@ function Reveal.show(pet: Catch.Pet, how: string, sold: number)
 	went.Text = if how == "Sold" then "Sold " .. Util.short(sold) elseif how == "Swap" then "Swapped in" else "To the barn"
 	box.Visible, odds.Visible, row.Visible = true, true, true
 	Kit.pop(box, 0.3, 0.34)
+end
+
+function Reveal.hush(on: boolean)
+	box.Visible = not on
 end
 
 function Reveal.clear()

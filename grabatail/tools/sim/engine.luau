@@ -144,7 +144,7 @@ end
 local events = {
 	Players = { "PlayerAdded", "PlayerRemoving" },
 	Player = { "CharacterRemoving", "CharacterAdded" },
-	Humanoid = { "Died" },
+	Humanoid = { "Died", "HealthChanged" },
 	RunService = { "Heartbeat", "PreSimulation", "PreRender", "RenderStepped", "Stepped" },
 	RemoteEvent = { "OnServerEvent", "OnClientEvent" },
 	UnreliableRemoteEvent = { "OnServerEvent", "OnClientEvent" },

@@ -25,6 +25,7 @@ local Pen = require(script.Parent.Pen)
 local Pose = require(script.Parent.Pose)
 local Script = require(script.Parent.CrateScript)
 local Audio = require(script.Parent.Sound)
+local StarCrate = require(script.Parent.Scenes.StarCrate)
 local Stage = require(script.Parent.Stage)
 local Store = require(script.Parent.Store)
 local Cards = require(script.Parent.UI.Cards)
@@ -41,12 +42,12 @@ local SIDES = { Vector3.new(15, 0, 8), Vector3.new(-15, 0, 9), Vector3.new(3, 0,
 local BEHIND, SPECIAL = 2, 100000
 local NIGHT, DEEP = Util.hex("1d1857"), Util.hex("0d0a2c")
 
-type Row = { Pet: Catch.Pet, How: string, Sold: number, Gold: boolean, Tier: number, Full: boolean, Hype: boolean, Beats: { Script.Beat } }
+type Row = { Pet: Catch.Pet, How: string, Sold: number, Gold: boolean, Tier: number, Full: boolean, Hype: boolean, Star: boolean, Beats: { Script.Beat } }
 type Box = { Kind: string, Body: MeshPart, Lid: MeshPart, Side: Vector3, Late: number, Landed: boolean }
 type Extra = { Beast: Beast.Beast, Side: Vector3, From: Vector3, T: number }
 type Show = {
 	Rows: { Row }, Index: number, T: number, Beat: number, Clock: number, Limit: number, Boxes: { Box }, Extras: { Extra }, Beast: Beast.Beast?, Size: number, Dark: boolean,
-	Shake: number, ShakeT: number, Open: number, Fly: CFrame, FlyV: Vector3, Pop: number, Shown: number, Told: boolean, Finished: boolean, Done: () -> (), Side: number, Orbit: number, Color: Color3, Tapped: number,
+	Shake: number, ShakeT: number, Open: number, Fly: CFrame, FlyV: Vector3, Pop: number, Shown: number, Told: boolean, Finished: boolean, Starred: boolean, Done: () -> (), Side: number, Orbit: number, Color: Color3, Tapped: number,
 }
 local show: Show?
 local line: Highlight?
@@ -126,6 +127,16 @@ end
 
 local acts: { [string]: (Row, any, boolean) -> () } = {}
 
+function acts.Leap(row: Row, _: any, quiet: boolean)
+	if quiet then
+		return
+	end
+	Reveal.hush(true)
+	outline(nil)
+	Stage.tone(DEEP, 8)
+	StarCrate.leap(row.Pet.Variant, Fit.scale(row.Pet.Name, 19, 15, 14))
+end
+
 function acts.Land(row: Row, _: any, quiet: boolean)
 	if quiet then
 		return
@@ -149,6 +160,9 @@ function acts.Shake(row: Row, step: number, quiet: boolean)
 	end
 	if quiet then
 		return
+	end
+	if row.Star then
+		StarCrate.leak(step)
 	end
 	Audio.play("Knock", 0.86 + step * 0.12)
 	if row.Tier >= 3 then
@@ -217,6 +231,10 @@ function acts.Show(row: Row, _: any, quiet: boolean)
 	local color = rarity(row)
 	local pet = row.Pet
 	drop(s.Index)
+	if row.Star then
+		StarCrate.land()
+		Reveal.hush(false)
+	end
 	s.Open, s.Orbit = 9, 0
 	swap(pet, pet.Size, false)
 	paint(color, 2 + row.Tier)
@@ -389,17 +407,23 @@ end
 function Crate.play(list: { any }, done: () -> ())
 	local rows: { Row }, boxes: { Box } = {}, {}
 	local limit, hype = OVER, zone() == 1
+	local starred = false
 	for index, item in list do
 		local pet: Catch.Pet = item.Pet
 		local full = wanted(pet, item.New == true)
 		local gold = item.Count ~= nil and item.Count.Tenth == true
 		local tier = Script.tier(pet.Odds)
-		rows[index] = { Pet = pet, How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Hype = hype and full, Beats = Script.make(pet, tier, full, index == 1, index == #list, hype) }
+		local star = full and not starred and pet.Name == "StarWhale"
+		if star then
+			starred = true
+			StarCrate.ready(pet.Variant)
+		end
+		rows[index] = { Pet = pet, How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Hype = hype and full, Star = star, Beats = Script.make(pet, tier, full, index == 1, index == #list, hype, if star then StarCrate.Time else nil) }
 		limit += rows[index].Beats[#rows[index].Beats].At
 	end
 	show = {
 		Rows = rows, Index = 1, T = 0, Beat = 1, Clock = 0, Limit = limit, Boxes = boxes, Extras = {}, Size = 0, Dark = false, Shake = 0, ShakeT = 9, Open = -1, Fly = away, FlyV = Vector3.zero,
-		Pop = 9, Shown = 0, Told = false, Finished = false, Done = done, Side = 8.2, Orbit = 0, Color = WHITE, Tapped = 0,
+		Starred = starred, Pop = 9, Shown = 0, Told = false, Finished = false, Done = done, Side = 8.2, Orbit = 0, Color = WHITE, Tapped = 0,
 	}
 	Stage.show()
 	local late = 0
@@ -431,6 +455,10 @@ local function shot(dt: number)
 	local row = s.Rows[s.Index]
 	local short = (Workspace.CurrentCamera :: Camera).ViewportSize.Y < 560
 	local beast = s.Beast
+	if row.Star and StarCrate.on() then
+		Camera.step({ Eye = Stage.At * Vector3.new(0, 4, -24), Aim = Stage.At * Vector3.new(0, 10.5, 0), Fov = 76, Rate = 9 }, dt, Vector3.zero)
+		return
+	end
 	local swing = math.sin(s.Clock * 0.5) * 0.1 + s.Orbit
 	if beast then
 		local high, long = beast.High, beast.Long
@@ -533,7 +561,9 @@ function Crate.step(dt: number)
 		local leap = if s.Dark then 2.2 else 5.5
 		beast.Jump = if k < 0.5 then math.sin(k / 0.5 * math.pi) * leap else math.abs(math.sin((k - 0.5) * 6)) * 0.6 * math.max(0, 1 - (k - 0.5))
 		local turn = if not s.Dark and k < 0.5 then (1 - k / 0.5) * math.pi * 2 else 0
-		beast:pose(Stage.At * CFrame.Angles(0, -0.5 + turn, 0), 0, 0, 0, dt)
+		if not (row.Star and StarCrate.pose(beast, dt)) then
+			beast:pose(Stage.At * CFrame.Angles(0, -0.5 + turn, 0), 0, 0, 0, dt)
+		end
 	end
 	for _, extra in s.Extras do
 		extra.T += dt
@@ -542,6 +572,9 @@ function Crate.step(dt: number)
 		extra.Beast:pose(CFrame.new(at) * CFrame.Angles(0, extra.Side.X * 0.035, 0), 0, 0, 0, dt)
 	end
 	shot(dt)
+	if s.Starred then
+		StarCrate.step(dt, (Workspace.CurrentCamera :: Camera).CFrame.Position)
+	end
 	owner(dt)
 	Stage.step(dt, middle())
 	Crate.Beat = os.clock()
@@ -570,6 +603,7 @@ function Crate.clear()
 	ContextActionService:UnbindAction("CrateSkip")
 	Reveal.hide()
 	Stage.hide()
+	StarCrate.clear()
 	outline(nil)
 	Audio.muffle(0, 0.4)
 	Fx.Floor = 0

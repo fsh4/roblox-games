@@ -19,6 +19,7 @@ const types = { '.js': 'text/javascript', '.json': 'application/json', '.html': 
     else if (p === '/scene.json') f = scenePath;
     else if (p.startsWith('/three/')) f = path.join(THREE, p.slice(7));
     else if (p.startsWith('/glb/')) f = path.join(GLB, p.slice(5));
+    else if (p.startsWith('/img/pack/')) f = path.join(process.env.PACK_DIR || '/tmp/claude-0/s/948013194697/scratchpad/v18/tex', p.slice(10));
     else if (p.startsWith('/img/')) f = path.join(__dirname, '../../assets/images', p.slice(5));
     else if (p.startsWith('/font/')) f = path.join(__dirname, 'fonts', p.slice(6));
     else if (p.startsWith('/file/')) f = p.slice(5).replace(/^\/+/, '/');
