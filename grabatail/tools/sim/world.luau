@@ -472,7 +472,7 @@ local function parts(roots, focus, range)
 		if item:IsA("BasePart") and item.Transparency < 0.98 and item.ClassName ~= "Terrain" then
 			local size, cf = item.Size, item.CFrame
 			local far = (cf.Position - focus).Magnitude - size.Magnitude / 2
-			if cf.Position.Y > -1000 and far < range then
+			if cf.Position.Y > -1000 and (far < range or math.max(size.X, size.Z) > 90 and far < 3000) then
 				if item.ClassName == "MeshPart" then
 					local row = meshes[item.MeshId]
 					if row then
@@ -543,7 +543,7 @@ function World.snapshot(name, player, options)
 		orbit = CFrame.lookAt(at + (options.orbit or Vector3.new(0, 4.4, 12)), at)
 	end
 	local cf = options.cf or orbit or camera.CFrame
-	local boards, plates, decals, beams, flats = {}, {}, {}, {}, {}
+	local boards, plates, decals, beams, flats, panels = {}, {}, {}, {}, {}, {}
 	for _, item in everything do
 		if item.ClassName == "BillboardGui" and item.Enabled then
 			local at = item.Parent.CFrame.Position + item.StudsOffset + item.StudsOffsetWorldSpace
@@ -565,6 +565,18 @@ function World.snapshot(name, player, options)
 			end
 			local host = item.Parent
 			local x, y, z = host.Size.X / 2, host.Size.Y / 2, host.Size.Z / 2
+			local only = item:GetChildren()[1]
+			if item.Name == "Panel" and only then
+				local spots = {}
+				for _, corner in if item.Face.Name == "Top" then { Vector3.new(-x, y, -z), Vector3.new(x, y, -z), Vector3.new(x, y, z), Vector3.new(-x, y, z) } else { Vector3.new(x, y, -z), Vector3.new(-x, y, -z), Vector3.new(-x, -y, -z), Vector3.new(x, -y, -z) } do
+					local p = host.CFrame * corner
+					table.insert(spots, { p.X, p.Y, p.Z })
+				end
+				if item.Enabled and host.CFrame.Position.Y > -500 then
+					table.insert(panels, { q = spots, img = only.Image, k = color(only.ImageColor3), a = 1 - only.ImageTransparency, tile = if only.ScaleType.Name == "Tile" then 1 / only.TileSize.X.Scale else 1 })
+				end
+				continue
+			end
 			local spots = {}
 			for _, corner in { Vector3.new(x, y, -z), Vector3.new(-x, y, -z), Vector3.new(-x, -y, -z), Vector3.new(x, -y, -z) } do
 				local p = host.CFrame * corner
@@ -631,7 +643,7 @@ function World.snapshot(name, player, options)
 						end
 					end
 					local cell = if item.FlipbookLayout and item.FlipbookLayout.Name == "Grid4x4" then math.min(15, math.floor(x * 16)) else nil
-					table.insert(puffs, { at = { at.X, at.Y, at.Z }, s = size, img = string.gsub(item.Texture, "rbxassetid://", "pack/"), k = color(item.Color.Keypoints[1].Value), a = shown, r = rng:NextNumber() * 6, cell = cell, flat = item.Orientation and item.Orientation.Name == "VelocityPerpendicular" or nil })
+					table.insert(puffs, { at = { at.X, at.Y, at.Z }, s = size, img = string.gsub(item.Texture, "rbxassetid://", "pack/"), k = color(item.Color.Keypoints[1].Value), a = shown, r = rng:NextNumber() * 6, cell = cell, add = item.LightEmission > 0.6, flat = item.Orientation and item.Orientation.Name == "VelocityPerpendicular" or nil })
 				end
 			end
 		end
@@ -654,7 +666,7 @@ function World.snapshot(name, player, options)
 		name = name, w = camera.ViewportSize.X, h = camera.ViewportSize.Y,
 		cam = { cf = { cf:GetComponents() }, fov = options.fov or camera.FieldOfView, t = { cf.Position.X, 0, cf.Position.Z - 60 } },
 		items = items, parts = simple, boards = boards, plates = plates, decals = decals, beams = beams, puffs = puffs, screens = screens,
-		drama = drama,
+		drama = drama, panels = panels, dome = { lighting.Dome.SkyboxLf, lighting.Dome.SkyboxFt, lighting.Dome.SkyboxUp, lighting.Dome.SkyboxDn },
 		light = { expo = lighting.ExposureCompensation, clock = lighting.ClockTime, ambient = hex(lighting.Ambient), outdoor = hex(lighting.OutdoorAmbient), bright = lighting.Brightness, haze = hex(air.Color), density = air.Density, tint = hex(tone.TintColor), sat = tone.Saturation },
 	})
 end

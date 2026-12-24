@@ -40,6 +40,10 @@ local specs: { [string]: Spec } = {
 	Shock = { Image = "rbxassetid://87962185594365", Size = { 20, 84 }, Life = { 0.55, 0.6 }, Speed = { 0.02, 0.03 }, Spread = 0, Fall = 0, Light = 0.7, Flip = true },
 	Flare = { Image = "rbxassetid://107202748597502", Size = { 60, 4 }, Life = { 0.22, 0.3 }, Speed = { 0.02, 0.03 }, Spread = 0, Fall = 0, Light = 1 },
 	Twinkle = { Image = "rbxassetid://17062452122", Size = { 10, 1 }, Life = { 0.5, 1.2 }, Speed = { 18, 70 }, Spread = 180, Fall = 0, Drag = 3, Light = 1 },
+	Geyser = { Image = "Puff", Size = { 34, 96 }, Life = { 1.1, 2.2 }, Speed = { 60, 210 }, Spread = 26, Fall = -90, Drag = 0.9, Spin = 40, Color = "cfe6ff" },
+	Gust = { Image = "Nebula", Size = { 10, 46 }, Life = { 0.4, 0.8 }, Speed = { 60, 130 }, Spread = 90, Fall = 0, Drag = 1.6, Spin = 60, Light = 0.7, Soft = true },
+	Cloud = { Image = "Nebula", Size = { 90, 240 }, Life = { 1.2, 2.2 }, Speed = { 10, 60 }, Spread = 180, Fall = 0, Drag = 0.8, Spin = 24, Light = 0.8, Soft = true },
+	Comet = { Image = "rbxassetid://17062452122", Size = { 34, 3 }, Life = { 0.8, 1.8 }, Speed = { 50, 230 }, Spread = 180, Fall = -26, Drag = 1.1, Light = 1 },
 	Glow = { Image = "Star", Size = { 0.9, 0.1 }, Life = { 0.6, 1.1 }, Speed = { 1, 4 }, Spread = 180, Fall = 2, Spin = 120, Light = 0.7, Color = "ffffff" },
 }
 

@@ -41,8 +41,41 @@ def stars():
     return room(y, .7, .25)
 
 
+def ping():
+    return room(lay(.9, (chime(hz(79), .8), 0, .8), (chime(hz(91), .5), .01, .35)), .35, .2)
+
+
+def boom():
+    t = t_(2)
+    air = unit(band(noise(2), 60, 900) * np.minimum(t / .008, 1) * np.exp(-t * 3.4))
+    tail = unit(sweep(70, 34, 1.9, .5) * env(1.9, .01, 1.5))
+    return room(lay(2.1, (thump(150, 36, .7), 0, 1), (air, 0, .5), (tail, .02, .7)), .4, .2)
+
+
+def veil():
+    t = t_(1.5)
+    swell = unit(moving(1.5, 140, 2600, .7, .9) * (t / 1.5) ** 1.6)
+    low = unit(sweep(60, 130, 1.5, .5) * (t / 1.5) ** 1.2)
+    rest = [(chime(hz(n), 1), 1.02 + i * .05, .16) for i, n in enumerate((62, 69, 74, 81))]
+    return room(lay(2.2, (swell * np.minimum((1.5 - t) / .09, 1), 0, .75), (low * np.minimum((1.5 - t) / .09, 1), 0, .5), *rest), .4, .22)
+
+
+def song():
+    n = 2.6
+    t = t_(n)
+    keys = np.interp(t, (0, .35, .9, 1.5, 2.1, 2.6), (41, 50, 47, 57, 52, 43))
+    wob = keys + .22 * np.sin(2 * np.pi * 5 * t) * np.minimum(t, 1)
+    f = 440 * 2 ** ((wob - 69) / 12)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    voice = sum(np.sin(ph * k + k * .7) / k ** 1.35 * (1.35 if k in (3, 4) else 1) for k in range(1, 9))
+    low = np.sin(ph / 2) + .5 * np.sin(ph / 2 * 1.006)
+    shape = np.minimum(t / .16, 1) * np.minimum((n - t) / .7, 1) * (.72 + .28 * np.sin(np.pi * t / n * 3) ** 2)
+    breath = band(noise(n), 500, 1800)
+    return room(lay(3.2, (unit(voice * shape), 0, .8), (unit(low * shape), 0, .55), (unit(breath * shape), 0, .07)), .8, .32)
+
+
 if __name__ == "__main__":
-    for name, make, rms in (("Deep", deep, .2), ("Rise", rise, .17), ("Breach", breach, .23), ("Stars", stars, .2)):
+    for name, make, rms in (("Ping", ping, .13), ("Boom", boom, .2), ("Veil", veil, .16), ("Song", song, .2), ("Deep", deep, .2), ("Rise", rise, .17), ("Breach", breach, .23), ("Stars", stars, .2)):
         y = level(make(), rms)
         print(name, round(synth.save(name, y, min(.9, float(np.abs(y).max())), "112k"), 2), end="  ")
     print()

@@ -157,6 +157,14 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 - Star Whale: `Scenes/StarWhale.luau` on the ride, `Scenes/StarCrate.luau` in the crate (a 1.7 s leap before the reveal). Water bricks in `Spray.luau`, brick moon from `tools/moon.py`, sounds from `tools/audio/scene.py`, rings and flashes from the owner's VFX pack in `Fx.luau`.
 - Test: `lune run tools/sim/whale.luau [phone]`.
 
+## Version 19 (place version 32)
+- The whale scene is staged above the real map. `Scenes/GiantWhale.luau` holds a list of shots (Grab, Turn, Rise, Draw, Wake, Face, Leap, Tail, Plunge, Back). `Low` is the ground under the player, `At` is a platform 130 studs higher, so trees and arches never cover the view.
+- `Giant.luau`: a separate whale model (`tools/vox/giant.py`, about 460 studs long at scale 2.3) with a jaw, eyes, two-part fins and four tail joints; `Giant.swim` is the travelling wave. `Cosmos.luau`: night light, star sky, star sea and ring; `close` puts every value back. `Constellation.luau`: the drawn stars.
+- Road: 10.45 s for a new or special whale. Crate: 8.35 s for a new or special one, 3.1 s for a repeat, over the lobby. Both can be skipped.
+- Things and animals within 46 studs are moved away during the road scene and put back after it.
+- Pictures from `tools/cosmos.py`, sounds Ping, Boom, Veil and Song from `tools/audio/scene.py`.
+- Test: `tools/sim/whale.luau`; `tools/sim/film.luau` writes 150 frames for a clip.
+
 ## Open
 Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).
 Referral Rewards banner and the notification string in Creator Hub (owner only).

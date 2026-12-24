@@ -20,7 +20,7 @@ local Spray = require(script.Parent.Spray)
 local Kit = require(script.Parent.UI.Kit)
 local Reveal = require(script.Parent.UI.Reveal)
 
-export type Cast = { Name: string, Variant: number, Beast: Beast.Beast, Root: CFrame, Pose: Pose.Pose, Character: Model?, Color: Color3 }
+export type Cast = { Name: string, Variant: number, Beast: Beast.Beast, Rope: any, Root: CFrame, Pose: Pose.Pose, Character: Model?, Color: Color3 }
 export type Scene = { Length: number, Start: (Cast) -> any, Step: (any, number, number) -> (), Stop: (any) -> () }
 
 local Cutscene = { On = false }
@@ -75,7 +75,9 @@ function Cutscene.stop()
 	Spray.clear()
 	Reveal.hide()
 	Audio.muffle(0, 0.4)
-	Camera.cut()
+	if clock < now.Length then
+		Camera.cut()
+	end
 	Mover.flush()
 	if done then
 		Guard.run("SceneDone", done)

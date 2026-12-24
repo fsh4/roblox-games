@@ -131,6 +131,14 @@ function Stage.show()
 	crowd()
 end
 
+function Stage.veil(on: boolean)
+	if ready then
+		local shown = Stage.On and not on
+		halo.Enabled, dusk.Enabled = shown, shown
+		hoop.Transparency = if on then 1 else 0.15
+	end
+end
+
 function Stage.hide()
 	if not Stage.On then
 		return
@@ -169,7 +177,7 @@ function Stage.step(dt: number, mid: Vector3)
 	rays.Rotation = clock * 24
 	halo.Size = UDim2.fromScale(wide, wide)
 	hoop.Color3 = shine:Lerp(WHITE, 0.25)
-	hoop.Transparency = 0.15 + math.sin(clock * 4) * 0.1
+	hoop.Transparency = if halo.Enabled then 0.15 + math.sin(clock * 4) * 0.1 else 1
 	local gap = mid - (Workspace.CurrentCamera :: Camera).CFrame.Position
 	local flat = Vector3.new(gap.X, 0, gap.Z)
 	if flat.Magnitude > 0.1 then

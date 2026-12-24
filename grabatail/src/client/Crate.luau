@@ -134,7 +134,7 @@ function acts.Leap(row: Row, _: any, quiet: boolean)
 	Reveal.hush(true)
 	outline(nil)
 	Stage.tone(DEEP, 8)
-	StarCrate.leap(row.Pet.Variant, Fit.scale(row.Pet.Name, 19, 15, 14))
+	StarCrate.leap(row.Pet.Name, row.Pet.Variant)
 end
 
 function acts.Land(row: Row, _: any, quiet: boolean)
@@ -416,7 +416,8 @@ function Crate.play(list: { any }, done: () -> ())
 		local star = full and not starred and pet.Name == "StarWhale"
 		if star then
 			starred = true
-			StarCrate.ready(pet.Variant)
+			local odds = Animals.Variants[pet.Variant].Odds
+			StarCrate.ready(pet.Variant, item.New == true or (odds > 0 and odds < 0.01))
 		end
 		rows[index] = { Pet = pet, How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Hype = hype and full, Star = star, Beats = Script.make(pet, tier, full, index == 1, index == #list, hype, if star then StarCrate.Time else nil) }
 		limit += rows[index].Beats[#rows[index].Beats].At
@@ -455,10 +456,6 @@ local function shot(dt: number)
 	local row = s.Rows[s.Index]
 	local short = (Workspace.CurrentCamera :: Camera).ViewportSize.Y < 560
 	local beast = s.Beast
-	if row.Star and StarCrate.on() then
-		Camera.step({ Eye = Stage.At * Vector3.new(0, 4, -24), Aim = Stage.At * Vector3.new(0, 10.5, 0), Fov = 76, Rate = 9 }, dt, Vector3.zero)
-		return
-	end
 	local swing = math.sin(s.Clock * 0.5) * 0.1 + s.Orbit
 	if beast then
 		local high, long = beast.High, beast.Long
@@ -561,9 +558,7 @@ function Crate.step(dt: number)
 		local leap = if s.Dark then 2.2 else 5.5
 		beast.Jump = if k < 0.5 then math.sin(k / 0.5 * math.pi) * leap else math.abs(math.sin((k - 0.5) * 6)) * 0.6 * math.max(0, 1 - (k - 0.5))
 		local turn = if not s.Dark and k < 0.5 then (1 - k / 0.5) * math.pi * 2 else 0
-		if not (row.Star and StarCrate.pose(beast, dt)) then
-			beast:pose(Stage.At * CFrame.Angles(0, -0.5 + turn, 0), 0, 0, 0, dt)
-		end
+		beast:pose(if row.Star and StarCrate.on() then away else Stage.At * CFrame.Angles(0, -0.5 + turn, 0), 0, 0, 0, dt)
 	end
 	for _, extra in s.Extras do
 		extra.T += dt
@@ -571,11 +566,14 @@ function Crate.step(dt: number)
 		local at = extra.From:Lerp(Stage.At * extra.Side, k) + Vector3.new(0, math.sin(k * math.pi) * 6, 0)
 		extra.Beast:pose(CFrame.new(at) * CFrame.Angles(0, extra.Side.X * 0.035, 0), 0, 0, 0, dt)
 	end
-	shot(dt)
-	if s.Starred then
-		StarCrate.step(dt, (Workspace.CurrentCamera :: Camera).CFrame.Position)
+	local flown = row.Star and StarCrate.on()
+	if not flown then
+		shot(dt)
+		owner(dt)
 	end
-	owner(dt)
+	if s.Starred then
+		StarCrate.step(dt)
+	end
 	Stage.step(dt, middle())
 	Crate.Beat = os.clock()
 end

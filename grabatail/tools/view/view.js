@@ -62,7 +62,7 @@ window.render = async (i) => {
   if (s.light) mood(s); else if (s.day) shade(s, { ...DAY, ...s.day });
   const pics = [];
   const seek = n => { if (Array.isArray(n)) n.forEach(seek); else if (n && typeof n === 'object') { if (typeof n.img === 'string') pics.push(n.img); if (n.k2) seek(n.k2); } };
-  [s.screens, s.boards, s.plates, s.puffs, s.decals].forEach(seek);
+  [s.screens, s.boards, s.plates, s.puffs, s.decals, s.panels].forEach(seek);
   await loadImages(pics);
   const W = s.w || 1280, H = s.h || 720;
   renderer.setPixelRatio(window.devicePixelRatio);
@@ -70,6 +70,11 @@ window.render = async (i) => {
   const scene = new THREE.Scene();
   const sky = new THREE.Color(s.sky || '#9fdcf7');
   if (!s.clear) scene.background = sky;
+  if (s.dome && s.dome[0] && s.dome[0].startsWith('file:')) {
+    const [side, sun, up, dn] = s.dome.map(n => '/img/' + n.slice(5) + '.png');
+    const t = await new THREE.CubeTextureLoader().loadAsync([side, side, up, dn, side, sun]);
+    t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
+  }
   document.documentElement.style.background = document.body.style.background = s.clear ? 'transparent' : '';
   if (s.fog) scene.fog = new THREE.Fog(new THREE.Color(s.fogColor || s.sky || '#9fdcf7'), s.fog[0], s.fog[1]);
   const amb = new THREE.HemisphereLight(new THREE.Color(s.ambTop || '#ffffff'), new THREE.Color(s.ambBottom || '#b9a98f'), s.amb || 2.3);
@@ -107,7 +112,7 @@ window.render = async (i) => {
         const over = new THREE.Mesh(src.geometry, new THREE.MeshBasicMaterial({ color: col(it.glow[0]), transparent: true, opacity: it.glow[1], depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
         over.matrixAutoUpdate = false; over.matrix.copy(M); scene.add(over);
         const bb = src.geometry.boundingBox, c = bb.getCenter(new THREE.Vector3()), z = bb.getSize(new THREE.Vector3());
-        const real = it.size || [z.x, z.y, z.z], g = [0, 1, 2].map(i => 1 + .34 / Math.max(real[i], .5));
+        const real = it.size || [z.x, z.y, z.z], g = [0, 1, 2].map(i => 1 + (Math.max(...real) > 40 ? 3 : .34) / Math.max(real[i], .5));
         const line = new THREE.Mesh(src.geometry, new THREE.MeshBasicMaterial({ color: col(it.glow[2]), side: THREE.BackSide }));
         line.matrixAutoUpdate = false; line.matrix.copy(M).multiply(new THREE.Matrix4().makeTranslation(c.x, c.y, c.z)).multiply(new THREE.Matrix4().makeScale(...g)).multiply(new THREE.Matrix4().makeTranslation(-c.x, -c.y, -c.z)); scene.add(line);
       }
@@ -137,6 +142,12 @@ window.render = async (i) => {
     const q = new THREE.BufferGeometry().setFromPoints(pts); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); q.setIndex([0, 1, 2, 0, 2, 3]);
     scene.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: t, color: b.k, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })));
   }
+  for (const p of asList(s.panels)) {
+    const src = tint(p.img, null, p.k); if (!src || p.a <= 0) continue;
+    const t = await new THREE.TextureLoader().loadAsync(src); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(p.tile, p.tile);
+    const q = new THREE.BufferGeometry().setFromPoints(p.q.map(v => new THREE.Vector3(...v))); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2)); q.setIndex([0, 1, 2, 0, 2, 3]);
+    scene.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: p.a, depthWrite: false, side: THREE.DoubleSide, fog: false })));
+  }
   renderer.domElement.style.filter = s.drama ? `saturate(${s.drama[0]}) contrast(${s.drama[1]}) brightness(${s.drama[2]})` : '';
   const seen = {};
   for (const p of asList(s.puffs)) {
@@ -147,7 +158,7 @@ window.render = async (i) => {
       const q = new THREE.Mesh(new THREE.PlaneGeometry(p.s, p.s).rotateZ(p.r).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: p.a, depthWrite: false, side: THREE.DoubleSide }));
       q.position.set(...p.at); scene.add(q); continue;
     }
-    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: p.a, depthWrite: false, rotation: p.r }));
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, opacity: p.a, depthWrite: false, rotation: p.r, blending: p.add ? THREE.AdditiveBlending : THREE.NormalBlending, fog: !p.add }));
     m.position.set(...p.at); m.scale.set(p.s, p.h || p.s, 1); scene.add(m);
   }
   const cam = new THREE.PerspectiveCamera(s.cam.fov || 50, W / H, .1, 6000);

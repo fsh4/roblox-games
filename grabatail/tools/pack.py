@@ -37,7 +37,7 @@ return table.concat(out, "#")
 
 
 def batch(items):
-    rows = ", ".join('{ %d, "%s", %s }' % (i["id"], n, "true" if n[0] in "WH" else "false") for n, i in items)
+    rows = ", ".join('{ %d, "%s", %s }' % (i["id"], n, "true" if n[0] in "WH" or n == "A_GiantWhale" else "false") for n, i in items)
     task, lines = cloud.run_luau(LUAU % rows, None, 200)
     out = {}
     if task["state"] != "COMPLETE":

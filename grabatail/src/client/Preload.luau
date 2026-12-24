@@ -64,6 +64,9 @@ local function world(index: number): { any }
 	for _, info in Animals.List do
 		if info.World == name or (index == 1 and info.Name == "Unicorn") then
 			table.insert(list, library:FindFirstChild("A_" .. info.Name))
+			if info.Name == "StarWhale" then
+				table.insert(list, library:FindFirstChild("A_GiantWhale"))
+			end
 		end
 	end
 	return list

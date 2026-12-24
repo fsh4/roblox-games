@@ -157,7 +157,7 @@ local function perform()
 	end
 	local mount = now.Mount
 	if now.Kind == "Full" then
-		local cast = { Name = mount.Name, Variant = mount.Variant, Beast = ride.Beast, Root = ride.Root, Pose = ride.Pose, Character = me.Character, Color = Util.hex(Animals.Variants[mount.Variant].Color) }
+		local cast = { Name = mount.Name, Variant = mount.Variant, Beast = ride.Beast, Rope = ride.Rope, Root = ride.Root, Pose = ride.Pose, Character = me.Character, Color = Util.hex(Animals.Variants[mount.Variant].Color) }
 		if Cutscene.play(mount.Name, cast, function()
 			resume()
 			if now.New then

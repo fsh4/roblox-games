@@ -42,10 +42,12 @@ local function whale(variant)
 end
 
 ride(5)
+sim.S += 160
+World.run(0.1)
 whale(1)
 check("a first whale gets the full scene", Cutscene.On)
 local held, from = sim.S, Engine.Time
-local at = { 0.3, 0.68, 0.85, 1.25, 1.75, 2.15, 2.55, 2.85, 3.05, 3.3, 3.6, 3.95, 4.15, 4.6, 5, 5.3, 5.62, 5.8 }
+local at = { 0.03, 0.4, 0.68, 0.85, 1.2, 1.5, 1.62, 1.9, 2.25, 2.6, 3.0, 3.5, 3.62, 3.9, 4.25, 4.4, 4.75, 5.1, 5.35, 5.65, 6.05, 6.5, 6.95, 7.15, 7.5, 8.0, 8.4, 8.7, 8.9, 9.05, 9.4, 9.8 }
 local now = 1 / 30
 for index, t in at do
 	World.run(t - now, 60)
@@ -55,7 +57,7 @@ end
 World.run(0.6, 60)
 check("the scene ends by itself", not Cutscene.On)
 check("the ride waited", sim.S - held < 60, sim.S - held)
-World.snapshot("w19", p)
+World.snapshot("w33", p)
 World.run(1, 30)
 check("still riding", Run.State == "Run" and sim.Phase ~= "Over", sim.Phase)
 check("no colour filter left", Cutscene.Drama.Enabled == false)
@@ -63,7 +65,7 @@ sim.Grip = sim.Max
 whale(1)
 check("a second whale gets the short one", not Cutscene.On)
 World.run(0.25, 30)
-World.snapshot("w20", p)
+World.snapshot("w34", p)
 World.run(1, 30)
 World.within(ctx, function()
 	Run.reset()
@@ -125,12 +127,13 @@ World.within(ctx, function()
 	end)
 end)
 from, now = Engine.Time, 0
-for index, t in { 1.1, 1.7, 2.2, 2.65, 2.85, 3.05, 3.3, 3.6, 3.85, 4.1, 4.6, 5.4 } do
+for index, t in { 1.1, 1.7, 2.2, 2.5, 2.8, 3.1, 3.3, 3.6, 4.1, 4.7, 5.0, 5.4, 6.0, 6.5, 6.8, 7.3, 7.9, 8.3, 8.8, 9.2, 9.8, 10.3, 10.6, 10.8, 11.1, 11.8 } do
 	World.run(t - now, 60)
 	now = t
 	World.snapshot("c" .. index, p)
 end
 World.run(4)
+check("no filter after the crate", Cutscene.Drama.Enabled == false)
 check("the crate ends", done ~= nil)
 print("crate", done and math.floor((done - from) * 100) / 100)
 World.within(ctx, Crate.clear)
