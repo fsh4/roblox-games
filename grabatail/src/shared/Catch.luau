@@ -3,7 +3,7 @@ local Animals = require(script.Parent.Animals)
 local Config = require(script.Parent.Config)
 local Herd = require(script.Parent.Herd)
 
-export type Pet = { Id: number, Name: string, Variant: number, Size: number, Odds: number, Barn: boolean? }
+export type Pet = { Id: number, Name: string, Variant: number, Size: number, Odds: number, Barn: boolean?, Tag: string? }
 export type Count = { Metres: number, Perfects: number, Glove: number, Friends: number, Pass: boolean, Stampede: boolean, Fell: boolean, Tenth: boolean?, Giant: boolean?, Times: number? }
 
 local Catch = {}

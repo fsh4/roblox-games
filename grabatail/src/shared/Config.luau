@@ -1,7 +1,10 @@
 --!strict
 return {
 	Title = "GRAB A TAIL",
-	SaveKey = "tails_v1",
+	SaveKey = "tails_v2",
+	OldKey = "tails_v1",
+	BoardKey = "tails_v1",
+	Trade = { Grip = 1500, Most = 6, Ask = 20, Each = 4, Still = 1.5, Count = 3 },
 	Walk = 20,
 	Half = 24,
 	Piece = 200,

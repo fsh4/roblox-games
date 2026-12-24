@@ -113,6 +113,7 @@ local function pet(profile, id, name)
 	table.insert(profile.Pets, { Id = id, Name = name, Variant = 1, Size = 1, Odds = 5 })
 	profile.NextId = math.max(profile.NextId, id + 1)
 end
+pt.Trained, pb.Trained = Config.Trade.Grip, Config.Trade.Grip
 pet(pt, 500, "Lion")
 pet(pt, 501, "Pig")
 pet(pb, 600, "Cow")

@@ -440,6 +440,14 @@ method("MessagingService", "PublishAsync", function(_, topic, data)
 end)
 method("MessagingService", "SubscribeAsync", function(_, topic, fn)
 	Engine.Topics[topic] = { fn, Engine.Context }
+	return { Disconnect = function()
+		Engine.Topics[topic] = nil
+	end }
+end)
+local guids = 0
+method("HttpService", "GenerateGUID", function()
+	guids += 1
+	return string.format("%08x-1111-4111-8111-%012x", guids * 7919, guids)
 end)
 method("HttpService", "JSONEncode", function(_, value)
 	return require("@lune/serde").encode("json", value)
@@ -552,11 +560,19 @@ end
 
 Engine.Stores = {}
 local function storeObject(name)
-	local values = Engine.Stores[name] or {}
-	Engine.Stores[name] = values
+	local values = setmetatable({}, {
+		__index = function(_, key)
+			return Engine.Stores[name] and Engine.Stores[name][key]
+		end,
+		__newindex = function(_, key, value)
+			Engine.Stores[name] = Engine.Stores[name] or {}
+			Engine.Stores[name][key] = value
+		end,
+	})
+	Engine.Stores[name] = Engine.Stores[name] or {}
 	local object = {}
 	function object:UpdateAsync(key, fn)
-		if Engine.StoreDown then
+		if Engine.StoreDown or (Engine.StoreFault and Engine.StoreFault(name, key, "before")) then
 			error("DataStore down")
 		end
 		task.wait(0.1)
@@ -564,8 +580,12 @@ local function storeObject(name)
 		local result = fn(old and check(old, 0))
 		if result ~= nil then
 			values[key] = check(result, 0)
+			if Engine.StoreFault and Engine.StoreFault(name, key, "after") then
+				error("DataStore answer lost")
+			end
+			return check(result, 0), {}
 		end
-		return result
+		return nil
 	end
 	function object:GetAsync(key)
 		if Engine.StoreDown then
@@ -585,7 +605,7 @@ local function storeObject(name)
 			error("DataStore down")
 		end
 		local list = {}
-		for key, value in values do
+		for key, value in Engine.Stores[name] or {} do
 			table.insert(list, { key = key, value = value })
 		end
 		table.sort(list, function(a, b)
@@ -599,6 +619,7 @@ local function storeObject(name)
 	end
 	return object
 end
+method("DataStoreOptions", "SetExperimentalFeatures", function() end)
 method("DataStoreService", "GetDataStore", function(_, name)
 	return storeObject(name)
 end)

@@ -9,7 +9,9 @@ local Config = require(Shared.Config)
 local Catch = require(Shared.Catch)
 local Quests = require(Shared.Quests)
 local Worlds = require(Shared.Worlds)
+local ProfileStore = require(script.Parent.ProfileStore) :: any
 
+export type Held = { Id: string, With: number, Give: { Catch.Pet }, Take: { Catch.Pet } }
 export type Profile = {
 	Version: number,
 	Long: boolean,
@@ -46,11 +48,12 @@ export type Profile = {
 	Invites: number,
 	Quest: { Day: number, Rows: { Quests.Row } },
 	Codes: { [string]: boolean },
+	Rev: number,
+	Held: Held?,
 }
 
 local Data = {}
-local LOCK = 1800
-local AUTO = 120
+local LOCK, AUTO, WAIT = 1800, 120, 80
 local VERSION = 4
 local OLD = { 0, 2500, 7000, 13500, 22000, 33000 }
 
@@ -60,22 +63,16 @@ local function fresh(): Profile
 		Long = true, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Grabs = 0,
 		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true, Show = 1 }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Friends = 0, Joined = os.time(),
 		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0, Crates = 0, Shiny = false, Bar = 1,
-		Boost = {}, Rebirths = 0, Host = 0, Thanked = false, Guests = {}, Invites = 0, Quest = { Day = 0, Rows = {} }, Codes = {},
+		Boost = {}, Rebirths = 0, Host = 0, Thanked = false, Guests = {}, Invites = 0, Quest = { Day = 0, Rows = {} }, Codes = {}, Rev = 0,
 	}
 end
 
-local store: DataStore?
-do
-	local ok, result = pcall(function()
-		return DataStoreService:GetDataStore(Config.SaveKey)
-	end)
-	if ok then
-		store = result
-	end
-end
+ProfileStore.SetConstant("AUTO_SAVE_PERIOD", AUTO)
+local store = ProfileStore.New(Config.SaveKey, {})
 
-type Slot = { Profile: Profile, Live: boolean, Saved: number, Ready: boolean }
+type Slot = { Profile: Profile, Live: boolean, Box: any }
 local slots: { [Player]: Slot } = {}
+local going: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local ready = Instance.new("BindableEvent")
 Data.Ready = ready.Event
 
@@ -107,67 +104,110 @@ local function fill(profile: any): Profile
 	return profile
 end
 
-local function write(player: Player, release: boolean): boolean
-	local slot = slots[player]
-	if not slot or not slot.Live or not store then
-		return false
+local function single(profile: Profile)
+	local seen: { [string]: boolean } = {}
+	for index = #profile.Pets, 1, -1 do
+		local tag = profile.Pets[index].Tag
+		if tag then
+			if seen[tag] then
+				table.remove(profile.Pets, index)
+			end
+			seen[tag] = true
+		end
 	end
+end
+
+local function former(player: Player): (boolean, any)
 	local key = "u" .. player.UserId
-	slot.Profile.Seen = os.time()
-	for try = 1, 4 do
-		local ok, result = pcall(function()
-			return (store :: DataStore):UpdateAsync(key, function(old: any)
-				if old and old.Lock and old.Lock.Job ~= game.JobId and os.time() - old.Lock.At < LOCK then
-					return nil
-				end
-				return { Profile = slot.Profile, Lock = if release then nil else { Job = game.JobId, At = os.time() } }, { player.UserId }
+	for try = 1, 8 do
+		local old: any
+		local ok = pcall(function()
+			DataStoreService:GetDataStore(Config.OldKey):UpdateAsync(key, function(value: any)
+				old = value
+				return nil
 			end)
 		end)
-		if ok then
-			if result == nil then
-				slot.Live = false
-				player:Kick("Your save is open on another server. Please rejoin.")
-			end
-			slot.Saved = os.clock()
-			return result ~= nil
+		if player.Parent == nil then
+			return false, nil
 		end
-		task.wait(try * 1.5)
+		if ok and not (try < 7 and old and old.Lock and os.time() - old.Lock.At < LOCK) then
+			return true, if old then old.Profile else nil
+		end
+		task.wait(if ok then 2 else try)
 	end
-	return false
+	return false, nil
+end
+
+local function leave(player: Player)
+	if going[player] or not slots[player] then
+		return
+	end
+	going[player] = true
+	for _, fn in Data.Leaving do
+		local ok, problem = pcall(fn, player)
+		if not ok then
+			warn(problem)
+		end
+	end
+	slots[player].Profile.Seen = os.time()
 end
 
 local function open(player: Player)
 	local key = "u" .. player.UserId
-	local profile: Profile?
-	local live = false
-	if store then
-		for try = 1, 7 do
-			local busy = false
-			local ok, result = pcall(function()
-				return (store :: DataStore):UpdateAsync(key, function(old: any)
-					if old and old.Lock and old.Lock.Job ~= game.JobId and os.time() - old.Lock.At < LOCK and try < 6 then
-						busy = true
-						return nil
-					end
-					return { Profile = if old and old.Profile then old.Profile else fresh(), Lock = { Job = game.JobId, At = os.time() } }, { player.UserId }
-				end)
-			end)
-			if player.Parent == nil then
-				return
+	local began, faults = os.clock(), 0
+	local watch = ProfileStore.OnError:Connect(function(_, _, bad)
+		if bad == key then
+			faults += 1
+		end
+	end)
+	local fine, box = pcall(function()
+		return store:StartSessionAsync(key, {
+			Cancel = function()
+				return player.Parent ~= Players or os.clock() - began > WAIT or faults > 4
+			end,
+		})
+	end)
+	watch:Disconnect()
+	if not fine then
+		box = nil
+	end
+	if box and box.Data.Version == nil then
+		local ok, old = former(player)
+		if ok and box:IsActive() then
+			for name, value in old or fresh() do
+				box.Data[name] = value
 			end
-			if ok and result then
-				profile = (result :: any).Profile
-				live = true
-				break
-			end
-			task.wait(if busy then 2 else try)
+			fill(box.Data)
+		else
+			box:EndSession()
+			box = nil
 		end
 	end
-	local slot: Slot = { Profile = fill(profile or fresh()), Live = live, Saved = os.clock(), Ready = true }
-	slots[player] = slot
-	if not live then
+	if player.Parent ~= Players then
+		if box then
+			box:EndSession()
+		end
+		return
+	end
+	local slot: Slot
+	if box and box:IsActive() then
+		box:AddUserId(player.UserId)
+		single(fill(box.Data))
+		slot = { Profile = box.Data, Live = true, Box = box }
+		box.OnLastSave:Connect(function()
+			leave(player)
+		end)
+		box.OnSessionEnd:Connect(function()
+			slot.Live = false
+			if player.Parent == Players and not ProfileStore.IsClosing then
+				player:Kick("Your save is open on another server. Please rejoin.")
+			end
+		end)
+	else
+		slot = { Profile = fill(fresh()), Live = false, Box = nil }
 		player:SetAttribute("NoSave", true)
 	end
+	slots[player] = slot
 	ready:Fire(player, slot.Profile)
 end
 
@@ -183,22 +223,55 @@ function Data.wait(player: Player): Profile?
 	return Data.get(player)
 end
 
-function Data.save(player: Player): boolean
-	return write(player, false)
-end
-
 function Data.live(player: Player): boolean
 	local slot = slots[player]
-	return slot ~= nil and slot.Live
+	return slot ~= nil and slot.Live and slot.Box:IsActive()
+end
+
+function Data.save(player: Player): boolean
+	local slot = slots[player]
+	if not slot or not Data.live(player) then
+		return false
+	end
+	slot.Profile.Seen = os.time()
+	slot.Profile.Rev += 1
+	local goal = slot.Profile.Rev
+	local function done(): boolean
+		return (slot.Box.LastSavedData.Rev or 0) >= goal
+	end
+	for try = 1, 4 do
+		if not slot.Box:IsActive() then
+			break
+		end
+		local over = false
+		local faults = ProfileStore.OnError:Connect(function(_, _, bad)
+			over = over or bad == slot.Box.Key
+		end)
+		slot.Box:Save()
+		local limit = os.clock() + 8
+		while not done() and not over and os.clock() < limit do
+			task.wait(0.05)
+		end
+		faults:Disconnect()
+		if done() then
+			return true
+		end
+		task.wait(try)
+	end
+	return done()
 end
 
 Data.Leaving = {} :: { (Player) -> () }
 
 local function close(player: Player)
-	for _, fn in Data.Leaving do
-		fn(player)
+	local slot = slots[player]
+	if not slot then
+		return
 	end
-	write(player, true)
+	leave(player)
+	if slot.Box then
+		slot.Box:EndSession()
+	end
 	slots[player] = nil
 end
 
@@ -211,31 +284,6 @@ function Data.start()
 		add(player)
 	end
 	Players.PlayerRemoving:Connect(close)
-	game:BindToClose(function()
-		local left = 0
-		for _, player in Players:GetPlayers() do
-			left += 1
-			task.spawn(function()
-				close(player)
-				left -= 1
-			end)
-		end
-		local limit = os.clock() + 25
-		while left > 0 and os.clock() < limit do
-			task.wait(0.1)
-		end
-	end)
-	task.spawn(function()
-		while true do
-			task.wait(10)
-			for player, slot in slots do
-				if os.clock() - slot.Saved > AUTO then
-					slot.Saved = os.clock()
-					task.spawn(write, player, false)
-				end
-			end
-		end
-	end)
 end
 
 return Data

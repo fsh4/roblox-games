@@ -23,7 +23,7 @@ function World.load(path, view, touch)
 	camera.CFrame = CFrame.new(0, 12, 74)
 	camera.FieldOfView = 70
 	camera.ViewportSize = roblox.Vector2.new(view and view[1] or 1280, view and view[2] or 720)
-	game.JobId = "job-1"
+	game.JobId, game.PlaceId = "job-1", 17581720949
 	local input = game:GetService("UserInputService")
 	input.TouchEnabled, input.KeyboardEnabled, input.MouseEnabled, input.GamepadEnabled = touch == true, not touch, not touch, false
 	World.game = game

@@ -211,54 +211,90 @@ World.leave(b)
 World.run(1.5)
 check("leader leaves: guest gets a result", Runs.Live[a] == nil and la.n.Result == results + 2, la.n.Result)
 local kept = Engine.Stores[store].u12
-check("leader's ride is saved with the animal", kept.Profile.Runs == 1 and kept.Profile.Bar == 1 and kept.Profile.Best >= 300 and #kept.Profile.Pets == 1 and kept.Lock == nil)
+check("leader's ride is saved with the animal", kept.Data.Runs == 1 and kept.Data.Bar == 1 and kept.Data.Best >= 300 and #kept.Data.Pets == 1 and kept.MetaData.ActiveSession == nil)
 
 pa.Pets = {}
 local coins, best = pa.Coins, pa.Best
 World.leave(a)
 World.run(1.5)
 local saved = Engine.Stores[store].u11
-check("saved on leave, lock released", saved.Profile.Coins == coins and saved.Lock == nil)
+check("saved on leave, lock released", saved.Data.Coins == coins and saved.MetaData.ActiveSession == nil)
 a = World.join(11, "Ada")
 World.run(2)
 check("progress restored", Data.get(a).Coins == coins and Data.get(a).Best == best and #Data.get(a).Worn == Config.Wear and Data.get(a).Glove == "Garden")
 World.leave(a)
 World.run(1.5)
 
-Engine.Stores[store].u11.Lock = { Job = "other", At = os.time() + 1e9 }
+local meta = Engine.Stores[store].u11.MetaData
+meta.ActiveSession = { 17581720949, "job-2", "elsewhere" }
 a = World.join(11, "Ada")
 World.run(6)
 check("waits while another server holds the save", Data.get(a) == nil)
-Engine.Stores[store].u11.Lock = nil
-World.run(4)
+check("asks the other server to let go", Engine.Messages[#Engine.Messages][1] == "PS_elsewhere")
+Engine.Stores[store].u11.MetaData.ActiveSession = nil
+World.run(12)
 check("then loads it", Data.get(a) and Data.get(a).Coins == coins)
-Engine.Stores[store].u11.Lock = { Job = "other", At = os.time() + 1e9 }
+Engine.Stores[store].u11.MetaData.ActiveSession = { 17581720949, "job-2", "elsewhere" }
 Data.get(a).Coins = 1
 World.within(World.serverContext, function()
 	Engine.task.spawn(Data.save, a)
 end)
 World.run(1)
-check("never writes over another server", Engine.Stores[store].u11.Profile.Coins == coins and Engine.Kicked ~= nil and not Data.live(a))
+check("never writes over another server", Engine.Stores[store].u11.Data.Coins == coins and Engine.Kicked ~= nil and not Data.live(a))
 World.leave(a)
 World.run(1)
-Engine.Stores[store].u11.Lock = nil
+Engine.Stores[store].u11.MetaData.ActiveSession = nil
+
+local old = { Coins = 777, Trained = 50, Best = 9000, Long = true, Version = 4, Pets = { { Id = 1, Name = "Cow", Variant = 1, Size = 1, Odds = 2 } }, NextId = 2, Slots = 8 }
+Engine.Stores[Config.OldKey] = { u51 = { Profile = old }, u52 = { Profile = table.clone(old), Lock = { Job = "old", At = meta.LastUpdate } } }
+local movers = { World.join(51, "Old"), World.join(52, "Busy") }
+World.run(3)
+check("an old save moves over", Data.get(movers[1]).Coins >= 777 and #Data.get(movers[1]).Pets == 1 and Data.get(movers[1]).Slots == 8)
+check("the old save stays as it was", Engine.Stores[Config.OldKey].u51.Profile.Coins == 777)
+check("an old server may finish first", Data.get(movers[2]) == nil)
+Engine.Stores[Config.OldKey].u52 = { Profile = { Coins = 900, Version = 4, Long = true } }
+World.run(4)
+check("then its last save is taken", Data.get(movers[2]) and Data.get(movers[2]).Coins == 900)
+Data.get(movers[2]).Coins = 5
+World.leave(movers[2])
+World.run(2)
+movers[2] = World.join(52, "Busy")
+World.run(2)
+check("the move happens once", Data.get(movers[2]).Coins == 5)
+Engine.StoreFault = function(name)
+	return name == Config.OldKey
+end
+Engine.Stores[Config.OldKey].u53 = { Profile = { Coins = 123, Version = 4, Long = true } }
+local lost = World.join(53, "Lost")
+World.run(40)
+check("no blank start when the old save cannot be read", lost:GetAttribute("NoSave") == true and not Data.live(lost))
+Engine.StoreFault = nil
+World.leave(lost)
+World.run(2)
+lost = World.join(53, "Lost")
+World.run(3)
+check("it is read the next time", Data.get(lost).Coins == 123 and Data.live(lost))
+for _, player in { lost, movers[1], movers[2] } do
+	World.leave(player)
+end
+World.run(2)
 
 Engine.StoreDown = true
 a = World.join(11, "Ada")
-World.run(40)
+World.run(60)
 check("plays without saving when the store is down", Data.get(a) and a:GetAttribute("NoSave") == true)
 Engine.StoreDown = false
 Data.get(a).Coins = 7
 World.leave(a)
 World.run(8)
-check("a blank profile never replaces a save", Engine.Stores[store].u11.Profile.Coins == coins, Engine.Stores[store].u11.Profile.Coins)
+check("a blank profile never replaces a save", Engine.Stores[store].u11.Data.Coins == coins, Engine.Stores[store].u11.Data.Coins)
 
 a = World.join(11, "Ada")
 World.run(2)
 Data.get(a).Coins = 4242
 Engine.in_(World.serverContext, Engine.CloseHandler)
 World.run(3)
-check("shutdown saves", Engine.Stores[store].u11.Profile.Coins == 4242 and Engine.Stores[store].u11.Lock == nil)
+check("shutdown saves", Engine.Stores[store].u11.Data.Coins == 4242 and Engine.Stores[store].u11.MetaData.ActiveSession == nil)
 World.run(80)
 World.within(World.serverContext, function()
 	World.server("Badges").reached(a, 8600)

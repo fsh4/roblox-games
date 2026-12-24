@@ -134,7 +134,7 @@ pig.Barn = nil
 World.leave(a)
 World.run(1.5)
 check("the pen is free again", lb.PenGone and lb.PenGone[1] == 1)
-Engine.Stores[store].u21.Profile.Seen -= 3600
+Engine.Stores[store].u21.Data.Seen -= 3600
 a, la, pa = Suite.arrive(21, "Ada")
 local away = rate * 3600 * Config.Pen.AwayRate
 check("animals earn a little while you are away", la.Profile and math.abs(la.Profile[1].Away - away) <= rate * 3 and pa.Coins >= 1000 + away - rate * 3, la.Profile and la.Profile[1].Away)
@@ -142,7 +142,7 @@ check("and stay in the pen", #pa.Pets == 1 and pa.Pets[1].Name == "Pig" and a:Ge
 
 World.leave(b)
 World.run(1.5)
-local before = Engine.Stores[store].u22.Profile
+local before = Engine.Stores[store].u22.Data
 before.Version, before.Slots, before.Long, before.Best = 2, 10, nil, 7000
 b, lb, pb = Suite.arrive(22, "Ben")
 check("an old save keeps its level and gets the two new places", pb.Slots == 12 and pb.Version == 4, pb.Slots)
@@ -165,5 +165,5 @@ for _, player in crowd do
 end
 check("six players, six pens", not twice and not taken[1] and not taken[2])
 World.run(70)
-check("boards filled", Engine.Stores[store .. "_Pen"] and next(Engine.Stores[store .. "_Pen"]) ~= nil)
+check("boards filled", Engine.Stores[Config.BoardKey .. "_Pen"] and next(Engine.Stores[Config.BoardKey .. "_Pen"]) ~= nil)
 Suite.finish()

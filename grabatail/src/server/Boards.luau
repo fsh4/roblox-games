@@ -15,7 +15,7 @@ local names: { [number]: string } = {}
 
 local function store(key: string): OrderedDataStore?
 	local ok, result = pcall(function()
-		return DataStoreService:GetOrderedDataStore(Config.SaveKey .. "_" .. key)
+		return DataStoreService:GetOrderedDataStore(Config.BoardKey .. "_" .. key)
 	end)
 	return if ok then result else nil
 end
