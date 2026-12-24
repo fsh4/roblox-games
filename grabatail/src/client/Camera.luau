@@ -1,5 +1,6 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -15,6 +16,21 @@ local clock = 0
 local roll = 0
 
 export type Shot = { Eye: Vector3, Aim: Vector3, Fov: number, Rate: number, Roll: number? }
+
+local LOW = 0.8
+
+function Camera.over()
+	local camera = Workspace.CurrentCamera :: Camera
+	local at, focus = camera.CFrame, camera.Focus.Position
+	if camera.CameraType == Enum.CameraType.Custom and at.Position.Y < LOW and focus.Y > LOW + 0.4 then
+		local k = (focus.Y - LOW) / (focus.Y - at.Position.Y)
+		camera.CFrame = at.Rotation + focus:Lerp(at.Position, k)
+	end
+end
+
+function Camera.guard()
+	RunService:BindToRenderStep("Over", Enum.RenderPriority.Camera.Value + 1, Camera.over)
+end
 
 function Camera.cut()
 	fresh = true

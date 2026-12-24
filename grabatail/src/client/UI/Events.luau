@@ -8,12 +8,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Season = require(Shared.Season)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
+local Spare = require(script.Parent.Parent.Spare)
 local Store = require(script.Parent.Parent.Store)
 local Kit = require(script.Parent.Kit)
 local Icons = require(script.Parent.Icons)
 local Theme = require(script.Parent.Theme)
 
-export type Now = { On: boolean, Left: number, Line: string?, Color: string?, Sign: string?, Text: string? }
+export type Now = { On: boolean, Left: number, Line: string?, Color: string?, Sign: string?, Text: string?, Calm: boolean? }
 type Event = { Root: Frame, Icon: ImageLabel, Sign: ImageLabel, Time: TextLabel, Line: TextLabel, Read: (number) -> Now?, Was: boolean, Since: number, Shown: string }
 
 local Events = { Place = "" }
@@ -66,7 +67,7 @@ function Events.step(all: boolean?)
 	local x = 0
 	for _, event in list do
 		local state = event.Read(now)
-		local open = state ~= nil and (state.On or Events.Place == "Hub")
+		local open = state ~= nil and ((state.On and not state.Calm) or Events.Place == "Hub")
 		event.Root.Visible = open
 		if open and state then
 			event.Root.Position = UDim2.new(1, -x, 1, 0)
@@ -78,7 +79,7 @@ function Events.step(all: boolean?)
 				event.Since = os.clock()
 				Kit.pop(event.Root, 0.5)
 			end
-			event.Icon.Rotation = if state.On and not GuiService.ReducedMotionEnabled then math.sin(os.clock() * 14) * 9 else 0
+			event.Icon.Rotation = if state.On and not state.Calm and not GuiService.ReducedMotionEnabled then math.sin(os.clock() * 14) * 9 else 0
 			local sign = if state.On then state.Sign or "" else ""
 			if event.Shown ~= sign then
 				event.Shown = sign
@@ -109,6 +110,14 @@ Events.add("Season", "Reindeer:N", function(now)
 	end
 	local left = season.Till - now
 	return { On = false, Left = left, Text = if left > 86400 then math.ceil(left / 86400) .. " days" else nil }
+end)
+
+Events.add("Spare", "Chance", function()
+	if not Store.Profile or not Store.Profile.Spare or Store.Profile.Runs < 1 then
+		return nil
+	end
+	local have = Spare.count()
+	return { On = have > 0, Calm = true, Left = Spare.left(), Color = "ff8fb8", Text = if have > 0 then "x" .. have else Spare.wait() }
 end)
 
 local function boost(kind: string): (number) -> Now?

@@ -25,6 +25,7 @@ local Pen = require(script.Parent.Pen)
 local Pose = require(script.Parent.Pose)
 local Script = require(script.Parent.CrateScript)
 local Audio = require(script.Parent.Sound)
+local Cutscene = require(script.Parent.Cutscene)
 local StarCrate = require(script.Parent.Scenes.StarCrate)
 local Stage = require(script.Parent.Stage)
 local Store = require(script.Parent.Store)
@@ -413,11 +414,14 @@ function Crate.play(list: { any }, done: () -> ())
 		local full = wanted(pet, item.New == true)
 		local gold = item.Count ~= nil and item.Count.Tenth == true
 		local tier = Script.tier(pet.Odds)
-		local star = full and not starred and pet.Name == "StarWhale"
+		local star = full and not starred and Cutscene.has(pet.Name)
 		if star then
 			starred = true
-			local odds = Animals.Variants[pet.Variant].Odds
-			StarCrate.ready(pet.Variant, item.New == true or (odds > 0 and odds < 0.01))
+			local long = Cutscene.fresh(pet.Name, pet.Variant, item.New == true)
+			StarCrate.ready(pet.Name, pet.Variant, long)
+			if long then
+				Cutscene.note(pet.Name)
+			end
 		end
 		rows[index] = { Pet = pet, How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Hype = hype and full, Star = star, Beats = Script.make(pet, tier, full, index == 1, index == #list, hype, if star then StarCrate.Time else nil) }
 		limit += rows[index].Beats[#rows[index].Beats].At

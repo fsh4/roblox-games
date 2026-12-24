@@ -42,6 +42,8 @@ shelf.Parent = SoundService
 local pools: { [string]: { Sound } } = {}
 local loops: { [string]: Sound } = {}
 local lastAt: { [string]: number } = {}
+local turns: { [Sound]: number } = {}
+local FADE = 0.45
 
 local function make(name: string): Sound?
 	local record = Recordings.Effects[name]
@@ -67,6 +69,15 @@ local function start(sound: Sound, name: string, loud: number, pitch: number)
 	sound.PlaybackSpeed = pitch
 	sound.TimePosition = if record then record.From else 0
 	sound:Play()
+	if record and record.To - record.From > 2 then
+		local mine = (turns[sound] or 0) + 1
+		turns[sound] = mine
+		task.delay((record.To - record.From) / pitch - FADE, function()
+			if turns[sound] == mine and sound.Playing then
+				TweenService:Create(sound, TweenInfo.new(FADE), { Volume = 0 }):Play()
+			end
+		end)
+	end
 end
 
 function Audio.warm(names: { string }): { Sound }

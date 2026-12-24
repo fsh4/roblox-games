@@ -6,10 +6,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Products = require(Shared.Products)
+local Net = require(script.Parent.Parent.Net)
 local Cards = require(script.Parent.Cards)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
 local Shop = require(script.Parent.Shop)
+local Spare = require(script.Parent.Parent.Spare)
 local Theme = require(script.Parent.Theme)
 
 local Chance = {}
@@ -34,11 +36,15 @@ local function settle(yes: boolean)
 	end
 end
 
+local later = Kit.text(body, { Text = "", Size = 34, Color = Theme.Gold, At = UDim2.new(1, -560, 1, -166), Box = UDim2.fromOffset(560, 36), Name = "Later" })
+local free = Kit.button(body, { W = 560, H = 124, Paint = "Lime", Text = "Jump back  FREE", TextSize = 56, TextAt = UDim2.fromOffset(112, -1), TextBox = UDim2.new(1, -124, 1, 0), Icon = "Chance", IconSize = 128, IconAt = UDim2.fromOffset(66, 54), Shine = 3, At = UDim2.fromScale(1, 1), Anchor = Vector2.new(1, 1), Name = "Free" }, function()
+	settle(true)
+	Net.send("Spare", true)
+end)
 local go = Kit.button(body, { W = 560, H = 124, Paint = "Lime", Text = "Jump back  " .. Shop.robux(item.Price), TextSize = 58, Shine = 3, At = UDim2.fromScale(1, 1), Anchor = Vector2.new(1, 1), Name = "Yes" }, function()
 	waiting = true
 	MarketplaceService:PromptProductPurchase(Players.LocalPlayer, item.Id)
 end)
-panel.First = go.Root
 Kit.button(body, { W = 300, H = 124, Paint = "Purple", Text = "Go home", TextSize = 50, At = UDim2.fromScale(0, 1), Anchor = Vector2.new(0, 1), Name = "No" }, function()
 	settle(false)
 end)
@@ -62,6 +68,10 @@ function Chance.ask(name: string, variant: number, answer: (boolean) -> ())
 	title.Text = Catch.title(pet)
 	title.TextSize = math.min(62, 1000 / #title.Text)
 	Cards.dye(title, pet)
+	local have = Spare.count()
+	free.Root.Visible, go.Root.Visible = have > 0, have < 1
+	panel.First = if have > 0 then free.Root else go.Root
+	later.Text = if have > 0 then have .. (if have == 1 then " free jump left" else " free jumps left") else "Next free jump in " .. Spare.wait()
 	panel.Open()
 	task.spawn(function()
 		local left, held = TIME, 0

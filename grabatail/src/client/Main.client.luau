@@ -9,6 +9,7 @@ end
 
 local folder = script.Parent
 local Avatar = require(folder.Avatar)
+local Camera = require(folder.Camera)
 local Hub = require(folder.Hub)
 local Input = require(folder.Input)
 local Net = require(folder.Net)
@@ -33,6 +34,7 @@ Run.start()
 Toast.start()
 Menu.start()
 Hub.start()
+Camera.guard()
 Preload.start()
 
 Result.Again = function(world)

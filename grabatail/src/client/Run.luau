@@ -23,6 +23,7 @@ local Beast = require(script.Parent.Beast)
 local Camera = require(script.Parent.Camera)
 local Crew = require(script.Parent.Crew)
 local Cutscene = require(script.Parent.Cutscene)
+local Films = require(script.Parent.Scenes.Films)
 local Dial = require(script.Parent.Dial)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
@@ -39,6 +40,7 @@ local RoadView = require(script.Parent.RoadView)
 local Sky = require(script.Parent.Sky)
 local Audio = require(script.Parent.Sound)
 local Spray = require(script.Parent.Spray)
+local Spare = require(script.Parent.Spare)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.UI.Hud)
 local Modal = require(script.Parent.UI.Modal)
@@ -117,7 +119,7 @@ local function leave()
 end
 
 local due: { Mount: Sim.Mount, Kind: string, New: boolean }? = nil
-local shows, grace = 0, 0
+local grace = 0
 local packet: { number } = {}
 local idle = 0
 local GRACE = 0.9
@@ -130,12 +132,13 @@ local function splash(mount: Sim.Mount)
 	local at = beast.Core.Position
 	local low = Vector3.new(at.X, 0.4, at.Z)
 	local tone = if mount.Variant > 1 then Animals.Variants[mount.Variant].Color else "9ff2ff"
-	Audio.play("Breach", 1.08, 0.9)
+	local film = Films.of(mount.Name)
+	Audio.play(if film then "Shine" else "Breach", 1.08, 0.9)
 	Fx.shake(0.6)
-	Fx.burst("Swirl", low, 3, tone)
-	Fx.burst("Foam", low, 10)
+	Fx.burst("Swirl", low, 3, if film and mount.Variant == 1 then film.Tone else tone)
+	Fx.burst(if film then "Dust" else "Foam", low, 10)
 	Fx.burst("Sky", at, 22)
-	Spray.burst({ At = low, Count = 34, Size = 1.5, Up = 40, Out = 20, Wide = 6, Push = Vector3.new(0, 0, -30), Colors = { "4a36d6", "7d6bff", "a9dcff", "ffffff", "ffe27a" }, Floor = 0, Life = 1.4 })
+	Spray.burst({ At = low, Count = 34, Size = 1.5, Up = 40, Out = 20, Wide = 6, Push = Vector3.new(0, 0, -30), Colors = if film then film.Colors else { "4a36d6", "7d6bff", "a9dcff", "ffffff", "ffe27a" }, Floor = 0, Life = 1.4 })
 	Hud.word(Animals.title(mount.Name, mount.Variant) .. "!", tone, 2, 1)
 end
 
@@ -156,15 +159,14 @@ local function perform()
 		return
 	end
 	local mount = now.Mount
-	if now.Kind == "Full" then
+	if now.Kind ~= "Splash" then
 		local cast = { Name = mount.Name, Variant = mount.Variant, Beast = ride.Beast, Rope = ride.Rope, Root = ride.Root, Pose = ride.Pose, Character = me.Character, Color = Util.hex(Animals.Variants[mount.Variant].Color) }
-		if Cutscene.play(mount.Name, cast, function()
+		if Cutscene.play(cast, now.Kind :: any, function()
 			resume()
 			if now.New then
 				Hud.tail(mount.Name, mount.Variant)
 			end
 		end) then
-			shows += 1
 			Marks.hide()
 			Dial.hide()
 			Hud.run(false)
@@ -338,7 +340,7 @@ local function handle(self: Sim.Sim, event: { any })
 		cry(a.Name, 1.3)
 		if self.Phase ~= "Over" and Cutscene.has(a.Name) then
 			local set = Store.Profile.Set
-			local scene = Cutscene.kind(a.Name, a.Variant, info.New == true, self.Max, (set and set.Show) or 1, shows, os.clock())
+			local scene = Cutscene.kind(a.Name, a.Variant, info.New == true, (set and set.Show) or 1, os.clock())
 			due = if scene then { Mount = a, Kind = scene, New = info.New == true } else nil
 		end
 		Audio.muffle(0, 0.25)
@@ -352,7 +354,7 @@ local function handle(self: Sim.Sim, event: { any })
 		end
 		if info.New then
 			Audio.play("New")
-			if not due or due.Kind ~= "Full" then
+			if not due or due.Kind == "Splash" then
 				Hud.tail(a.Name, a.Variant)
 			end
 			Fx.burst("Star", here + Vector3.new(0, 3, 0), 24, Animals.Variants[a.Variant].Color)
@@ -611,7 +613,7 @@ end
 local function second(): boolean
 	local self = sim :: Sim.Sim
 	local item = Products.Items[1]
-	return item.Id > 0 and not self.Safe and self.Chances == 0 and self.Top - self.Start > 900 and not self.Luck.First
+	return item.Id > 0 and not self.Safe and self.Chances == 0 and self.Top - self.Start > (if Spare.count() > 0 then Config.Spare.From else 900) and not self.Luck.First
 end
 
 local function tags(self: Sim.Sim)
@@ -966,7 +968,7 @@ function Run.begin(index: number, quick: boolean?): boolean
 		leave()
 		release()
 		ended, asked = false, false
-		rate, want, stop, lesson, shows = 1, 1, 0, 0, 0
+		rate, want, stop, lesson = 1, 1, 0, 0
 		best, told, broke = profile.Best, false, false
 		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Count = count(profile, offer) } :: any)
 		sim = s
@@ -1195,6 +1197,11 @@ function Run.start()
 			table.insert(self.Herd, mount)
 			Audio.play("Bell")
 			Hud.word(Animals.title(name, variant) .. "!", Animals.Variants[variant].Color, 2, 1.2)
+		end
+	end)
+	Net.on("NoSpare", function()
+		if sim and sim.Phase == "Over" and not ended then
+			finish()
 		end
 	end)
 	Net.on("Revive", function()

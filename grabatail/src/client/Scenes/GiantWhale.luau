@@ -218,8 +218,8 @@ function shots.Turn(s: any, u: number, k: number, dt: number)
 	if cue(s, "turn") then
 		s.Vanish()
 		Camera.cut()
-		Audio.play("Rise")
-		Audio.play("Veil", 1, 0.9)
+		Audio.play("Riser")
+		Audio.play("Sweep", 1, 0.9)
 		Fx.shake(0.5)
 		Fx.burst("Star", s.Low * Vector3.new(0, 4, -4), 14, s.Tone)
 	end
@@ -251,7 +251,7 @@ function shots.Rise(s: any, u: number, k: number, dt: number)
 		Camera.cut()
 		Mover.put(seed, away)
 		Cosmos.show(halo, nil, 1, 1)
-		Audio.play("Swoosh", 0.75)
+		Audio.play("Sweep", 0.75)
 		Audio.play("Deep", 1.2, 0.8)
 		Fx.shake(0.4)
 	end
@@ -284,7 +284,7 @@ end
 
 function shots.Draw(s: any, u: number, k: number, dt: number)
 	if cue(s, "draw") then
-		Audio.play("Ping", 0.6, 0.8)
+		Audio.play("Shine", 0.6, 0.8)
 	end
 	Cosmos.dusk(1)
 	Cosmos.spread(s.Low, FULL, Util.hex(s.Tone))
@@ -293,7 +293,7 @@ function shots.Draw(s: any, u: number, k: number, dt: number)
 	float(s, 0, 0, 0, 0.16)
 	local lit = s.Stars:step(s.Giant, s.Drawn, 1, 1)
 	if lit > 0 then
-		Audio.play("Ping", 0.72 + lit * 0.045, 0.6)
+		Audio.play("Shine", 0.72 + lit * 0.045, 0.6)
 		if lit == 22 then
 			Audio.play("Heart", 0.9)
 		end
@@ -309,8 +309,8 @@ function shots.Wake(s: any, u: number, k: number, dt: number)
 		s.Unseen = false
 		s.Giant:ink(true)
 		s.Giant:rim(Util.hex(s.Tone):Lerp(WHITE, 0.4))
-		Audio.play("Stars")
-		Audio.play("Boom", 0.7, 0.8)
+		Audio.play("Glory")
+		Audio.play("Boomer", 0.7, 0.8)
 		Fx.shake(0.8)
 		Reveal.wash(WHITE, 0.55)
 	end
@@ -351,7 +351,7 @@ function shots.Face(s: any, u: number, k: number, dt: number)
 	sky(s, Vector3.new(-700, 620, -1500), 900, 0.2, 0.6)
 	look(s, Vector3.new(6.5 + k, 2, 22 + k * 2), Vector3.new(4, 17 + k * 3, -40), 74 - near * 6 + open * 6, dt, -0.05)
 	if cue(s, "open", u > 0.36) then
-		Audio.play("Song")
+		Audio.play("Whalesong")
 		Audio.play("Deep", 0.8)
 		Fx.shake(1)
 		Fx.burst("Shock", s.At * Vector3.new(-6, 26, -46), 1, s.Tone)
@@ -371,6 +371,11 @@ end
 
 function shots.Leap(s: any, u: number, k: number, dt: number)
 	if cue(s, "leap") then
+		if cue(s, "turn") then
+			s.Vanish()
+			local info = Rarity.List[Animals.ByName[s.Name].Rarity]
+			Reveal.title(string.upper(info.Name), Util.hex(info.Top), Animals.title(s.Name, s.Variant), WHITE)
+		end
 		Camera.cut()
 		Cosmos.dusk(1)
 		Cosmos.spread(s.Low, FULL, Util.hex(s.Tone))
@@ -379,7 +384,7 @@ function shots.Leap(s: any, u: number, k: number, dt: number)
 		s.Giant:ink(false)
 		s.Giant:rim(Util.hex(s.Tone):Lerp(WHITE, 0.4))
 		s.Giant:lids(false)
-		Audio.play("Breach", 0.8, 1.1)
+		Audio.play("Plunge", 0.8, 1.1)
 		Fx.shake(0.9)
 	end
 	if cue(s, "burst", u > 0.06) then
@@ -409,13 +414,13 @@ function shots.Leap(s: any, u: number, k: number, dt: number)
 		Fx.burst("Comet", s.Giant.At.TailB.Position, 5, s.Colors[math.floor(u * 20) % #s.Colors + 1])
 	end
 	if cue(s, "apex", k > 0.42) then
-		Audio.play("Song", 1.25, 0.7)
+		Audio.play("Whalesong", 1.25, 0.7)
 		Fx.burst("Comet", s.At * at, 30, "ffe27a")
 	end
 	if cue(s, "land", slow > 0.72) then
 		splash(s, 250, -310, 44, 170, 12)
 		Fx.shake(0.9)
-		Audio.play("Breach", 0.7, 0.9)
+		Audio.play("Plunge", 0.7, 0.9)
 	end
 end
 
@@ -424,7 +429,7 @@ function shots.Tail(s: any, u: number, k: number, dt: number)
 		Camera.cut()
 		local info = Rarity.List[Animals.ByName[s.Name].Rarity]
 		Reveal.title(string.upper(info.Name), Util.hex(info.Top), Animals.title(s.Name, s.Variant), WHITE)
-		Audio.play("Stars", 1.1)
+		Audio.play("Glory", 1.1)
 		Fx.shake(0.4)
 	end
 	local shape = Giant.swim(s.Clock * 3, 0.36)
@@ -455,7 +460,7 @@ function shots.Plunge(s: any, u: number, k: number, dt: number)
 		Camera.cut()
 		calm()
 		Reveal.clear()
-		Audio.play("Swoosh", 0.6)
+		Audio.play("Sweep", 0.6)
 		s.Giant:rim(Util.hex(s.Tone):Lerp(WHITE, 0.4))
 	end
 	local hit = s.Long * 0.66
@@ -473,8 +478,8 @@ function shots.Plunge(s: any, u: number, k: number, dt: number)
 	sky(s, Vector3.new(-160, 1150, -1300), 1500, 0.1, 0.2)
 	look(s, Vector3.new(5, 2, 17), Vector3.new(6 - fall * 6, 128 - fall * 84, -140 + fall * 40), 80 - fall * 10, dt, 0.1 - fall * 0.1, 40)
 	if cue(s, "hit", u >= hit) then
-		Audio.play("Breach", 0.72, 1.2)
-		Audio.play("Boom", 0.6, 0.9)
+		Audio.play("Plunge", 0.72, 1.2)
+		Audio.play("Boomer", 0.6, 0.9)
 		Fx.shake(1.3)
 		Spray.burst({ At = s.At * Vector3.new(0, 0, -16), Count = 50, Size = 4, Up = 60, Out = 50, Wide = 10, Colors = s.Colors, Floor = s.Low.Y, Life = 1.2 })
 		Fx.burst("Shock", s.At * Vector3.new(0, 20, -20), 1, "ffffff")
@@ -496,7 +501,7 @@ function shots.Back(s: any, u: number, k: number, dt: number)
 		body(s, dt, 0, 0)
 		Cosmos.show(galaxy, nil, 1, 1)
 		s.Return()
-		Audio.play("Veil", 1.35, 0.6)
+		Audio.play("Sweep", 1.35, 0.6)
 		Audio.play("Lucky", 1, 0.6)
 		Fx.shake(0.4)
 	end

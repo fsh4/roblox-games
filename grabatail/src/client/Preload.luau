@@ -62,10 +62,10 @@ local function world(index: number): { any }
 	local name = Worlds.List[index].Name
 	local list: { any } = { library:FindFirstChild("W_" .. name) }
 	for _, info in Animals.List do
-		if info.World == name or (index == 1 and info.Name == "Unicorn") then
+		if info.World == name or (index == 1 and info.World == "Any") then
 			table.insert(list, library:FindFirstChild("A_" .. info.Name))
-			if info.Name == "StarWhale" then
-				table.insert(list, library:FindFirstChild("A_GiantWhale"))
+			for _, big in { if info.Name == "StarWhale" then "A_GiantWhale" else "A_Titan" .. info.Name, "A_Titan" .. info.Name .. "Wing" } do
+				table.insert(list, library:FindFirstChild(big))
 			end
 		end
 	end

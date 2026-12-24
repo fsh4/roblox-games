@@ -11,11 +11,13 @@ local Gloves = require(Shared.Gloves)
 local Grip = require(Shared.Grip)
 local Products = require(Shared.Products)
 local Util = require(Shared.Util)
+local Config = require(Shared.Config)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
 local Pens = require(script.Parent.Pens)
 local Quests = require(script.Parent.Quests)
 local Runs = require(script.Parent.Runs)
+local Spares = require(script.Parent.Spares)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
 
@@ -61,7 +63,7 @@ function Shop.send(player: Player)
 	local open, streak = gift(profile)
 	Tell.to(player, "Profile", {
 		Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Worn = profile.Worn, Gloves = profile.Gloves, Glove = profile.Glove, Runs = profile.Runs,
-		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away, Crates = profile.Crates, Bar = profile.Bar, Boost = profile.Boost, Rebirths = profile.Rebirths, Invites = profile.Invites, Gated = player:GetAttribute("Gated") == true,
+		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away, Crates = profile.Crates, Bar = profile.Bar, Boost = profile.Boost, Rebirths = profile.Rebirths, Invites = profile.Invites, Gated = player:GetAttribute("Gated") == true, Spare = Spares.read(profile),
 		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = scale(profile), Days = DAILY }, Gold = Runs.gold(), Road = Runs.Road,
 		Passes = { Grip = player:GetAttribute("Grip") == true, Coins = player:GetAttribute("Coins") == true, Luck = player:GetAttribute("Luck") == true },
 	})
@@ -215,6 +217,14 @@ function Shop.start()
 			(profile.Set :: any)[key] = value
 		elseif profile and key == "Show" and (value == 1 or value == 2 or value == 3 or value == 4) then
 			profile.Set.Show = value
+		end
+	end)
+	Tell.on("Scene", function(player, name: any)
+		local profile = Data.get(player)
+		if profile and type(name) == "string" and table.find(Config.Scenes, name) then
+			local set = profile.Set :: any
+			set.Scenes = set.Scenes or {}
+			set.Scenes[name] = math.min((set.Scenes[name] or 0) + 1, 99)
 		end
 	end)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, id, bought)

@@ -308,7 +308,7 @@ method("Trail", "Clear", function() end)
 Engine.Bursts = {}
 method("ParticleEmitter", "Emit", function(inst, count)
 	local spot = inst.Parent
-	table.insert(Engine.Bursts, { t = Engine.Time, n = count, at = spot.WorldPosition, item = inst })
+	table.insert(Engine.Bursts, { t = Engine.Time, n = count, at = spot.WorldPosition, cf = spot.CFrame, item = inst })
 end)
 Engine.Actions = {}
 for _, name in { "BindAction", "BindActionAtPriority" } do

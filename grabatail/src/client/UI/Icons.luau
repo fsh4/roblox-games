@@ -8,6 +8,7 @@ local Assets = require(script.Parent.Parent.Assets)
 local Icons = {}
 
 type Spot = { Sheet: string, X: number, Y: number, Size: number }
+local HANG = 8
 local spots: { [string]: Spot } = {}
 
 local function sheet(name: string, columns: number, list: { string })
@@ -26,6 +27,12 @@ sheet("Extra", 4, { "PowerMagnet", "PowerPurse", "PowerHelmet", "PowerBalloon", 
 sheet("Gloss", 4, { "Shop", "Book", "Paw", "Gift", "Cog", "Trophy", "Crown", "Clover", "Cash", "Swap", "SoundOn", "MusicOn", "Bolt", "Target", "Stats", "Rocket" })
 sheet("Gloss2", 4, { "Check", "Cross", "Hand", "Leap", "Coin", "SoundOff", "MusicOff", "Barn", "Road", "Lock", "Up", "Fence", "Home", "Tails", "Grip", "Bull" })
 sheet("Toy", 4, { "TailPig", "TailLion", "TailZebra", "TailDino", "TailFox", "TailCow", "TailTiger", "TailUnicorn", "Gifts", "PawHeart", "CoinPile", "Clock", "Cup", "Gear", "Group", "Thumb" })
+for name, spot in spots do
+	if string.sub(name, 1, 4) == "Tail" and spot.Sheet == "Toy" then
+		spot.X += HANG / 2
+		spot.Size -= HANG
+	end
+end
 sheet("Bubbles", 4, { "Bubble1", "Bubble2", "Bubble3", "Bubble4", "Bubble5" })
 for _, variant in Animals.Variants do
 	for page = 1, math.ceil(#Animals.List / 16) do

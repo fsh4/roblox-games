@@ -88,6 +88,14 @@
    "hash": "268bf45f4088ac87",
    "id": 80537570316113
   },
+  "Blocks": {
+   "hash": "dbb6d4cf9be719c1",
+   "id": 115599932389967
+  },
+  "Bow": {
+   "hash": "614edd394402ed34",
+   "id": 115091549407452
+  },
   "Brick": {
    "hash": "165d30ab7910acd8",
    "id": 124608760519700
@@ -103,6 +111,10 @@
   "Chevron": {
    "hash": "522934771f48fac4",
    "id": 102634081226882
+  },
+  "Claws": {
+   "hash": "f2e9cd9319bdbff5",
+   "id": 78317358580878
   },
   "CoverMan": {
    "hash": "0f136a0e1bb2c2f1",
@@ -135,6 +147,10 @@
   "Dial": {
    "hash": "91ea3915f360c3f1",
    "id": 94688810339766
+  },
+  "Drop": {
+   "hash": "b31c7da45c02f4be",
+   "id": 72838791875701
   },
   "Dusk": {
    "hash": "026597a3656ca0f9",
@@ -180,6 +196,10 @@
    "hash": "9258e3b40f20ec76",
    "id": 128465875472375
   },
+  "LavaFloor": {
+   "hash": "d3d62b9562827613",
+   "id": 130077854479310
+  },
   "Leaf": {
    "hash": "4e3c940a7fabacaf",
    "id": 133024812713496
@@ -191,6 +211,10 @@
   "Moon": {
    "hash": "42732e825fe58883",
    "id": 120416511409153
+  },
+  "Moonface": {
+   "hash": "7acc8e41d30ddace",
+   "id": 115591107164866
   },
   "More": {
    "hash": "abeb85e5fb200565",
@@ -220,6 +244,22 @@
    "hash": "c34b624ecf1f54f9",
    "id": 109519220493791
   },
+  "SkyAurora": {
+   "hash": "4289c0a94280f362",
+   "id": 98502343778066
+  },
+  "SkyAuroraUp": {
+   "hash": "9230b0bb3b717d5c",
+   "id": 126756837319685
+  },
+  "SkyDawn": {
+   "hash": "663a91f2d0c36800",
+   "id": 101155287078753
+  },
+  "SkyDawnUp": {
+   "hash": "03641fd5e4b1d80e",
+   "id": 116734476461732
+  },
   "SkyDino": {
    "hash": "86ab4b16762c0098",
    "id": 112509946864727
@@ -235,6 +275,22 @@
   "SkyDinoUp": {
    "hash": "46c2f8fd3987955c",
    "id": 100199953683502
+  },
+  "SkyGrove": {
+   "hash": "dd81ae0c379796c0",
+   "id": 73824125998764
+  },
+  "SkyGroveUp": {
+   "hash": "ad3a039c45c2884c",
+   "id": 135005005246784
+  },
+  "SkyIce": {
+   "hash": "d02b1ef45d1418db",
+   "id": 74370661665325
+  },
+  "SkyIceUp": {
+   "hash": "c1d7a158a052e5f9",
+   "id": 107062273666556
   },
   "SkyJungle": {
    "hash": "306b0786bec9d00b",
@@ -275,6 +331,22 @@
   "SkyMoonUp": {
    "hash": "814aaa752e685ac0",
    "id": 126515045650260
+  },
+  "SkyNight": {
+   "hash": "292f62012ccbde36",
+   "id": 73351416497496
+  },
+  "SkyNightUp": {
+   "hash": "8d1360e5ae3219fc",
+   "id": 88653747381476
+  },
+  "SkyRain": {
+   "hash": "e2bf1055cfdc6bb7",
+   "id": 127824799449975
+  },
+  "SkyRainUp": {
+   "hash": "5bdae3a41a8a7ed0",
+   "id": 108518473489927
   },
   "SkySavanna": {
    "hash": "715b91a4fd6d4697",
@@ -323,6 +395,22 @@
   "SkyStarUp": {
    "hash": "fc99a2b1d8fb1036",
    "id": 104089714048075
+  },
+  "SkyStorm": {
+   "hash": "e691feb2bc8f63cd",
+   "id": 139756053972210
+  },
+  "SkyStormUp": {
+   "hash": "047aed2b3a852c40",
+   "id": 92521372207054
+  },
+  "SkySunset": {
+   "hash": "78b39d1a29448b02",
+   "id": 120083987281296
+  },
+  "SkySunsetUp": {
+   "hash": "f7a21b51363cdf98",
+   "id": 132716666343452
   },
   "Star": {
    "hash": "7bb81c3e958deb70",

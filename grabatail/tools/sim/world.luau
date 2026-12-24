@@ -613,6 +613,42 @@ function World.snapshot(name, player, options)
 		end
 	end
 	local puffs = flats
+	local airs = {}
+	for _, item in workspace:GetDescendants() do
+		if item.ClassName == "ParticleEmitter" and item.Enabled and item.Rate > 0 and mine(item) then
+			local spot = item.Parent
+			local host = if spot:IsA("Attachment") then spot.Parent else spot
+			if host:IsA("BasePart") and host.CFrame.Position.Y > -500 then
+				table.insert(airs, { item, if spot:IsA("Attachment") then host.CFrame * spot.CFrame else host.CFrame, if spot:IsA("Attachment") then Vector3.zero else host.Size })
+			end
+		end
+	end
+	for _, air in airs do
+		local item, frame, box = air[1], air[2], air[3]
+		local mean = (item.Lifetime.Min + item.Lifetime.Max) / 2
+		local count = math.min(math.floor(item.Rate * mean + 0.5), 220)
+		local face = if item.EmissionDirection.Name == "Bottom" then Vector3.new(0, -1, 0) else Vector3.new(0, 1, 0)
+		for index = 1, count do
+			local slot = Engine.Time / mean + index / count
+			local rng = Engine.Random.new(index * 131 + math.floor(slot) * 977)
+			local x = slot % 1
+			local age = x * mean
+			local dir = (face + rng:NextUnitVector() * math.min(item.SpreadAngle.X, 180) / 90).Unit
+			local speed = item.Speed.Min + (item.Speed.Max - item.Speed.Min) * rng:NextNumber()
+			local start = Vector3.new(rng:NextNumber() - 0.5, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5) * box
+			local at = frame * start + frame:VectorToWorldSpace(dir) * speed * age + item.Acceleration * age * age / 2
+			local function curve(keys)
+				for k = 1, #keys - 1 do
+					if x >= keys[k].Time and x <= keys[k + 1].Time and keys[k + 1].Time > keys[k].Time then
+						return keys[k].Value + (keys[k + 1].Value - keys[k].Value) * (x - keys[k].Time) / (keys[k + 1].Time - keys[k].Time)
+					end
+				end
+				return keys[#keys].Value
+			end
+			local tones = item.Color.Keypoints
+			table.insert(puffs, { at = { at.X, at.Y, at.Z }, s = curve(item.Size.Keypoints), img = string.gsub(item.Texture, "rbxassetid://", "pack/"), k = color(tones[math.min(#tones, 1 + math.floor(x * #tones))].Value), a = 1 - curve(item.Transparency.Keypoints), r = if item.Rotation.Max == item.Rotation.Min then 0 else rng:NextNumber() * 6, add = item.LightEmission > 0.6 })
+		end
+	end
 	for _, row in Engine.Bursts do
 		local age = Engine.Time - row.t
 		if age < 2 then
@@ -626,6 +662,9 @@ function World.snapshot(name, player, options)
 						dir = (Vector3.new(0, 1, 0) + dir * item.SpreadAngle.X / 90).Unit
 					end
 					local speed = item.Speed.Min + (item.Speed.Max - item.Speed.Min) * rng:NextNumber()
+					if row.cf then
+						dir = row.cf:VectorToWorldSpace(dir)
+					end
 					local at = row.at + dir * speed * (1 - math.exp(-age * math.max(item.Drag, 0.01))) / math.max(item.Drag, 0.01) + item.Acceleration * age * age / 2
 					local x = age / life
 					local keys = item.Size.Keypoints

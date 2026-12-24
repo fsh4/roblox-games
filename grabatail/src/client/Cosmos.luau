@@ -7,18 +7,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Util = require(Shared.Util)
 local Assets = require(script.Parent.Assets)
 local Mover = require(script.Parent.Mover)
+local Themes = require(script.Parent.Scenes.Themes)
 
 local Cosmos = { On = false }
 local away = CFrame.new(0, -4000, 0)
-local FACES: { [string]: string } = { SkyboxLf = "SkyStar", SkyboxRt = "SkyStar", SkyboxBk = "SkyStar", SkyboxFt = "SkyStarSun", SkyboxUp = "SkyStarUp", SkyboxDn = "SkyStarDn" }
+local SIDES = { "SkyboxLf", "SkyboxRt", "SkyboxBk", "SkyboxFt" }
 local WIDEST = 1900
 local WHITE = Color3.new(1, 1, 1)
-local NIGHT: { [string]: { [string]: any } } = {
-	Light = { Ambient = Util.hex("9a92d8"), OutdoorAmbient = Util.hex("aaa4ea"), Brightness = 2, ExposureCompensation = 0.1 },
-	Air = { Density = 0.12, Color = Util.hex("3b2a9c"), Decay = Util.hex("2a1a78"), Haze = 0, Glare = 0 },
-	Tone = { TintColor = Util.hex("f4eeff"), Saturation = 0.1 },
-}
-
 export type Panel = { Part: Part, Gui: SurfaceGui, Image: ImageLabel }
 
 local folder = Instance.new("Folder")
@@ -30,6 +25,8 @@ local dome = Lighting:WaitForChild("Dome") :: Sky
 local kept: { [string]: { [string]: any } } = {}
 local sky: { [string]: string } = {}
 local night = false
+local theme: Themes.Theme = Themes.Star
+local faces: { [string]: string } = {}
 local level = -1
 local ground: Part = nil :: any
 local ring: Panel, inner: Panel, stars: Panel = nil :: any, nil :: any, nil :: any
@@ -95,20 +92,56 @@ local function build()
 	stars = Cosmos.panel("StarFloor", Enum.NormalId.Top, 9)
 end
 
-function Cosmos.open()
+local function dress(name: string)
+	theme = Themes[name]
+	table.clear(faces)
+	if theme.Faces then
+		for key, image in theme.Faces do
+			faces[key] = image
+		end
+	else
+		local picture = theme.Sky :: string
+		for _, key in SIDES do
+			faces[key] = picture
+		end
+		faces.SkyboxUp, faces.SkyboxDn = picture .. "Up", "SkyStarDn"
+	end
+	ground.Color, ground.Reflectance = Util.hex(theme.Floor), theme.Shine or 0
+	local tile = theme.Tile
+	if tile then
+		stars.Image.Image = Assets.Images[tile.Image] or ""
+		stars.Image.TileSize = UDim2.fromScale(1 / tile.Count, 1 / tile.Count)
+	end
+end
+
+function Cosmos.pictures(name: string): { string }
+	local row, list = Themes[name], {}
+	if row.Faces then
+		for _, image in row.Faces do
+			table.insert(list, Assets.Images[image])
+		end
+	else
+		table.insert(list, Assets.Images[row.Sky :: string])
+		table.insert(list, Assets.Images[row.Sky :: string .. "Up"])
+	end
+	return list
+end
+
+function Cosmos.open(name: string?)
 	build()
 	if Cosmos.On then
 		return
 	end
+	dress(name or "Star")
 	Cosmos.On = true
 	night, level = false, -1
 	for group, item in holders do
 		kept[group] = {}
-		for key in NIGHT[group] do
+		for key in (theme :: any)[group] do
 			kept[group][key] = (item :: any)[key]
 		end
 	end
-	for key in FACES do
+	for key in faces do
 		sky[key] = (dome :: any)[key]
 	end
 end
@@ -116,7 +149,7 @@ end
 local function hang(on: boolean)
 	if night ~= on then
 		night = on
-		for key, name in FACES do
+		for key, name in faces do
 			(dome :: any)[key] = if on then Assets.Images[name] or sky[key] else sky[key]
 		end
 	end
@@ -132,7 +165,7 @@ function Cosmos.dusk(k: number)
 	end
 	level = k
 	for group, item in holders do
-		for key, goal in NIGHT[group] do
+		for key, goal in (theme :: any)[group] do
 			local from = kept[group][key];
 			(item :: any)[key] = if typeof(goal) == "Color3" then from:Lerp(goal, k) else from + (goal - from) * k
 		end
@@ -148,6 +181,15 @@ function Cosmos.spread(at: CFrame, size: number, color: Color3)
 	Cosmos.show(ring, if shown then at * CFrame.new(0, 0.95, 0) else nil, wide * 1.16, edge, color)
 	Cosmos.show(inner, if shown then at * CFrame.new(0, 0.85, 0) else nil, wide * 0.93, 0.35 + edge * 0.65, WHITE)
 	Cosmos.show(stars, if wide > 60 then at * CFrame.new(0, 0.7, 0) else nil, wide * 0.7, 0.15)
+end
+
+function Cosmos.floor(at: CFrame?, slide: number?)
+	ground.Size = Vector3.new(0.4, WIDEST, WIDEST)
+	Mover.put(ground, if at then at * CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, math.pi / 2) else away)
+	local tile = theme.Tile
+	if tile then
+		Cosmos.show(stars, if at then at * CFrame.new(slide or 0, 0.05, 0) else nil, WIDEST * 0.7, tile.Clear, Util.hex(tile.Color))
+	end
 end
 
 function Cosmos.close()

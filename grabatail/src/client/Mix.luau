@@ -11,6 +11,9 @@ local goal: { [string]: number } = {
 	Warn = -22.5, Mad = -19.5, Tumble = -21, Swipe = -20.5, Smash = -20, Bonk = -19, Splat = -19, Cannon = -19,
 	Tame = -20, Room = -20, Rush = -19.5, Near = -23, Gate = -20.5, Power = -20.5, Chest = -20.5, Bell = -24, Heart = -21, Step = -22, Rep = -25,
 	Bubble = -22, Pop = -19.5, Quest = -20.5, Put = -25, Ask = -22.5, Trade = -20.5,
+	Stomp = -17, Growl = -19, BigRoar = -15.5, Thunder = -17, Snap = -17, Quake = -18, Riser = -20, DragonRoar = -15.5, Flames = -18, Sweep = -20, Harp = -20, Shine = -22,
+	Hoof = -23, Sleigh = -21, Gale = -22, IceCrack = -18, IceBreak = -17, Boomer = -15.5, Trumpet = -16, Avalanche = -18.5, Hunt = -16.5, TigerRoar = -15.5, Slash = -17,
+	Geyser = -18.5, Plunge = -16.5, Glory = -18, Whalesong = -16.5, Whip = -20,
 	Gallop = -24, Slide = -31.5, Wind = -26,
 }
 local cache: { [string]: number } = {}

@@ -36,6 +36,8 @@ return {
 	Train = { Beat = 1.35, Quick = 0.68, Rest = 900, Gain = { 2, 4, 8, 18, 38, 90 }, Price = { 0, 1200, 75000, 2500000, 60000000, 1500000000 }, Need = { 0, 900, 5000, 26000, 110000, 550000 } },
 	Rush = { Time = 3, Long = 5, Fast = 0.35, Coins = 2 },
 	Powers = { Magnet = 8, Purse = 10, Balloon = 5, Reach = 24 },
+	Scenes = { "StarWhale", "TRex", "Dragon", "Unicorn", "Reindeer", "Mammoth", "MoonWolf", "Tiger", "Elephant" },
+	Spare = { First = 1, Most = 2, Every = 48 * 3600, From = 500 },
 	Near = 4.5,
 	Gate = 500,
 	Pen = { Sell = 45, Keep = 60, Away = 4 * 3600, AwayRate = 0.25, First = 6, Levels = { 0, 1500, 60000, 1500000, 32000000, 800000000, 20000000000 } },

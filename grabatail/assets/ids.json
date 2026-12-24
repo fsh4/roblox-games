@@ -143,6 +143,42 @@
   "hash": "4cee1df037facf3a",
   "id": 95534913765420
  },
+ "A_TitanDragon": {
+  "hash": "e61e7cbba060b274",
+  "id": 114695639418627
+ },
+ "A_TitanDragonWing": {
+  "hash": "7c8ca2387859350c",
+  "id": 90104131681300
+ },
+ "A_TitanElephant": {
+  "hash": "53b1516d1d149afe",
+  "id": 84293387559897
+ },
+ "A_TitanMammoth": {
+  "hash": "9b2783ef38d6455e",
+  "id": 78967703459358
+ },
+ "A_TitanMoonWolf": {
+  "hash": "4ba9d38825e6a0ff",
+  "id": 126611498922054
+ },
+ "A_TitanReindeer": {
+  "hash": "7249a7bdd60a246b",
+  "id": 99518747475102
+ },
+ "A_TitanTRex": {
+  "hash": "0dd134f702f0a37a",
+  "id": 124949266627783
+ },
+ "A_TitanTiger": {
+  "hash": "ed76f6e835c869d2",
+  "id": 113124168651975
+ },
+ "A_TitanUnicorn": {
+  "hash": "d8673cc4b490486d",
+  "id": 103939744046200
+ },
  "A_Triceratops": {
   "hash": "9d5fc04cd704663b",
   "id": 106765635464434

@@ -28,28 +28,43 @@ local function ride(world)
 	sim = Run.now()
 	sim.Luck.First = nil
 end
-local key = 900
-local function whale(variant)
-	key += 1
+local name, step, mode = process.args[2] or "TRex", tonumber(process.args[3] or "0.2"), process.args[4]
+local variant = tonumber(process.args[5] or "1")
+local WORLD = { TRex = 5, Dragon = 5, Unicorn = 1, Reindeer = 4, Mammoth = 4, MoonWolf = 6, Tiger = 3, Elephant = 2, StarWhale = 6 }
+if mode == "quick" then
+	profile.Set.Scenes = { [name] = 5 }
+	World.server("Shop")
+	World.within(ctx, function()
+		World.module(ctx, "Store").Profile.Set.Scenes = { [name] = 5 }
+	end)
+end
+local out = "build/film_" .. name .. ".json"
+local tag = string.sub(name, 1, 3) .. (if mode == "quick" then "q" elseif mode == "crate" then "c" else "")
+if mode == "crate" then
+	World.within(ctx, function()
+		Run.State = "Result"
+		World.module(ctx, "UI.Menu").show(false)
+		Crate.play({ { Pet = { Id = 1, Name = name, Variant = variant, Size = 1, Odds = 9000 }, How = "Pen", Sold = 0, New = true } }, function() end)
+	end)
+else
+	ride(WORLD[name])
+	World.run(0.1)
 	World.within(ctx, function()
 		local rules = getmetatable(sim).__index
-		local mount = rules.mount(key, "StarWhale", variant, sim.S + 24, 0, sim.World)
+		local mount = rules.mount(901, name, variant, sim.S + 24, 0, sim.World)
 		mount.V = 70
 		table.insert(sim.Herd, mount)
 		sim:grab(mount, "Grab", 0)
 	end)
 	World.run(1 / 30, 30)
+	check("scene on", Cutscene.On)
 end
-
-ride(5)
-
-World.run(0.1)
-whale(1)
-check("a first whale gets the full scene", Cutscene.On)
-local held, from = sim.S, Engine.Time
-
-for n = 1, 150 do
-	World.run(1 / 15, 60)
-	World.snapshot(string.format("f%03d", n), p)
+for n = 1, tonumber(process.args[6] or "60") do
+	if mode ~= "crate" and not Cutscene.On and n > 3 then
+		break
+	end
+	World.run(step, 30)
+	World.snapshot(string.format("%s%02d", tag, n), p)
 end
-World.write("build/film.json")
+World.write(out)
+print(name, "failed", bad, "problems", World.problems())

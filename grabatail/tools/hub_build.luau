@@ -19,6 +19,7 @@ for name, spec in data.Hub.parts do
 	part.Size = spec.size
 	part.CFrame = CFrame.new(spec.centre)
 	part.CastShadow = false
+	part.DoubleSided = true
 	part.Parent = hub
 end
 for _, row in data.Hub.props do
@@ -28,6 +29,7 @@ for _, row in data.Hub.props do
 	part.Size = info.size * scale
 	part.CFrame = CFrame.new(row[2], row[3], row[4]) * CFrame.Angles(0, math.rad(row[5]), 0) * CFrame.new((info.pivot + info.centre) * scale)
 	part.CastShadow = part.Size.Y > 5
+	part.DoubleSided = true
 	part.Parent = hub
 end
 fs.writeDir("build")

@@ -72,7 +72,8 @@ window.render = async (i) => {
   if (!s.clear) scene.background = sky;
   if (s.dome && s.dome[0] && s.dome[0].startsWith('file:')) {
     const [side, sun, up, dn] = s.dome.map(n => '/img/' + n.slice(5) + '.png');
-    const t = await new THREE.CubeTextureLoader().loadAsync([side, side, up, dn, side, sun]);
+    const faces = await Promise.all([side, side, up, dn, side, sun].map(u => new Promise(ok => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(im, 0, 0, 1024, 1024); ok(c); }; im.src = u; })));
+    const t = new THREE.CubeTexture(faces); t.needsUpdate = true;
     t.colorSpace = THREE.SRGBColorSpace; scene.background = t;
   }
   document.documentElement.style.background = document.body.style.background = s.clear ? 'transparent' : '';
@@ -128,7 +129,7 @@ window.render = async (i) => {
   for (const d of asList(s.decals)) {
     const src = tint(d.img, null, d.k); if (!src) continue;
     const t = await new THREE.TextureLoader().loadAsync(src); t.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(d.s[0], d.s[1]).rotateX(-Math.PI / 2).translate(0, .3, 0), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 1 - d.a, depthWrite: false }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(d.s[0], d.s[1]).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, .3, 0), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 1 - d.a, depthWrite: false }));
     m.matrixAutoUpdate = false; m.matrix.copy(matrix(d.cf)); scene.add(m);
   }
   for (const b of asList(s.beams)) {

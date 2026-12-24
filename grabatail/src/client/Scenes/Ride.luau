@@ -1,27 +1,20 @@
 --!strict
 local Workspace = game:GetService("Workspace")
 
-local GiantWhale = require(script.Parent.GiantWhale)
+local Films = require(script.Parent.Films)
 local Mover = require(script.Parent.Parent.Mover)
 local Signs = require(script.Parent.Parent.Signs)
 
-local SHOTS = { { "Grab", 0.72 }, { "Turn", 0.85 }, { "Rise", 0.75 }, { "Draw", 1.25 }, { "Wake", 0.75 }, { "Face", 1.1 }, { "Leap", 1.75 }, { "Tail", 1.1 }, { "Plunge", 0.95 }, { "Back", 0.9 } }
 local away = CFrame.new(0, -4000, 0)
 local CLEAR = 46
-local length = 0
-for _, row in SHOTS :: { { any } } do
-	length += row[2]
-end
 
-local Scene = { Length = length, Shots = SHOTS }
+local Scene = {}
 
-function Scene.Start(cast: any): any
+function Scene.Start(cast: any, mode: Films.Mode): any
 	local camera = Workspace.CurrentCamera :: Camera
 	local spot = cast.Root.Position
 	local low = CFrame.new(spot.X, 0, spot.Z)
-	local s = GiantWhale.start({
-		Name = cast.Name, Variant = cast.Variant, Low = low, At = low * CFrame.new(0, GiantWhale.High, 0), Character = cast.Character, From = camera.CFrame, Fov = camera.FieldOfView, Shots = SHOTS :: any,
-	})
+	local s = Films.start({ Name = cast.Name, Variant = cast.Variant, Low = low, Character = cast.Character, From = camera.CFrame, Fov = camera.FieldOfView, Mode = mode })
 	s.Root, s.Held = cast.Root, cast.Pose
 	local kept: { [BasePart]: CFrame } = {}
 	local road = Workspace:FindFirstChild("Road")
@@ -62,13 +55,13 @@ function Scene.Start(cast: any): any
 end
 
 function Scene.Step(s: any, t: number, dt: number)
-	GiantWhale.step(s, t, dt)
+	Films.step(s, t, dt)
 end
 
 function Scene.Stop(s: any)
 	s.Return()
 	Signs.hush(nil)
-	GiantWhale.stop(s)
+	Films.stop(s)
 end
 
 return Scene

@@ -168,6 +168,28 @@ send(a, "Over")
 World.run(0.2)
 check("second chance revives", pay(501, "p4") == "PurchaseGranted" and la.Revive ~= nil and Runs.Live[a] and not Runs.Live[a].Over)
 Products.Items[1].Id, Products.Items[2].Id = 0, 0
+check("starts with a free revive", pa.Spare >= 1, pa.Spare)
+act(a, "Spare")
+pa.Spare -= pa.Spare - 1
+Runs.Live[a].Over, Runs.Live[a].Chance = false, false
+la.Revive, la.NoSpare = nil, nil
+act(a, "Spare", true)
+check("no free revive while riding", la.Revive == nil and la.NoSpare ~= nil and pa.Spare == 1, pa.Spare)
+send(a, "Over")
+World.run(0.2)
+act(a, "Spare", true)
+check("free revive", la.Revive ~= nil and pa.Spare == 0 and not Runs.Live[a].Over and la.Patch[1].Spare.Count == 0, pa.Spare)
+Runs.Live[a].Over, Runs.Live[a].Chance = true, false
+la.Revive = nil
+act(a, "Spare", true)
+check("none left", la.Revive == nil and pa.Spare == 0)
+pa.SpareAt -= 48 * 3600
+act(a, "Spare")
+check("a new one after two days", pa.Spare == 1 and la.Patch[1].Spare.Count == 1, pa.Spare)
+pa.SpareAt -= 480 * 3600
+act(a, "Spare")
+check("never more than two", pa.Spare == 2 and la.Patch[1].Spare.Next == 0, pa.Spare)
+Runs.Live[a].Over = false
 
 local b, lb, pb = Suite.arrive(12, "Ben")
 state(a, row(300, { [13] = string.rep("x", 9000) }))

@@ -117,7 +117,7 @@ local function lay(from: Vector3, goal: Vector3)
 			if left <= long or corner == #route then
 				local flat = (b - a) * Vector3.new(1, 0, 1)
 				local at = a:Lerp(b, math.min(left / math.max(long, 0.01), 1))
-				Mover.put(mark.Part, CFrame.lookAlong(at + Vector3.new(0, 0.25, 0), if flat.Magnitude > 0.01 then flat.Unit else Vector3.zAxis))
+				Mover.put(mark.Part, CFrame.lookAlong(at + Vector3.new(0, 0.25, 0), if flat.Magnitude > 0.01 then -flat.Unit else Vector3.zAxis))
 				break
 			end
 			left -= long

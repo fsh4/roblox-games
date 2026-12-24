@@ -44,6 +44,12 @@ local specs: { [string]: Spec } = {
 	Gust = { Image = "Nebula", Size = { 10, 46 }, Life = { 0.4, 0.8 }, Speed = { 60, 130 }, Spread = 90, Fall = 0, Drag = 1.6, Spin = 60, Light = 0.7, Soft = true },
 	Cloud = { Image = "Nebula", Size = { 90, 240 }, Life = { 1.2, 2.2 }, Speed = { 10, 60 }, Spread = 180, Fall = 0, Drag = 0.8, Spin = 24, Light = 0.8, Soft = true },
 	Comet = { Image = "rbxassetid://17062452122", Size = { 34, 3 }, Life = { 0.8, 1.8 }, Speed = { 50, 230 }, Spread = 180, Fall = -26, Drag = 1.1, Light = 1 },
+	Flame = { Image = "Nebula", Size = { 9, 62 }, Life = { 0.55, 0.95 }, Speed = { 170, 300 }, Spread = 9, Fall = 26, Drag = 0.7, Spin = 120, Light = 1, Color = "ff8a2a", Soft = true },
+	Blast = { Image = "Puff", Size = { 9, 30 }, Life = { 0.5, 1.1 }, Speed = { 80, 170 }, Spread = 16, Fall = -20, Drag = 1.2, Spin = 60, Color = "ffffff" },
+	Smoke = { Image = "Puff", Size = { 12, 38 }, Life = { 0.9, 1.9 }, Speed = { 14, 44 }, Spread = 80, Fall = 6, Drag = 1.4, Spin = 40, Color = "e6c79a" },
+	Ember = { Image = "Glow", Size = { 3.4, 0.4 }, Life = { 0.7, 1.6 }, Speed = { 30, 120 }, Spread = 180, Fall = -30, Drag = 1.2, Light = 1, Color = "ff8a2a" },
+	Leaves = { Image = "Leaf", Size = { 5, 3.4 }, Life = { 0.8, 1.8 }, Speed = { 30, 110 }, Spread = 180, Fall = -40, Drag = 1.6, Spin = 300, Color = "4fb03a" },
+	Hearts = { Light = 0.15, Image = "Heart", Size = { 7, 2 }, Life = { 0.8, 1.5 }, Speed = { 20, 70 }, Spread = 180, Fall = 10, Drag = 1.8, Spin = 40, Color = "ff8fc6" },
 	Glow = { Image = "Star", Size = { 0.9, 0.1 }, Life = { 0.6, 1.1 }, Speed = { 1, 4 }, Spread = 180, Fall = 2, Spin = 120, Light = 0.7, Color = "ffffff" },
 }
 
@@ -87,7 +93,7 @@ local function emitter(name: string): Emitter
 	return { Spot = spot, Dust = dust }
 end
 
-function Fx.burst(name: string, at: Vector3, count: number, color: string?)
+function Fx.burst(name: string, at: Vector3, count: number, color: string?, way: Vector3?)
 	local spec = specs[name]
 	if spec.Many and not color then
 		for index, tone in spec.Many do
@@ -107,6 +113,7 @@ function Fx.burst(name: string, at: Vector3, count: number, color: string?)
 	local index = (turn[name] or 0) % #pool + 1
 	turn[name] = index
 	local item = pool[index]
+	item.Spot.CFrame = if way then CFrame.lookAlong(Vector3.zero, way, if math.abs(way.Unit.Y) > 0.98 then Vector3.zAxis else Vector3.yAxis) * CFrame.Angles(-math.pi / 2, 0, 0) else CFrame.identity
 	item.Spot.WorldPosition = at
 	item.Dust.Color = ColorSequence.new(Util.hex(color or spec.Color or "ffffff"))
 	item.Dust:Emit(count)
