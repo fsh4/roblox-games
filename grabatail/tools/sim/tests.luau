@@ -83,7 +83,7 @@ for _ = 1, 8 do
 	send(a, "End", 10, 0)
 	World.run(0.1)
 end
-check("start and stop spam earns one animal at most", #pa.Pets <= pets + 1, #pa.Pets - pets)
+check("start and stop spam runs out of crates", #pa.Pets <= pets + 4, #pa.Pets - pets)
 send(a, "Home")
 World.run(10)
 act(a, "Start", 1)

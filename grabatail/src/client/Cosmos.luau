@@ -172,6 +172,27 @@ function Cosmos.dusk(k: number)
 	end
 end
 
+function Cosmos.swap(name: string)
+	if not Cosmos.On or theme == Themes[name] then
+		return
+	end
+	hang(false)
+	dress(name)
+	for group, item in holders do
+		for key in (theme :: any)[group] do
+			if kept[group][key] == nil then
+				kept[group][key] = (item :: any)[key]
+			end
+		end
+	end
+	for key in faces do
+		sky[key] = sky[key] or (dome :: any)[key]
+	end
+	Cosmos.show(stars, nil, 1, 1)
+	level = -1
+	Cosmos.dusk(1)
+end
+
 function Cosmos.spread(at: CFrame, size: number, color: Color3)
 	local wide = math.min(size, WIDEST)
 	local shown = wide > 1

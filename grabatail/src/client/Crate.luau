@@ -23,6 +23,7 @@ local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Pen = require(script.Parent.Pen)
 local Pose = require(script.Parent.Pose)
+local Kinds = require(script.Parent.CrateKinds)
 local Script = require(script.Parent.CrateScript)
 local Aura = require(script.Parent.Aura)
 local Audio = require(script.Parent.Sound)
@@ -41,11 +42,12 @@ local INSIDE, UPRIGHT, CHEER = 14.5, 3, 2.2
 local HIGH, LONG, WIDE = 17, 25, 22
 local REST, OVER = 2.5, 14
 local SIDES = { Vector3.new(15, 0, 8), Vector3.new(-15, 0, 9), Vector3.new(3, 0, 16) }
+local ROOKIE = 15
 local BEHIND, SPECIAL = 2, 100000
 local NIGHT, DEEP = Util.hex("1d1857"), Util.hex("0d0a2c")
 
-type Row = { Pet: Catch.Pet, How: string, Sold: number, Gold: boolean, Tier: number, Full: boolean, Hype: boolean, Star: boolean, Beats: { Script.Beat } }
-type Box = { Kind: string, Body: MeshPart, Lid: MeshPart, Side: Vector3, Late: number, Landed: boolean }
+type Row = { Pet: Catch.Pet, Look: Kinds.Kind, How: string, Sold: number, Gold: boolean, Tier: number, Full: boolean, Hype: boolean, Star: boolean, Beats: { Script.Beat } }
+type Box = { Kind: string, Look: Kinds.Kind, Body: MeshPart, Lid: MeshPart, Side: Vector3, Late: number, Landed: boolean }
 type Extra = { Beast: Beast.Beast, Side: Vector3, From: Vector3, T: number }
 type Show = {
 	Rows: { Row }, Index: number, T: number, Beat: number, Clock: number, Limit: number, Boxes: { Box }, Extras: { Extra }, Beast: Beast.Beast?, Size: number, Dark: boolean,
@@ -144,10 +146,12 @@ function acts.Land(row: Row, _: any, quiet: boolean)
 		return
 	end
 	local at = Stage.At.Position
+	local look = row.Look
 	Audio.play("Land", 0.8, 1.1)
-	Audio.play("Bonk", 0.7, 0.4)
+	Audio.play(look.Knock, look.Pitch * 0.8, 0.8)
 	Fx.shake(0.4)
 	Fx.burst("Dust", at + Vector3.new(0, 0.8, 0), 18, "ffffff")
+	Fx.burst(look.Burst, at + Vector3.new(0, 1.5, 0), 8, look.Tone)
 	Flair.wave(Stage.At * CFrame.new(0, 0.4, 0), "ffffff", 24)
 end
 
@@ -166,7 +170,9 @@ function acts.Shake(row: Row, step: number, quiet: boolean)
 	if row.Star then
 		StarCrate.leak(step)
 	end
-	Audio.play("Knock", 0.86 + step * 0.12)
+	local look = row.Look
+	Audio.play(look.Knock, look.Pitch * (0.86 + step * 0.12))
+	Fx.burst(look.Burst, Stage.At.Position + Vector3.new(0, 7, 0), 3 + step * 2, look.Tone)
 	if row.Tier >= 3 then
 		Audio.play("Heart", 0.94 + step * 0.05)
 	end
@@ -179,16 +185,21 @@ function acts.Open(row: Row, value: number, quiet: boolean)
 	local s = show :: Show
 	local at = Stage.At
 	local box = s.Boxes[s.Index]
+	local look = row.Look
 	s.Open = 0
 	if box then
 		s.Fly = at * Models.offset(box.Kind .. "_Lid", 1)
-		s.FlyV = Vector3.new(math.random(-9, 9), 50, 16)
-		Mover.put(box.Body, away)
+		s.FlyV = look.Lid
 	end
-	Fx.debris(at.Position + Vector3.new(0, 2, 0), if row.Gold then { "ffd84a", "f2a21c", "fff0a8" } else { "d99a55", "a9683a", "e8b878" }, 16, Vector3.new(0, 8, 0))
-	Fx.burst("Dust", at.Position + Vector3.new(0, 1, 0), 16, "ffe7bd")
+	Fx.debris(at.Position + Vector3.new(0, 3, 0), look.Bits, look.Count, Vector3.new(0, look.Up, 0))
+	Fx.burst("Dust", at.Position + Vector3.new(0, 1, 0), 12, look.Tone)
+	Fx.burst(look.Burst, at.Position + Vector3.new(0, 4, 0), 26, look.Tone)
+	Fx.burst("Flare", at.Position + Vector3.new(0, 4, 0), 1, look.Tone)
 	Fx.shake(0.45)
 	Audio.play("Burst")
+	if look.Crack ~= "Burst" then
+		Audio.play(look.Crack, 1, 0.8)
+	end
 	Reveal.wait(nil)
 	if quiet then
 		return
@@ -290,7 +301,7 @@ local function begin(index: number)
 	Reveal.crate(index, #s.Rows, row.Gold)
 	if row.Full then
 		Stage.tone(if row.Gold then Util.hex("d98a12") else Util.hex("3f7bff"), 5, index == 1)
-		Stage.light(if row.Gold then Util.hex("ffe27a") else Util.hex("9fd4ff"), 66, 0.35)
+		Stage.light(Util.hex(row.Look.Light), 66, 0.35)
 		Stage.dusk(0.34)
 		Stage.Spin = 1
 		Reveal.wait(prompt())
@@ -381,9 +392,14 @@ local function behind(pet: Catch.Pet): boolean
 	return home ~= nil and zone() - home >= BEHIND and pet.Size <= 2 and pet.Odds < SPECIAL and (pet.Variant == 1 or Animals.Variants[pet.Variant].Odds >= 0.01)
 end
 
+local function rookie(): boolean
+	local profile = Store.Profile
+	return profile ~= nil and (profile.Crates or 0) <= ROOKIE
+end
+
 function Crate.sift(list: { any }): { any }
 	local profile = Store.Profile
-	if ((profile and profile.Set and profile.Set.Show) or 1) ~= 1 then
+	if rookie() or ((profile and profile.Set and profile.Set.Show) or 1) ~= 1 then
 		return list
 	end
 	local kept = {}
@@ -398,6 +414,9 @@ end
 local function wanted(pet: Catch.Pet, new: boolean): boolean
 	local profile = Store.Profile
 	local show = (profile and profile.Set and profile.Set.Show) or 1
+	if show == 1 and rookie() then
+		return true
+	end
 	if show == 1 and profile and not new and pet.Variant == 1 and pet.Size <= 2 then
 		return Catch.income(pet) * 40 >= (profile.Income or 0)
 	end
@@ -410,7 +429,7 @@ function Crate.play(list: { any }, done: () -> ())
 	local starred = false
 	for index, item in list do
 		local pet: Catch.Pet = item.Pet
-		local full = wanted(pet, item.New == true)
+		local full = item.Pack ~= nil or wanted(pet, item.New == true)
 		local gold = item.Count ~= nil and item.Count.Tenth == true
 		local tier = Script.tier(pet.Odds)
 		local star = full and not starred and Cutscene.has(pet.Name)
@@ -422,7 +441,7 @@ function Crate.play(list: { any }, done: () -> ())
 				Cutscene.note(pet.Name)
 			end
 		end
-		rows[index] = { Pet = pet, How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Hype = hype and full, Star = star, Beats = Script.make(pet, tier, full, index == 1, index == #list, hype, if star then StarCrate.Time else nil) }
+		rows[index] = { Pet = pet, Look = Kinds.of(pet.Name, gold, item.Pack), How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Hype = hype and full, Star = star, Beats = Script.make(pet, tier, full, index == 1, index == #list, hype, if star then StarCrate.Time else nil) }
 		limit += rows[index].Beats[#rows[index].Beats].At
 	end
 	show = {
@@ -433,8 +452,9 @@ function Crate.play(list: { any }, done: () -> ())
 	local late = 0
 	for index, row in rows do
 		if row.Full then
-			local kind = if row.Gold then "GoldCrate" else "Crate"
-			boxes[index] = { Kind = kind, Body = Models.take(kind, Stage.Folder), Lid = Models.take(kind .. "_Lid", Stage.Folder), Side = SIDES[(index - 2) % #SIDES + 1], Late = late, Landed = false }
+			local look = row.Look
+			local kind = look.Body
+			boxes[index] = { Kind = kind, Look = look, Body = Models.take(kind, Stage.Folder), Lid = Models.take(kind .. "_Lid", Stage.Folder), Side = SIDES[(index - 2) % #SIDES + 1], Late = late, Landed = false }
 			late += 0.14
 		end
 	end
@@ -499,6 +519,22 @@ local function owner(dt: number)
 	Avatar.set(character, at * CFrame.new(0, hop - Pose.sole(pose), 0), pose)
 end
 
+local function wiggle(move: Kinds.Move, k: number, strong: number, step: number): CFrame
+	local wave, fade = math.sin(k * math.pi), 1 - k
+	local swing = math.sin(k * math.pi * 3) * fade * (0.05 + step * 0.045)
+	if move == "Rattle" then
+		local fast = math.sin(k * math.pi * 9) * fade * (0.03 + step * 0.02)
+		return CFrame.new(fast * 3, wave * strong * 0.5, 0) * CFrame.Angles(fast * 0.6, fast * 2, fast)
+	elseif move == "Sway" then
+		return CFrame.new(-swing * 4, wave * strong * 0.3, 0) * CFrame.Angles(0, swing * 0.5, swing * 1.8)
+	elseif move == "Spin" then
+		return CFrame.new(0, wave * strong, 0) * CFrame.Angles(0, (1 - (1 - k) ^ 3) * math.pi * 2 * (if strong > 0 then 1 else 0), swing * 0.6)
+	elseif move == "Swell" then
+		return CFrame.new(0, wave * strong * 0.6, -wave * strong * 0.6) * CFrame.Angles(wave * strong * 0.09, 0, swing * 0.5)
+	end
+	return CFrame.new(0, wave * strong, 0) * CFrame.Angles(0, 0, swing)
+end
+
 local function crates(dt: number)
 	local s = show :: Show
 	for index, box in s.Boxes do
@@ -506,8 +542,10 @@ local function crates(dt: number)
 		if mine and s.Open >= 0 then
 			s.Open += dt
 			s.FlyV -= Vector3.new(0, 95 * dt, 0)
-			s.Fly = (CFrame.new(s.FlyV * dt) * s.Fly) * CFrame.Angles(dt * 7, 0, dt * 4)
+			local turn = box.Look.Turn * dt
+			s.Fly = (CFrame.new(s.FlyV * dt) * s.Fly) * CFrame.Angles(turn.X, turn.Y, turn.Z)
 			Mover.put(box.Lid, if s.Open < 1.1 then s.Fly else away)
+			Mover.put(box.Body, away)
 			continue
 		end
 		local fall = math.clamp((s.Clock - box.Late) / Script.Drop, 0, 1)
@@ -525,9 +563,8 @@ local function crates(dt: number)
 			s.ShakeT += dt
 			local k = math.clamp(s.ShakeT / 0.3, 0, 1)
 			local strong = if s.Shake > 0 then 0.5 + s.Shake * 0.24 else 0
-			local bounce, twist = math.sin(k * math.pi) * strong, math.sin(k * math.pi * 3) * (1 - k) * (0.05 + s.Shake * 0.045)
 			local gape = if s.Shake > 0 then math.sin(k * math.pi) * (0.16 + s.Shake * 0.07) + math.min(s.Shake, 5) * 0.025 else 0
-			lid(box, at * CFrame.new(0, bounce, 0) * CFrame.Angles(0, 0, twist), gape)
+			lid(box, at * wiggle(box.Look.Move, k, strong, s.Shake), gape)
 		end
 	end
 end
@@ -550,6 +587,9 @@ function Crate.step(dt: number)
 			break
 		end
 		run(false)
+	end
+	if show ~= s then
+		return
 	end
 	local row = s.Rows[s.Index]
 	if row.Tier >= 4 and s.Dark then
@@ -586,6 +626,10 @@ end
 
 function Crate.busy(): boolean
 	return Crate.On and show ~= nil and os.clock() - Crate.Beat < REST
+end
+
+function Crate.opened(): boolean
+	return show ~= nil and show.Open >= 0
 end
 
 function Crate.bail()

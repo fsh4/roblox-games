@@ -9,8 +9,10 @@ local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
 local Assets = require(script.Parent.Assets)
 local Mover = require(script.Parent.Mover)
+local Nest = require(script.Parent.Nest)
 local Pen = require(script.Parent.Pen)
 local Store = require(script.Parent.Store)
+local Eggs = require(script.Parent.UI.Eggs)
 local Kit = require(script.Parent.UI.Kit)
 local Menu = require(script.Parent.UI.Menu)
 local Theme = require(script.Parent.UI.Theme)
@@ -23,10 +25,11 @@ local ROAD = Vector3.new(0, 0, 32)
 local ROWS: { [string]: Row } = {
 	Grab = { Text = "Walk to the <p>sleeping animal</p>!", Near = "Grab its <y>tail</y>!", Goal = ROAD },
 	Pet = { Text = "Your new pet earns <y>coins</y> all the time!" },
+	Egg = { Text = "Something moves in your <y>nest</y>!", Near = "Your first <y>egg</y> is about to <p>hatch</p>!" },
 	Glove = { Text = "Buy stronger <y>gloves</y> in the <p>Shop</p>!", Goal = Vector3.new(Data.Hub.spots.Gloves.x, 0, Data.Hub.spots.Gloves.z), Tab = "SHOP" },
 	Ride = { Text = "Go farther to catch <g>rarer pets</g>!", Near = "", Goal = ROAD, Tab = "ROAD" },
 }
-local RIDES, LAST, TELL = 3, 8, 6
+local RIDES, LAST, TELL, SOON = 3, 8, 6, 16
 local COUNT, GAP, SPEED, FROM, SHORT, CLOSE = 9, 6, 8, 4, 6, 11
 local GOLD = Util.hex("ffe03a")
 local away = CFrame.new(0, -4000, 0)
@@ -63,6 +66,10 @@ local function pick(profile: any): string
 		return ""
 	elseif profile.Runs == 1 and told < TELL then
 		return "Pet"
+	end
+	local left = Eggs.left()
+	if left and left < SOON and not profile.Egg.First then
+		return "Egg"
 	end
 	local cheap = math.huge
 	local owned = 0
@@ -163,7 +170,7 @@ function Guide.step(at: Vector3?, dt: number)
 		Guide.hide()
 		return
 	end
-	local goal = row.Goal
+	local goal = if step == "Egg" then Nest.goal() else row.Goal
 	local close = goal ~= nil and ((at - goal) * Vector3.new(1, 0, 1)).Magnitude < CLOSE
 	say(if Toast.up() then "" elseif close and row.Near then row.Near else row.Text)
 	Menu.point(if close then nil else row.Tab)

@@ -8,6 +8,8 @@ import numpy as np
 import chunks
 import hub
 import minis
+import crates
+import eggs
 import props1
 import props2
 import props3
@@ -17,7 +19,7 @@ import props6
 import vox
 from chunks import BIOMES, LEN, WIDE, centre, chunk, rise
 
-PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL, **props6.ALL, **minis.ALL}
+PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL, **props6.ALL, **minis.ALL, **crates.ALL, **eggs.ALL}
 PIECES = dict(A1=("A", 3), A2=("A", 8), B=("B", 4), C=("C", 6), D=("D", 5))
 # near the road / in the fields / on the cliffs / one landmark: name -> weight, scale range
 DECO = dict(
@@ -134,11 +136,11 @@ def build(pool, tmp, write_rigs):
         data["Pieces"].setdefault(b, {})[p] = d
     for b, ms in by.items():
         vox.write_glb(f"{tmp}/W_{b}.glb", ms)
-    groups = [[] for _ in range(GROUPS + 4)]
+    groups = [[] for _ in range(GROUPS + 6)]
     size = [0] * GROUPS
     late = {n: GROUPS + 2 + i % 2 for i, n in enumerate(props6.ALL)}
     for n, ms, rig in pool.map(prop, list(PROPS)):
-        k = late[n] if n in late else GROUPS if n in props5.ALL else GROUPS + 1 if n in minis.ALL else int(np.argmin(size))
+        k = GROUPS + 4 if n in crates.ALL else GROUPS + 5 if n in eggs.ALL else late[n] if n in late else GROUPS if n in props5.ALL else GROUPS + 1 if n in minis.ALL else int(np.argmin(size))
         if k < GROUPS:
             size[k] += sum(len(g["P"]) for g in ms)
         groups[k] += ms

@@ -4,6 +4,8 @@ local args = require("@lune/process").args
 local shared = Play.shared
 local Grip, Worlds, Catch, Cart, Config, Layout, Animals = shared("Grip"), shared("Worlds"), shared("Catch"), shared("Cart"), shared("Config"), shared("Pens"), shared("Animals")
 local Stations = shared("Stations")
+local Eggs, Goals, Fuse = shared("Eggs"), shared("Goals"), shared("Fuse")
+local plain = require("@lune/process").env.PLAIN ~= nil
 local gloves = shared("Gloves").List
 local skill, hours, from, to = tonumber(args[1]), tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
 local loud = args[5] == "loud"
@@ -12,6 +14,8 @@ local MARKS = { 5, 10, 20, 30, 45, 60, 90, 120, 180, 240 }
 for seed = from, to do
 	local p = { trained = 0, tails = {}, glove = "Bare", coins = 0, best = 0, pets = {}, slots = Layout.Least, bar = 1, world = 1 }
 	local rng = Random.new(seed * 77)
+	local egg, goal, fused, gifts, paid = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, 1, 0, 0, 0
+	local owned = { Bare = true }
 	local total, mark, crates, seen, run, record = 0, 1, 0, { 0, 0, 0, 0, 0, 0, 0 }, 0, 0
 	while total < hours * 3600 do
 		run += 1
@@ -66,12 +70,57 @@ for seed = from, to do
 			if g.Price <= p.coins and i == shared("Gloves").Index[p.glove] + 1 then
 				p.coins -= g.Price
 				p.glove = g.Id
+				owned[g.Id] = true
 			end
 		end
 		local cost = Layout.price(p.slots)
 		if cost and p.coins >= cost then
 			p.coins -= cost
 			p.slots = Layout.grow(p.slots)
+		end
+		while not plain and Eggs.now(egg) and total >= Eggs.now(egg).At do
+			local item = Eggs.now(egg)
+			local name, world = Eggs.pick(rng, item, p.best)
+			local pet = Catch.open(rng, 100000 + egg.Hatched, name, 1, world, item.Luck, false, item.Skin)
+			egg.Hatched += 1
+			if egg.First then
+				egg.Step += 1
+			end
+			egg.First = true
+			p.tails[name] = bit32.bor(p.tails[name] or 0, bit32.lshift(1, pet.Variant - 1))
+			gifts += Catch.income(pet)
+			table.insert(p.pets, pet)
+			if loud then
+				print(string.format("egg %s %.1f min %s %d size %d %d/s of %d/s", item.Key, total / 60, name, pet.Variant, pet.Size, Catch.income(pet), Catch.total(p.pets)))
+			end
+		end
+		local mix = if plain then nil else Fuse.first(p.pets)
+		if mix then
+			local mates = Fuse.mates(p.pets, mix)
+			for index = 1, 3 do
+				table.remove(p.pets, table.find(p.pets, mates[index]))
+			end
+			fused += 1
+			mix.Variant = Fuse.next(mix.Variant)
+			table.insert(p.pets, mix)
+		end
+		while #p.pets > p.slots do
+			table.sort(p.pets, function(a, b) return Catch.income(a) > Catch.income(b) end)
+			p.coins += Catch.price(table.remove(p.pets))
+		end
+		while not plain and Goals.List[goal] do
+			local item = Goals.List[goal]
+			local view = { Runs = run, Best = p.best, Tails = p.tails, Gloves = owned, Crates = crates, Slots = p.slots, Egg = egg, Bar = p.bar, Pets = p.pets, Fused = fused, Luckiest = record, Rebirths = 9 }
+			if Goals.have(view, item.Kind) < item.Need then
+				break
+			end
+			local pay = Goals.pay(item, Catch.total(p.pets))
+			p.coins += pay
+			paid += pay
+			goal += 1
+			if loud then
+				print(string.format("goal %d %.1f min %s +%d", goal - 1, total / 60, item.Text, pay))
+			end
 		end
 		if loud and (run <= 8 or run % 15 == 0) then
 			print(string.format("run %d %.0f min start %d to %d in %.0fs grip %d coins %d pen %d/s cart %d %s slots %d", run, total / 60, start, sim.Top, sim.Clock, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), p.coins, Catch.total(p.pets), #list, p.glove, p.slots))

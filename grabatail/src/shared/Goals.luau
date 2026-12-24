@@ -1,0 +1,93 @@
+--!strict
+local Grip = require(script.Parent.Grip)
+
+export type Goal = { Kind: string, Need: number, Text: string, Icon: string, Coins: number, Minutes: number, Luck: number? }
+
+local Goals = {}
+
+local function g(kind: string, need: number, text: string, icon: string, coins: number, minutes: number, luck: number?): Goal
+	return { Kind = kind, Need = need, Text = text, Icon = icon, Coins = coins, Minutes = minutes, Luck = luck }
+end
+
+Goals.List = {
+	g("Runs", 1, "Grab a tail", "Hand", 100, 0.5),
+	g("Hatched", 1, "Hatch your egg", "EggLucky", 250, 0.5),
+	g("Gloves", 2, "Buy a new glove", "GloveGarden", 300, 0.5),
+	g("Crates", 3, "Open 3 crates", "Crate", 400, 0.5),
+	g("Best", 3000, "Reach the City", "Road", 500, 1, 3),
+	g("Slots", 8, "Make your pen bigger", "Barn", 1000, 1),
+	g("Kinds", 7, "Find 7 different tails", "Tails", 1500, 1),
+	g("Best", 6500, "Reach the Savanna", "Road", 2500, 1, 5),
+	g("Hatched", 3, "Hatch 3 eggs", "EggStripe", 4000, 1),
+	g("Bar", 3, "Get a better pull up bar", "PullUp", 5000, 1),
+	g("Shiny", 3, "Own 3 shiny pets", "Spark", 8000, 1),
+	g("Fused", 1, "Mix 3 of the same pet", "CrateMix", 10000, 1.5),
+	g("Luckiest", 1000, "Catch a 1 in 1,000", "Clover", 12000, 1),
+	g("Best", 11000, "Reach the Jungle", "Road", 20000, 1.5, 5),
+	g("Kinds", 16, "Find 16 different tails", "Tails", 30000, 1),
+	g("Crates", 30, "Open 30 crates", "Crate", 40000, 1),
+	g("Gloves", 6, "Own 6 gloves", "GloveBoxing", 60000, 1),
+	g("Hatched", 5, "Hatch 5 eggs", "EggGolden", 80000, 1.5),
+	g("Best", 16500, "Reach the Coral Reef", "Road", 120000, 1.5, 5),
+	g("Luckiest", 10000, "Catch a 1 in 10,000", "Clover", 150000, 1),
+	g("Fused", 5, "Mix pets 5 times", "CrateMix", 200000, 1.5),
+	g("Slots", 12, "Pen for 12 pets", "Barn", 250000, 1.5),
+	g("Best", 23000, "Reach Snow Peaks", "Road", 400000, 1.5, 5),
+	g("Kinds", 28, "Find 28 different tails", "Tails", 500000, 1.5),
+	g("Rebirths", 1, "Rebirth once", "Crown", 600000, 2, 10),
+	g("Shiny", 10, "Own 10 shiny pets", "Spark", 1000000, 1.5),
+	g("Best", 30500, "Reach Dino Valley", "Road", 2000000, 1.5, 5),
+	g("Luckiest", 100000, "Catch a 1 in 100,000", "Clover", 3000000, 2),
+	g("Hatched", 15, "Hatch 15 eggs", "EggCosmic", 5000000, 2),
+	g("Kinds", 42, "Find 42 different tails", "Tails", 8000000, 2),
+	g("Best", 39000, "Reach the Toy Box", "Road", 15000000, 2, 10),
+	g("Crates", 150, "Open 150 crates", "Crate", 20000000, 2),
+	g("Slots", 14, "Pen for 14 pets", "Barn", 25000000, 2),
+	g("Fused", 20, "Mix pets 20 times", "CrateMix", 40000000, 2),
+	g("Best", 48500, "Reach the Moon", "Road", 80000000, 2, 10),
+	g("Kinds", 60, "Find 60 different tails", "Tails", 100000000, 2),
+	g("Rebirths", 3, "Rebirth 3 times", "Crown", 200000000, 3, 15),
+	g("Best", 59000, "Reach the Myth Temple", "Road", 500000000, 2, 15),
+	g("Luckiest", 1000000, "Catch a 1 in 1,000,000", "Clover", 700000000, 3),
+	g("Hatched", 40, "Hatch 40 eggs", "EggRainbow", 1000000000, 3),
+	g("Kinds", 80, "Find 80 different tails", "Tails", 2000000000, 3),
+	g("Best", 80000, "Ride 80,000 m", "Road", 4000000000, 3, 20),
+	g("Kinds", 99, "Find every tail", "Tails", 10000000000, 5, 30),
+} :: { Goal }
+
+function Goals.have(profile: any, kind: string): number
+	if kind == "Kinds" then
+		local _, species = Grip.count(profile.Tails)
+		return species
+	elseif kind == "Gloves" then
+		local count = 0
+		for _ in profile.Gloves do
+			count += 1
+		end
+		return count
+	elseif kind == "Shiny" then
+		local count = 0
+		for _, pet in profile.Pets do
+			count += if pet.Variant > 1 then 1 else 0
+		end
+		return count
+	elseif kind == "Hatched" then
+		return profile.Egg.Hatched
+	end
+	return profile[kind] or 0
+end
+
+function Goals.pay(goal: Goal, income: number): number
+	return math.max(goal.Coins, math.floor(income * goal.Minutes * 60))
+end
+
+function Goals.skip(profile: any): number
+	for index, goal in Goals.List do
+		if Goals.have(profile, goal.Kind) < goal.Need then
+			return index
+		end
+	end
+	return #Goals.List + 1
+end
+
+return Goals

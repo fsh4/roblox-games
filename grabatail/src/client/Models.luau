@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Data = require(Shared.Data.World) :: any
+local Worlds = require(Shared.Worlds)
 
 export type Info = { size: Vector3, centre: Vector3, pivot: Vector3 }
 
@@ -28,6 +29,12 @@ end
 parts.Windmill = { "Windmill", "Windmill_Sails" }
 parts.Crate = { "Crate", "Crate_Lid" }
 parts.GoldCrate = { "GoldCrate", "GoldCrate_Lid" }
+for _, name in { "EggLucky", "EggSpotty", "EggStripe", "EggCandy", "EggGolden", "EggCrystal", "EggCosmic", "EggRainbow", "EggDream", "CrateMix" } do
+	parts[name] = { name, name .. "_Lid" }
+end
+for _, world in Worlds.List do
+	parts["Crate" .. world.Name] = { "Crate" .. world.Name, "Crate" .. world.Name .. "_Lid" }
+end
 parts.LuckyChest = { "LuckyChest", "LuckyChest_Lid" }
 parts.Cannon = { "Cannon", "Cannon_Barrel" }
 Models.Infos = infos

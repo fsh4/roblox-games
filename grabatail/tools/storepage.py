@@ -15,7 +15,7 @@ import cloud
 
 ASSETS = cloud.BASE + "/assets/v1"
 HOME = f"{cloud.BASE}/thumbnail-personalization-api/v1/universes/{cloud.UNIVERSE}"
-OWNER = "232083112"
+GROUP = "273225384"
 
 
 def form(fields):
@@ -28,7 +28,7 @@ def form(fields):
 
 
 def upload(path, name):
-    ask = {"assetType": "Image", "displayName": name, "description": "Grab a Tail store page", "creationContext": {"creator": {"userId": OWNER}, "assetPrivacy": "OpenUse"}}
+    ask = {"assetType": "Image", "displayName": name, "description": "Grab a Tail store page", "creationContext": {"creator": {"groupId": GROUP}, "assetPrivacy": "OpenUse"}}
     with open(path, "rb") as handle:
         body, kind = form([("request", "application/json", ask, None), ("fileContent", "image/png", handle.read(), "image.png")])
     status, made = cloud.request("POST", ASSETS + "/assets", body, kind)
@@ -45,6 +45,19 @@ def upload(path, name):
 def change(mask, values):
     body, kind = form([("request", "application/json", {"assetId": cloud.PLACE, **values}, None)])
     return cloud.request("PATCH", f"{ASSETS}/assets/{cloud.PLACE}?updateMask={mask}", body, kind)
+
+
+def settled(answer):
+    status, made = answer
+    for _ in range(20):
+        if status != 200 or made.get("done"):
+            break
+        time.sleep(2)
+        status, made = cloud.request("GET", f"{ASSETS}/{made['path']}")
+    wrong = [e["error"]["message"] for e in (made.get("metadata") or {}).get("errors", [])]
+    if status != 200 or wrong or made.get("error"):
+        sys.exit(f"failed {status}: {wrong or made}")
+    return "done"
 
 
 def home(paths):
@@ -74,10 +87,10 @@ if __name__ == "__main__":
         for path, name in zip(rest[::2], rest[1::2]):
             print(path, *upload(path, name))
     elif act == "icon":
-        print(*change("icon", {"icon": "assets/" + rest[0]}))
+        print(settled(change("icon", {"icon": "assets/" + rest[0]})))
     elif act == "previews":
         rows = [r.split("=", 1) for r in rest]
-        print(*change("previews", {"previews": [{"asset": "assets/" + i, "altText": t} for i, t in rows]}))
+        print(settled(change("previews", {"previews": [{"asset": "assets/" + i, "altText": t} for i, t in rows]})))
     elif act == "home":
         home(rest)
     elif act == "show":

@@ -1,4 +1,4 @@
---!strict
+--!nonstrict
 return {
 	Pieces = {
 		Meadow = {
@@ -1902,6 +1902,211 @@ return {
 			size = Vector3.new(0.62, 0.93, 0.93),
 			centre = Vector3.new(0, -0.465, -0.155),
 			pivot = Vector3.new(0.31, 0, 0),
+		},
+		CrateMeadow = {
+			size = Vector3.new(9.24, 5.46, 9.66),
+			centre = Vector3.new(0, 2.73, -0.63),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateMeadow_Lid = {
+			size = Vector3.new(11.76, 5.88, 10.08),
+			centre = Vector3.new(0, 2.94, -4.62),
+			pivot = Vector3.new(0, 5.46, 4.62),
+		},
+		CrateCity = {
+			size = Vector3.new(10.92, 7.56, 9.24),
+			centre = Vector3.new(0, 3.78, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateCity_Lid = {
+			size = Vector3.new(9.24, 4.62, 9.24),
+			centre = Vector3.new(0, 2.31, -4.2),
+			pivot = Vector3.new(0, 7.56, 4.2),
+		},
+		CrateSavanna = {
+			size = Vector3.new(10.92, 6.72, 10.08),
+			centre = Vector3.new(0, 3.36, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateSavanna_Lid = {
+			size = Vector3.new(9.24, 5.04, 9.24),
+			centre = Vector3.new(0, 2.52, -4.2),
+			pivot = Vector3.new(0, 6.72, 4.2),
+		},
+		CrateJungle = {
+			size = Vector3.new(10.08, 5.88, 10.5),
+			centre = Vector3.new(0, 2.94, -0.21),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateJungle_Lid = {
+			size = Vector3.new(10.92, 5.46, 11.34),
+			centre = Vector3.new(0, 2.73, -4.83),
+			pivot = Vector3.new(0, 5.88, 4.62),
+		},
+		CrateReef = {
+			size = Vector3.new(13.44, 6.3, 11.76),
+			centre = Vector3.new(0, 3.15, -1.26),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateReef_Lid = {
+			size = Vector3.new(13.44, 5.88, 11.76),
+			centre = Vector3.new(0, 2.94, -5.46),
+			pivot = Vector3.new(0, 3.78, 4.2),
+		},
+		CrateSnow = {
+			size = Vector3.new(11.76, 5.04, 12.6),
+			centre = Vector3.new(0, 2.52, -0.42),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateSnow_Lid = {
+			size = Vector3.new(7.98, 5.88, 8.4),
+			centre = Vector3.new(0.21, 2.94, -4.62),
+			pivot = Vector3.new(0, 5.04, 4.62),
+		},
+		CrateDino = {
+			size = Vector3.new(11.76, 6.72, 11.76),
+			centre = Vector3.new(0, 3.36, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateDino_Lid = {
+			size = Vector3.new(8.4, 7.14, 8.4),
+			centre = Vector3.new(0, 2.73, -3.78),
+			pivot = Vector3.new(0, 5.88, 3.78),
+		},
+		CrateToy = {
+			size = Vector3.new(10.08, 5.88, 10.08),
+			centre = Vector3.new(0, 2.94, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateToy_Lid = {
+			size = Vector3.new(10.92, 5.46, 10.92),
+			centre = Vector3.new(0, 2.73, -5.04),
+			pivot = Vector3.new(0, 5.88, 5.04),
+		},
+		CrateMoon = {
+			size = Vector3.new(10.08, 6.72, 10.08),
+			centre = Vector3.new(0, 3.36, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateMoon_Lid = {
+			size = Vector3.new(9.24, 6.72, 9.24),
+			centre = Vector3.new(0, 3.36, -3.78),
+			pivot = Vector3.new(0, 6.72, 3.78),
+		},
+		CrateMyth = {
+			size = Vector3.new(12.6, 9.24, 10.08),
+			centre = Vector3.new(0, 4.62, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateMyth_Lid = {
+			size = Vector3.new(6.72, 4.2, 6.72),
+			centre = Vector3.new(0, 2.1, -2.94),
+			pivot = Vector3.new(0, 9.24, 2.94),
+		},
+		EggNest = {
+			size = Vector3.new(17.64, 3.36, 10.92),
+			centre = Vector3.new(0.42, 1.68, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		EggLucky = {
+			size = Vector3.new(9.24, 6.3, 8.82),
+			centre = Vector3.new(0, 3.15, 0.21),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		EggLucky_Lid = {
+			size = Vector3.new(9.24, 6.72, 8.82),
+			centre = Vector3.new(0, 2.52, -3.99),
+			pivot = Vector3.new(0, 5.46, 3.78),
+		},
+		EggSpotty = {
+			size = Vector3.new(9.24, 6.3, 8.82),
+			centre = Vector3.new(0, 3.15, 0.21),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		EggSpotty_Lid = {
+			size = Vector3.new(9.24, 6.72, 8.82),
+			centre = Vector3.new(0, 2.52, -3.99),
+			pivot = Vector3.new(0, 5.46, 3.78),
+		},
+		EggStripe = {
+			size = Vector3.new(9.24, 6.3, 8.82),
+			centre = Vector3.new(0, 3.15, 0.21),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		EggStripe_Lid = {
+			size = Vector3.new(9.24, 6.72, 8.82),
+			centre = Vector3.new(0, 2.52, -3.99),
+			pivot = Vector3.new(0, 5.46, 3.78),
+		},
+		EggCandy = {
+			size = Vector3.new(9.24, 6.3, 8.82),
+			centre = Vector3.new(0, 3.15, 0.21),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		EggCandy_Lid = {
+			size = Vector3.new(9.24, 6.72, 8.82),
+			centre = Vector3.new(0, 2.52, -3.99),
+			pivot = Vector3.new(0, 5.46, 3.78),
+		},
+		EggGolden = {
+			size = Vector3.new(9.24, 6.3, 8.82),
+			centre = Vector3.new(0, 3.15, 0.21),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		EggGolden_Lid = {
+			size = Vector3.new(9.24, 7.98, 8.82),
+			centre = Vector3.new(0, 3.15, -3.99),
+			pivot = Vector3.new(0, 5.46, 3.78),
+		},
+		EggCrystal = {
+			size = Vector3.new(9.24, 6.3, 8.82),
+			centre = Vector3.new(0, 3.15, 0.21),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		EggCrystal_Lid = {
+			size = Vector3.new(9.24, 8.82, 8.82),
+			centre = Vector3.new(0, 3.57, -3.99),
+			pivot = Vector3.new(0, 5.46, 3.78),
+		},
+		EggCosmic = {
+			size = Vector3.new(9.24, 6.3, 8.82),
+			centre = Vector3.new(0, 3.15, 0.21),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		EggCosmic_Lid = {
+			size = Vector3.new(10.92, 6.72, 10.92),
+			centre = Vector3.new(0, 2.52, -3.78),
+			pivot = Vector3.new(0, 5.46, 3.78),
+		},
+		EggRainbow = {
+			size = Vector3.new(9.24, 6.3, 8.82),
+			centre = Vector3.new(0, 3.15, 0.21),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		EggRainbow_Lid = {
+			size = Vector3.new(9.24, 10.08, 8.82),
+			centre = Vector3.new(0, 4.2, -3.99),
+			pivot = Vector3.new(0, 5.46, 3.78),
+		},
+		EggDream = {
+			size = Vector3.new(9.24, 6.3, 8.82),
+			centre = Vector3.new(0, 3.15, 0.21),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		EggDream_Lid = {
+			size = Vector3.new(9.66, 9.66, 8.82),
+			centre = Vector3.new(0.21, 3.99, -3.99),
+			pivot = Vector3.new(0, 5.46, 3.78),
+		},
+		CrateMix = {
+			size = Vector3.new(13.44, 8.82, 10.92),
+			centre = Vector3.new(0, 4.41, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrateMix_Lid = {
+			size = Vector3.new(10.08, 4.62, 10.08),
+			centre = Vector3.new(0, 1.89, -4.2),
+			pivot = Vector3.new(0, 9.24, 4.2),
 		},
 	},
 	Hub = {

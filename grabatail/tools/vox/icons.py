@@ -656,6 +656,10 @@ if __name__ == "__main__":
             sheet(icons2.MORE, "More")
         elif what == "extra":
             sheet(icons3.EXTRA, "Extra")
+        elif what == "eggs":
+            import eggs
+            MAKE.update(eggs.ALL)
+            sheet([n for n in eggs.ALL if n != "EggNest"], "Eggs")
         elif what == "art":
             icons2.art(IMAGES)
             swish()

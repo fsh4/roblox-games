@@ -61,12 +61,13 @@ export type Run = {
 }
 
 local Runs = {}
-local GAP = 9
-local caught: { [Player]: number } = {}
+local HOARD, REFILL = 4, 9
+local caught: { [Player]: { Left: number, At: number } } = {}
 local dice = Random.new()
 local showers: { [Player]: number } = {}
 local live: { [Player]: Run } = {}
 local offers: { [Player]: { any } } = {}
+local older: { [Player]: { any } } = {}
 Runs.Live = live
 Runs.Offers = offers
 Runs.Began = {} :: { (Player) -> () }
@@ -104,6 +105,7 @@ local function offer(player: Player)
 		end
 		list[index] = { Seed = seed, World = index, Start = if index == 1 then -34 else world.From + 12, Name = name, Variant = variant, Luck = luck }
 	end
+	older[player] = offers[player]
 	offers[player] = list
 	Tell.to(player, "Offer", list)
 end
@@ -144,18 +146,26 @@ local function begin(player: Player, world: number, lead: Player?): Run?
 end
 Runs.begin = begin
 
+function Runs.own(player: Player, name: string, variant: number): boolean
+	local profile = Data.get(player)
+	if not profile or Grip.owns(profile.Tails, name, variant) then
+		return false
+	end
+	profile.Tails[name] = bit32.bor(profile.Tails[name] or 0, bit32.lshift(1, variant - 1))
+	Badges.give(player, "Tail")
+	local _, species = Grip.count(profile.Tails)
+	if #profile.Worn < Grip.slots(species) then
+		table.insert(profile.Worn, name .. ":" .. variant)
+		player:SetAttribute("Worn", table.concat(profile.Worn, ","))
+	end
+	Tell.to(player, "Patch", { Tails = profile.Tails, Worn = profile.Worn, Max = Runs.max(player) })
+	return true
+end
+
 local function learn(player: Player, profile: Data.Profile, run: Run, name: string, variant: number)
 	profile.Grabs += 1
-	if not Grip.owns(profile.Tails, name, variant) then
-		profile.Tails[name] = bit32.bor(profile.Tails[name] or 0, bit32.lshift(1, variant - 1))
+	if Runs.own(player, name, variant) then
 		table.insert(run.New, { name, variant })
-		Badges.give(player, "Tail")
-		local _, species = Grip.count(profile.Tails)
-		if #profile.Worn < Grip.slots(species) then
-			table.insert(profile.Worn, name .. ":" .. variant)
-			player:SetAttribute("Worn", table.concat(profile.Worn, ","))
-		end
-		Tell.to(player, "Patch", { Tails = profile.Tails, Worn = profile.Worn, Max = Runs.max(player) })
 	end
 end
 
@@ -221,10 +231,15 @@ end
 
 local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 	local now = os.clock()
-	if now - (caught[player] or -GAP) < GAP then
+	local purse = caught[player] or { Left = HOARD, At = now }
+	purse.Left = math.min(HOARD, purse.Left + (now - purse.At) / REFILL)
+	purse.At = now
+	caught[player] = purse
+	if purse.Left < 1 then
+		Tell.to(player, "Toast", "Ride a bit longer for a crate!")
 		return nil
 	end
-	caught[player] = now
+	purse.Left -= 1
 	if #run.Cart == 0 then
 		load(run, nil, now)
 	end
@@ -238,10 +253,10 @@ local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 		local count = table.clone(base)
 		count.Tenth = profile.Crates % Config.Cart.Tenth == 0
 		local luck = Catch.luck(count)
-		local least = if index == #run.Cart and not profile.Shiny and profile.Runs >= 3 then 2 else 1
+		local least = if index == #run.Cart and (run.First or (not profile.Shiny and profile.Runs >= 3)) then 2 else 1
 		local pet = Catch.open(dice, profile.NextId, cargo.Name, cargo.Variant, cargo.World, luck, run.First, least, run.Luck.Stampede and Stampede.Giant[run.Luck.Wild or 1])
 		profile.NextId += 1
-		if pet.Variant > 1 then
+		if pet.Variant > 1 and not run.First then
 			profile.Shiny = true
 		end
 		local how, sold = Pens.add(player, pet)
@@ -342,6 +357,7 @@ local function finish(player: Player, quiet: boolean?)
 	if quiet then
 		return
 	end
+	offers[player] = nil
 	offer(player)
 	for other, theirs in table.clone(live) do
 		if theirs.Lead == player then
@@ -405,10 +421,14 @@ function Runs.offer(player: Player)
 end
 
 function Runs.start()
-	Tell.on("Start", function(player, world: any)
+	Tell.on("Start", function(player, world: any, seed: any)
 		local profile = Data.get(player)
 		if live[player] or not profile or type(world) ~= "number" or not Worlds.List[world] or (world > 1 and profile.Best < Worlds.List[world].From) then
 			return
+		end
+		local past = older[player]
+		if past and past[world].Seed == seed then
+			offers[player] = past
 		end
 		local run = begin(player, world, nil)
 		if run then
@@ -569,7 +589,7 @@ function Runs.start()
 			end
 		end
 		finish(player, true)
-		offers[player] = nil
+		offers[player], older[player] = nil, nil
 		caught[player] = nil
 		showers[player] = nil
 		Track.gone(player)

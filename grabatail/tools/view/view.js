@@ -58,6 +58,7 @@ function mood(s) {
   s.focus = [s.cam.cf[0] - s.cam.cf[5] * 40, 0, s.cam.cf[2] - s.cam.cf[11] * 40]; s.shadow = 80;
   s.w = Math.round(s.w); s.h = Math.round(s.h);
 }
+const beamPics = {};
 window.render = async (i) => {
   const s = scenes[i];
   if (s.light) mood(s); else if (s.day) shade(s, { ...DAY, ...s.day });
@@ -137,12 +138,22 @@ window.render = async (i) => {
     const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
     const down = g.createLinearGradient(0, 256, 0, 0); for (const [x, y] of b.t) down.addColorStop(x, `rgba(255,255,255,${y})`);
     g.fillStyle = down; g.fillRect(0, 0, 64, 256);
+    if (b.img) {
+      const pic = beamPics[b.img] ||= await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = '/img/' + b.img; });
+      const far = Math.hypot(b.a[0] - b.b[0], b.a[1] - b.b[1], b.a[2] - b.b[2]);
+      const n = b.tile ? Math.max(1, Math.min(24, Math.round(far / b.tile))) : 1;
+      c.width = n > 1 ? 128 : 512; c.height = n > 1 ? 1024 : 512;
+      if (pic) for (let i = 0; i < n; i++) g.drawImage(pic, 0, i * c.height / n, c.width, c.height / n);
+      const fade = g.createLinearGradient(0, c.height, 0, 0); for (const [x, y] of b.t) fade.addColorStop(x, `rgba(255,255,255,${y})`);
+      g.globalCompositeOperation = 'destination-in'; g.fillStyle = fade; g.fillRect(0, 0, c.width, c.height);
+      if (b.gain > 1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, b.gain - 1); g.drawImage(c, 0, 0); }
+    }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const a = new THREE.Vector3(...b.a), z = new THREE.Vector3(...b.b), eye = new THREE.Vector3(...s.cam.cf.slice(0, 3));
     const along = z.clone().sub(a), side = along.clone().cross(eye.sub(a)).normalize();
     const pts = b.q ? b.q.map(v => new THREE.Vector3(...v)) : [a.clone().addScaledVector(side, -b.w[0] / 2), a.clone().addScaledVector(side, b.w[0] / 2), z.clone().addScaledVector(side, b.w[1] / 2), z.clone().addScaledVector(side, -b.w[1] / 2)];
     const q = new THREE.BufferGeometry().setFromPoints(pts); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); q.setIndex([0, 1, 2, 0, 2, 3]);
-    scene.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color().setRGB(...b.k, THREE.SRGBColorSpace), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: b.plain ? THREE.NormalBlending : THREE.AdditiveBlending })));
+    scene.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color().setRGB(...b.k, THREE.SRGBColorSpace), transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, blending: b.plain || b.soft ? THREE.NormalBlending : THREE.AdditiveBlending })));
   }
   for (const p of asList(s.panels)) {
     const src = tint(p.img, null, p.k); if (!src || p.a <= 0) continue;

@@ -116,6 +116,26 @@ local Themes: { [string]: Theme } = {
 		Tile = { Image = "CheckFloor", Count = 10, Color = "ffe48a", Clear = 0 },
 		Weather = { Image = "Bit", Rate = 40, Life = 2.8, Speed = 8, Size = { 1.5, 1.1 }, Fall = Vector3.new(3, -6, 2), Color = "7ae0ff", Glow = 0.4, Spin = 320, Spread = 140 },
 	},
+	Warp = {
+		Light = light("3a3460", "4a4478", 1.1, 0), Air = air("0a0620", "06040f", 0.05), Tone = tone("ffffff", 0.16), Floor = "05030d", Shine = 0.12,
+		Faces = { SkyboxLf = "SkyStar", SkyboxRt = "SkyStar", SkyboxBk = "SkyStar", SkyboxFt = "SkyStar", SkyboxUp = "SkyStarUp", SkyboxDn = "SkyStarDn" },
+	},
+	Dream = {
+		Light = light("a486d4", "b698e6", 1.8, 0.08), Air = air("6a2f9c", "431a78", 0.1), Tone = tone("fff0fc", 0.14), Floor = "8a45b8", Shine = 0.05,
+		Faces = { SkyboxLf = "SkyStar", SkyboxRt = "SkyStar", SkyboxBk = "SkyStar", SkyboxFt = "SkyStarSun", SkyboxUp = "SkyStarUp", SkyboxDn = "SkyStarDn" },
+		Tile = { Image = "Blocks", Count = 8, Color = "c46ad8", Clear = 0.1 },
+		Weather = { Image = "Star", Rate = 50, Life = 2.4, Speed = 5, Size = { 1.2, 0.1 }, Fall = Vector3.new(0, -3, 0), Color = "ffd0f4", Glow = 0.9, Spin = 120, Spread = 180 },
+	},
+	Frost = {
+		Light = light("8aa4d8", "9cb8ea", 1.9, 0.1), Air = air("2c5a9c", "1a3a74", 0.12), Tone = tone("eef6ff", 0.1), Sky = "SkyNight", Floor = "b8d8f4", Shine = 0.06,
+		Tile = { Image = "Blocks", Count = 8, Color = "7ab0e4", Clear = 0.1 },
+		Weather = { Image = "Glow", Rate = 110, Life = 2, Speed = 20, Size = { 1, 0.7 }, Fall = Vector3.new(-14, -8, 0), Color = "ffffff", Glow = 0.4, Spread = 30 },
+	},
+	Ember = {
+		Light = light("a08cc0", "b49cd4", 2, 0.1), Air = air("3a2a78", "221650", 0.1), Tone = tone("fff2ea", 0.12), Sky = "SkyNight", Floor = "1c0b14", Shine = 0,
+		Tile = { Image = "LavaFloor", Count = 11, Color = "ffffff", Clear = 0 },
+		Weather = { Image = "Glow", Rate = 70, Life = 2.2, Speed = 26, Size = { 1.6, 0.2 }, Fall = Vector3.new(6, 12, 0), Color = "ffb04a", Glow = 1, Rise = true, Spread = 40 },
+	},
 	Comet = {
 		Light = light("948cdc", "a49cf0", 2, 0.1), Air = air("2a1f86", "1a1260", 0.02), Tone = tone("f2f0ff", 0.14), Floor = "3a2c8c", Shine = 0, Void = true,
 		Faces = { SkyboxLf = "SkyMoon", SkyboxRt = "SkyMoon", SkyboxBk = "SkyMoon", SkyboxFt = "SkyMoonSun", SkyboxUp = "SkyMoonUp", SkyboxDn = "SkyMoonDn" },

@@ -34,6 +34,7 @@ for name, spot in spots do
 		spot.Size -= HANG
 	end
 end
+sheet("Eggs", 4, { "EggLucky", "EggSpotty", "EggStripe", "EggCandy", "EggGolden", "EggCrystal", "EggCosmic", "EggRainbow", "EggDream", "CrateMix" })
 sheet("Bubbles", 4, { "Bubble1", "Bubble2", "Bubble3", "Bubble4", "Bubble5" })
 for _, variant in Animals.Variants do
 	for page = 1, math.ceil(#Animals.List / 16) do

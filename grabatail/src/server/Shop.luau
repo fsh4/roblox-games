@@ -13,6 +13,7 @@ local Products = require(Shared.Products)
 local Util = require(Shared.Util)
 local Config = require(Shared.Config)
 local Data = require(script.Parent.Data)
+local Eggs = require(script.Parent.Eggs)
 local Money = require(script.Parent.Money)
 local Passes = require(script.Parent.Passes)
 local Pens = require(script.Parent.Pens)
@@ -70,7 +71,7 @@ function Shop.send(player: Player)
 		Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Worn = profile.Worn, Gloves = profile.Gloves, Glove = profile.Glove, Runs = profile.Runs,
 		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away, Crates = profile.Crates, Bar = profile.Bar, Boost = profile.Boost, Rebirths = profile.Rebirths, Invites = profile.Invites, Gated = player:GetAttribute("Gated") == true, Spare = Spares.read(player, profile),
 		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = present(player, profile), Days = DAILY }, Gold = Runs.gold(), Road = Runs.Road,
-		Passes = Passes.all(player),
+		Passes = Passes.all(player), Egg = Eggs.view(player), Goal = profile.Goal, Fused = profile.Fused,
 	})
 end
 

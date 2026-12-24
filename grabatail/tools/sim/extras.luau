@@ -263,7 +263,7 @@ local cs = World.client(kid)
 World.run(0.5)
 local Crate, Shop = World.module(cs, "Crate"), World.module(cs, "Store")
 local function sifted(max, name, variant, size, odds)
-	Shop.Profile.Max = max
+	Shop.Profile.Max, Shop.Profile.Crates = max, 400
 	return #Crate.sift({ { Pet = { Id = 1, Name = name, Variant = variant, Size = size, Odds = odds }, New = true } })
 end
 check("a beginner sees every animal", sifted(500, "Chicken", 1, 1, 5) == 1)

@@ -193,30 +193,8 @@ local function body(s: any, dt: number, web: number, glow: number)
 	s.Stars:step(s.Giant, s.Drawn, web, glow)
 end
 
-function shots.Grab(s: any, u: number, k: number, dt: number)
-	local root = s.Root.Position
-	local side = if s.From.Position.X >= root.X then 1 else -1
-	local flash = u < 0.05
-	drama(if flash then WHITE else WHITE:Lerp(Util.hex("b8a8ff"), k), if u < 0.22 then -1 else -0.75, if flash then 1.6 elseif u < 0.22 then 0.75 else 0.35, if flash then 0.35 else -0.02)
-	Camera.step({ Eye = root + Vector3.new(side * (11 - k * 5.5), 2.2 - k * 1.4, 5 - k * 4), Aim = root + Vector3.new(0, 1.2, -5 + k * 2), Fov = 64 - k * 16, Rate = 16, Roll = side * (0.05 + 0.1 * k) }, dt, Vector3.zero)
-	rider(s, s.Root, s.Held, true)
-	if cue(s, "grab") then
-		Audio.play("Heart", 0.8)
-		Fx.shake(0.55)
-		Fx.burst("Flare", root + Vector3.new(0, 1.5, -3), 1, s.Tone)
-	end
-	if cue(s, "pulse", u > 0.34) then
-		Audio.play("Heart", 0.68)
-		Audio.play("Deep")
-		Fx.shake(0.3)
-		Fx.burst("Swirl", root, 3, s.Tone)
-		Fx.burst("Twinkle", root, 12, s.Tone)
-	end
-end
-
 function shots.Turn(s: any, u: number, k: number, dt: number)
 	if cue(s, "turn") then
-		s.Vanish()
 		Camera.cut()
 		Audio.play("Riser")
 		Audio.play("Sweep", 1, 0.9)
@@ -416,8 +394,7 @@ end
 function shots.Leap(s: any, u: number, k: number, dt: number)
 	if cue(s, "leap") then
 		if cue(s, "turn") then
-			s.Vanish()
-			local info = Rarity.List[Animals.ByName[s.Name].Rarity]
+				local info = Rarity.List[Animals.ByName[s.Name].Rarity]
 			Reveal.title(string.upper(info.Name), Util.hex(info.Top), Animals.title(s.Name, s.Variant), WHITE)
 		end
 		Camera.cut()
@@ -535,39 +512,6 @@ function shots.Plunge(s: any, u: number, k: number, dt: number)
 	end
 end
 
-function shots.Back(s: any, u: number, k: number, dt: number)
-	if cue(s, "back") then
-		Camera.cut()
-		s.Giant:pose(away, {}, true)
-		s.Giant:rim(nil)
-		lift(nil)
-		Spray.clear()
-		body(s, dt, 0, 0)
-		Cosmos.show(galaxy, nil, 1, 1)
-		s.Return()
-		Audio.play("Sweep", 1.35, 0.6)
-		Audio.play("Lucky", 1, 0.6)
-		Fx.shake(0.4)
-	end
-	local root = s.Root.Position
-	Reveal.wash(MIST, 0.92 * math.clamp(1 - u / 0.3, 0, 1))
-	local home = ease(u / (s.Long * 0.9))
-	Cosmos.dusk(1 - home)
-	Cosmos.spread(s.Low, FULL * (1 - home) ^ 2.4, Util.hex(s.Tone))
-	drama(WHITE, 0.1 * (1 - k), 0.12 * (1 - k), 0)
-	Cosmos.show(nova, facing(s, s.At:PointToObjectSpace(root) + Vector3.new(0, 3, -9), u, 0), 60 * (1 - out(u / 0.5)) + 1, math.clamp(u / 0.5, 0, 1), Util.hex(s.Tone):Lerp(WHITE, 0.6))
-	rider(s, s.Root, s.Held, true)
-	if cue(s, "pop", u > 0.12) then
-		Fx.burst("Star", root + Vector3.new(0, 4, -8), 26, "ffe27a")
-		Fx.burst("Twinkle", root + Vector3.new(0, 4, -8), 10, s.Tone)
-	end
-	local view = s.From
-	local far = 1 - ease(u / (s.Long * 0.85))
-	Camera.step({ Eye = view.Position + Vector3.new(0, far * 3, far * 5), Aim = view.Position + view.LookVector * 30, Fov = s.Fov + far * 8, Rate = 30 }, dt, Vector3.zero)
-end
-
-local function none() end
-
 function GiantWhale.start(set: Setup): any
 	build()
 	local skin = Animals.Variants[set.Variant]
@@ -589,7 +533,6 @@ function GiantWhale.start(set: Setup): any
 	return {
 		Name = set.Name, Variant = set.Variant, Low = set.Low, At = set.At, Character = set.Character, From = set.From, Fov = set.Fov, Shots = list, Length = t, Index = 0, Long = 1,
 		Giant = Giant.new(set.Name, set.Variant, folder, SIZE), Stars = Constellation.new(tone), Tone = tone, Colors = colors, Told = {}, Clock = 0, Glint = 0, Drawn = 0, Unseen = true,
-		Root = set.At, Held = Pose.brace(0), Vanish = none, Return = none,
 	}
 end
 

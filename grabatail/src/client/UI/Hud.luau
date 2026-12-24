@@ -23,15 +23,16 @@ Hud.Home = nil :: (() -> ())?
 local FACES: { [string]: string } = { Meadow = "Cow", City = "Raccoon", Savanna = "Elephant", Jungle = "Gorilla", Reef = "Clownfish", Snow = "PolarBear", Dino = "TRex", Toy = "BalloonDog", Moon = "Unicorn", Myth = "Kitsune" }
 
 local function edge(name: string, at: UDim2, size: UDim2, turn: number): Frame
-	local frame = Kit.new("Frame", { Name = name, BackgroundColor3 = Color3.fromHex("ff2338"), Position = at, Size = size, ZIndex = 1, Parent = Kit.Gui })
+	local frame = Kit.new("Frame", { Name = name, BackgroundColor3 = Color3.fromHex("ff2338"), Position = at, Size = size, ZIndex = 1, Parent = Kit.Wide })
 	Kit.new("UIGradient", { Rotation = turn, Transparency = NumberSequence.new(0, 1), Parent = frame })
 	frame.BackgroundTransparency = 1
 	return frame
 end
 local edges = {
-	edge("HurtL", UDim2.fromScale(-0.1, -0.1), UDim2.fromScale(0.28, 1.2), 0),
-	edge("HurtR", UDim2.fromScale(0.82, -0.1), UDim2.fromScale(0.28, 1.2), 180),
-	edge("HurtD", UDim2.fromScale(-0.1, 0.78), UDim2.fromScale(1.2, 0.32), 270),
+	edge("HurtL", UDim2.fromScale(-0.05, -0.05), UDim2.fromScale(0.23, 1.1), 0),
+	edge("HurtR", UDim2.fromScale(0.82, -0.05), UDim2.fromScale(0.23, 1.1), 180),
+	edge("HurtT", UDim2.fromScale(-0.05, -0.05), UDim2.fromScale(1.1, 0.25), 90),
+	edge("HurtD", UDim2.fromScale(-0.05, 0.76), UDim2.fromScale(1.1, 0.29), 270),
 }
 
 local top = Kit.group("Distance", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 6), 620, 150)

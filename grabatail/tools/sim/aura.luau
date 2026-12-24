@@ -81,7 +81,6 @@ if mode == "line" then
 		World.snapshot("aura_" .. name .. n, p, { cf = CFrame.lookAt(root + Vector3.new(0, 16, 62), root + Vector3.new(0, 4, 0)), bare = true })
 	end
 else
-	local Cutscene = World.module(ctx, "Cutscene")
 	for v = tonumber(process.args[4] or "2"), tonumber(process.args[5] or "7") do
 		World.within(ctx, function()
 			Run.begin(2)

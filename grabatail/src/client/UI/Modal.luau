@@ -22,7 +22,7 @@ blur.Size = 0
 blur.Enabled = false
 blur.Parent = Lighting
 
-local shade = Kit.new("TextButton", { Name = "Shade", Text = "", AutoButtonColor = false, BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, Size = UDim2.fromScale(1.4, 1.4), Position = UDim2.fromScale(-0.2, -0.2), ZIndex = 1, Visible = false, Selectable = false, Parent = Kit.Top })
+local shade = Kit.new("TextButton", { Name = "Shade", Text = "", AutoButtonColor = false, BackgroundColor3 = Theme.Ink, BackgroundTransparency = 1, Size = UDim2.fromScale(1.4, 1.4), Position = UDim2.fromScale(-0.2, -0.2), ZIndex = 1, Visible = false, Selectable = false, Parent = Kit.Shade })
 local dark = 0.62
 local opened = 0
 local REST = 22
@@ -43,6 +43,7 @@ local GUESTS: { [string]: { string } } = {
 	Odds = { "StarWhale", "TailFox" },
 	Friends = { "Pig", "TailPig" },
 	Quests = { "Tiger", "TailTiger" },
+	Eggs = { "Chicken", "TailCow" },
 	Rebirth = { "Unicorn", "TailUnicorn" },
 	Deal = { "Penguin", "TailFox" },
 	Trade = { "Penguin", "TailFox" },

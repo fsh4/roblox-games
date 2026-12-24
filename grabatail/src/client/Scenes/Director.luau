@@ -20,26 +20,24 @@ local Mover = require(client.Mover)
 local Pose = require(client.Pose)
 local Audio = require(client.Sound)
 local Spray = require(client.Spray)
+local Glow = require(client.Scenes.Glow)
 local Themes = require(client.Scenes.Themes)
-local Track = require(client.Scenes.Track)
 local Reveal = require(client.UI.Reveal)
 
 export type View = (number, any?) -> (Vector3, Vector3, number, number)
 export type Prop = { Name: string, X: number, Z: number, Size: number, Yaw: number?, Y: number? }
-export type Scatter = { Names: { string }, Count: number, Near: number, Far: number, Size: { number }, Seed: number, Lane: number? }
+export type Scatter = { Names: { string }, Count: number, Near: number, Far: number, Size: { number }, Seed: number, Lane: number?, Rear: boolean? }
 export type Film = {
 	Name: string, Theme: string, Size: number, Tone: string, Mist: string, Colors: { string },
-	Long: number, From: number, Title: number, Cam: View, Play: (any, number, number) -> (), Lead: ((any, number, number) -> ())?,
+	Long: number, From: number, Title: number, Cam: View, Play: (any, number, number) -> (),
 	Props: { Prop }?, Scatter: { Scatter }?, Grab: string, Setup: ((any) -> ())?,
 	Slow: { { number } }?, Cuts: { number }?, Cues: { { any } }?,
 }
-export type Mode = "Road" | "Quick" | "Long" | "Short"
+export type Mode = "Long" | "Short"
 export type Setup = { Film: Film, Variant: number, Low: CFrame, Character: Model?, From: CFrame, Fov: number, Mode: Mode }
 
 local Director = { High = 420, Void = 3400 }
-local MODES: { [string]: { number } } = { Road = { 1.05, 1 }, Quick = { 0.75, 0.8 }, Long = { 0, 0 }, Short = { 0, 0 } }
 local VEIL, LIFT, CALM = 0.3, 0.45, 0.42
-local OVER, CRANE, REACH = Vector3.new(0, 11, 4), Vector3.new(0, 20, 22), 40
 local GRIP = Pose.grip(Pose.hang(0, 0))
 local STAND = -Pose.sole(Pose.brace(0))
 local WHITE = Color3.new(1, 1, 1)
@@ -112,6 +110,8 @@ local function build()
 	drops.Parent = cloud
 end
 
+local decor: { { Part: BasePart, At: CFrame } } = {}
+
 local function weather(row: Themes.Air?)
 	drops.Enabled = row ~= nil
 	if not row then
@@ -159,6 +159,17 @@ function Director.every(s: any, gap: number, dt: number): boolean
 	s.Glint -= dt
 	if s.Glint <= 0 then
 		s.Glint = gap
+		return true
+	end
+	return false
+end
+
+function Director.tick(s: any, key: string, gap: number, dt: number): boolean
+	local ticks = s.Ticks or {}
+	s.Ticks = ticks
+	ticks[key] = (ticks[key] or 0) - dt
+	if ticks[key] <= 0 then
+		ticks[key] = gap
 		return true
 	end
 	return false
@@ -217,11 +228,15 @@ function Director.stand(s: any, x: number, y: number, z: number, yaw: number, le
 	Director.rider(s, s.At * CFrame.new(x, y + STAND, z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(lean, 0, 0), pose, hold == true)
 end
 
-function Director.hang(s: any, along: Vector3, t: number, shift: Vector3?): Vector3
-	local hand = s.Giant:tip() + (if shift then s.At:VectorToWorldSpace(shift) else Vector3.zero)
+function Director.cling(s: any, hand: Vector3, along: Vector3, t: number)
 	local flow = s.At:VectorToWorldSpace(along).Unit
 	local face = if math.abs(flow.Y) > 0.96 then CFrame.lookAlong(hand, flow, Vector3.zAxis) else CFrame.lookAlong(hand, flow)
 	Director.rider(s, face * CFrame.Angles(-math.pi / 2 + 0.2 + math.sin(t * 5) * 0.14, 0, 0) * CFrame.Angles(0, math.sin(t * 8) * 0.35, 0) * CFrame.new(-GRIP), Pose.hang(t, 1), true)
+end
+
+function Director.hang(s: any, along: Vector3, t: number, shift: Vector3?): Vector3
+	local hand = s.Giant:tip() + (if shift then s.At:VectorToWorldSpace(shift) else Vector3.zero)
+	Director.cling(s, hand, along, t)
 	return hand
 end
 
@@ -331,9 +346,18 @@ function Director.prop(name: string, at: CFrame, size: number)
 	for _, key in Models.Parts[name] do
 		local part = Models.take(key, folder, size)
 		part.CastShadow = false
-		Mover.put(part, at * Models.offset(key, size))
+		local spot = at * Models.offset(key, size)
+		Mover.put(part, spot)
 		table.insert(used, { Name = key, Part = part })
+		table.insert(decor, { Part = part, At = spot })
 	end
+end
+
+function Director.veil(theme: string?)
+	for _, row in decor do
+		Mover.put(row.Part, if theme then row.At else away)
+	end
+	weather(if theme then Themes[theme].Weather else nil)
 end
 
 function Director.solid(s: any, size: Vector3, color: string, material: Enum.Material?, clear: number?): Part
@@ -401,7 +425,7 @@ local function dress(film: Film, at: CFrame)
 			local angle = (index + rng:NextNumber(-0.35, 0.35)) / row.Count * math.pi * 2
 			local far = rng:NextNumber(row.Near, row.Far)
 			local x, z = math.cos(angle) * far, math.sin(angle) * far
-			if not (row.Lane and math.abs(x) < row.Lane and z < 60) then
+			if not (row.Lane and math.abs(x) < row.Lane and z < 60) and not (row.Rear and z > -0.3 * far) then
 				local name = row.Names[rng:NextInteger(1, #row.Names)]
 				Director.prop(name, at * CFrame.new(x, 0, z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), rng:NextNumber(row.Size[1], row.Size[2]))
 			end
@@ -414,6 +438,7 @@ function Director.strike()
 	Director.wake(nil)
 	Spray.clear()
 	Flair.hide()
+	Glow.clear()
 	Reveal.lines(0)
 	for _, panel in panels do
 		Cosmos.show(panel, nil, 1, 1)
@@ -422,6 +447,7 @@ function Director.strike()
 		Models.give(row.Name, row.Part)
 	end
 	table.clear(used)
+	table.clear(decor)
 	weather(nil)
 end
 
@@ -444,15 +470,12 @@ local function pace(film: Film, from: number): { number }
 	return list
 end
 
-local function setting(film: Film, mode: Mode): (number, number, number, { number })
-	local row = MODES[mode]
-	local list = pace(film, if mode == "Quick" or mode == "Short" then film.From else 0)
-	return row[1], (#list - 1) * TICK, row[2], list
+local function reel(film: Film, mode: Mode): { number }
+	return pace(film, if mode == "Short" then film.From else 0)
 end
 
 function Director.length(film: Film, mode: Mode): number
-	local lead, body, back = setting(film, mode)
-	return lead + body + back
+	return (#reel(film, mode) - 1) * TICK
 end
 
 function Director.start(set: Setup): any
@@ -467,19 +490,17 @@ function Director.start(set: Setup): any
 	if drama then
 		drama.Enabled = true
 	end
-	local lead, body, back, list = setting(film, set.Mode)
+	local list = reel(film, set.Mode)
 	local first = list[1]
 	local at = set.Low * CFrame.new(0, if Themes[film.Theme].Void then Director.Void else Director.High, 0)
 	return {
 		Name = film.Name, Film = film, Variant = set.Variant, Low = set.Low, At = at, Character = set.Character, From = set.From, Fov = set.Fov, Mode = set.Mode,
-		Lead = lead, Body = body, Back = back, First = first, Pace = list, Hit = -9, Length = lead + body + back, Now = first - 0.001, Last = first - 0.001,
+		First = first, Pace = list, Hit = -9, Length = (#list - 1) * TICK, Now = first - 0.001, Last = first - 0.001,
 		Giant = Colossus.new(film.Name, set.Variant, folder, film.Size), Tone = if set.Variant > 1 then skin.Color else film.Tone, Colors = colors, Clock = 0, Glint = 0, Phase = "", Extra = {} :: { Instance }, Cast = {} :: { any },
-		Root = at, Held = Pose.brace(0), Vanish = none, Return = none, Coast = none,
 	}
 end
 
 local function raise(s: any)
-	s.Vanish()
 	local film = s.Film
 	Cosmos.open(film.Theme)
 	Cosmos.dusk(1)
@@ -489,87 +510,7 @@ local function raise(s: any)
 	local setup: (any) -> () = film.Setup or none
 	setup(s)
 	Reveal.clear()
-	if s.Lead > 0 then
-		Camera.shift(s.At.Position - s.Base)
-	else
-		Camera.cut()
-	end
-end
-
-local function lead(s: any, t: number, dt: number)
-	local film = s.Film
-	local k = t / s.Lead
-	local root = s.Coast(k, dt)
-	if s.Phase == "" then
-		s.Phase = "Lead"
-		Cosmos.open(film.Theme)
-		Audio.play(film.Grab)
-		Audio.play("Sweep", 0.8, 0.7)
-		Fx.burst("Swirl", root, 3, s.Tone)
-	end
-	local eye, aim, fov, roll = film.Cam(s.First)
-	local later, further = film.Cam(s.First + 0.05)
-	if eye.Magnitude > REACH then
-		s.Crane = true
-		eye, aim, roll = CRANE, Vector3.new(0, 5, -16), 0
-		later, further = eye + Vector3.new(0, 1.2, 0.4), aim
-	end
-	local base = root - Vector3.new(0, STAND, 0)
-	s.Base = base
-	Director.rider(s, s.Root + (root - s.Root.Position), s.Held, true)
-	local from = s.From
-	if not s.Path then
-		local start, goal = from.Position, base + eye + OVER
-		s.Path = Track.new({ { 0, start - base }, { 1, goal - base, (later - eye) / 0.05 * s.Lead } })
-		s.Sight = Track.new({ { 0, start + from.LookVector * 30 - base }, { 1, aim, (further - aim) / 0.05 * s.Lead } })
-	end
-	Cosmos.dusk(CALM * 0.98 * Director.ease(k))
-	Director.tint(WHITE:Lerp(Util.hex(s.Tone), 0.35 * Director.ease(k)), -0.25 * Director.hump(k), 0.12 * k, 0)
-	Camera.step({ Eye = base + Track.at(s.Path, k), Aim = base + Track.at(s.Sight, k), Fov = s.Fov + (fov - s.Fov) * Director.ease(k), Rate = 24, Roll = roll * k }, dt, Vector3.zero)
-	local extra: ((any, number, number) -> ())? = film.Lead
-	if extra then
-		extra(s, k, dt)
-	elseif Director.every(s, 0.05, dt) then
-		Fx.burst("Twinkle", root + Vector3.new(math.random(-9, 9), math.random(-1, 8), math.random(-9, 9)), 2, s.Colors[math.random(#s.Colors)])
-	end
-	Director.wash(film.Mist, (t - (s.Lead - VEIL)) / (VEIL * 0.8))
-end
-
-local function back(s: any, u: number, dt: number)
-	local film = s.Film
-	if s.Phase ~= "Back" then
-		s.Phase = "Back"
-		Camera.cut()
-		s.Giant:hide()
-		s.Giant:rim(nil)
-		for _, giant in s.Cast do
-			giant:hide()
-		end
-		for _, item in s.Extra do
-			if item:IsA("BasePart") then
-				Mover.put(item, away)
-			end
-		end
-		Director.strike()
-		Cosmos.floor(nil)
-		s.Return()
-		Reveal.clear()
-		Audio.play("Sweep", 1.2, 0.8)
-	end
-	local k = u / s.Back
-	local root = s.Root.Position
-	Cosmos.dusk(CALM * 0.98 * (1 - Director.ease(k * 1.15)))
-	Director.wash(film.Mist, 1.15 - u / 0.42)
-	Director.tint(nil, 0.1 * (1 - k), 0.1 * (1 - k), 0)
-	Director.rider(s, s.Root, s.Held, true)
-	if not s.Popped and u > 0.14 then
-		s.Popped = true
-		Fx.burst("Star", root + Vector3.new(0, 4, -8), 22, "ffe27a")
-		Fx.burst("Twinkle", root + Vector3.new(0, 4, -8), 10, s.Tone)
-	end
-	local home = s.From
-	local far = (1 - math.clamp(k * 1.06, 0, 1)) ^ 3
-	Camera.step({ Eye = home.Position + Vector3.new(far * 7, far * 9, far * 16), Aim = home.Position + home.LookVector * 30, Fov = s.Fov + far * 12, Rate = 40, Roll = far * 0.12 }, dt, Vector3.zero)
+	Camera.cut()
 end
 
 local function play(s: any, u: number, dt: number)
@@ -580,9 +521,6 @@ local function play(s: any, u: number, dt: number)
 	if s.Phase ~= "Film" then
 		s.Phase = "Film"
 		raise(s)
-		if s.Crane then
-			Camera.cut()
-		end
 	end
 	s.Last, s.Now = s.Now, t
 	film.Play(s, t, math.clamp(t - s.Last, 0, dt))
@@ -616,15 +554,7 @@ end
 
 function Director.run(s: any, t: number, dt: number)
 	s.Clock += dt
-	if t < s.Lead then
-		lead(s, t, dt)
-	elseif t < s.Lead + s.Body then
-		play(s, t - s.Lead, dt)
-	else
-		if s.Back > 0 then
-			back(s, t - s.Lead - s.Body, dt)
-		end
-	end
+	play(s, t, dt)
 end
 
 function Director.stop(s: any)

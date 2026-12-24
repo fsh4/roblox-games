@@ -1,0 +1,18 @@
+--!strict
+export type Kit = { Back: string, Wall: string, Wide: number, Thick: number, Spin: number, Speed: number, Puff: string, Mote: string, Dust: string, Hit: string, Color: string?, Second: string?, Flicker: boolean? }
+
+local Kits: { [string]: Kit } = {
+	Fire = { Back = "Gold", Wall = "Fire", Wide = 2.7, Thick = 0.5, Spin = -0.9, Speed = 1.6, Puff = "Flame", Mote = "Ember", Dust = "ffb070", Hit = "Flames", Color = "ff8a2a", Second = "ffd84a" },
+	Water = { Back = "Halo", Wall = "Foam", Wide = 2.5, Thick = 0.42, Spin = 0.8, Speed = 1.8, Puff = "Foam", Mote = "Foam", Dust = "dff6ff", Hit = "Plunge" },
+	Ice = { Back = "Crown", Wall = "Rain", Wide = 2.7, Thick = 0.5, Spin = 0.25, Speed = 0.7, Puff = "Mist", Mote = "Twinkle", Dust = "f4fbff", Hit = "IceBreak" },
+	Moon = { Back = "Disc", Wall = "Aurora", Wide = 1.9, Thick = 0.6, Spin = 0, Speed = 0.3, Puff = "Mist", Mote = "Twinkle", Dust = "c8d0ff", Hit = "Quake" },
+	Magic = { Back = "Rune", Wall = "Aurora", Wide = 2.4, Thick = 0.55, Spin = 0.45, Speed = 0.6, Puff = "Glow", Mote = "Twinkle", Dust = "f0d8ff", Hit = "Boomer" },
+	Wild = { Back = "Swirl", Wall = "Veil", Wide = 2.6, Thick = 0.55, Spin = -0.9, Speed = 1, Puff = "Leaves", Mote = "Leaf", Dust = "d8e8b8", Hit = "Quake" },
+	Storm = { Back = "Storm", Wall = "Arc", Wide = 2.9, Thick = 0.4, Spin = 0.2, Speed = 0, Puff = "Smoke", Mote = "Spark", Dust = "a8c8b8", Hit = "Thunder", Flicker = true },
+	Gold = { Back = "Seal", Wall = "Dust", Wide = 2.4, Thick = 0.55, Spin = 0.4, Speed = 1.1, Puff = "Star", Mote = "Coin", Dust = "ffe9a8", Hit = "Jackpot" },
+	Venom = { Back = "Vortex", Wall = "Silk", Wide = 2.7, Thick = 0.5, Spin = -1.2, Speed = 0.8, Puff = "Steam", Mote = "Glow", Dust = "a8e0b8", Hit = "Geyser" },
+	Space = { Back = "Galaxy", Wall = "Core", Wide = 3.2, Thick = 0.35, Spin = 0.35, Speed = 1.4, Puff = "Comet", Mote = "Twinkle", Dust = "cfe6ff", Hit = "Boomer", Color = "ffffff" },
+	Toy = { Back = "Star", Wall = "Rain", Wide = 3.4, Thick = 0.5, Spin = 0.5, Speed = 1.2, Puff = "Confetti", Mote = "Confetti", Dust = "ffd8ea", Hit = "Arcade1" },
+}
+
+return Kits

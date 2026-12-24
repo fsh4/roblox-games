@@ -15,14 +15,14 @@ HOW TO PLAY
 - Dodge rocks, take coins, leap from tail to tail
 - Longer rides give better luck
 - Open your crates. Big? Huge? TITANIC?
+- Hatch 7 eggs while you play, every day
 
 WHAT IS IN HERE
 - 88 animals in 10 worlds, from chickens to a World Serpent
-- 5 sizes and 7 looks, all the way to Galaxy
+- 5 sizes, 7 looks. Mix 3 pets into a better one
 - Your own pen: animals make coins every second
 - Train your grip on bars, ropes, a climbing wall and a dragon
-- A Stampede every 8 minutes, and a big one every Saturday
-- Rare animals asleep on the road: first one there gets them
+- A Stampede every 8 minutes
 - Wear up to 9 tails: every tail makes you stronger
 - Trading, daily quests and rebirth
 - +10% coins for every friend in your server

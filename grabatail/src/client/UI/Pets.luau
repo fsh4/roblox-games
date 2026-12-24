@@ -2,7 +2,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
+local Fuse = require(Shared.Fuse)
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
 local Audio = require(script.Parent.Parent.Sound)
@@ -25,7 +27,7 @@ Modal.purse(panel)
 
 local head = Kit.new("Frame", { Name = "Head", Size = UDim2.new(1, 0, 0, 84), ZIndex = 5, Parent = body })
 local count = Kit.text(head, { Text = "", Size = 60, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(8, 0), Box = UDim2.fromOffset(330, 80) })
-local rate = Kit.text(head, { Text = "", Size = 60, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(350, 0), Box = UDim2.fromOffset(280, 80) })
+local rate = Kit.text(head, { Text = "", Size = 50, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(330, 0), Box = UDim2.fromOffset(250, 80) })
 local spotButton = Kit.button(head, { W = 350, H = 84, Paint = "Lime", Text = "", TextSize = 40, Icon = "Up", IconSize = 84, IconAt = UDim2.fromOffset(42, 38), TextAt = UDim2.fromOffset(76, -1), TextBox = UDim2.new(1, -84, 1, 0), At = UDim2.new(1, -2, 0, 0), Anchor = Vector2.new(1, 0), Name = "Spot", Quiet = true }, function()
 	Pets.build()
 end)
@@ -128,11 +130,25 @@ local function detail(profile: any)
 	local y = if long then 322 else 292
 	Kit.text(card, { Text = Cards.odds(pet.Odds), Size = 40, At = UDim2.fromOffset(6, y), Box = UDim2.new(1, -12, 0, 42), Z = 5 })
 	Kit.text(card, { Text = Cards.rate(Catch.income(pet)), Size = 60, Color = Theme.Cash, At = UDim2.fromOffset(6, y + 40), Box = UDim2.new(1, -12, 0, 62), Z = 5 })
-	Kit.button(card, { W = 330, H = 80, Paint = "Purple", Text = if pet.Barn then "Put in pen" else "To the barn", TextSize = 46, At = UDim2.new(0.5, 0, 1, if selling then -18 else -110), Anchor = Vector2.new(0.5, 1), Name = "Move" }, function()
+	Kit.button(card, { W = 128, H = 82, Paint = "Purple", Text = if pet.Barn then "Pen" else "Barn", TextSize = 46, At = UDim2.new(0, 18, 1, -18), Anchor = Vector2.new(0, 1), Name = "Move" }, function()
 		Net.send("Place", pet.Id)
 	end)
+	if not selling then
+		local next = Fuse.next(pet.Variant)
+		local mates = #Fuse.mates(profile.Pets, pet)
+		local able = mates >= Fuse.Need
+		Kit.button(card, { W = 330, H = 76, Paint = if able then "Yellow" else "Grey", Text = if not next then "Best skin!" elseif able then "Mix 3 pets" else "Mix " .. mates .. "/" .. Fuse.Need, TextSize = 46, Icon = "CrateMix", IconSize = 92, IconAt = UDim2.fromOffset(46, 34), TextAt = UDim2.fromOffset(84, -1), TextBox = UDim2.new(1, -96, 1, 0), At = UDim2.new(0.5, 0, 1, -110), Anchor = Vector2.new(0.5, 1), Name = "Mix" }, function()
+			if able and next then
+				panel.Close()
+				Net.send("Fuse", pet.Id)
+			else
+				Audio.play("No")
+				Toast.say(if next then "Get 3 " .. title .. " to make it " .. Animals.Variants[next].Name else "This is the best skin", true)
+			end
+		end)
+	end
 	local sell: Kit.Button
-	sell = Kit.button(card, { W = 330, H = 82, Paint = "Lime", Text = if sure == pet.Id then "Sure?" else "Sell " .. Util.short(Catch.price(pet)), TextSize = 50, At = UDim2.new(0.5, 0, 1, if selling then -108 else -18), Anchor = Vector2.new(0.5, 1), Name = "Sell", Quiet = true }, function()
+	sell = Kit.button(card, { W = 194, H = 82, Paint = "Lime", Text = if sure == pet.Id then "Sure?" else "Sell " .. Util.short(Catch.price(pet)), TextSize = 44, At = UDim2.new(1, -18, 1, -18), Anchor = Vector2.new(1, 1), Name = "Sell", Quiet = true }, function()
 		if sure ~= pet.Id and (rank.Name ~= "Common" or pet.Size > 2 or pet.Variant > 1) then
 			sure = pet.Id
 			sell.Say("Sure?")
@@ -167,6 +183,11 @@ fill = function()
 	if chosen == 0 and rows[1] then
 		chosen = rows[1].Id
 	end
+	local able: { [string]: number } = {}
+	for _, pet in rows do
+		local key = pet.Name .. pet.Variant
+		able[key] = (able[key] or 0) + 1
+	end
 	for index, pet in rows do
 		local spot = Kit.new("TextButton", { Name = "Pet" .. pet.Id, Text = "", AutoButtonColor = false, LayoutOrder = index, ZIndex = 4, Parent = list })
 		local plate = Cards.plate(spot, Cards.rank(pet.Name), 18, { Size = UDim2.fromScale(1, 1), Lip = 7 })
@@ -175,6 +196,9 @@ fill = function()
 			Kit.stroke(spot, 11, Theme.Gold, true)
 		end
 		Cards.animal(plate, pet.Name, pet.Variant, 158, UDim2.new(0.5, 0, 0, 78), true, 4)
+		if not selling and able[pet.Name .. pet.Variant] >= Fuse.Need and Fuse.next(pet.Variant) then
+			Kit.icon(plate, "CrateMix", 70, UDim2.new(0, 30, 1, -66), nil, 7)
+		end
 		if pet.Size > 1 then
 			local size = Catch.Sizes[pet.Size]
 			Kit.text(plate, { Text = size.Name, Size = 32, Color = Util.hex(size.Color), X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(9, 2), Box = UDim2.new(1, -12, 0, 34), Z = 6 })
@@ -217,7 +241,8 @@ local function show(sell: boolean, id: number?)
 	if not Store.Profile then
 		return
 	end
-	chosen, sure, selling = id or 0, 0, sell
+	local mix = if sell then nil else Fuse.first(Store.Profile.Pets)
+	chosen, sure, selling = id or (if mix then mix.Id else 0), 0, sell
 	panel.Title(if sell then "Sell Pets" else "My Pets")
 	list.CanvasPosition = Vector2.zero
 	fill()

@@ -29,6 +29,12 @@ Kit.Top = screen("TailsTop", 12)
 Kit.Bar = screen("TailsBar", 6)
 Kit.Bar.IgnoreGuiInset = false
 Kit.Bar.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
+Kit.Wide = screen("TailsWide", 4)
+Kit.Shade = screen("TailsShade", 11)
+for _, gui in { Kit.Wide, Kit.Shade } do
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.ClipToDeviceSafeArea = false
+end
 
 local rest = screen("TailsRest", 1)
 rest.Enabled = false

@@ -22,12 +22,12 @@ cover.Activated:Connect(function()
 		fn()
 	end
 end)
-local white = Kit.new("Frame", { Name = "Flash", BackgroundColor3 = Theme.White, BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromScale(-0.1, -0.1), Size = UDim2.fromScale(1.2, 1.2), ZIndex = 0, Parent = Kit.Gui })
+local white = Kit.new("Frame", { Name = "Flash", BackgroundColor3 = Theme.White, BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromScale(-0.1, -0.1), Size = UDim2.fromScale(1.2, 1.2), ZIndex = 0, Parent = Kit.Wide })
 
 local skipBox = Kit.group("SkipHint", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -34), 700, 50)
 local skipText = Kit.text(skipBox, { Text = "", Size = 42 })
 skipBox.Visible = false
-local streaks = Kit.new("ImageLabel", { Name = "Streaks", BackgroundTransparency = 1, Image = Assets.Images.Lines, ImageTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5), SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 0, Visible = false, Parent = Kit.Gui })
+local streaks = Kit.new("ImageLabel", { Name = "Streaks", BackgroundTransparency = 1, Image = Assets.Images.Lines, ImageTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5), SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 0, Visible = false, Parent = Kit.Wide })
 local filmBox = Kit.group("FilmSkip", Vector2.new(1, 0), UDim2.new(1, -28, 0, if Kit.Phone then 20 else 28), 190, 74)
 local leave: (() -> ())? = nil
 local filmKey = Kit.button(filmBox, { W = 190, H = 74, Paint = "Dark", Text = "SKIP", TextSize = 38, Name = "Skip" }, function()

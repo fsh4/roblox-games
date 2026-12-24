@@ -5,9 +5,11 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 import check
+import crates
+import eggs
 import vox
 from icons import outline, punch
 from sheet import TMP, shoot
@@ -140,7 +142,7 @@ def hero(name="Bacon", mouth="scream", hair="bacon", skin=SKIN, shirt=SHIRT, pan
         head.put(head.box(-6, 6, 20.4, 21.8, -12.4, -6), "d9303f", True)
         head.paint((np.hypot(head.X, head.Y - 23) < 1.8) & (head.Z < -6), "ffffff", True)
     else:
-        dark, light = dict(bacon=("6a3018", "b5673a"), blonde=("d99a1e", "ffd95a"), pink=("d13f92", "ff8cc8"))[hair]
+        dark, light = dict(bacon=("6a3018", "b5673a"), blonde=("d99a1e", "ffd95a"), pink=("d13f92", "ff8cc8"), fox=("a8481a", "ff9a3c"))[hair]
         cap = head.rbox((0, 20, 1.4), (8.4, 6.4, 8), 3)
         head.put((cap < 0) & ((head.Y > 21.6) | (head.Z > 1.5)) & (head.Y > 11), dark, True)
         for i, (x, zz, top, low) in enumerate([(-8.6, -4.4, 25, 12), (-8.8, 0, 25, 9), (-8.4, 4.6, 25, 8), (8.6, -4.4, 25, 12), (8.8, 0, 25, 9), (8.4, 4.6, 25, 8), (-4.6, 9.4, 26, 7), (0, 9.8, 26, 6), (4.6, 9.4, 26, 7)]):
@@ -205,22 +207,20 @@ def hung(model, hand, up, front, pose=None, reach=2.1, bulk=1.0):
     return person(model, aim(np.array(hand) - up * reach * bulk, up, front) @ size(bulk), {**HANG, **(pose or {})})
 
 
-def bow(a, b, sag, n=14):
-    a, b = np.array(a, float), np.array(b, float)
-    return [a + (b - a) * i / n + np.array((0, -sag * math.sin(math.pi * i / n), 0)) for i in range(n + 1)]
-
-
-def chase(name, beast, root, pose, hand, up, tone, cam, roll=70, thick=(2.0, .34), body=None, who=None, wide=1024, tall=1024, reach=6, front=(.05, .1, -1), mood="EyesOpen", skin="", bulk=1.0):
-    """layers from back to front: the animal, its tail, the person on the end"""
+def grab(name, beast, root, pose, hand, up, tone, cam, roll=-38, thick=(2.8, .9), reach=10, bulk=2.7, long=1.7, meet=24, skin="", mood="EyesOpen", wide=1920, tall=1080, head=1.18, who=None):
+    """the animal with its tail, then a big person whose hands close around the end of that tail"""
     out, m, tail = animal(beast, root, pose, mood, tail=False, skin=skin)
-    up = np.array(up) / np.linalg.norm(up)
-    a, b, back = tail[:3, 3], np.array(hand, float), tail[:3, 2] / np.linalg.norm(tail[:3, 2])
-    pts = [(1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * (a + back * reach) + 3 * (1 - t) * t * t * (b + up * reach) + t ** 3 * (b - up * .7) for t in np.linspace(0, 1, 18)]
+    up, b = np.array(up, float) / np.linalg.norm(up), np.array(hand, float)
+    a, back = tail[:3, 3], tail[:3, 2] / np.linalg.norm(tail[:3, 2])
+    pts = [(1 - k) ** 3 * a + 3 * (1 - k) ** 2 * k * (a + back * reach) + 3 * (1 - k) * k * k * (b + up * reach * .7) + k ** 3 * (b - up * 1.3) for k in np.linspace(0, 1, 18)]
     rope = line(pts, np.linspace(thick[0], thick[1], len(pts)), tone, name + "Tail")
-    man = hung(who or hero(), hand, up, front, dict(Head=turn(-6, 0, roll) @ size(1.22), **(body or {})), bulk=bulk)
-    view = dict(w=wide, h=tall, parts=[], clear=True, cam=dict(p=list(cam[0]), t=list(cam[1]), fov=cam[2]), shadow=40, sunDir=[-.5, .9, -.75], **SUN)
-    return [dict(name=f"{name}_{i}", items=part, **view) for i, part in enumerate((out + rope, man))]
+    arm = turn(184, 0, 0) @ np.diag([1.05, long, 1.05, 1])
+    hold = dict(ArmR=turn(0, 0, meet) @ arm, ArmL=turn(0, 0, -meet) @ arm, LegR=turn(-28, 0, 14), LegL=turn(34, 0, -12), Head=turn(-6, 0, roll) @ size(head))
+    man = person(who or hero("Fox", "scream", "fox"), aim(b - up * (.55 + 1.6 * long) * bulk, up, (.05, .1, -1)) @ size(bulk), hold)
+    return [dict(VIEW, name=f"{name}_{i}", items=part, w=wide, h=tall, cam=dict(p=list(cam[0]), t=list(cam[1]), fov=cam[2])) for i, part in enumerate((out + rope, man))]
 
+
+VIEW = dict(w=1920, h=1080, parts=[], clear=True, shadow=50, sunDir=[-.5, .9, -.75], **SUN)
 
 def stack(out, name, count=2, width=9):
     """outline every layer on its own, so the tail reads against the body"""
@@ -235,10 +235,6 @@ def stack(out, name, count=2, width=9):
     return im
 
 
-REX = dict(Body=turn(-4, 0, 0), Jaw=turn(-26, 0, 0), LegF=turn(-30, 0, 0), LegF2=turn(28, 0, 0), LegB=turn(-34, 0, 0), LegB2=turn(30, 0, 0))
-RED = ("ff7a52", "a82f22", 15)
-
-
 def rays(w, h, at, inner, outer, light, count=22, power=.3):
     k = 2
     im = Image.new("RGB", (w * k, h * k))
@@ -251,6 +247,43 @@ def rays(w, h, at, inner, outer, light, count=22, power=.3):
     ray = ((turnings < .5) * power * np.clip(d * 3, 0, 1))[..., None]
     out = base * (1 - ray) + c * ray
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS).convert("RGBA")
+
+
+def rainbow(w, h, at, colours, turned=0.0):
+    """fat rays in every colour, a white heart and darker corners"""
+    k, n = 2, len(colours)
+    y, x = np.mgrid[0:h * k, 0:w * k]
+    dx, dy = x - at[0] * w * k, y - at[1] * h * k
+    d = np.hypot(dx, dy) / math.hypot(w * k, h * k)
+    slot = ((np.arctan2(dy, dx) / (2 * math.pi) + turned) % 1) * n * 2
+    table = np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in colours], float)
+    base = table[slot.astype(int) % n] * np.where(slot.astype(int) % 2, .92, 1)[..., None]
+    heart = np.clip(1 - d * 3.1, 0, 1)[..., None] ** 1.4
+    base = base * (1 - heart) + np.array((255, 250, 222)) * heart
+    base *= (1 - np.clip(d - .38, 0, 1) * .5)[..., None]
+    return Image.fromarray(np.clip(base, 0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS).convert("RGBA")
+
+
+def spark(im, x, y, size, colour=(255, 255, 255)):
+    """a four pointed twinkle with the dark line of the rest of the art"""
+    pad = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
+    ring = [(size + math.cos(i * math.pi / 4) * size * (.82 if i % 2 == 0 else .22), size + math.sin(i * math.pi / 4) * size * (.82 if i % 2 == 0 else .22)) for i in range(8)]
+    ImageDraw.Draw(pad).polygon(ring, fill=colour + (255,))
+    pad = outline(pad, max(3, size // 14))
+    im.alpha_composite(pad, (int(x - pad.width / 2), int(y - pad.height / 2)))
+
+
+def burst(out, name, colours, at, sparks, turned=0.0):
+    """the art in front of a sunburst, for pictures without a place"""
+    art = Image.open(f"{out}/{name}.png")
+    im = rainbow(*art.size, at, colours, turned)
+    glow(im, art, 46, (255, 252, 228), .9)
+    for x, y, size in sparks:
+        spark(im, x, y, size)
+    im.alpha_composite(art)
+    for x, y, size in sparks[:2]:
+        spark(im, x, y, size)
+    return im
 
 
 def puff(im, x, y, size, turned=0, colour=(255, 255, 255), alpha=1.0):
@@ -316,7 +349,20 @@ def backdrop(name, file, shot, eye, to, fov=40, w=1920, h=1080):
     return {**road, "name": name, "w": w, "h": h, "items": items, "parts": [], "decals": [], "puffs": [], "plates": [], "boards": [], "beams": [], "screens": None, "gui": None, "cam": dict(cf=gaze(eye, to), fov=fov)}
 
 
-def thumb(out, name, dust=(), light=(255, 250, 225), shade=(20, 14, 46), seed=1, lines=True, stars=0):
+def beam(im, foot, wide, top, colours, power=.62):
+    """light that comes out of an open crate, a soft fan of colours"""
+    lay = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    pen, n = ImageDraw.Draw(lay), len(colours)
+    for i, colour in enumerate(colours):
+        a, b = i / n - .5, (i + 1) / n - .5
+        pen.polygon([(foot[0] + a * wide, foot[1]), (foot[0] + b * wide, foot[1]), (foot[0] + b * top, -20), (foot[0] + a * top, -20)], fill=colour)
+    fade = Image.linear_gradient("L").resize(im.size).point(lambda v: int(min(255, 70 + v * 1.1) * power))
+    lay = lay.filter(ImageFilter.GaussianBlur(14))
+    lay.putalpha(ImageChops.multiply(lay.getchannel("A"), fade))
+    im.alpha_composite(lay)
+
+
+def thumb(out, name, dust=(), ray=None, light=(255, 250, 225), shade=(20, 14, 46), seed=1, lines=True, stars=0):
     art = Image.open(f"{out}/{name}.png")
     im = Image.open(f"{out}/{name}_back.png").convert("RGB").resize(art.size, Image.LANCZOS)
     im = ImageEnhance.Color(im.filter(ImageFilter.GaussianBlur(2.4))).enhance(1.2).point(lambda v: min(255, int(v * 1.1 + 6))).convert("RGBA")
@@ -332,6 +378,8 @@ def thumb(out, name, dust=(), light=(255, 250, 225), shade=(20, 14, 46), seed=1,
     im.alpha_composite(dark)
     if lines:
         im.alpha_composite(streaks(*art.size, (.5, .5), seed))
+    if ray:
+        beam(im, *ray)
     glow(im, art, 34, light, .7)
     for px, py, s, r in dust:
         puff(im, px, py, s, r, (255, 240, 205))
@@ -344,84 +392,62 @@ def tag(im, text, x, y, tall, colour, thick=.16):
     ImageDraw.Draw(im).text((x, y), text, font=font, fill=colour, anchor="mm", stroke_width=round(tall * thick), stroke_fill="#1c1430")
 
 
-RUN = dict(LegF=turn(38, 0, 0), LegF2=turn(20, 0, 0), LegB=turn(-36, 0, 0), LegB2=turn(-18, 0, 0))
-WIDE = dict(wide=1920, tall=1080)
+FLY = dict(Body=turn(-6, 0, 0), Jaw=turn(-24, 0, 0), LegF=turn(-50, 0, 0), LegF2=turn(-40, 0, 0), LegB=turn(-50, 0, 0), LegB2=turn(-38, 0, 0), WingR=turn(0, 0, 35), WingL=turn(0, 0, -35))
+BLUE = ("3f6fe8", "f2b233", 11)
+SHOCK = dict(ArmR=turn(-166, 0, -20), ArmL=turn(-166, 0, 20), LegR=turn(6, 0, 7), LegL=turn(-6, 0, -7))
 
 
-def friends(scene, name, hand, up, looks, bend=(0, 0, 0), roll=70, reach=2.1, legs=3.0, bulk=1.0):
-    """more people, each one holding the feet of the one before"""
-    up = np.array(up, float) / np.linalg.norm(up)
-    feet = np.array(hand, float) - up * (reach + legs) * bulk
-    out = []
-    for i, (hair, shirt, pants, skin, mouth) in enumerate(looks):
-        up = up + np.array(bend)
-        up /= np.linalg.norm(up)
-        out.append(dict(scene, name=f"{name}_{i + 2}", items=hung(hero(f"{name}{i}", mouth, hair, skin, shirt, pants), feet, up, (.05, .1, -1), dict(Head=turn(-6, 0, roll) @ size(1.22)), bulk=bulk)))
-        feet = feet - up * (reach + legs) * bulk
+def dragon(name, at, yaw, scale, look, nod, hand, up, cam, **more):
+    return grab(name, "Dragon", move(*at) @ turn(0, yaw, 0) @ size(scale), {**FLY, "Head": turn(nod, look, 0) @ size(1.15)}, hand, up, BLUE, cam, **more)
+
+
+def thing(module, name, root, pose=None):
+    """an egg or a crate of the game, one item for each of its parts"""
+    m = module.ALL[name]()
+    path, out = save(m), []
+    for part, p in m.parts.items():
+        at = np.array(p.pivot) * m.brick
+        out.append(dict(glb=path, node=part, cf=cf(root @ move(*at) @ (pose or {}).get(part, np.eye(4)) @ move(*-at))))
     return out
 
 
-def rex(name, at, hand, up, cam, look=112, nod=-18, big=1.3, scale=.78, **more):
-    return chase(name, "TRex", move(*at) @ turn(0, -92, 0) @ size(scale), {**REX, "Head": turn(nod, look, 0) @ size(big)}, hand, up, RED, cam, thick=(2.0, .5), **more)
+def layers(name, parts, cam, wide=1920, tall=1080):
+    return [dict(VIEW, name=f"{name}_{i}", items=part, w=wide, h=tall, cam=dict(p=list(cam[0]), t=list(cam[1]), fov=cam[2])) for i, part in enumerate(parts)]
 
 
-def moon():
-    hand, up = (-1.6, 9.0, -9), (.95, .28, .1)
-    sky = ("4a43c9", "7d78ff", 9)
-    made = chase("t_moon", "StarWhale", move(9.6, 6.6, 5) @ turn(-3, -27, 7) @ size(.86), {}, hand, up, sky, ((-1, 9.6, -33), (-1.2, 9.4, 0), 46), reach=5, thick=(.9, .4), bulk=1.12, **WIDE)
-    return made + friends(made[1], "t_moon", hand, up, [("cap", "ffcf3a", "5b4bd6", "e0a070", "grin"), ("pink", "9b5cff", "2b3350", "ffd9b0", "scream")], (.02, .14, 0), bulk=1.12)
+def hug():
+    """a whole rainbow egg as big as the person, one arm around it"""
+    man = person(hero("Fox", "scream", "fox"), move(-4.6, 6.6, 2) @ turn(0, -10, 9) @ size(3.5), dict(Head=turn(-6, -6, 10) @ size(1.36), ArmR=turn(74, 0, 0) @ turn(0, -26, 0) @ size(1.15), ArmL=turn(-168, 0, 24) @ size(1.15)))
+    egg = thing(eggs, "EggRainbow", move(7.2, -2.4, -3) @ turn(0, -12, 11) @ size(1.24))
+    arm = [i for i in man if i["node"] == "ArmR"]
+    return layers("t_egg", ([i for i in man if i not in arm], egg, arm), ((0, 9, -36), (0, 8.8, 0), 36))
 
 
-PROUD = dict(ArmR=turn(-168, 0, -22), ArmL=turn(-168, 0, 22), LegR=turn(6, 0, 7), LegL=turn(-6, 0, -7), Head=turn(6, 0, 0) @ size(1.3))
-PEN = [
-    ("TRex", "_R", (7.4, 0, 9), 10, .84, dict(Jaw=turn(-20, 0, 0), Head=turn(-2, 0, 0) @ size(1.12))),
-        ("StarWhale", "", (-19, 8.4, 12), -24, .74, {}),
-    ("Lion", "_G", (-7.6, 0, 1), -9, 1.1, dict(Head=turn(0, 0, 0) @ size(1.08))),
-    ("Unicorn", "_D", (19, 0, 4), 18, 1.12, {}),
-    ("Axolotl", "", (-17.4, 0, -4), -30, .95, {}),
-    ("Pig", "_G", (11.2, 0, -5), 12, 1.05, {}),
-]
+def opened():
+    """the crate bursts, the animal comes out, the owner cannot believe it"""
+    beast = animal("Unicorn", move(-7.4, -1.2, 3) @ turn(14, 30, -4) @ size(1.5), dict(Head=turn(-20, -14, 0) @ size(1.35), LegF=turn(-70, 0, 0), LegF2=turn(-40, 0, 0), LegB=turn(28, 0, 0), LegB2=turn(12, 0, 0)))[0]
+    crate = thing(crates, "CrateMeadow", move(-7.2, -2.4, -2) @ turn(0, 16, 0) @ size(1.6), dict(Lid=turn(-112, 0, 0)))
+    man = person(hero("Fox", "scream", "fox"), move(8.6, 5.2, -9) @ turn(0, -14, 0) @ size(3.1), {**SHOCK, "Head": turn(-4, 0, 6) @ size(1.3)})
+    return layers("t_crate", (beast, crate, man), ((0, 11, -40), (0, 10.4, 0), 40))
 
 
-def pen():
-    view = dict(w=1920, h=1080, parts=[], clear=True, cam=dict(p=[0, 8.6, -54], t=[0, 9.4, 0], fov=31), shadow=50, sunDir=[.45, .8, -1], **SUN)
-    layers = [animal(name, move(*at) @ turn(0, yaw, 0) @ size(k), pose, skin=skin)[0] for name, skin, at, yaw, k, pose in PEN]
-    man = person(hero("Proud", "grin"), move(1.4, 5.2, -10) @ size(1.7), PROUD)
-    return [dict(view, name=f"t_pen_{i}", items=part) for i, part in enumerate(layers + [man])]
+def kraken():
+    return grab("t_kraken", "Kraken", move(-10, -9, 26) @ turn(0, 14, 4) @ size(1.6), {}, (2, 13.2, -10), (-.72, .62, .25), ("5a35c8", "ff7ab8", 11), ((0, 8, -38), (0, 9.6, 0), 44))
 
 
 ALL = dict(
-    icon_art=lambda: rex("icon_art", (4.4, 0, 6), (-5.2, 6.4, -13), (.62, .78, .1), ((-1.6, 9.4, -33), (-.6, 8.6, 0), 48), bulk=1.45, roll=60, reach=8),
-    t_rex=lambda: rex("t_rex", (9.4, 0, 7), (-4.4, 7.2, -12), (.9, .4, .1), ((-1, 9.6, -33), (-1, 8.6, 0), 45), reach=10, bulk=1.35, **WIDE),
-    t_moon=moon, t_pen=pen,
+    icon_art=lambda: dragon("icon_art", (2, -19, 26), 26, 1.6, -18, -16, (1.6, 11.4, -10), (-.56, .8, .25), ((1, 9.4, -36), (1, 9.4, 0), 41), wide=1024, tall=1024, bulk=2.65, roll=-30, head=1.36, reach=7),
+    t_dragon=lambda: dragon("t_dragon", (-12, -12, 24), 36, 1.45, -30, -14, (1.2, 13.2, -10), (-.74, .6, .25), ((-.6, 9.6, -38), (-.6, 9.8, 0), 40)),
+    t_egg=hug, t_crate=opened, t_kraken=kraken,
 )
 BACKS = dict(
-    t_rex=lambda: backdrop("t_rex_back", "worlds5", "w5ride", (-22, 9, -22185), (-24, 12, -22275), 46),
-    t_moon=lambda: backdrop("t_moon_back", "worlds6", "w6ride", (-70, 9, -33172), (-72, 15, -33262), 50),
-    t_pen=lambda: backdrop("t_pen_back", "tour", "t_pen", (-73, 9, 134), (-120, 9.6, 134), 42),
+    t_dragon=lambda: backdrop("t_dragon_back", "worlds10", "w10ride", (-14, 9, -59230), (-10, 13, -59330), 50),
+    t_kraken=lambda: backdrop("t_kraken_back", "worlds5", "w5ride", (0, 9, -16700), (0, 13, -16800), 50),
+    t_crate=lambda: backdrop("t_crate_back", "eggs", "egg_home", (-73, 9, 134), (-120, 9.6, 134), 42),
 )
-THUMBS = dict(
-    t_rex=dict(dust=((590, 850, 190, 10), (470, 880, 130, 40), (790, 840, 170, 80), (900, 880, 120, 30)), light=(255, 225, 255), seed=8),
-    t_moon=dict(light=(210, 215, 255), seed=5, stars=130),
-    t_pen=dict(lines=False),
-)
-WORDS = dict(t_pen=((("1 in 3.3M", 1200, 92, 118, "#ffd23c")), ("$4.5M/s", 1200, 196, 78, "#7dff4a")))
-
-
-def home(out):
-    """the picture of the loading screen, with the logo"""
-    im = Image.open(out + "/../cover/cover_back.png").convert("RGBA").resize((2340, 1080), Image.LANCZOS).crop((210, 0, 2130, 1080))
-    art = Image.open(out + "/../cover/cover_art.png").convert("RGBA")
-    art = art.resize((2050, round(1080 * 2050 / 2340)), Image.LANCZOS)
-    lay = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    lay.paste(art, (-65, 1080 - art.height + 26))
-    glow(im, lay, 30, (255, 250, 225), .55)
-    im.alpha_composite(lay)
-    logo = Image.open(out + "/../logo_a.png").convert("RGBA")
-    logo = logo.resize((690, round(690 * logo.height / logo.width)), Image.LANCZOS)
-    glow(im, Image.new("RGBA", im.size, (0, 0, 0, 0)), 4)
-    im.alpha_composite(logo, (610, 26))
-    im.convert("RGB").save(out + "/t_home_done.png")
+THUMBS = dict(t_dragon=dict(light=(255, 225, 255), seed=8), t_kraken=dict(light=(215, 240, 255), seed=5), t_crate=dict(lines=False, ray=((1310, 700), 620, 1700, ("#ff5d6c", "#ff9a3c", "#ffd84a", "#7be35a", "#4fc3ff", "#a479ff"))))
+BURSTS = dict(t_egg=dict(colours=("ff4f64", "ff9a2e", "ffd93b", "58d65c", "35b8f5", "9a68ff"), at=(.5, .5), turned=.02, sparks=((560, 250, 96), (1440, 860, 84), (250, 560, 62), (1700, 300, 74), (1600, 620, 46), (330, 900, 50), (960, 90, 44))))
+WORDS = {}
 
 
 if __name__ == "__main__":
@@ -433,11 +459,11 @@ if __name__ == "__main__":
     if scenes:
         shoot(scenes, out)
     for n, m in made.items():
-        stack(out, n, len(m), 7 if n == "t_pen" else 9)
+        stack(out, n, len(m), 9)
     if "icon_art" in names:
         icon(out)
-    if "home" in sys.argv:
-        home(out)
+    for n in [n for n in names if n in BURSTS]:
+        burst(out, n, **BURSTS[n]).convert("RGB").save(f"{out}/{n}_done.png")
     for n in names:
         if n in THUMBS:
             im = thumb(out, n, **THUMBS[n])

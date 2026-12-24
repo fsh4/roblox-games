@@ -9,10 +9,12 @@ local Worlds = require(Shared.Worlds)
 local Assets = require(script.Parent.Assets)
 local Guard = require(script.Parent.Guard)
 local Audio = require(script.Parent.Sound)
+local Vfx = require(script.Parent.Scenes.Vfx) :: any
 local Store = require(script.Parent.Store)
 
 local Preload = {}
 local LIMIT = 6
+local BATCH, REST, LOOK = 24, 0.4, 4
 local FIRST = { "Click", "Hover", "Open", "Close", "Grab", "Latch", "Swing", "Snore", "Perfect", "Chain", "Yank", "Boost", "Swoosh", "Leap", "Land", "Gallop", "Wind", "Slide", "Coin", "Pig1", "Pig2", "Pig3" }
 local PACK = { 12402863039, 14322954718, 87962185594365, 107202748597502, 17062452122 }
 local library = ReplicatedStorage:WaitForChild("Models")
@@ -40,6 +42,14 @@ end
 local function images(): { any }
 	local list = {}
 	for _, id in Assets.Images do
+		table.insert(list, id)
+	end
+	return list
+end
+
+local function effects(): { any }
+	local list = {}
+	for _, id in Vfx do
 		table.insert(list, id)
 	end
 	for _, id in PACK do
@@ -110,18 +120,25 @@ function Preload.start()
 		end
 		ready()
 		load(Audio.songs("Meadow"))
-		load(Audio.everything())
-		for _, name in { "Stampede", Worlds.List[Worlds.at(Store.Profile.Best)].Name } do
-			load(Audio.songs(name))
+		load(effects())
+		local sounds = Audio.everything()
+		for from = 1, #sounds, BATCH do
+			load(table.move(sounds, from, math.min(from + BATCH - 1, #sounds), 1, {}))
+			task.wait(REST)
 		end
-		local best = Worlds.at(Store.Profile.Best)
-		for index = best + 1, 2, -1 do
-			if Worlds.List[index] then
-				load(world(index))
+		load(Audio.songs("Stampede"))
+		local got = { [1] = true }
+		while true do
+			local best = Worlds.at(Store.Profile.Best)
+			for index = math.min(best + 1, #Worlds.List), 2, -1 do
+				if not got[index] then
+					got[index] = true
+					load(Audio.songs(Worlds.List[index].Name))
+					load(world(index))
+					task.wait(REST)
+				end
 			end
-		end
-		for index = best + 2, #Worlds.List do
-			load(world(index))
+			task.wait(LOOK)
 		end
 	end)
 end

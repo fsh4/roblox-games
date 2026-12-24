@@ -46,33 +46,14 @@ ride(5)
 sim.S += 160
 World.run(0.1)
 whale(1)
-check("a first whale gets the full scene", Cutscene.On)
-local held, from = sim.S, Engine.Time
-local at = { 0.03, 0.4, 0.68, 0.85, 1.2, 1.5, 1.62, 1.9, 2.25, 2.6, 3.0, 3.5, 3.62, 3.9, 4.25, 4.4, 4.75, 5.1, 5.35, 5.65, 6.05, 6.5, 6.95, 7.15, 7.5, 8.0, 8.4, 8.7, 8.9, 9.05, 9.4, 9.8 }
-local now = 1 / 30
-for index, t in at do
-	World.run(t - now, 60)
-	now = t
-	World.snapshot("w" .. index, p)
-end
-for _ = 1, 60 do
-	if not Cutscene.On then
-		break
-	end
-	World.run(0.1, 60)
-end
-check("the scene ends by itself", not Cutscene.On)
-check("the ride waited", sim.S - held < 60, sim.S - held)
-World.snapshot("w33", p)
+local held, from, now = sim.S, Engine.Time, 0
+World.snapshot("w1", p)
+World.run(0.3, 30)
+World.snapshot("w2", p)
+check("the ride goes on", sim.S - held > 8, sim.S - held)
 World.run(1, 30)
 check("still riding", Run.State == "Run" and sim.Phase ~= "Over", sim.Phase)
 check("no colour filter left", Cutscene.Drama.Enabled == false)
-sim.Grip = sim.Max
-whale(1)
-check("a second whale gets the short one", not Cutscene.On)
-World.run(0.25, 30)
-World.snapshot("w34", p)
-World.run(1, 30)
 World.within(ctx, function()
 	Run.reset()
 end)
@@ -101,28 +82,6 @@ end)
 World.run(3, 30)
 check("the reset button gives a new character", p.Character ~= old and p.Character.HumanoidRootPart.Anchored == false)
 
-World.run(52, 4)
-ride(5)
-whale(4)
-check("a rainbow whale plays", Cutscene.On)
-World.run(0.8, 30)
-World.button(ctx, "FilmSkip.Skip")
-check("skippable", not Cutscene.On)
-World.run(0.5, 30)
-check("riding after the skip", Run.State == "Run", Run.State)
-p.Character:FindFirstChildOfClass("Humanoid").Health = 0
-World.run(1.5, 30)
-check("health is restored on a ride", p.Character:FindFirstChildOfClass("Humanoid").Health > 0)
-World.within(ctx, function()
-	Run.reset()
-end)
-World.run(10, 30)
-World.within(ctx, function()
-	Result.hide()
-	Result.Home()
-end)
-World.run(4, 30)
-check("home again", Run.State == "Hub", Run.State)
 local done
 World.within(ctx, function()
 	Run.State = "Result"

@@ -201,6 +201,21 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 - `s.From`, `s.Path`, `s.Last` and the other fields that `Director.start` sets must not be written by a film.
 - Tests: `film.luau pc|phone <Film> <step> road|quick|crate <variant>`, `smooth.luau <Film>` (World Serpent, Moon Wolf, Tiger and Star Whale have planned cuts).
 
+## Version 24 (place version 45)
+- Crates that never opened: the server took crates from new players too strictly and dropped a result when the herd changed between the press and the start. `Runs.luau` now has a bucket (4 at once, one back every 9 s) and keeps the older offer; `Run.Late` opens a crate that arrives after the way home. Test: `tools/sim/quick.luau`.
+- Films play only in the crate. The road has no scenes any more (`Ride.luau` and 19 old films are gone). `Heroes`, `Acts`, `Moves`, `Kits`, `Vfx`, `Glow` and `Pull` in `Scenes/` build every film from shared parts.
+- Every zone has its own crate model: `tools/vox/crates.py`, `CrateKinds.luau`. Test: `tools/sim/boxes.luau`.
+- First 20 seconds: the first 15 crates always get the big show, a Lucky Egg with a Golden Poodle hatches after 36 seconds, a goal with a prize is always on screen (`Goals.luau`, `UI/Goal.luau`).
+- Reasons to stay: seven eggs a day that hatch by play time (about 2, 5, 10, 15, 25, 40, 60 minutes) and a Dream Egg for the next day (`Eggs.luau`, `Nest.luau`, `UI/Eggs.luau`). Mix 3 pets of one kind into the next look (`Fuse.luau`). All rolls and timers are on the server.
+- `Kit.Wide` and `Kit.Shade`: red anger edges, dark layers, flashes and fades reach every corner on PC and phone, under the notch too. Test: `tools/sim/wide.luau`.
+- Store page: new icon and four thumbnails (`tools/vox/poster.py`). The finish of the icon and of the dragon picture is from ElevenLabs (free tier), the player and the other three are our own renders. Pictures for the icon and the previews must belong to the group.
+- Balance with eggs and goals (`tools/sim/life.py`): income after 60 minutes is about three times higher than without them, the distance reached is the same (28.5 km against 27.8 km).
+
+### Compared with Steal an Egg, Escape Tsunami for Brainrots and Snipe for Animals
+They have, we had not, now done: eggs on a timer, a visible next goal, a fuse machine, a big first reward.
+Still missing: a prize for every new entry in the index, a prize for joining the group, a daily bounty from an NPC ("bring me a Golden Cow"), a season event with its own currency.
+Better here: the ride itself needs skill, crates have films, trading is safe.
+
 ## Open
 Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).
 Referral Rewards banner and the notification string in Creator Hub (owner only).

@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
+local Catch = require(Shared.Catch)
 local Grip = require(Shared.Grip)
 local Data = require(Shared.Data.World) :: any
 local Layout = require(Shared.Pens)
@@ -26,6 +27,7 @@ local Lobby = require(script.Parent.Lobby)
 local Marks = require(script.Parent.Marks)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
+local Nest = require(script.Parent.Nest)
 local Net = require(script.Parent.Net)
 local Others = require(script.Parent.Others)
 local Pen = require(script.Parent.Pen)
@@ -35,12 +37,15 @@ local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Stage = require(script.Parent.Stage)
 local Store = require(script.Parent.Store)
+local Eggs = require(script.Parent.UI.Eggs)
 local Events = require(script.Parent.UI.Events)
+local Goal = require(script.Parent.UI.Goal)
 local Menu = require(script.Parent.UI.Menu)
 local Kit = require(script.Parent.UI.Kit)
 local Modal = require(script.Parent.UI.Modal)
 local Pets = require(script.Parent.UI.Pets)
 local Result = require(script.Parent.UI.Result)
+local Rebirth = require(script.Parent.UI.Rebirth)
 local Reveal = require(script.Parent.UI.Reveal)
 local Riders = require(script.Parent.UI.Riders)
 local Shop = require(script.Parent.UI.Shop)
@@ -269,6 +274,16 @@ local function choose()
 	local part = root()
 	local slots = Store.Profile.Slots
 	local price = Layout.price(slots)
+	if part and Nest.far(part.CFrame.Position) < Nest.Reach and Store.Profile.Egg then
+		local due = Eggs.due()
+		if due then
+			Menu.ask("Hatch!", "Yellow", due, Eggs.hatch)
+			return
+		elseif Eggs.left() then
+			Menu.ask("Egg nest", "Teal", Store.Profile.Egg.Key, Eggs.open)
+			return
+		end
+	end
 	if mine and price and near(Layout.sign(mine)) < 5.5 then
 		Menu.ask("Max pets " .. Util.short(price), if Store.coins() >= price then "Lime" else "Grey", "Up", Pets.build)
 		return
@@ -337,11 +352,18 @@ local function guide(dt: number)
 	Guide.step(if Run.State == "Hub" and part and not Gym.On then part.CFrame.Position else nil, dt)
 end
 
+local function nest(dt: number)
+	local part = root()
+	Nest.step(if part then part.CFrame.Position else nil, dt)
+end
+
 local function step(dt: number)
 	Guard.run("Lobby", Lobby.step, dt)
 	Guard.run("Pen", Pen.step, dt)
 	Gym.Hush = Guide.Step ~= ""
 	Guard.run("Gym", Gym.step, dt)
+	Guard.run("Nest", nest, dt)
+	Guard.run("Goal", Goal.step, dt)
 	Guard.run("Scene", scene, dt)
 	Guard.run("Guide", guide, dt)
 	Guard.run("Others", Others.step, Run.road(), -60, dt)
@@ -420,6 +442,58 @@ local function arrive(result: any, world: number, guest: boolean)
 	end)
 end
 
+local function present(row: any)
+	local pet = row and row.Pet
+	if not pet then
+		return
+	end
+	Pen.Hide[pet.Id] = true
+	local on = Run.stage(function()
+		Crate.play({ row }, Run.home)
+	end)
+	if not on then
+		Pen.Hide[pet.Id] = nil
+		Pen.refresh()
+		Toast.say("New pet: " .. Catch.title(pet))
+	end
+end
+
+local function late(list: { any })
+	local rows = Crate.sift(list)
+	if #rows == 0 then
+		return
+	end
+	for _, row in rows do
+		Pen.Hide[row.Pet.Id] = true
+	end
+	local on = Run.stage(function()
+		Crate.play(rows, Run.home)
+	end)
+	if not on then
+		for _, row in rows do
+			Pen.Hide[row.Pet.Id] = nil
+		end
+	end
+	Pen.refresh()
+end
+
+local function lead(kind: string)
+	if Run.State ~= "Hub" or not Menu.free() then
+		return
+	end
+	if kind == "Hatched" then
+		Eggs.open()
+	elseif kind == "Slots" or kind == "Fused" or kind == "Shiny" then
+		Pets.open()
+	elseif kind == "Gloves" or kind == "Bar" then
+		go("SHOP")
+	elseif kind == "Rebirths" then
+		Rebirth.open()
+	else
+		go("ROAD")
+	end
+end
+
 local function tidy()
 	if Crate.On or Stage.On then
 		Guard.note("Tidy", "Crate")
@@ -486,9 +560,18 @@ function Hub.start()
 	Gym.start()
 	Board.start()
 	Menu.Go = go
+	Nest.start(folder)
+	Eggs.start()
+	Goal.start()
+	Goal.Go = lead
+	Eggs.Can = function()
+		return Run.State == "Hub" and not Gym.On
+	end
+	Net.on("Hatched", present)
 	Riders.Join = Run.follow
 	Run.Arrive = arrive
 	Run.Busy = Crate.busy
+	Run.Late = late
 	Run.Tidy = tidy
 	Run.Held = function()
 		return Gym.On
@@ -527,6 +610,7 @@ function Hub.start()
 			Menu.ridden()
 		end
 		Menu.show(state == "Hub" and ready)
+		Goal.show(state == "Hub" and ready)
 		if state ~= "Hub" then
 			Events.show(if state == "Run" then "Ride" else "")
 		end
@@ -552,6 +636,7 @@ function Hub.start()
 		end
 		ready = true
 		Menu.show(Run.State == "Hub")
+		Goal.show(Run.State == "Hub")
 		local away = Store.Profile.Away or 0
 		if away >= 1 then
 			task.delay(2.2, function()

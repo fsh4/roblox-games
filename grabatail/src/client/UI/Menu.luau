@@ -234,7 +234,9 @@ function Menu.wrong(due: boolean): string?
 end
 
 function Menu.mend()
-	Kit.Gui.Enabled, Kit.Bar.Enabled, Kit.Top.Enabled = true, true, true
+	for _, gui in { Kit.Gui, Kit.Bar, Kit.Top, Kit.Wide, Kit.Shade } do
+		gui.Enabled = true
+	end
 	Kit.check(true)
 	show()
 end

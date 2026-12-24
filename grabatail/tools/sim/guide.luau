@@ -29,6 +29,29 @@ check("first pet is explained", Guide.Step == "Pet")
 World.run(7)
 check("then ride again", Guide.Step == "Ride")
 World.snapshot("ride", p1)
+while (World.module(c1, "UI.Eggs").left() or 0) > 14 do
+	World.run(0.5)
+end
+World.run(0.3)
+check("the nest calls", Guide.Step == "Egg")
+World.snapshot("nest", p1)
+World.server("Data").get(p1).Runs = 1
+local egg = 0
+while not Store.Profile.Egg.First and egg < 60 do
+	if World.module(c1, "UI.Eggs").due() then
+		World.within(c1, World.module(c1, "UI.Eggs").hatch)
+	end
+	World.run(1)
+	egg += 1
+end
+check("the first egg hatches", Store.Profile.Egg.First)
+egg = 0
+while World.module(c1, "Run").State ~= "Hub" and egg < 40 do
+	World.run(1)
+	egg += 1
+end
+World.run(1)
+print("after the egg", string.format("t %.1f", Engine.Time))
 Store.patch({ Runs = 2, Coins = 600 })
 World.run(0.6)
 check("gloves when they can be paid", Guide.Step == "Glove")
