@@ -134,6 +134,16 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 - Notifications: `Notify.luau` is off until the owner makes a notification string and sets `GIFT` and the secret NOTIFY_KEY.
 - `tools/sim/extras.luau` has 58 checks for all of this, `tools/sim/yard.luau` draws a walking pet up close.
 
+## Version 16 (place version 26)
+- Saves: ProfileStore (`Config.SaveKey` tails_v2) with session locking. The first visit copies the old save out of tails_v1, which is only read. No session means play without saving, never a second copy.
+- Trade: opens at 1,500 trained grip or one rebirth. Every animal has a unique tag. Both sides save the pending swap, then one record in `Trades_v1` decides Commit or Abort for both (`Ledger.luau`), so a crash between two saves cannot copy an animal.
+- Difficulty: world drains 1 / 5 / 28 / 170 / 1,000 / 6,000. The gates show the grip they need in green or red, a gate that is too hard has an orange "Hard! Grab" button. Life sim, skill 0.6: Moon after about 134 minutes (60 before).
+- Leap: the target glows, the distance depends on the ride, strong riders are faster in early worlds. Rare animals sometimes lie beside the road and run when seen.
+- Worn tails: the strongest counts fully, the others add part of their power (`Config.Worn`). Pull ups are faster, Equip Best moves animals into the pen, known beginner animals open quickly.
+- Lobby: wider, pens further apart, tent and cannon removed. Ride Together is closed by `Crew.Open = false`, the code and its tests stay.
+- UI: smaller trade, invite, quest and rebirth windows, growing bars, coin spray (`Spray.luau`), rebirth banner (`Raise.luau`).
+- New sims: `polish.luau`, `gates.luau`. Next: cutscenes.
+
 ## Open
 Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).
 Referral Rewards banner and the notification string in Creator Hub (owner only).

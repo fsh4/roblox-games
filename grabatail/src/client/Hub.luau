@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
+local Grip = require(Shared.Grip)
 local Data = require(Shared.Data.World) :: any
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
@@ -146,8 +147,10 @@ local function refresh()
 		local open = index == 1 or profile.Best >= world.From
 		gate.Title.Text = world.Show
 		gate.Title.TextColor3 = Util.hex(world.Color):Lerp(Theme.White, 0.42)
-		gate.Line.Text = if open then "Start at " .. Util.comma(world.From) .. " m" else "Reach " .. Util.comma(world.From) .. " m"
-		gate.Line.TextColor3 = if open then Theme.Cash else Theme.Gold
+		local need = Grip.need(world.From)
+		local able = profile.Max >= need
+		gate.Line.Text = if open then "Needs " .. Util.short(need) .. " grip" else "Reach " .. Util.comma(world.From) .. " m"
+		gate.Line.TextColor3 = if not open then Theme.Gold elseif able then Theme.Cash else Theme.Bad
 		if index > 1 and not open and not gate.Shut then
 			local boards = Models.clone("Shut", SCALE)
 			boards.CFrame = gate.Mouth * CFrame.new(0, SCALE, -0.6) * Models.offset("Shut", SCALE)
@@ -207,7 +210,8 @@ local function choose()
 	if pick then
 		asking = "Gate" .. pick.World
 		local index = pick.World
-		Menu.ask("Grab!", "Lime", "Hand", function()
+		local weak = index > 1 and Store.Profile.Max < Grip.need(Worlds.List[index].From)
+		Menu.ask(if weak then "Hard! Grab" else "Grab!", if weak then "Orange" else "Lime", "Hand", function()
 			Run.begin(index)
 		end)
 		return

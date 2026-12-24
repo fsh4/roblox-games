@@ -1,0 +1,26 @@
+local process = require("@lune/process")
+local World = require("./world")
+local roblox = require("@lune/roblox")
+local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
+local phone = process.args[1] == "phone"
+World.load("build/game.rbxl", if phone then { 844, 390 } else { 1280, 720 }, phone)
+World.boot()
+World.run(0.3)
+local p1 = World.join(1, "Farx")
+World.run(2)
+World.client(p1)
+local profile = World.server("Data").get(p1)
+profile.Runs, profile.Best, profile.Coins, profile.Trained = 9, 20000, 9000, 2500
+World.server("Pens").changed(p1, { Best = 20000, Runs = 9, Trained = 2500, Max = World.server("Runs").max(p1) })
+World.run(3)
+local function look(name, x, z, ex, ey, ez)
+	p1.Character:PivotTo(CFrame.new(x, 3, z) * CFrame.Angles(0, 0, 0))
+	World.run(1.2)
+	World.snapshot(name, p1, { cf = CFrame.lookAt(Vector3.new(ex, ey, ez), Vector3.new(x, 9, 20)), fov = 70 })
+end
+look("gateok", -108, 41, -108, 12, 64)
+look("gatehard", 108, 41, 108, 12, 64)
+look("gateall", -146, 60, -146, 16, 84)
+look("lobbyside", 60, 74, 0, 26, 120)
+World.write(if phone then "build/mgates.json" else "build/gates.json")
+print("problems", World.problems())

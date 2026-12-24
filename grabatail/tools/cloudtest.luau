@@ -39,10 +39,26 @@ try("mesh ids", function()
 	return n .. " mesh parts"
 end)
 try("server modules", function()
-	for _, name in { "Perks", "Social", "Quests", "Rebirths", "Codes", "Trade", "Notify", "Admin", "Data", "Badges", "Tell", "Money", "Pens", "Runs", "Shop", "Hub", "Boards", "Characters", "Track" } do
+	for _, name in { "ProfileStore", "Ledger", "Perks", "Social", "Quests", "Rebirths", "Codes", "Trade", "Notify", "Admin", "Data", "Badges", "Tell", "Money", "Pens", "Runs", "Shop", "Hub", "Boards", "Characters", "Track" } do
 		require(SSS.Server[name])
 	end
 	return "loaded"
+end)
+try("real save sessions", function()
+	local Saves = require(SSS.Server.ProfileStore)
+	local store = Saves.New("probe_v16", { Coins = 0 })
+	local key = "probe" .. math.random(1, 1e9)
+	local box = store:StartSessionAsync(key)
+	assert(box and box:IsActive(), "no session")
+	box.Data.Coins = 77
+	box:EndSession()
+	local waited = os.clock()
+	local again = store:StartSessionAsync(key)
+	assert(again and again.Data.Coins == 77, "coins lost")
+	again:EndSession()
+	task.wait(3)
+	store:RemoveAsync(key)
+	return string.format("saved, reopened in %.1fs", os.clock() - waited - 3)
 end)
 try("hub floor", function()
 	require(SSS.Server.Hub).start()
