@@ -6,6 +6,9 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
+local Util = require(Shared.Util)
+local Assets = require(script.Parent.Assets)
+local Fx = require(script.Parent.Fx)
 local Rigs = require(Shared.Data.AnimalRigs) :: { [string]: any }
 local Guard = require(script.Parent.Guard)
 local Models = require(script.Parent.Models)
@@ -16,7 +19,7 @@ local Mover = require(script.Parent.Mover)
 local Avatar = {}
 local me = Players.LocalPlayer
 
-type Tail = { Weld: Weld, Base: CFrame, Seed: number, Centre: CFrame }
+type Tail = { Weld: Weld, Base: CFrame, Seed: number, Centre: CFrame, Sparks: ParticleEmitter? }
 type Wear = { Folder: Folder, Tails: { Tail }, Worn: string, Glove: string }
 type Body = { Joints: { [string]: any }, Own: any, Root: BasePart, Pose: Pose.Pose?, At: CFrame? }
 
@@ -35,6 +38,31 @@ local function weld(part: BasePart, to: BasePart, offset: CFrame): Weld
 	joint.C0 = offset
 	joint.Parent = part
 	return joint
+end
+
+local function sparkle(part: BasePart, color: Color3, rare: number): ParticleEmitter
+	local dust = Instance.new("ParticleEmitter")
+	dust.Texture = Assets.Images.Star or ""
+	dust.Color = ColorSequence.new(color)
+	dust.Rate = 1.2 + rare * 0.5
+	dust.Lifetime = NumberRange.new(0.6, 1.1)
+	dust.Speed = NumberRange.new(0.4, 1.4)
+	dust.SpreadAngle = Vector2.new(180, 180)
+	dust.RotSpeed = NumberRange.new(-90, 90)
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, 0.34), NumberSequenceKeypoint.new(1, 0) })
+	dust.LightEmission = 0.7
+	dust.LightInfluence = 0
+	dust.Enabled = false
+	dust.Parent = part
+	return dust
+end
+
+local ROWS = 5
+local function seat(index: number, count: number): (number, number)
+	local back = if count > ROWS and index > ROWS then 1 else 0
+	local many = if count <= ROWS then count elseif back == 1 then count - ROWS else ROWS
+	local place = if back == 1 then index - ROWS else index
+	return if many == 1 then 0 else (place - (many + 1) / 2) / (many - 1) * 2, back
 end
 
 local function dress(player: Player, character: Model)
@@ -85,15 +113,23 @@ local function dress(player: Player, character: Model)
 				part.Transparency = 0
 				part.Size = size * scale
 				part.CFrame = torso.CFrame
-				local spread = if #list == 1 then 0 else (index - (#list + 1) / 2) / (#list - 1) * 2
-				local base = CFrame.new(spread * 0.35 * torso.Size.X, 0.05 + (1 - math.abs(spread)) * 0.25, torso.Size.Z * 0.46) * CFrame.Angles(0, 0, -spread * 0.9) * CFrame.Angles(0.45, 0, 0)
+				local spread, back = seat(index, #list)
+				local wide = if #list == 2 then 0.55 else 1
+				local base = CFrame.new(spread * wide * 0.42 * torso.Size.X, 0.05 + (1 - math.abs(spread)) * 0.22 + back * 0.55, torso.Size.Z * 0.46) * CFrame.Angles(0, spread * wide * 0.75, 0) * CFrame.Angles(0.35 + back * 0.55 + (1 - math.abs(spread)) * 0.15, 0, 0)
 				local joint = weld(part, torso, base * CFrame.new(spec.centre * scale))
 				part.Parent = folder
-				table.insert(wear.Tails, { Weld = joint, Base = base, Seed = index, Centre = CFrame.new(spec.centre * scale) })
+				table.insert(wear.Tails, { Weld = joint, Base = base, Seed = index, Centre = CFrame.new(spec.centre * scale), Sparks = if variant > 1 then sparkle(part, Util.hex(kind.Color), variant) else nil })
 			end
 		end
 	end
 	folder.Parent = character
+	if old and old.Worn ~= worn and #wear.Tails > 0 and not player:GetAttribute("Running") then
+		local last = string.split(list[#list], ":")
+		local kind = Animals.Variants[tonumber(last[2]) or 1]
+		local at = (torso.CFrame * CFrame.new(0, 0, 1.6)).Position
+		Fx.burst("Glow", at, 12, "ffffff")
+		Fx.burst("Coin", at, 10, if kind and kind.Id ~= "Normal" then kind.Color else "ffd84a")
+	end
 end
 
 function Avatar.body(character: Model): Body?
@@ -281,7 +317,13 @@ function Avatar.start()
 		local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
 		for character, wear in wears do
 			local root = character.PrimaryPart
-			if root and #wear.Tails > 0 and (root.Position - eye).Magnitude < 140 then
+			local far = if root then (root.Position - eye).Magnitude else math.huge
+			for _, tail in wear.Tails do
+				if tail.Sparks and tail.Sparks.Enabled ~= (far < 70) then
+					tail.Sparks.Enabled = far < 70
+				end
+			end
+			if root and #wear.Tails > 0 and far < 140 then
 				local fast = math.clamp(root.AssemblyLinearVelocity.Magnitude / 20, 0, 1)
 				for _, tail in wear.Tails do
 					tail.Weld.C0 = tail.Base * CFrame.Angles(math.sin(t * 5 + tail.Seed) * 0.08, math.sin(t * (4 + fast * 7) + tail.Seed * 1.3) * (0.22 + fast * 0.2), 0) * tail.Centre

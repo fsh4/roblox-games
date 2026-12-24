@@ -39,8 +39,50 @@ function Grip.bonus(tails: Tails): number
 	return sum / 400
 end
 
-function Grip.max(trained: number, tails: Tails, double: boolean): number
-	return (Config.Grip.Base + trained) * (1 + Grip.bonus(tails)) * (if double then 2 else 1)
+function Grip.key(key: string): (string, number)
+	local parts = string.split(key, ":")
+	return parts[1], tonumber(parts[2]) or 0
+end
+
+function Grip.power(name: string, variant: number): number
+	return Animals.bonus(name, variant) / 400 * Config.Worn
+end
+
+function Grip.worn(tails: Tails, worn: { string }?): number
+	local sum = 0
+	local seen: { [string]: boolean } = {}
+	for index, key in worn or {} do
+		local name, variant = Grip.key(key)
+		if index <= Config.Wear and not seen[key] and Animals.ByName[name] and Animals.Variants[variant] and Grip.owns(tails, name, variant) then
+			seen[key] = true
+			sum += Grip.power(name, variant)
+		end
+	end
+	return sum
+end
+
+function Grip.best(tails: Tails): { string }
+	local list: { { Key: string, Power: number } } = {}
+	local _, species = Grip.count(tails)
+	for _, info in Animals.List do
+		for variant = 1, #Animals.Variants do
+			if Grip.owns(tails, info.Name, variant) then
+				table.insert(list, { Key = info.Name .. ":" .. variant, Power = Grip.power(info.Name, variant) })
+			end
+		end
+	end
+	table.sort(list, function(a: { Key: string, Power: number }, b: { Key: string, Power: number })
+		return if a.Power == b.Power then a.Key < b.Key else a.Power > b.Power
+	end)
+	local keys = {}
+	for index = 1, math.min(#list, Grip.slots(species)) do
+		keys[index] = list[index].Key
+	end
+	return keys
+end
+
+function Grip.max(trained: number, tails: Tails, double: boolean, worn: { string }?): number
+	return (Config.Grip.Base + trained) * (1 + Grip.bonus(tails) + Grip.worn(tails, worn)) * (if double then 2 else 1)
 end
 
 function Grip.drain(s: number, species: string, glove: string, hitch: number, clock: number): number

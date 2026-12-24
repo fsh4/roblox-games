@@ -5,6 +5,10 @@ local roblox = require("@lune/roblox")
 local Engine = World.Engine
 World.load("build/game.rbxl")
 World.boot()
+World.within(World.serverContext, function()
+	local Engine = require("./engine")
+	Engine.require(Engine.game:GetService("ReplicatedStorage").Shared.Crew).Open = true
+end)
 World.run(0.3)
 local names = { "Farx", "Bacon", "Noob", "Guest", "Kite", "Zoe" }
 local players, clients, bots = {}, {}, {}

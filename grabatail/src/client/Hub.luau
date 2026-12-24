@@ -80,7 +80,7 @@ end
 
 local function within(name: string): boolean
 	local spot, part = Data.Hub.spots[name], root()
-	if not part then
+	if not part or not spot then
 		return false
 	end
 	local at = part.CFrame.Position
@@ -378,6 +378,13 @@ local function arrive(result: any, world: number, guest: boolean)
 		Result.show(result, world, true)
 		Run.music()
 		return
+	end
+	local fresh: { [string]: boolean } = {}
+	for _, row in result.New or {} do
+		fresh[row[1] .. row[2]] = true
+	end
+	for _, item in result.List do
+		item.New = fresh[item.Pet.Name .. item.Pet.Variant] == true
 	end
 	Crate.play(result.List, function()
 		Result.show(result, world, false)

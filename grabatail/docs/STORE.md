@@ -22,7 +22,7 @@ WHAT IS IN HERE
 - Your own pen: animals make coins every second
 - Train your grip and pop 2x to 6x bubbles
 - A Stampede every 8 minutes: Lucky, Golden or Giant
-- Up to 6 players on one ride: fly in from the cannon
+- Wear up to 9 tails: every tail makes you stronger
 - Trading, daily quests and rebirth
 - +10% coins for every friend in your server
 - Winter only: the Reindeer

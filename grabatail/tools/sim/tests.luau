@@ -106,9 +106,15 @@ act(a, "Buy", "Bare")
 act(a, "Buy", "Garden")
 check("switching is free", pa.Glove == "Garden" and pa.Coins == 50)
 
+check("new tails are worn by themselves", #pa.Worn >= 1 and #pa.Worn <= Suite.shared("Grip").slots(select(2, Suite.shared("Grip").count(pa.Tails))), #pa.Worn)
+pa.Worn = {}
 act(a, "Wear", "Dragon:1")
 check("cannot wear unowned tail", #pa.Worn == 0)
+local Hold = Suite.shared("Grip")
+local bare = World.server("Runs").max(a)
 act(a, "Wear", "Pig:1")
+check("a worn tail adds its own power", math.abs(World.server("Runs").max(a) - bare - (Config.Grip.Base + pa.Trained) * Hold.power("Pig", 1)) < 0.01)
+check("doubles and unowned tails add nothing", Hold.worn({ Pig = 1 }, { "Pig:1", "Pig:1", "Dragon:4", "x", "Pig:99" }) == Hold.power("Pig", 1))
 check("wear a tail", pa.Worn[1] == "Pig:1" and a:GetAttribute("Worn") == "Pig:1")
 for _, info in Suite.shared("Animals").List do
 	pa.Tails[info.Name] = 127
@@ -119,6 +125,9 @@ for _, info in Suite.shared("Animals").List do
 end
 World.run(0.2)
 check("nine tails at most", #pa.Worn == Config.Wear, #pa.Worn)
+act(a, "WearBest")
+local top = Hold.worn(pa.Tails, pa.Worn)
+check("best tails are the strongest set", #pa.Worn == Config.Wear and top >= Hold.power("Dragon", 7) and top == Hold.worn(pa.Tails, Hold.best(pa.Tails)))
 
 local before = pa.Coins
 act(a, "Gift")
@@ -168,6 +177,9 @@ state(a, row(400, { [13] = 21, [14] = 0, [15] = 0, [16] = 50, [17] = string.rep(
 World.run(0.3)
 check("others see the rider", lb.State and lb.State[1] == 11 and lb.State[2][1] == 400)
 check("only sixteen numbers are passed on", lb.State and #lb.State[2] == 16 and lb.State[2][13] == 21, lb.State and #lb.State[2])
+act(b, "Follow", 11)
+check("co-op is closed for now", Runs.Live[b] == nil)
+Suite.shared("Crew").Open = true
 act(b, "Follow", 11)
 check("guest joins", Runs.Live[b] and Runs.Live[b].Lead == a and la.Join and la.Join[1] == 12)
 for _ = 1, 10 do

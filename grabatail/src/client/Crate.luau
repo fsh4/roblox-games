@@ -339,9 +339,13 @@ local function skip()
 	end
 end
 
-local function wanted(pet: Catch.Pet): boolean
-	local set = Store.Profile and Store.Profile.Set
-	return pet.Odds >= Script.Gate[(set and set.Show) or 1]
+local function wanted(pet: Catch.Pet, new: boolean): boolean
+	local profile = Store.Profile
+	local show = (profile and profile.Set and profile.Set.Show) or 1
+	if show == 1 and profile and not new and pet.Variant == 1 and pet.Size <= 2 then
+		return Catch.income(pet) * 40 >= (profile.Income or 0)
+	end
+	return pet.Odds >= Script.Gate[show]
 end
 
 function Crate.play(list: { any }, done: () -> ())
@@ -349,7 +353,7 @@ function Crate.play(list: { any }, done: () -> ())
 	local limit = OVER
 	for index, item in list do
 		local pet: Catch.Pet = item.Pet
-		local full = wanted(pet)
+		local full = wanted(pet, item.New == true)
 		local gold = item.Count ~= nil and item.Count.Tenth == true
 		local tier = Script.tier(pet.Odds)
 		rows[index] = { Pet = pet, How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Beats = Script.make(pet, tier, full, index == 1, index == #list) }

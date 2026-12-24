@@ -183,7 +183,16 @@ function Shop.start()
 			table.insert(profile.Worn, key)
 		end
 		look(player)
-		Tell.to(player, "Patch", { Worn = profile.Worn })
+		Tell.to(player, "Patch", { Worn = profile.Worn, Max = Runs.max(player) })
+	end)
+	Tell.on("WearBest", function(player)
+		local profile = Data.get(player)
+		if not profile then
+			return
+		end
+		profile.Worn = Grip.best(profile.Tails)
+		look(player)
+		Tell.to(player, "Patch", { Worn = profile.Worn, Max = Runs.max(player) })
 	end)
 	Tell.on("Gift", function(player)
 		local profile = Data.get(player)

@@ -21,7 +21,7 @@ local Cards = require(script.Parent.UI.Cards)
 local Icons = require(script.Parent.UI.Icons)
 local Theme = require(script.Parent.UI.Theme)
 
-type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Goal: Vector3?, Rest: number, Act: string, Round: number, Speed: number, Turn: number, Span: number }
+type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Goal: Vector3?, Rest: number, Act: string, Round: number, Speed: number, Turn: number, Span: number, Fall: number? }
 type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Pets: TextLabel, Count: TextLabel, Levels: TextLabel, Costs: TextLabel, Plate: BillboardGui, Face: ImageLabel, Names: TextLabel, Rates: TextLabel, Call: BillboardGui?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
 
 local Pen = {}
@@ -222,6 +222,7 @@ local function drop(guest: Guest)
 end
 
 local function fill(yard: Yard)
+	local mine = yard.Owner == me.UserId and next(yard.Guests) ~= nil and not Pen.Quiet
 	local seen: { [number]: boolean } = {}
 	for _, row in yard.Rows do
 		local id = row[1]
@@ -235,6 +236,9 @@ local function fill(yard: Yard)
 				local made = { Id = id, Beast = beast, At = pick(yard), Yaw = math.random() * 6.28, Pet = pet, Hop = 0, Rest = math.random() * 4, Act = "Look", Round = math.clamp(beast.Long * 0.42, 1.6, 4.6), Speed = 0, Turn = 0, Span = 0 } :: any
 				made.Tag = tag(made, beast.High, yard.Folder)
 				yard.Guests[id] = made
+				if mine then
+					made.Fall = 0
+				end
 			end
 		end
 	end
@@ -417,6 +421,20 @@ local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
 			pitch = -0.2 * ends
 		else
 			roll = math.sin(k * 44) * 0.13 * ends
+		end
+	end
+	local fall = guest.Fall
+	if fall then
+		local late = (guest.Id % 5) * 0.09
+		local k = math.clamp((fall - late) / 0.42, 0, 1)
+		lift = (1 - k * k) * 15
+		guest.Fall = fall + dt
+		if k >= 1 then
+			guest.Fall = nil
+			guest.Hop = 0.42
+			Fx.burst("Dust", guest.At + Vector3.new(0, 0.6, 0), 9, "ffe7bd")
+			Fx.burst("Star", guest.At + Vector3.new(0, beast.High * 0.6, 0), 10, "ffe36b")
+			Audio.at("Land", guest.At, 90, 1.1, 0.5)
 		end
 	end
 	beast.Jump = lift

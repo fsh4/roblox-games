@@ -14,6 +14,7 @@ local Theme = require(script.Parent.Theme)
 
 local Toast = {}
 local HIDE = UDim2.new(0.5, 0, 0, -170)
+local LOW = UDim2.new(0.5, 0, 1, 130)
 local PATIENCE = 20
 local FAR = 1000000
 
@@ -23,14 +24,22 @@ local label = Kit.text(box, { Text = "", Size = 62 })
 local at = 0
 local under = false
 local shown = false
+local low = false
 
 local function place(): UDim2
+	if low then
+		return UDim2.new(0.5, 0, 1, if Kit.Phone then -46 else -118)
+	end
 	return UDim2.new(0.5, 0, 0, (if Kit.Phone then 60 else 128) + if under then 176 * Kit.size("Hud") else 0)
 end
 
 function Toast.say(text: string, bad: boolean?)
 	at += 1
 	local mine = at
+	if not shown then
+		low = Modal.Current ~= nil
+		box.Position = if low then LOW else HIDE
+	end
 	shown = true
 	label.Text = text
 	label.TextColor3 = if bad then Theme.Bad else Theme.White
@@ -38,10 +47,18 @@ function Toast.say(text: string, bad: boolean?)
 	task.delay(2.4, function()
 		if at == mine then
 			shown = false
-			Kit.tween(box, 0.18, { Position = HIDE })
+			Kit.tween(box, 0.18, { Position = if low then LOW else HIDE })
 		end
 	end)
 end
+
+table.insert(Modal.Watch, function(on: boolean)
+	if on and shown and not low then
+		low = true
+		box.Position = LOW
+		Kit.tween(box, 0.25, { Position = place() }, Enum.EasingStyle.Back)
+	end
+end)
 
 local wide = Kit.group("News", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, -260), 860, 150, "Hud", Kit.Top)
 wide.ZIndex = 39
@@ -58,6 +75,11 @@ local odds = Kit.text(wide, { Text = "", Size = 40, Color = Theme.Gold, At = UDi
 
 local queue: { { any } } = {}
 local busy = false
+table.insert(Modal.Watch, function(on: boolean)
+	if on and under then
+		Kit.tween(wide, 0.12, { Position = UDim2.new(0.5, 0, 0, -260) })
+	end
+end)
 
 local function run()
 	if busy then

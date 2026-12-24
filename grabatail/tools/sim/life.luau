@@ -16,7 +16,7 @@ for seed = from, to do
 		run += 1
 		local start = 0
 		for _, w in Worlds.List do
-			if p.best >= w.From and Grip.max(p.trained, p.tails, false) > 6 * Config.Grip.Drain * w.Drain then
+			if p.best >= w.From and Grip.max(p.trained, p.tails, false, Grip.best(p.tails)) > 6 * Config.Grip.Drain * w.Drain then
 				start = w.From
 			end
 		end
@@ -40,7 +40,7 @@ for seed = from, to do
 		p.best = math.max(p.best, sim.Top)
 		while p.world < Worlds.at(p.best) do
 			p.world += 1
-			print(string.format("W %d %d %d", p.world, Grip.max(p.trained, p.tails, false), total / 60))
+			print(string.format("W %d %d %d", p.world, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), total / 60))
 		end
 		local bar = Config.Train.Price[p.bar + 1]
 		if bar and p.coins >= bar then
@@ -73,10 +73,10 @@ for seed = from, to do
 			p.slots = Layout.grow(p.slots)
 		end
 		if loud and (run <= 8 or run % 15 == 0) then
-			print(string.format("run %d %.0f min start %d to %d in %.0fs grip %d coins %d pen %d/s cart %d %s slots %d", run, total / 60, start, sim.Top, sim.Clock, Grip.max(p.trained, p.tails, false), p.coins, Catch.total(p.pets), #list, p.glove, p.slots))
+			print(string.format("run %d %.0f min start %d to %d in %.0fs grip %d coins %d pen %d/s cart %d %s slots %d", run, total / 60, start, sim.Top, sim.Clock, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), p.coins, Catch.total(p.pets), #list, p.glove, p.slots))
 		end
 		while MARKS[mark] and total >= MARKS[mark] * 60 do
-			print(string.format("M %d %d %d %d %d %d %d %s %d %d", MARKS[mark], Catch.total(p.pets), p.best, Grip.max(p.trained, p.tails, false), p.slots, crates, shared("Gloves").Index[p.glove], table.concat(seen, " "), record, run), p.bar)
+			print(string.format("M %d %d %d %d %d %d %d %s %d %d", MARKS[mark], Catch.total(p.pets), p.best, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), p.slots, crates, shared("Gloves").Index[p.glove], table.concat(seen, " "), record, run), p.bar)
 			mark += 1
 		end
 	end

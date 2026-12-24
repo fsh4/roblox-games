@@ -9,21 +9,21 @@ from props3 import PAW
 from terrain import Field, fbm
 from vox import hash3, mix, mul, pack
 
-SIDE, BACK, HILL = 184, 220, 16
-WIDTH, LONG = 240, 304
+SIDE, BACK, HILL = 216, 220, 16
+WIDTH, LONG = 272, 304
 FRONT = 120
-STEP = 58
+STEP = 70
 CREEK = (208, 216)
 BASIN = (0, 210, 19, 11)
 FALL = (0, 10)
 CIRCLE = (0, 72, 18)
 # pen fronts: centre x, z, yaw; the gate looks along -z. The first pens given out are the ones next to the road
 PENS = [(s * (STEP * k + 38), FRONT, 0) for k in range(3) for s in (-1, 1)]
-GATES = dict(Savanna=(-100, 25, 180), Jungle=(100, 25, 180), Snow=(-132, 25, 180), Dino=(132, 25, 180), Moon=(-164, 25, 180))
+GATES = dict(Savanna=(-108, 25, 180), Jungle=(108, 25, 180), Snow=(-146, 25, 180), Dino=(146, 25, 180), Moon=(-184, 25, 180))
 GATE = .72
 SHOP = .74
 # walk-in frames in front of the counters: x, z, half width, half depth
-SPOTS = dict(Gloves=(-62, 46, 8, 5), Trade=(62, 46, 8, 5), Cannon=(37, 80, 6, 4))
+SPOTS = dict(Gloves=(-62, 46, 8, 5), Trade=(62, 46, 8, 5))
 
 LAWN = ("41d01d", "36ba17")
 PATH = ("ffe2a0", "f9d68c")
@@ -157,22 +157,23 @@ def both(rows):
 
 # name, x, z, yaw degrees, scale[, y]; y comes from the ground
 PLACES = [
-    ("GateMeadow", 0, 6, 0, .85), ("ShopGloves", -62, 31, 180, SHOP), ("ShopTrade", 62, 31, 180, SHOP), *(("Zone", x, z, 0, 1 if n != "Cannon" else .75) for n, (x, z, _, _) in SPOTS.items()),
-    ("Cannon", 37, 65, 8, .8), ("Podium", -38, 70, 0, .62),
-    ("LedgerBest", -177, 48, -90, .8), ("LedgerLuck", -177, 70, -90, .8), ("LedgerPen", -177, 92, -90, .8),
-    ("Tent", 165, 64, -40, .55), ("Ferris", 116, 254, 12, 1.1),
+    ("GateMeadow", 0, 6, 0, .85), ("ShopGloves", -62, 31, 180, SHOP), ("ShopTrade", 62, 31, 180, SHOP), *(("Zone", x, z, 0, 1) for x, z, _, _ in SPOTS.values()),
+    ("Podium", -38, 70, 0, .62),
+    ("LedgerBest", -209, 48, -90, .8), ("LedgerLuck", -209, 70, -90, .8), ("LedgerPen", -209, 92, -90, .8),
+    ("Ferris", 116, 254, 12, 1.1),
     *((f"Portal{n}", x, z, yaw, GATE) for n, (x, z, yaw) in GATES.items()),
     ("Windmill", -136, 248, -16, 1.35), ("Barn", -72, 256, -8, 1.1), ("Hay", -100, 238, 20, .9), ("Hay", -44, 240, 70, .9), ("GiantTree", 0, 270, 0, .74),
-    ("Cherry", -172, 236, 0, .8), ("Autumn", 50, 246, 0, .8), ("Pine", -168, 270, 0, .9), ("Pine", 172, 270, 40, .9), ("Cherry", 172, 238, 0, .8),
+    ("Cherry", -204, 236, 0, .8), ("Autumn", 50, 246, 0, .8), ("Pine", -200, 270, 0, .9), ("Pine", 204, 270, 40, .9), ("Cherry", 204, 238, 0, .8), ("Oak", 176, 248, 0, .8), ("Oak", -178, 256, 30, .8),
     ("Flowers", -116, 228, 0, .9), ("Flowers", 34, 230, 40, .9), ("Bush", 66, 229, 0, .9), ("Bush", -56, 229, 0, .9),
     ("Foam", 0, 217, 0, 1.2, -2), ("Lily", -40, 212, 0, 1, -1.1), ("Lily", 47, 213, 70, .8, -1.1), ("Lily", -104, 211, 140, 1, -1.1), ("Lily", 107, 213, 210, .9, -1.1), ("Lily", 11, 204, 30, .7, -1.1),
-    ("Reed", -31, 206.6, 0, 1), ("Reed", 32, 206.4, 90, 1), ("Reed", -86, 206.6, 0, 1), ("Reed", 87, 206.4, 0, 1), ("Reed", -146, 206.6, 0, 1), ("Reed", 147, 206.4, 0, 1),
-    ("Hay", 134, 88, 30, .8), ("Hay", 174, 92, 100, .7),
+    ("Reed", -31, 206.6, 0, 1), ("Reed", 32, 206.4, 90, 1), ("Reed", -86, 206.6, 0, 1), ("Reed", 87, 206.4, 0, 1), ("Reed", -146, 206.6, 0, 1), ("Reed", 147, 206.4, 0, 1), ("Reed", -194, 206.6, 0, 1), ("Reed", 193, 206.4, 0, 1), ("Lily", -170, 213, 20, 1, -1.1), ("Lily", 172, 211, 60, .9, -1.1),
+    ("Bush", 40, 62, 0, .8), ("Flowers", 34, 72, 30, .9), ("Flowers", 45, 74, 80, .8), ("Bench", 40, 54, 180, .8),
+    ("Hay", 200, 62, 30, .8), ("Hay", 206, 78, 100, .7), ("Oak", 204, 94, 0, .75),
 ] + both([
-    ("Lantern", 22, 102, 0, .7), ("Lantern", 62, 102, 0, .7), ("Lantern", 114, 102, 0, .7), ("Lantern", 140, 102, 0, .7), ("Lantern", 27, 51, 180, .7), ("Lantern", 84, 30, 180, .7), ("Lantern", 116, 30, 180, .7), ("Lantern", 148, 30, 180, .7),
-    ("Oak", 122, 64, 0, .8), ("Cherry", 76, 82, 0, .7), ("Bench", 70, 64, 90, .8), ("Bench", 98, 74, 0, .8), ("Flowers", 106, 58, 0, .9), ("Bush", 120, 90, 30, .8), ("Rock", 60, 90, 0, .5), ("Flowers", 60, 74, 50, .8), ("Flowers", 57, 62, 20, .8), ("Flowers", 136, 58, 30, .9), ("Bush", 140, 70, 0, .7),
+    ("Lantern", 22, 102, 0, .7), ("Lantern", 58, 102, 0, .7), ("Lantern", 88, 102, 0, .7), ("Lantern", 128, 102, 0, .7), ("Lantern", 158, 102, 0, .7), ("Lantern", 27, 51, 180, .7), ("Lantern", 88, 30, 180, .7), ("Lantern", 127, 30, 180, .7), ("Lantern", 165, 30, 180, .7),
+    ("Oak", 122, 64, 0, .8), ("Cherry", 76, 82, 0, .7), ("Bench", 70, 64, 90, .8), ("Bench", 98, 74, 0, .8), ("Flowers", 106, 58, 0, .9), ("Bush", 132, 84, 30, .8), ("Rock", 60, 90, 0, .5), ("Flowers", 60, 74, 50, .8), ("Flowers", 57, 62, 20, .8), ("Flowers", 142, 62, 30, .9), ("Bush", 146, 76, 0, .7), ("Cherry", 172, 70, 0, .75), ("Flowers", 160, 62, 60, .9), ("Rock", 160, 86, 20, .5), ("Bush", 184, 58, 40, .75), ("Flowers", 188, 72, 10, .9),
     # the strips between the pens
-    *((n, x + d, z + e, yaw, s) for x in (67, 125) for n, d, z, e, yaw, s in (
+    *((n, x + d, z + e, yaw, s) for x in (73, 143) for n, d, z, e, yaw, s in (
         ("Lantern", 0, FRONT, 0, 180, .7), ("Bush", -4, FRONT, 12, 0, .75), ("Flowers", 4, FRONT, 14, 20, .8), ("Pine", 0, FRONT, 28, 0, .7), ("Flowers", -4, FRONT, 42, 70, .8), ("Bush", 4, FRONT, 44, 40, .8), ("Cherry", 0, FRONT, 58, 0, .6), ("Flowers", -3, FRONT, 72, 0, .8))),
     # the walk to the waterfall
     ("Lantern", 10.4, 130, 90, .7), ("Flowers", 12.2, 142, 0, .7), ("Bush", 12.4, 152, 30, .65), ("Lantern", 10.4, 163, 90, .7), ("Flowers", 12.2, 174, 80, .7), ("Bench", 13.4, 191, 90, .8),

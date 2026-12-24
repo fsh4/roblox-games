@@ -4,6 +4,10 @@ local Bot = require("./bot")
 local phone = process.args[1] == "phone"
 World.load("build/game.rbxl", if phone then { 844, 390 } else nil, phone)
 World.boot()
+World.within(World.serverContext, function()
+	local Engine = require("./engine")
+	Engine.require(Engine.game:GetService("ReplicatedStorage").Shared.Crew).Open = true
+end)
 World.run(0.3)
 local p = World.join(1, "Farx")
 World.run(2)

@@ -112,7 +112,7 @@ function Marks.target(beast: any, ok: boolean, sweet: boolean, power: number?, m
 	flash = math.max(0, flash - dt * 5)
 	local color = if not ok then CREAM elseif sweet then LIME else GOLD
 	glow.FillColor, glow.OutlineColor = color, color
-	glow.FillTransparency = (if ok then 0.52 + math.sin(clock * 8) * 0.08 else 0.8) - flash * 0.4
+	glow.FillTransparency = (if ok then 0.66 + math.sin(clock * 8) * 0.08 else 0.85) - flash * 0.4
 	picture.ImageColor3 = color
 	picture.ImageTransparency = if ok then 0 else 0.35
 	need.Visible, bolt.Visible = power ~= nil, power ~= nil

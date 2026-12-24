@@ -104,7 +104,7 @@ function Runs.max(player: Player): number
 	if not profile then
 		return Config.Grip.Base
 	end
-	return Grip.max(profile.Trained, profile.Tails, player:GetAttribute("Grip") == true)
+	return Grip.max(profile.Trained, profile.Tails, player:GetAttribute("Grip") == true, profile.Worn)
 end
 
 local function multiplier(player: Player, profile: Data.Profile): number
@@ -141,7 +141,12 @@ local function learn(player: Player, profile: Data.Profile, run: Run, name: stri
 		profile.Tails[name] = bit32.bor(profile.Tails[name] or 0, bit32.lshift(1, variant - 1))
 		table.insert(run.New, { name, variant })
 		Badges.give(player, "Tail")
-		Tell.to(player, "Patch", { Tails = profile.Tails, Max = Runs.max(player) })
+		local _, species = Grip.count(profile.Tails)
+		if #profile.Worn < Grip.slots(species) then
+			table.insert(profile.Worn, name .. ":" .. variant)
+			player:SetAttribute("Worn", table.concat(profile.Worn, ","))
+		end
+		Tell.to(player, "Patch", { Tails = profile.Tails, Worn = profile.Worn, Max = Runs.max(player) })
 	end
 end
 

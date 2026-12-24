@@ -51,7 +51,7 @@ local function invite()
 		if ok and can then
 			local sent = pcall(function()
 				local options = Instance.new("ExperienceInviteOptions")
-				options.PromptMessage = "Ride together! New friends get " .. Util.short(Rules.Welcome.Coins) .. " coins"
+				options.PromptMessage = "Grab a tail with me! New friends get " .. Util.short(Rules.Welcome.Coins) .. " coins"
 				SocialService:PromptGameInvite(me, options)
 			end)
 			if not sent then

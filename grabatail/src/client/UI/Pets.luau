@@ -29,8 +29,8 @@ local rate = Kit.text(head, { Text = "", Size = 60, Color = Theme.Cash, X = Enum
 local spotButton = Kit.button(head, { W = 350, H = 84, Paint = "Lime", Text = "", TextSize = 40, Icon = "Up", IconSize = 84, IconAt = UDim2.fromOffset(42, 38), TextAt = UDim2.fromOffset(76, -1), TextBox = UDim2.new(1, -84, 1, 0), At = UDim2.new(1, -2, 0, 0), Anchor = Vector2.new(1, 0), Name = "Spot", Quiet = true }, function()
 	Pets.build()
 end)
-local bestButton = Kit.button(head, { W = 190, H = 84, Paint = "Blue", Text = "Best", TextSize = 50, At = UDim2.new(1, -370, 0, 0), Anchor = Vector2.new(1, 0), Name = "Best" }, function()
-	Net.send("Best")
+local bestButton = Kit.button(head, { W = 250, H = 84, Paint = "Blue", Text = "Equip Best", TextSize = 46, At = UDim2.new(1, -370, 0, 0), Anchor = Vector2.new(1, 0), Name = "Best" }, function()
+	Pets.best()
 end)
 local sweepButton = Kit.button(head, { W = 480, H = 84, Paint = "Lime", Text = "", TextSize = 42, Icon = "Barn", IconSize = 88, IconAt = UDim2.fromOffset(46, 36), TextAt = UDim2.fromOffset(84, -1), TextBox = UDim2.new(1, -92, 1, 0), At = UDim2.new(1, -2, 0, 0), Anchor = Vector2.new(1, 0), Name = "SellBarn", Quiet = true }, function()
 	Net.send("SellBarn", 99)
@@ -59,6 +59,36 @@ function Pets.build()
 		return
 	end
 	Net.send("Slot")
+end
+
+function Pets.best()
+	local profile = Store.Profile
+	local rows: { Catch.Pet } = table.clone(profile.Pets)
+	table.sort(rows, function(a, b)
+		local x, y = Catch.income(a), Catch.income(b)
+		return if x == y then a.Id < b.Id else x > y
+	end)
+	local moved, income = 0, 0
+	for index, pet in rows do
+		if index > profile.Slots then
+			break
+		end
+		income += Catch.income(pet)
+		if pet.Barn then
+			moved += 1
+		end
+	end
+	if #rows == 0 then
+		Audio.play("No")
+		Toast.say("Bring an animal home first", true)
+	elseif moved == 0 then
+		Audio.play("Click")
+		Toast.say("Your best animals are already in the pen")
+	else
+		Net.send("Best")
+		Audio.play("Quest")
+		Toast.say(moved .. (if moved == 1 then " animal" else " animals") .. " moved into your pen!")
+	end
 end
 
 local fill: () -> ()
@@ -151,6 +181,9 @@ fill = function()
 		end
 		if pet.Barn then
 			Kit.icon(plate, "Barn", 58, UDim2.new(1, -24, 0, 24), nil, 6)
+		else
+			local mark = Kit.card(plate, Theme.Paint.Lime.Face, 14, 4, { Name = "InPen", Size = UDim2.fromOffset(92, 34), Position = UDim2.new(1, -98, 0, 6), ZIndex = 6 })
+			Kit.text(mark, { Text = "In pen", Size = 27, Z = 7 })
 		end
 		Kit.text(plate, { Text = if selling then Util.short(Catch.price(pet)) else Cards.rate(Catch.income(pet)), Size = 42, Color = if selling then Theme.Gold elseif pet.Barn then Theme.Soft else Theme.Cash, At = UDim2.new(0, 2, 1, -54), Box = UDim2.new(1, -4, 0, 44), Z = 5 })
 		spot.Activated:Connect(function()

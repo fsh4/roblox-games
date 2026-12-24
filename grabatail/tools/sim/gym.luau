@@ -58,12 +58,12 @@ World.run(0.5)
 face("up2", Layout.gym(index))
 World.run(0.25)
 face("up3", Layout.gym(index))
-World.run(5.5)
+World.run(3)
 local slow = profile.Trained - before
 check("three slow reps give 6 grip, got " .. slow, slow == 6)
 check("the attribute is on", p1:GetAttribute("Training") == 1)
 before = profile.Trained
-for _ = 1, 26 do
+for _ = 1, 16 do
 	World.within(c1, Gym.tap)
 	World.run(0.25)
 end

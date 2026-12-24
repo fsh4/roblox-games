@@ -19,7 +19,7 @@ local TIPS = {
 	"Animals in your pen earn coins, even while you ride",
 	"Press Home to bring your catch back safely",
 	"The farther you ride, the luckier your crate",
-	"Hold a friend's tail to ride together",
+	"Wear your best tails: worn tails give extra grip",
 }
 
 local function make(class: string, props: { [string]: any }): any

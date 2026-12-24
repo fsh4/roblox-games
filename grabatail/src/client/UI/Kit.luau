@@ -339,7 +339,7 @@ function Kit.tile(parent: Instance, name: string, icon: string, look: string, at
 	return button
 end
 
-export type Bar = { Root: Frame, Fill: Frame, Set: (number) -> (), Paint: (Color3) -> () }
+export type Bar = { Root: Frame, Fill: Frame, Set: (number) -> (), Grow: (number) -> (), Paint: (Color3) -> () }
 
 function Kit.bar(parent: Instance, w: number, h: number, at: UDim2, color: Color3, anchor: Vector2?): Bar
 	local radius = math.min(12, h * 0.3)
@@ -353,6 +353,12 @@ function Kit.bar(parent: Instance, w: number, h: number, at: UDim2, color: Color
 		Set = function(k)
 			fill.Size = UDim2.fromScale(math.clamp(k, 0, 1), 1)
 			fill.Visible = k > 0.02
+		end,
+		Grow = function(k)
+			local goal = math.clamp(k, 0, 1)
+			fill.Visible = goal > 0.02
+			fill.Size = UDim2.fromScale(0, 1)
+			TweenService:Create(fill, TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingDirection.Out, 0, false, 0.12), { Size = UDim2.fromScale(goal, 1) }):Play()
 		end,
 		Paint = function(c)
 			fill.BackgroundColor3 = c

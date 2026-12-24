@@ -46,6 +46,7 @@ end
 Lobby.base = base
 
 local GUN = Lobby.spot("Cannon")
+local ARMED = GUN[6] > 0 and GUN[4] ~= 0
 Lobby.Load, Lobby.Kick = 0, 0
 local calm = 1
 
@@ -85,9 +86,11 @@ local function moving()
 			return ferris * CFrame.new((axle.pivot + Vector3.new(math.cos(a), math.sin(a), 0) * RIM) * big) * CFrame.Angles(0, 0, math.sin(t * 1.3 + index) * 0.05) * CFrame.new(cabin.centre * big)
 		end })
 	end
-	table.insert(spin, { Part = part("Cannon_Barrel", GUN[6]), Step = function()
-		return Lobby.barrel() * CFrame.new(Models.Infos.Cannon_Barrel.centre * GUN[6])
-	end })
+	if ARMED then
+		table.insert(spin, { Part = part("Cannon_Barrel", GUN[6]), Step = function()
+			return Lobby.barrel() * CFrame.new(Models.Infos.Cannon_Barrel.centre * GUN[6])
+		end })
+	end
 	local air = Models.Infos.Balloon
 	table.insert(spin, { Part = part("Balloon", 0.8), Step = function(t: number)
 		return CFrame.new(34 + math.sin(t * 0.09) * 14, 68 + math.sin(t * 0.45) * 3, 226 + math.cos(t * 0.07) * 8) * CFrame.Angles(0, t * 0.07, math.sin(t * 0.4) * 0.03) * CFrame.new(air.centre * 0.8)
@@ -147,7 +150,7 @@ local function weather()
 			air(base(row) * CFrame.new(Vector3.new(0, 7.5, 0.5) * scale), Vector3.new(12, 13, 1) * scale, { Image = "Star", Rate = 7, Life = { 1.2, 2 }, Speed = { 1.5, 3.5 }, Size = { 0.9, 0.1 }, Color = color, Clear = 0, Light = 0.6, Spread = 60, Spin = 90 })
 		end
 	end
-	air(CFrame.new(0, 12, 100), Vector3.new(360, 18, 180), { Image = "Glow", Rate = 9, Life = { 6, 9 }, Speed = { 0.4, 1.2 }, Size = { 0.35, 0.35 }, Color = "fff6c9", Clear = 0.25, Light = 0.8, Spread = 180 })
+	air(CFrame.new(0, 12, 100), Vector3.new(424, 18, 180), { Image = "Glow", Rate = 9, Life = { 6, 9 }, Speed = { 0.4, 1.2 }, Size = { 0.35, 0.35 }, Color = "fff6c9", Clear = 0.25, Light = 0.8, Spread = 180 })
 end
 
 local function people()
@@ -205,7 +208,9 @@ function Lobby.start()
 	people()
 	title("ShopGloves", 34.5, "Gloves", "Better grip and luck", Theme.Paint.Pink.Top)
 	title("ShopTrade", 35.5, "Trader", "Sell your animals", Theme.Paint.Blue.Top)
-	Lobby.Cannon = title("Cannon", 16, "Ride Together", "", Theme.Gold)
+	if ARMED then
+		Lobby.Cannon = title("Cannon", 16, "Ride Together", "", Theme.Gold)
+	end
 	for _, row in Data.Hub.props do
 		if row[1] == "Zone" then
 			table.insert(rings, { Part = Signs.spot(CFrame.new(row[2], row[3], row[4]), folder), At = Vector3.new(row[2], row[3] + 0.6, row[4]) })
@@ -213,7 +218,7 @@ function Lobby.start()
 	end
 	local fall = Data.Hub.fall
 	noise("Water", Vector3.new(fall.x, 5, fall.z), 0.42, 120)
-	for _, x in { -140, -70, 70, 140 } do
+	for _, x in { -170, -80, 80, 170 } do
 		noise("Water", Vector3.new(x, 0, Data.Hub.creek.z), 0.16, 46, 1.3)
 	end
 	noise("Birds", Vector3.new(-110, 30, 180), 0.9, 230, 0.94)

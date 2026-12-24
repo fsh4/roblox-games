@@ -1,5 +1,6 @@
 --!strict
 local Crew = {
+	Open = false,
 	Most = 5,
 	Wait = 4.5,
 	Bonus = 0.1,

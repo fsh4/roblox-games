@@ -203,6 +203,25 @@ local function method(class, name, fn)
 	roblox.implementMethod(class, name, fn)
 end
 
+local function rect(item)
+	if not item or not item:IsA("GuiObject") then
+		return 0, 0, Engine.Wide or 1280, Engine.High or 720, 1
+	end
+	local x, y, w, h, k = rect(item.Parent)
+	local own = item:FindFirstChildOfClass("UIScale")
+	local size, at, anchor = item.Size, item.Position, item.AnchorPoint
+	local scale = k * (if own then own.Scale else 1)
+	local wide, high = w * size.X.Scale + size.X.Offset * scale, h * size.Y.Scale + size.Y.Offset * scale
+	return x + w * at.X.Scale + at.X.Offset * k - wide * anchor.X, y + h * at.Y.Scale + at.Y.Offset * k - high * anchor.Y, wide, high, scale
+end
+method("Instance", "SimSpot", function(inst)
+	local x, y = rect(inst)
+	return Vector2.new(x, y)
+end)
+method("Instance", "SimSpan", function(inst)
+	local _, _, w, h = rect(inst)
+	return Vector2.new(w, h)
+end)
 method("Instance", "WaitForChild", function(inst, name, limit)
 	local started = Engine.Time
 	while true do
@@ -754,6 +773,8 @@ local function adapt(source)
 	source = string.gsub(source, "([%w_][%w_%.]*)%.Parent = ", "OWN(%1).Parent = ")
 	source = string.gsub(source, "Players%.LocalPlayer", "LOCAL_PLAYER")
 	source = string.gsub(source, "Workspace%.CurrentCamera", "CURRENT_CAMERA()")
+	source = string.gsub(source, "%.AbsolutePosition", ":SimSpot()")
+	source = string.gsub(source, "%.AbsoluteSize", ":SimSpan()")
 	source = string.gsub(source, "%.IsPlaying", ":GetAttribute('Playing')")
 	return source
 end

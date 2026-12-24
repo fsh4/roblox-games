@@ -35,6 +35,9 @@ end
 
 function Crew.start()
 	Tell.on("Follow", function(player, id: any)
+		if not Rules.Open then
+			return
+		end
 		local lead = if type(id) == "number" then Players:GetPlayerByUserId(id) else nil
 		if Runs.Live[player] or not lead or lead == player then
 			return

@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
+local Config = require(Shared.Config)
 local Grip = require(Shared.Grip)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
@@ -16,6 +17,7 @@ local Odds = require(script.Parent.Odds)
 local Tabs = require(script.Parent.Tabs)
 local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
+local Toast = require(script.Parent.Toast)
 
 local Index = {}
 local panel = Modal.new("Index", "Tail Index", "Book", 1240, 800)
@@ -24,7 +26,8 @@ local world = "Meadow"
 local chosen = "Pig"
 local skin = 1
 
-local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Size = UDim2.new(0, 798, 1, -84) })
+local worn = Kit.new("Frame", { Name = "Worn", Position = UDim2.fromOffset(6, 4), Size = UDim2.new(0, 786, 0, 98), ZIndex = 4, Parent = body })
+local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Position = UDim2.fromOffset(0, 108), Size = UDim2.new(0, 798, 1, -192) })
 local side = Kit.new("Frame", { Name = "Side", Position = UDim2.new(1, -372, 0, 8), Size = UDim2.new(0, 368, 1, -94), ZIndex = 4, Parent = body })
 local foot = Kit.new("Frame", { Name = "Foot", Position = UDim2.new(0, 6, 1, -68), Size = UDim2.new(1, -8, 0, 64), ZIndex = 4, Parent = body })
 local bar = Kit.bar(foot, 640, 54, UDim2.fromOffset(2, 5), Theme.Cash)
@@ -40,6 +43,45 @@ local function percent(value: number): string
 end
 
 local fill: () -> ()
+
+local function dressed(profile: any)
+	Kit.clear(worn)
+	local _, species = Grip.count(profile.Tails)
+	local open = Grip.slots(species)
+	local power = Grip.worn(profile.Tails, profile.Worn) * 100
+	Kit.text(worn, { Text = "Wearing", Size = 34, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(2, 8), Box = UDim2.fromOffset(140, 36) })
+	Kit.text(worn, { Text = "+" .. string.format("%.3g", power) .. "%", Size = 38, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(2, 46), Box = UDim2.fromOffset(140, 42), Name = "Power" })
+	local best = Grip.best(profile.Tails)
+	local better = Grip.worn(profile.Tails, best) * 100 > power + 0.001
+	for index = 1, Config.Wear do
+		local key = profile.Worn[index]
+		local spot = Kit.new("TextButton", { Name = "Slot" .. index, Text = "", AutoButtonColor = false, BackgroundColor3 = Theme.Empty, BackgroundTransparency = if index <= open then 0 else 0.55, Position = UDim2.fromOffset(146 + (index - 1) * 55, 10), Size = UDim2.fromOffset(50, 78), ZIndex = 4, Parent = worn })
+		Kit.round(spot, 13)
+		Kit.stroke(spot, 4, nil, true)
+		if key then
+			local name, variant = Grip.key(key)
+			spot.BackgroundColor3 = if variant == 1 then Util.hex(Cards.rank(name).Low) else Util.hex(Animals.Variants[variant].Color)
+			Cards.animal(spot, name, variant, 52, UDim2.fromOffset(25, 27), true, 5)
+			Kit.text(spot, { Text = string.format("%.2g", Grip.power(name, variant) * 100) .. "%", Size = 25, Color = Theme.Gold, At = UDim2.new(0, -3, 1, -26), Box = UDim2.new(1, 6, 0, 24), Z = 6 })
+			spot.Activated:Connect(function()
+				Audio.play("Click")
+				Net.send("Wear", key)
+			end)
+		elseif index > open then
+			Kit.icon(spot, "Lock", 34, UDim2.fromScale(0.5, 0.36), nil, 5)
+			Kit.text(spot, { Text = ((index - 1) * 3) .. " tails", Size = 17, Color = Theme.Soft, At = UDim2.new(0, -3, 1, -26), Box = UDim2.new(1, 6, 0, 22), Z = 6 })
+		end
+	end
+	Kit.button(worn, { W = 140, H = 74, Paint = if better then "Lime" else "Grey", Text = "Best", TextSize = 42, At = UDim2.new(1, -2, 0, 10), Anchor = Vector2.new(1, 0), Name = "WearBest" }, function()
+		if better then
+			Net.send("WearBest")
+			Audio.play("Quest")
+			Toast.say("Best tails on!")
+		else
+			Toast.say("You already wear your best tails")
+		end
+	end)
+end
 
 local function detail(profile: any)
 	Kit.clear(side)
@@ -71,10 +113,12 @@ local function detail(profile: any)
 			detail(Store.Profile)
 		end)
 	end
-	local worn = table.find(profile.Worn, chosen .. ":" .. skin) ~= nil
-	Kit.button(card, { W = 330, H = 92, Paint = if not own then "Grey" elseif worn then "Orange" else "Lime", Text = if not own then "Not found" elseif worn then "Take off" else "Wear tail", TextSize = 52, At = UDim2.new(0.5, 0, 1, -18), Anchor = Vector2.new(0.5, 1), Name = "Wear" }, function()
+	local on = table.find(profile.Worn, chosen .. ":" .. skin) ~= nil
+	Kit.text(card, { Text = percent(Grip.power(chosen, skin) * 100) .. " more while worn", Size = 30, At = UDim2.new(0, 8, 1, -146), Box = UDim2.new(1, -16, 0, 32), Z = 5 })
+	Kit.button(card, { W = 330, H = 92, Paint = if not own then "Grey" elseif on then "Orange" else "Lime", Text = if not own then "Not found" elseif on then "Take off" else "Wear tail", TextSize = 52, At = UDim2.new(0.5, 0, 1, -18), Anchor = Vector2.new(0.5, 1), Name = "Wear" }, function()
 		if own then
 			Net.send("Wear", chosen .. ":" .. skin)
+			Audio.play(if on then "Swipe" else "Put")
 		end
 	end)
 end
@@ -113,7 +157,8 @@ fill = function()
 	local count = Grip.count(profile.Tails)
 	bar.Set(count / (#Animals.List * #Animals.Variants))
 	barText.Text = count .. " / " .. #Animals.List * #Animals.Variants .. " Tails"
-	bonus.Text = percent(Grip.bonus(profile.Tails) * 100) .. " Grip"
+	bonus.Text = percent((Grip.bonus(profile.Tails) + Grip.worn(profile.Tails, profile.Worn)) * 100) .. " Grip"
+	dressed(profile)
 	detail(profile)
 end
 

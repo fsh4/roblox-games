@@ -8,7 +8,7 @@ local Sim, Road, Herd, Grip, Worlds, Animals, Config = shared("Sim"), shared("Ro
 function Play.run(seed, skill, profile, start, first)
 	local road = Road.new(seed)
 	local pool = Herd.Pools[Worlds.at(start)]
-	local sim = Sim.new({ Road = road, Seed = seed * 17 + 3, Start = start, Name = if start == 0 then "Chicken" else pool[1].Name, Variant = 1, Max = Grip.max(profile.trained, profile.tails, false), Glove = profile.glove, Luck = { Boost = 1, First = first, Treat = profile.treat }, Tails = profile.tails })
+	local sim = Sim.new({ Road = road, Seed = seed * 17 + 3, Start = start, Name = if start == 0 then "Chicken" else pool[1].Name, Variant = 1, Max = Grip.max(profile.trained, profile.tails, false, Grip.best(profile.tails)), Glove = profile.glove, Luck = { Boost = 1, First = first, Treat = profile.treat }, Tails = profile.tails })
 	local rng = Random.new(seed * 3)
 	local dt = if first then 1 / 30 else 1 / 20
 	local react = 0

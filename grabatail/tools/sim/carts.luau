@@ -67,11 +67,11 @@ for _ = 1, 40 do
 end
 check("reps are limited", pa.Trained > trained and pa.Trained <= trained + Config.Train.Gain[1] * 4, pa.Trained - trained)
 trained = pa.Trained
-for _ = 1, 460 do
+for _ = 1, 680 do
 	send(a, "Rep", false)
 	World.run(2.2)
 end
-check("idle training ends", a:GetAttribute("Training") == nil and pa.Trained <= trained + Config.Train.Gain[1] * 420, pa.Trained - trained)
+check("idle training ends", a:GetAttribute("Training") == nil and pa.Trained <= trained + Config.Train.Gain[1] * (Config.Train.Rest / Config.Train.Beat + 3), pa.Trained - trained)
 World.server("Money").settle(a)
 pa.Coins = 1000
 act(a, "Bar")
