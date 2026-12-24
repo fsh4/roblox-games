@@ -192,7 +192,7 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 - Place versions 39 and 40 came from Studio on an older copy of the map (between version 18 and 19) and replaced version 21 live. They add new pull, fall and wake animations and a switched-off jungle zone with 24 animals. The 37 base animals are the same, so no save lost an animal. The Studio copy also deletes unknown animals from saves in `Data.luau`: never let a version with fewer animals go live.
 - Ideas for later: `docs/ideas/tails.html`. Nothing in it is built.
 
-## Version 23 (place version 42, the films place version 44)
+## Version 23 (place version 42, the films place version 43)
 - 50 new animals (88 in all) and four new zones: City 3000 m, Coral Reef 16500, Toy Box 39000, Myth Temple 59000. Ten zones now, the last one starts at 59000 m.
 - Tails differ (long, short, slippery, bouncy), some animals shake the rider, a dust cloud, meteor shower, a sleeping animal that the first player on the server to reach it wins, Saturday Stampede (Saturday 17:00 UTC). Road music starts with "Chase". New gloves and training gear.
 - Admin panel: Data Reset wipes one player and kicks them. The next join is a first join.
