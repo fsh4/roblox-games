@@ -780,7 +780,8 @@ local function step(dt: number)
 			local along = offset:Dot(sight) / far
 			local beside = (offset - sight / far * along).Magnitude
 			local wide = beast.Tall * 0.55 + 3
-			beast:fade(if along > -beast.Long * 0.6 and along < far - 3 and beside < wide then 0.8 else 0, dt)
+			local between = along > -beast.Long * 0.6 and along < far - 3 and beside < wide
+			beast:fade(if beast:gap(eye) < 7 then 1 elseif between then 0.8 else 0, dt)
 		end
 	end
 	local m = self.Mount

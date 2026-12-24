@@ -113,6 +113,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		Hip = hip,
 		Base = body.pivot * size,
 		Long = body.size.Z * size,
+		Wide = wide,
 		Tall = (body.pivot.Y + body.centre.Y + body.size.Y / 2) * size,
 		High = high * size,
 		Scale = size,
@@ -181,8 +182,17 @@ function Beast.dark(self: Beast, on: boolean)
 	end
 end
 
+function Beast.gap(self: Beast, eye: Vector3): number
+	local at = self.Core:PointToObjectSpace(eye)
+	local top = self.High - self.Base.Y
+	local x = math.max(math.abs(at.X) - self.Wide / 2, 0)
+	local y = math.max(at.Y - top, -self.Base.Y - at.Y, 0)
+	local z = math.max(at.Z - self.Long / 2, -self.Long / 2 - self.High * 0.35 - at.Z, 0)
+	return math.sqrt(x * x + y * y + z * z)
+end
+
 function Beast.fade(self: Beast, goal: number, dt: number)
-	local value = Util.toward(self.Ghost, goal, dt * 5)
+	local value = Util.toward(self.Ghost, goal, dt * (if goal == 1 then 14 else 5))
 	if value == self.Ghost then
 		return
 	end

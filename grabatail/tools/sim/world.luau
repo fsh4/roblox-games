@@ -538,6 +538,10 @@ function World.pieces(folder)
 	return items, simple, { lo.X, lo.Y, lo.Z }, { hi.X, hi.Y, hi.Z }
 end
 
+function World.view(player)
+	return Engine.camera(World.Clients[player])
+end
+
 function World.snapshot(name, player, options)
 	options = options or {}
 	World.settle()

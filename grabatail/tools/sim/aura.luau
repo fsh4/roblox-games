@@ -92,6 +92,10 @@ else
 		World.within(ctx, function()
 			local mount = getmetatable(sim).__index.mount(900 + v, name, v, sim.S + 24, 0, sim.World)
 			mount.V = 60
+			if sim.Mount then
+				sim.Mount.Free, sim.Mount.Close = true, 16
+				table.insert(sim.Herd, sim.Mount)
+			end
 			table.insert(sim.Herd, mount)
 			sim:grab(mount, "Grab", 0)
 		end)
