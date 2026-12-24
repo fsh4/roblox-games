@@ -185,6 +185,13 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 - Animals near the rider are hidden while a scene plays (`hush` in `Run.luau`), so nothing blocks the view on the way back.
 - Test: `tools/sim/smooth.luau <Film>` counts visible camera cuts, `tools/sim/line.luau` probes the wall.
 
+## Version 22 (place version 41 is saved, not live yet)
+- Lobby buttons vanished for a whole session on slow devices: `Preload.luau` lowered `Loaded` again after its time limit. It never goes down now, and `Hub.luau` waits for the profile. Test: `tools/sim/slow.luau`.
+- Seven passes in `Products.luau`: VIP 299, Lucky Herd 249, Big Trailer 199, Grip 199, 2x Coins 149, Auto Train 129, Night Shift 99. `server/Passes.luau` is the only place that asks Roblox who owns what. Three old passes are off sale. Test: `tools/sim/passes.luau`.
+- Small things: hints hide behind notices, event text no longer covers the free jump, a line about coins earned while away.
+- Place versions 39 and 40 came from Studio on an older copy of the map (between version 18 and 19) and replaced version 21 live. They add new pull, fall and wake animations and a switched-off jungle zone with 24 animals. The 37 base animals are the same, so no save lost an animal. The Studio copy also deletes unknown animals from saves in `Data.luau`: never let a version with fewer animals go live.
+- Ideas for later: `docs/ideas/tails.html`. Nothing in it is built.
+
 ## Open
 Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).
 Referral Rewards banner and the notification string in Creator Hub (owner only).
