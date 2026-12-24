@@ -1,4 +1,5 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -27,6 +28,7 @@ local Settings = require(script.Parent.Settings)
 local Shine = require(script.Parent.Shine)
 local Shop = require(script.Parent.Shop)
 local Theme = require(script.Parent.Theme)
+local Toast = require(script.Parent.Toast)
 local Trade = require(script.Parent.Trade)
 
 local Menu = {}
@@ -102,6 +104,19 @@ end))
 local swapTile = tile("Trade", "Swap", "Blue", 1, 1, function()
 	Trade.open()
 end)
+local lock = Kit.icon(swapTile.Root, "Lock", 62, UDim2.new(1, -14, 0, 14), nil, 8)
+local function gate(loud: boolean)
+	local on = Players.LocalPlayer:GetAttribute("TradeOpen") == true
+	local before = lock.Visible
+	lock.Visible = not on
+	swapTile.Paint(if on then "Blue" else "Grey");
+	(swapTile.Icon :: ImageLabel).ImageTransparency = if on then 0 else 0.35
+	if loud and on and before and Store.Profile and Store.Profile.Runs > 0 then
+		Kit.pop(swapTile.Root, 0.6, 0.4)
+		Audio.play("Room")
+		Toast.say("Trading is open!")
+	end
+end
 local riseTile = tile("Rebirth", "Crown", "Yellow", 1, 2, function()
 	Rebirth.open()
 end)
@@ -304,6 +319,11 @@ function Menu.start()
 	Rebirth.start()
 	Trade.start()
 	Corner.start()
+	gate(false)
+	local since = os.clock()
+	Players.LocalPlayer:GetAttributeChangedSignal("TradeOpen"):Connect(function()
+		gate(os.clock() - since > 12)
+	end)
 	Notices.start()
 	device(Input.Kind)
 	table.insert(Input.Changed, device)

@@ -44,30 +44,33 @@ local GUESTS: { [string]: { string } } = {
 	Friends = { "Pig", "TailPig" },
 	Quests = { "Tiger", "TailTiger" },
 	Rebirth = { "Unicorn", "TailUnicorn" },
+	Deal = { "Penguin", "TailFox" },
 	Trade = { "Penguin", "TailFox" },
 	Admin = { "Gorilla", "TailLion" },
 	Second = { "TRex", "TailDino" },
 }
 local HIDE, PEEK, LEAN = 40, -66, 66
 
-function Modal.new(name: string, title: string, icon: string, w: number, h: number, bare: boolean?): Panel
-	local root = Kit.group(name, Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, REST), w, h, "Panel", Kit.Top)
+function Modal.new(name: string, title: string, icon: string, w: number, h: number, bare: boolean?, mini: boolean?, dock: boolean?): Panel
+	local rest = if dock then UDim2.new(1, -30, 1, if Kit.Phone then -64 else -84) else UDim2.new(0.5, 0, 0.5, REST)
+	local root = Kit.group(name, if dock then Vector2.new(1, 1) else Vector2.new(0.5, 0.5), rest, w, h, "Panel", Kit.Top)
 	root.ZIndex = 20
 	root.Visible = false
 	root.Active = true
-	local guest = GUESTS[name]
+	local guest = GUESTS[name] or GUESTS.Trade
 	local head = Kit.icon(root, guest[1] .. ":N", 216, UDim2.new(0.64, 0, 0, HIDE), nil, 1)
 	head.Name = "Guest"
 	local tail = Kit.new("Frame", { Name = "Tail", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 14, 1, -150), Size = UDim2.fromOffset(170, 340), ZIndex = 1, Parent = root })
 	Kit.icon(tail, guest[2], 170, UDim2.fromScale(0, 0.5), Vector2.zero, 1)
-	local sheet = Kit.card(root, Theme.Sheet, 24, 6, { Name = "Sheet", Size = UDim2.fromScale(1, 1), ZIndex = 2 })
+	head.Visible, tail.Visible = not mini, not mini
+	local sheet = Kit.card(root, Theme.Sheet, 24, if mini then 5 else 6, { Name = "Sheet", Size = UDim2.fromScale(1, 1), ZIndex = 2 })
 	Kit.round(Kit.studs(sheet, 40, 0.86, 1), 24)
-	Kit.icon(root, icon, 132, UDim2.fromOffset(34, 14), nil, 8).Rotation = -8
-	local label = Kit.text(root, { Text = title, Size = 84, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(106, -50), Box = UDim2.fromOffset(w - 420, 96), Z = 7, Name = "Title" })
-	local body = Kit.new("Frame", { Name = "Body", Position = UDim2.fromOffset(28, 64), Size = UDim2.new(1, -56, 1, -92), ZIndex = 4, Parent = root })
+	Kit.icon(root, icon, if mini then 92 else 132, if mini then UDim2.fromOffset(26, 12) else UDim2.fromOffset(34, 14), nil, 8).Rotation = -8
+	local label = Kit.text(root, { Text = title, Size = if mini then 56 else 84, X = Enum.TextXAlignment.Left, At = if mini then UDim2.fromOffset(76, -34) else UDim2.fromOffset(106, -50), Box = UDim2.fromOffset(if mini then w - 160 else w - 420, if mini then 64 else 96), Z = 7, Name = "Title" })
+	local body = Kit.new("Frame", { Name = "Body", Position = if mini then UDim2.fromOffset(20, 44) else UDim2.fromOffset(28, 64), Size = if mini then UDim2.new(1, -40, 1, -62) else UDim2.new(1, -56, 1, -92), ZIndex = 4, Parent = root })
 	local panel: any
 	if not bare then
-		Kit.button(root, { W = 104, H = 104, Paint = "Red", Text = "X", TextSize = 84, At = UDim2.new(1, 30, 0, -34), Anchor = Vector2.new(1, 0), Lip = 8, Name = "Close", Z = 9, Line = 6, Quiet = true, Plain = true }, function()
+		Kit.button(root, { W = if mini then 84 else 104, H = if mini then 84 else 104, Paint = "Red", Text = "X", TextSize = if mini then 64 else 84, At = if mini then UDim2.new(1, 22, 0, -30) else UDim2.new(1, 30, 0, -34), Anchor = Vector2.new(1, 0), Lip = 8, Name = "Close", Z = 9, Line = 6, Quiet = true, Plain = true }, function()
 			panel.Close()
 		end)
 	end
@@ -91,11 +94,14 @@ function Modal.new(name: string, title: string, icon: string, w: number, h: numb
 			panel.Shown = true
 			root.Visible = true
 			shade.Visible = true
-			blur.Enabled = true
-			Kit.tween(blur, 0.2, { Size = 14 })
-			Kit.tween(shade, 0.2, { BackgroundTransparency = dark })
-			panel.Root.Position = UDim2.new(0.5, 0, 0.5, REST - 50)
-			Kit.tween(root, 0.28, { Position = UDim2.new(0.5, 0, 0.5, REST) }, Enum.EasingStyle.Back)
+			blur.Enabled = not mini
+			blur.Size = if mini then 0 else blur.Size
+			if not mini then
+				Kit.tween(blur, 0.2, { Size = 14 })
+			end
+			Kit.tween(shade, 0.2, { BackgroundTransparency = if mini then 0.86 else dark })
+			panel.Root.Position = rest - UDim2.fromOffset(0, if dock then -60 else 50)
+			Kit.tween(root, 0.28, { Position = rest }, Enum.EasingStyle.Back)
 			Kit.pop(root, 0.72, 0.28)
 			head.Position = UDim2.new(0.64, 0, 0, HIDE)
 			task.delay(0.2, function()

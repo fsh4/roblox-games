@@ -87,6 +87,8 @@ open("Quests")
 shot("quests")
 open("Rebirth")
 shot("rebirth")
+profile.Trained, Data.get(p2).Trained = 2000, 2000
+World.run(3)
 open("Trade")
 shot("trade")
 World.within(c1, function()
