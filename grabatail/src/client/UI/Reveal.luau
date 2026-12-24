@@ -215,8 +215,8 @@ function Reveal.show(pet: Catch.Pet, how: string, sold: number)
 	rank.TextColor3 = Util.hex(info.Top)
 	rate.Text = Cards.rate(Catch.income(pet))
 	wentChip.Visible = how ~= "Pen"
-	Icons.set(wentIcon, if how == "Sold" then "Coin" elseif how == "Swap" then "Swap" else "Barn")
-	went.Text = if how == "Sold" then "Sold " .. Util.short(sold) elseif how == "Swap" then "Swapped in" else "To the barn"
+	Icons.set(wentIcon, if sold > 0 then "Coin" elseif how == "Swap" then "Swap" else "Barn")
+	went.Text = if sold > 0 then "Barn full: sold for " .. Util.short(sold) elseif how == "Swap" then "Swapped into your pen" else "Waits in your barn"
 	box.Visible, odds.Visible, row.Visible = true, true, true
 	Kit.pop(box, 0.3, 0.34)
 end

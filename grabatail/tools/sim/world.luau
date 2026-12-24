@@ -434,6 +434,9 @@ local function dumpGui(item)
 		out.tile = if item.ScaleType.Name == "Tile" then { item.TileSize.X.Offset, item.TileSize.Y.Offset } else nil
 		out.fit2 = item.ScaleType.Name == "Fit" or nil
 	elseif class == "UIStroke" then
+		if item.Enabled == false then
+			return nil
+		end
 		out.th, out.k, out.t, out.m = item.Thickness, color(item.Color), item.Transparency, item.ApplyStrokeMode.Name
 		pcall(function()
 			out.fit = item.StrokeSizingMode.Name == "ScaledSize"
@@ -565,6 +568,13 @@ function World.snapshot(name, player, options)
 			end
 		end
 	end
+	if player then
+		for _, item in player.PlayerGui:GetChildren() do
+			if item.ClassName == "BillboardGui" then
+				table.insert(everything, item)
+			end
+		end
+	end
 	local orbit
 	if player and camera.CameraType.Name ~= "Scriptable" and player.Character and not options.keep then
 		local at = player.Character.HumanoidRootPart.CFrame.Position + Vector3.new(0, 1.5, 0)
@@ -574,7 +584,7 @@ function World.snapshot(name, player, options)
 	local boards, plates, decals, beams, flats, panels = {}, {}, {}, {}, {}, {}
 	for _, item in everything do
 		if item.ClassName == "BillboardGui" and item.Enabled then
-			local at = item.Parent.CFrame.Position + item.StudsOffset + item.StudsOffsetWorldSpace
+			local at = (item.Adornee or item.Parent).CFrame.Position + item.StudsOffset + item.StudsOffsetWorldSpace
 			local kids = {}
 			for _, label in item:GetChildren() do
 				if label.ClassName == "ImageLabel" and label.Size.X.Scale == 1 and label.ImageRectSize.X == 0 then

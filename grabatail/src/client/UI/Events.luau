@@ -63,7 +63,7 @@ end
 
 local function corner(): UDim2
 	if Events.Place == "Ride" then
-		return UDim2.new(1, -(if touch then 280 else 236) * Kit.size("Hud"), 1, -8)
+		return UDim2.new(1, -(if touch then 318 else 244) * Kit.size("Hud"), 1, -8)
 	end
 	if not touch then
 		return UDim2.new(1, -10, 1, -4)

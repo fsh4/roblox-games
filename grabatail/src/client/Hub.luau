@@ -30,6 +30,7 @@ local Mover = require(script.Parent.Mover)
 local Nest = require(script.Parent.Nest)
 local Net = require(script.Parent.Net)
 local Others = require(script.Parent.Others)
+local Input = require(script.Parent.Input)
 local Pen = require(script.Parent.Pen)
 local RoadView = require(script.Parent.RoadView)
 local Run = require(script.Parent.Run)
@@ -284,8 +285,8 @@ local function choose()
 			return
 		end
 	end
-	if mine and price and near(Layout.sign(mine)) < 5.5 then
-		Menu.ask("Max pets " .. Util.short(price), if Store.coins() >= price then "Lime" else "Grey", "Up", Pets.build)
+	if mine and price and Input.Kind == "Pad" and near(Layout.sign(mine)) < 7 then
+		Menu.ask("Upgrade pen " .. Util.short(price), if Store.coins() >= price then "Lime" else "Grey", "Up", Pets.build)
 		return
 	end
 	if mine and near(Layout.gym(mine).Position) < Layout.Ring then
@@ -554,6 +555,7 @@ function Hub.sleepers(): number
 end
 
 function Hub.start()
+	Pen.Raise = Pets.build
 	build()
 	Lobby.start()
 	Pen.start()
@@ -652,6 +654,7 @@ function Hub.start()
 			Guard.run("Whole", whole)
 			Guard.run("Zones", watch)
 			Guard.run("Choose", choose)
+			Pen.Shown = Run.State == "Hub"
 			Pen.next(Store.coins())
 			if Run.State == "Hub" then
 				Run.music()

@@ -86,7 +86,7 @@ elseif what == "nap" then
 	snap()
 elseif what == "buck" then
 	for _ = 1, 2 do
-		ride(30, function(sim) return sim.Phase == "Drag" and sim.Mount.Info.Rarity >= 5 end)
+		ride(30, function(sim) return sim.Phase == "Drag" end)
 		local sim = bot.Run.now()
 		bot.idle = true
 		World.run(6, 30, function() if sim.Buck ~= 0 and sim.BuckT < 1.1 then return false end end)

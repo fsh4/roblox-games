@@ -4,6 +4,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
+local Buck = require(Shared.Buck)
 local Road = require(Shared.Road)
 local Sim = require(Shared.Sim)
 local Tricks = require(Shared.Tricks)
@@ -129,6 +130,7 @@ function Wilds.event(self: Sim.Sim, kind: string, a: any, b: any, here: Vector3)
 		Audio.play("Warn", 1.2)
 		Audio.cry(a.Name, 1.1, 1.1)
 		Fx.shake(0.4)
+		Fx.burst("Star", here, 6)
 	elseif kind == "Rode" then
 		Audio.play("Latch", 1.1)
 		Audio.play("Perfect", 1.1, 0.7)
@@ -136,9 +138,11 @@ function Wilds.event(self: Sim.Sim, kind: string, a: any, b: any, here: Vector3)
 		Hud.word("You held on!", "8dff3a", 2)
 	elseif kind == "Thrown" then
 		Audio.play("Swipe")
-		Fx.shake(0.7)
+		Audio.play("Bonk", 0.9)
+		Fx.shake(1.1)
+		Fx.burst("Star", here, 18)
 		Hud.hurt()
-		Hud.word("It shook you!", "ff6b5e", 2)
+		Hud.word(string.format("-%d%% grip!", b * 100), "ff5346", 5, 1.5)
 	elseif kind == "Dust" then
 		Audio.play("Gale", 1.05, 0.7)
 		Hud.word("Dust cloud! Faster!", Worlds.List[self.World].Dust, 2, 1.1)
@@ -161,7 +165,7 @@ end
 function Wilds.step(self: Sim.Sim, road: Road.Road, dt: number)
 	beat += dt
 	local live = self.Phase ~= "Over"
-	Cue.buck(if live then self.Buck else 0, self.BuckT, self.BuckHold)
+	Cue.buck(if live then self.Buck else 0, self.BuckT, self.BuckHold, Buck.at(self.World).Time)
 	local mount = self.Mount
 	if self.Dust > 0 and live then
 		puff -= dt

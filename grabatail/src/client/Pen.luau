@@ -15,18 +15,19 @@ local Fit = require(script.Parent.Fit)
 local Fx = require(script.Parent.Fx)
 local Models = require(script.Parent.Models)
 local Net = require(script.Parent.Net)
+local PenButton = require(script.Parent.PenButton)
 local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Cards = require(script.Parent.UI.Cards)
-local Icons = require(script.Parent.UI.Icons)
 local Theme = require(script.Parent.UI.Theme)
 
 type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Goal: Vector3?, Rest: number, Act: string, Round: number, Speed: number, Turn: number, Span: number, Fall: number? }
-type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Pets: TextLabel, Count: TextLabel, Levels: TextLabel, Costs: TextLabel, Plate: BillboardGui, Face: ImageLabel, Names: TextLabel, Rates: TextLabel, Call: BillboardGui?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
+type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Pets: TextLabel, Count: TextLabel, Levels: TextLabel, Costs: TextLabel, Plate: BillboardGui, Face: ImageLabel, Names: TextLabel, Rates: TextLabel, Call: PenButton.Button?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
 
 local Pen = {}
 Pen.Hide = {} :: { [number]: boolean }
-Pen.Quiet = false
+Pen.Quiet, Pen.Shown = false, true
+Pen.Raise = nil :: (() -> ())?
 local me = Players.LocalPlayer
 local folder = Instance.new("Folder")
 folder.Name = "Pens"
@@ -152,22 +153,20 @@ local function name(yard: Yard)
 	yard.Costs.Text = if player == me then "Max Level" else ""
 	yard.Costs.TextColor3 = Theme.Gold
 	if yard.Call then
-		(yard.Call.Parent :: Instance):Destroy()
+		yard.Call:destroy()
 		yard.Call = nil
 	end
 	local price = if player == me then Layout.price(yard.Slots) else nil
 	if price then
-		yard.Levels.Text = "Max Pets " .. Layout.grow(yard.Slots)
-		yard.Costs.Text = "$" .. Util.short(price)
-		local gui = Signs.bill(Layout.at(yard.Index) * Vector3.new(-Layout.Board.x, 8.6, 0), 3.4, 3.4, 90, yard.Folder, nil, 40)
-		local arrow = Instance.new("ImageLabel")
-		arrow.BackgroundTransparency = 1
-		arrow.Size = UDim2.fromScale(1, 1)
-		arrow.Rotation = 180
-		arrow.Parent = gui
-		Icons.set(arrow, "Up")
-		gui.Enabled = false
-		yard.Call = gui
+		yard.Costs.Text = "Next: " .. Layout.grow(yard.Slots) .. " pets"
+		local call = PenButton.new(Layout.at(yard.Index) * Vector3.new(-Layout.Board.x, 9.4, 0), yard.Folder, function()
+			if Pen.Raise then
+				Pen.Raise()
+			end
+		end)
+		call:say("$" .. Util.short(price))
+		call:show(not Pen.Quiet)
+		yard.Call = call
 	end
 end
 
@@ -506,8 +505,8 @@ function Pen.step(dt: number)
 				call(yard, eye)
 			end
 		end
-		if yard.Call and yard.Call.Enabled then
-			yard.Call.StudsOffsetWorldSpace = Vector3.new(0, math.abs(math.sin(os.clock() * 3.4)) * 0.9, 0)
+		if yard.Call then
+			yard.Call:step(os.clock())
 		end
 	end
 end
@@ -519,7 +518,8 @@ function Pen.next(coins: number)
 	if yard and yard.Call and price then
 		local rich = coins >= price
 		yard.Costs.TextColor3 = if rich then Theme.Cash else Theme.Gold
-		yard.Call.Enabled = rich and not Pen.Quiet
+		yard.Call:rich(rich)
+		yard.Call:show(Pen.Shown and not Pen.Quiet)
 	end
 end
 

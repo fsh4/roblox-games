@@ -61,19 +61,23 @@ act(a, "Slot")
 check("a level costs its price and gives two places", pa.Slots == 8 and pa.Coins < 60 and la.Patch_Slots == 8, pa.Coins)
 check("the best barn animal walks out", weak.Barn == nil and #lb.Pen_1[4] == 3)
 
-act(a, "Place", weak.Id)
+act(a, "Place", weak.Id, true)
 check("send to the barn", weak.Barn == true and #lb.Pen_1[4] == 2)
+act(a, "Place", weak.Id, true)
+check("a double tap does not send it back", weak.Barn == true)
 act(a, "Place", weak.Id)
+check("an order without a side is ignored", weak.Barn == true)
+act(a, "Place", weak.Id, false)
 check("and back", weak.Barn == nil and #lb.Pen_1[4] == 3)
-act(b, "Place", weak.Id)
-act(b, "Sell", weak.Id)
+act(b, "Place", weak.Id, true)
+act(b, "Sell", { weak.Id })
 check("nobody touches your animals", #pa.Pets == 3 and weak.Barn == nil and pb.Coins == 0)
 
 had = pa.Coins
-act(a, "Sell", weak.Id)
+act(a, "Sell", { weak.Id })
 check("selling pays its price", #pa.Pets == 2 and pa.Coins - had >= Catch.price(weak) and pa.Coins - had < Catch.price(weak) + 80, pa.Coins - had)
 had = pa.Coins
-act(a, "Sell", weak.Id)
+act(a, "Sell", { weak.Id })
 check("not twice", pa.Coins - had < 80 and #pa.Pets == 2)
 
 for _ = 1, 12 do
@@ -91,35 +95,51 @@ for _, pet in pa.Pets do
 	end
 end
 check("best fills every spot", out == 8 and not best.Barn and not rare.Barn and lowest == rate, out)
-local plain = 0
+local ids, worth = {}, 0
 for _, pet in pa.Pets do
-	plain += if pet.Barn then 1 else 0
+	if pet.Barn then
+		table.insert(ids, pet.Id)
+		worth += Catch.price(pet)
+	end
 end
+table.insert(ids, ids[1])
+table.insert(ids, "x")
+table.insert(ids, 1e9)
 had = pa.Coins
-act(a, "SellBarn", 99)
-check("sell the plain ones", #pa.Pets == 8 and plain > 4 and pa.Coins - had >= plain * Catch.price(pig), #pa.Pets)
+act(a, "Sell", ids)
+check("sell many at once, each once", #pa.Pets == 8 and #ids > 7 and pa.Coins - had >= worth and pa.Coins - had < worth + 200, pa.Coins - had - worth)
+had = #pa.Pets
+act(a, "Sell", table.create(200, pa.Pets[1].Id))
+act(a, "Sell", pa.Pets[1].Id)
+check("an endless list is ignored", #pa.Pets == had)
 
 for index = 1, 70 do
 	give(a, "Sheep", 1, 1)
 end
 check("the barn has a limit", #pa.Pets <= pa.Slots + Config.Pen.Keep, #pa.Pets)
+local home
+for _, pet in pa.Pets do
+	home = if pet.Barn then home else pet
+end
+act(a, "Place", home.Id, true)
+check("a full barn takes no more", home.Barn == nil)
 
 pa.Slots = 7
 pa.Coins = 1e6
 act(a, "Slot")
 check("an old save with an odd count pays half to even out", pa.Slots == 8 and math.abs(1e6 - pa.Coins - Config.Pen.Levels[2] / 2) < 400, 1e6 - pa.Coins)
 local levels, prices, last = {}, true, 0
-for slots = 6, 18, 2 do
+for slots = 6, 22, 2 do
 	table.insert(levels, Layout.level(slots))
 	local price = Layout.price(slots)
-	prices = prices and (if slots == 18 then price == nil else (price :: number) > last)
+	prices = prices and (if slots == 22 then price == nil else (price :: number) > last)
 	last = price or last
 end
-check("seven levels, each dearer", table.concat(levels) == "1234567" and prices and Layout.grow(16) == 18)
-pa.Slots = 18
-pa.Coins = 1e15
+check("nine levels, each dearer", table.concat(levels) == "123456789" and prices and Layout.grow(20) == 22)
+pa.Slots = 22
+pa.Coins = 1e17
 act(a, "Slot")
-check("eighteen spots at most", pa.Slots == 18)
+check("twenty two spots at most", pa.Slots == 22)
 
 local old, seen = {}, {}
 for index, pet in pa.Pets do

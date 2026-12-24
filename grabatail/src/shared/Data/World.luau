@@ -1103,6 +1103,16 @@ return {
 			centre = Vector3.new(0, 11, 37.5),
 			pivot = Vector3.new(0, 0, 0),
 		},
+		Pen8 = {
+			size = Vector3.new(38, 22.5, 80),
+			centre = Vector3.new(0, 11.25, 39),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Pen9 = {
+			size = Vector3.new(38, 25, 83),
+			centre = Vector3.new(0, 12.5, 40.5),
+			pivot = Vector3.new(0, 0, 0),
+		},
 		Zone = {
 			size = Vector3.new(16, 0.5, 10),
 			centre = Vector3.new(0, 0.25, 0),
@@ -2210,11 +2220,11 @@ return {
 			yaw = 0,
 		} },
 		yard = {
-			house = { Vector3.new(7.5, 9.5, 6.5), Vector3.new(9, 11.5, 7.5), Vector3.new(10, 12.5, 8.5), Vector3.new(11, 12.5, 9.5), Vector3.new(11.5, 13.5, 9.5), Vector3.new(12.5, 13.5, 10.5), Vector3.new(12.5, 14.5, 11.5) },
+			house = { Vector3.new(7.5, 9.5, 6.5), Vector3.new(9, 11.5, 7.5), Vector3.new(10, 12.5, 8.5), Vector3.new(11, 12.5, 9.5), Vector3.new(11.5, 13.5, 9.5), Vector3.new(12.5, 13.5, 10.5), Vector3.new(12.5, 14.5, 11.5), Vector3.new(13, 15.5, 10), Vector3.new(14, 15.5, 11) },
 			wide = 38,
 			gap = 12,
 			floor = 0.5,
-			deep = { 40, 46, 52, 58, 64, 70, 76 },
+			deep = { 40, 46, 52, 58, 64, 70, 76, 79, 82 },
 			board = {
 				x = 13,
 				y = 3.7,

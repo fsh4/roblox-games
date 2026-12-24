@@ -1,5 +1,6 @@
 --!strict
 local Animals = require(script.Parent.Animals)
+local Buck = require(script.Parent.Buck)
 local Cart = require(script.Parent.Cart)
 local Catch = require(script.Parent.Catch)
 local Config = require(script.Parent.Config)
@@ -157,7 +158,9 @@ function Sim.new(o: Options)
 		Buck = 0,
 		BuckT = 0,
 		BuckHold = 0,
-		BuckWait = Config.Buck.First,
+		BuckWait = Buck.at(Worlds.at(o.Start)).First,
+		Bucks = 0,
+		Thrown = 0,
 		Dust = 0,
 		Fall = false,
 		Rise = false,
@@ -332,7 +335,7 @@ local function learn(self: Sim, mount: Mount)
 	local trick = if mount.Info.Trick then Tricks[mount.Info.Trick] else nil
 	self.Trick = trick
 	self.Extra = kind.Coins * (if trick then trick.Coins or 1 else 1)
-	self.Buck, self.BuckHold, self.BuckWait, self.Dust = 0, 0, Config.Buck.First, 0
+	self.Buck, self.BuckHold, self.BuckWait, self.Dust = 0, 0, math.max(self.BuckWait, Buck.Rest), 0
 	if not trick or self.Luck.First then
 		return
 	end
@@ -352,15 +355,22 @@ local function learn(self: Sim, mount: Mount)
 end
 
 local function buck(self: Sim, mount: Mount, dt: number, steer: number)
-	if mount.Info.Rarity < Config.Buck.From or self.Luck.First then
+	if self.Luck.First then
+		return
+	end
+	local rule = Buck.at(self.World)
+	if mount.Info.Rarity < rule.From and not mount.Mad then
 		return
 	end
 	if self.Buck == 0 then
-		self.BuckWait -= dt
-		if self.BuckWait <= 0 and self.Boost <= 0 and not mount.Mad then
-			self.Buck = if mount.U > 0 then -1 else 1
-			self.BuckT, self.BuckHold = Config.Buck.Time, 0
-			self:emit("Buck", mount, self.Buck)
+		self.BuckWait -= dt * Buck.pace(mount.Mad)
+		if self.BuckWait <= 0 and self.Boost <= 0 then
+			local side = Buck.side(self.Road, mount.S, mount.U, mount.V, self.Clock)
+			if side then
+				self.Buck, self.BuckT, self.BuckHold = side, rule.Time, 0
+				self.Bucks += 1
+				self:emit("Buck", mount, side, rule.Time)
+			end
 		end
 		return
 	end
@@ -368,16 +378,17 @@ local function buck(self: Sim, mount: Mount, dt: number, steer: number)
 	if steer * self.Buck > 0.3 then
 		self.BuckHold += dt
 	end
-	if self.BuckHold >= Config.Buck.Need then
-		self.Buck, self.BuckWait = 0, Config.Buck.Every
-		self:heal(Config.Buck.Win * Grip.might(self.Max, self:need(mount)))
+	if self.BuckHold >= Buck.Need then
+		self.Buck, self.BuckWait = 0, rule.Every
+		self:heal(Buck.Win * Grip.might(self.Max, self:need(mount)))
 		self:pay(6, "Buck")
 		self:emit("Rode", mount)
 	elseif self.BuckT <= 0 then
-		self.Buck, self.BuckWait = 0, Config.Buck.Every
-		self.Grip = math.max(self.Max * 0.02, self.Grip - self.Max * Config.Buck.Lose)
+		self.Buck, self.BuckWait = 0, rule.Every
+		self.Grip = math.max(self.Max * 0.02, self.Grip * (1 - rule.Lose))
 		self.VY = 18
-		self:emit("Thrown", mount)
+		self.Thrown += 1
+		self:emit("Thrown", mount, rule.Lose)
 	end
 end
 

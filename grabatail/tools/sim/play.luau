@@ -13,6 +13,7 @@ function Play.run(seed, skill, profile, start, first)
 	local dt = if first then 1 / 30 else 1 / 20
 	local react = 0
 	local steer = 0
+	local bucks, dodge, wake = 0, true, 0
 	local why
 	local firstLeap
 	local seen, looks = 0, 0
@@ -48,7 +49,10 @@ function Play.run(seed, skill, profile, start, first)
 			want += (rng:NextNumber() - 0.5) * 10 * (1 - skill)
 			steer = math.clamp((want - u) / 4, -1, 1)
 			if math.abs(steer) < 0.25 then steer = 0 end
-			if sim.Buck ~= 0 and rng:NextNumber() < skill then steer = sim.Buck end
+		end
+		if sim.Buck ~= 0 then
+			if sim.Bucks ~= bucks then bucks, dodge, wake = sim.Bucks, rng:NextNumber() < 0.5 + 0.5 * skill, sim.BuckT - 0.55 + skill * 0.3 end
+			if dodge and sim.BuckT < wake then steer = sim.Buck elseif steer * sim.Buck > 0 then steer = 0 end
 		end
 		if sim.Phase == "Aim" and sim.T > 0.6 and math.abs(sim.Swing) < 0.9 - skill * 0.6 and rng:NextNumber() < dt * (0.8 + skill * 4) then
 			sim:tap()

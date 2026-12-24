@@ -278,11 +278,7 @@ local function offers(profile: any, coins: number)
 		end
 	end
 	lure("SHOP", gift)
-	local spare = 0
-	for _, pet in profile.Pets do
-		spare += if pet.Barn then 1 else 0
-	end
-	lure("SELL", spare >= 5)
+	lure("SELL", Pets.spare() >= 8)
 end
 
 local clock = 0

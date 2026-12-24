@@ -15,6 +15,7 @@ local Track = require(script.Parent.Track)
 local Pens = {}
 local owners: { [number]: Player } = {}
 local COOL = 0.12
+local MANY = 120
 local acted: { [Player]: number } = {}
 
 local function view(player: Player): { any }?
@@ -204,27 +205,25 @@ function Pens.start()
 		Track.event(player, "Slot", profile.Slots)
 		changed(player, { Built = profile.Slots })
 	end)
-	Tell.on("Place", function(player, id: any)
+	Tell.on("Place", function(player, id: any, barn: any)
 		local profile = Data.get(player)
-		if not profile or not quick(player) then
+		if not profile or type(barn) ~= "boolean" or not quick(player) then
 			return
 		end
 		local pet = find(profile, id)
-		if not pet then
+		local inside = placed(profile)
+		if not pet or (pet.Barn == true) == barn or (barn and #profile.Pets - inside >= Config.Pen.Keep) then
+			changed(player)
 			return
 		end
 		Money.settle(player)
-		if pet.Barn then
-			if placed(profile) >= profile.Slots then
-				local low = weakest(profile, false)
-				if low then
-					low.Barn = true
-				end
+		if not barn and inside >= profile.Slots then
+			local low = weakest(profile, false)
+			if low then
+				low.Barn = true
 			end
-			pet.Barn = nil
-		else
-			pet.Barn = true
 		end
+		pet.Barn = if barn then true else nil
 		changed(player)
 	end)
 	Tell.on("Best", function(player)
@@ -243,32 +242,16 @@ function Pens.start()
 		end
 		changed(player)
 	end)
-	Tell.on("Sell", function(player, id: any)
+	Tell.on("Sell", function(player, ids: any)
 		local profile = Data.get(player)
-		if not profile or not quick(player) then
-			return
-		end
-		local pet, index = find(profile, id)
-		if not pet then
-			return
-		end
-		Money.settle(player)
-		local price = Catch.price(pet)
-		table.remove(profile.Pets, index)
-		profile.Coins += price
-		Track.coins(player, price, profile.Coins, "Sell")
-		changed(player, { Sold = price })
-	end)
-	Tell.on("SellBarn", function(player, rank: any)
-		local profile = Data.get(player)
-		if not profile or type(rank) ~= "number" or not quick(player) then
+		if not profile or type(ids) ~= "table" or #ids > MANY or not quick(player) then
 			return
 		end
 		Money.settle(player)
 		local sum = 0
-		for index = #profile.Pets, 1, -1 do
-			local pet = profile.Pets[index]
-			if pet.Barn and pet.Variant == 1 and pet.Size == 1 and Animals.ByName[pet.Name].Rarity <= math.min(rank, 3) then
+		for _, id in ids do
+			local pet, index = find(profile, id)
+			if pet then
 				sum += Catch.price(pet)
 				table.remove(profile.Pets, index)
 			end
