@@ -21,6 +21,12 @@ local shows = {
 	e = { list = { pet(5, "Duck", 1, 1, 8), pet(6, "Cow", 1, 2, 60), pet(7, "Goat", 2, 1, 260), pet(8, "Elephant", 6, 2, 27000) }, at = { 0.8, 2.4, 6.2, 12 } },
 	f = { list = { pet(9, "Unicorn", 4, 4, 9000000) }, gold = true, at = { 0.7, 2.2, 8.5 } },
 }
+if process.args[2] == "skins" then
+	shows = {}
+	for v = tonumber(process.args[3] or "2"), tonumber(process.args[4] or "7") do
+		shows["v" .. v] = { list = { pet(10 + v, "Lion", v, 2, 3000) }, at = { 3.15, 3.3, 3.6, 5 } }
+	end
+end
 for key, case in shows do
 	if case.gold then
 		case.list[1].Count = { Tenth = true }
@@ -44,5 +50,5 @@ for key, case in shows do
 	World.within(ctx, Crate.clear)
 	World.run(0.2)
 end
-World.write(if phone then "build/mreveals.json" else "build/reveals.json")
+World.write(if process.args[2] then "build/skins" .. process.args[3] .. ".json" elseif phone then "build/mreveals.json" else "build/reveals.json")
 print("problems", World.problems())

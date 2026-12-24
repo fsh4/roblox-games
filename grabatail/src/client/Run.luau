@@ -38,6 +38,7 @@ local Others = require(script.Parent.Others)
 local Rider = require(script.Parent.Rider)
 local RoadView = require(script.Parent.RoadView)
 local Sky = require(script.Parent.Sky)
+local Aura = require(script.Parent.Aura)
 local Audio = require(script.Parent.Sound)
 local Spray = require(script.Parent.Spray)
 local Spare = require(script.Parent.Spare)
@@ -352,12 +353,17 @@ local function handle(self: Sim.Sim, event: { any })
 		if info.Quick and b ~= "New" and not info.New then
 			Hud.word("Tired hands!", "ffd8a0", 1, 0.8)
 		end
+		if a.Variant > 1 and not (due and due.Kind ~= "Splash") then
+			Aura.burst(a.Variant, here + Vector3.new(0, 3, 0), 0)
+		end
 		if info.New then
 			Audio.play("New")
 			if not due or due.Kind == "Splash" then
 				Hud.tail(a.Name, a.Variant)
 			end
-			Fx.burst("Star", here + Vector3.new(0, 3, 0), 24, Animals.Variants[a.Variant].Color)
+			if a.Variant == 1 then
+				Fx.burst("Star", here + Vector3.new(0, 3, 0), 24, Animals.Variants[a.Variant].Color)
+			end
 			Fx.burst("Confetti", here + Vector3.new(0, 5, 0), 30)
 		elseif a.Variant > 1 then
 			Hud.word(Animals.Variants[a.Variant].Name .. "!", Animals.Variants[a.Variant].Color, 2)
@@ -837,11 +843,6 @@ local function step(dt: number)
 			local beast = herd[m]
 			if beast then
 				Fx.burst("Steam", beast.Head.Position + Vector3.new(0, 1.5, 0), 2)
-			end
-		elseif m and m.Variant > 1 then
-			local beast = herd[m]
-			if beast then
-				Fx.burst("Glow", beast.Core.Position + Vector3.new(math.random(-2, 2), math.random(0, 3), 0), 1, Animals.Variants[m.Variant].Color)
 			end
 		end
 	end

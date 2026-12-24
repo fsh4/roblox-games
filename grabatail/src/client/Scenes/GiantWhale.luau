@@ -54,7 +54,7 @@ local function streak(): { Part: Part, Trail: Trail }
 	part.CFrame = away
 	part.Parent = folder
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.CFrame, b.CFrame = CFrame.new(0, -4, 0), CFrame.new(0, 4, 0)
+	a.CFrame, b.CFrame = CFrame.new(0, -2, 0), CFrame.new(0, 2, 0)
 	a.Parent, b.Parent = part, part
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a, b

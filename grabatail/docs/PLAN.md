@@ -165,6 +165,17 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 - Pictures from `tools/cosmos.py`, sounds Ping, Boom, Veil and Song from `tools/audio/scene.py`.
 - Test: `tools/sim/whale.luau`; `tools/sim/film.luau` writes 150 frames for a clip.
 
+## Version 20 (place version 34)
+- Eight more film scenes besides the Star Whale: T-Rex, Dragon, Unicorn, Reindeer, Mammoth, Moon Wolf, Tiger, Elephant. `Scenes/Director.luau` runs the shots, `Themes.luau` holds sky, floor and props, `Colossus.luau` the giant models. Road and crate, PC and phone.
+- Repeat rule (`Cutscene.luau`): the full scene the first 2 times per animal, then a 2.5 s version (at most every 90 s) or a splash. Full again for a mutation rarer than 1 in 100. The count is saved on the server. A setting turns repeats off.
+- Mutations: `Aura.luau` gives Golden, Diamond, Rainbow, Candy, Lava and Galaxy their own orbiting pieces, floor mark, trail and grab burst with its own sound. The nearest 8 animals (4 on phone) get everything.
+- Sounds of the scenes are licensed Creator Store recordings (`Recordings.luau`, `Mix.luau`), used by asset id only.
+- Free revive (`Config.Spare`, `Spares.luau`): one at once, one more every 48 h, at most 2.
+- Skies: `themes.seam` gives the sides and the top one colour where they meet, so the box edge does not show.
+- Fixed: guide arrows, black lines at the ends of UI tails, map seen from below.
+- Test: `tools/sim/film.luau`, `tools/sim/aura.luau pc check`, `tools/sim/reveals.luau`.
+- Only on the owner's word: more animals and upgrades.
+
 ## Open
 Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).
 Referral Rewards banner and the notification string in Creator Hub (owner only).

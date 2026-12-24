@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Rigs = require(Shared.Data.TitanRigs) :: { [string]: any }
+local Aura = require(script.Parent.Aura)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 
@@ -101,6 +102,7 @@ function Colossus.new(name: string, variant: number, parent: Instance, scale: nu
 	end
 	local self = setmetatable({
 		Name = name, Variant = variant, Folder = folder, Bones = bones, Rim = rim, Scale = scale, High = high * scale, Hip = rig.LegB.pivot.Y * scale,
+		Glow = Aura.new(variant, rig.Body.size.X * scale, high * scale, rig.Body.size.Z * scale, true), Clock = os.clock(),
 		At = {} :: { [string]: CFrame }, Pivots = {} :: { [string]: Vector3 }, Last = tail, Tip = far(rig[tail]), Mood = "",
 	}, Colossus)
 	for _, bone in bones do
@@ -124,6 +126,11 @@ function Colossus.pose(self: Colossus, root: CFrame, shape: Shape, unseen: boole
 		at[key] = frame
 		Mover.put(bone.Part, if unseen then away else frame * bone.Centre)
 	end
+	local now = os.clock()
+	if self.Glow and not unseen then
+		Aura.step(self.Glow, root, at.Body or root, 0, now - self.Clock)
+	end
+	self.Clock = now
 end
 
 function Colossus.hide(self: Colossus)
@@ -178,6 +185,10 @@ function Colossus.rim(self: Colossus, color: Color3?)
 end
 
 function Colossus.free(self: Colossus)
+	if self.Glow then
+		Aura.free(self.Glow)
+		self.Glow = nil
+	end
 	self.Folder:Destroy()
 end
 

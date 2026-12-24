@@ -70,16 +70,16 @@ local function streak(): { Part: Part, Trail: Trail }
 	part.Transparency = 1
 	part.Size = Vector3.one
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.CFrame, b.CFrame = CFrame.new(0, -4, 0), CFrame.new(0, 4, 0)
+	a.CFrame, b.CFrame = CFrame.new(0, -0.6, 0), CFrame.new(0, 0.6, 0)
 	a.Parent, b.Parent = part, part
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a, b
-	trail.Lifetime = 0.9
+	trail.Lifetime = 0.7
 	trail.FaceCamera = true
 	trail.LightEmission = 0.8
 	trail.LightInfluence = 0
 	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
-	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
 	trail.Enabled = false
 	trail.Parent = part
 	return { Part = part, Trail = trail }
@@ -321,7 +321,7 @@ function Director.hero(s: any, u: number, k: number, dt: number, set: Hero)
 	local side = s.At:VectorToWorldSpace(Vector3.new(1.6, 0, 0))
 	local lines = {}
 	for index = 1, #set.Trail do
-		lines[index] = hand + side * (index - (#set.Trail + 1) / 2) - Vector3.new(0, 4, 0)
+		lines[index] = hand + side * (index - (#set.Trail + 1) / 2) - Vector3.new(0, 0.6, 0)
 	end
 	Director.wake(s, lines, set.Trail)
 	if set.Dust then

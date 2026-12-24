@@ -24,6 +24,7 @@ local Mover = require(script.Parent.Mover)
 local Pen = require(script.Parent.Pen)
 local Pose = require(script.Parent.Pose)
 local Script = require(script.Parent.CrateScript)
+local Aura = require(script.Parent.Aura)
 local Audio = require(script.Parent.Sound)
 local Cutscene = require(script.Parent.Cutscene)
 local StarCrate = require(script.Parent.Scenes.StarCrate)
@@ -209,7 +210,7 @@ function acts.Skin(row: Row, value: number, _: boolean)
 	Fx.shake(0.28)
 	local s = show :: Show
 	s.Pop = 0
-	Fx.burst("Star", middle(), 18, skin.Color)
+	Aura.burst(row.Pet.Variant, middle(), Stage.At.Position.Y, 1)
 	Flair.wave(Stage.At * CFrame.new(0, 0.4, 0), skin.Color, 40, 0.6)
 end
 

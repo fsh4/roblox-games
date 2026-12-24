@@ -303,11 +303,35 @@ function World.leave(player)
 	player.Parent = nil
 end
 
+World.Trails = {}
+World.Watch = false
+World.Past = {}
 function World.run(seconds, rate, each)
 	local dt = 1 / (rate or 30)
 	local stop = Engine.Time + seconds
 	while Engine.Time < stop - 1e-6 do
 		Engine.step(dt)
+		for _, item in if World.Watch then game:GetService("Workspace"):GetDescendants() else {} do
+			if (item.Name == "Air" or item.Name == "Low") and item.CFrame.Position.Y > -500 then
+				local list = World.Past[item] or {}
+				World.Past[item] = list
+				table.insert(list, { Engine.Time, item.CFrame })
+				if #list > 90 then
+					table.remove(list, 1)
+				end
+			end
+			if item.ClassName == "Trail" then
+				local list = World.Trails[item] or {}
+				World.Trails[item] = list
+				local host = item.Attachment0.Parent
+				if item.Enabled and host.CFrame.Position.Y > -500 then
+					table.insert(list, { Engine.Time, (host.CFrame * item.Attachment0.CFrame).Position, (host.CFrame * item.Attachment1.CFrame).Position })
+				end
+				while list[1] and Engine.Time - list[1][1] > item.Lifetime do
+					table.remove(list, 1)
+				end
+			end
+		end
 		if each and each() == false then
 			break
 		end
@@ -603,6 +627,18 @@ function World.snapshot(name, player, options)
 			table.insert(decals, { cf = { host.CFrame:GetComponents() }, s = { host.Size.X, host.Size.Z }, img = item.Texture, k = color(item.Color3), a = item.Transparency })
 		end
 	end
+	for item, list in World.Trails do
+		if item.Parent then
+			for index = 2, #list do
+				local p, q = list[index - 1], list[index]
+				local a, b = (p[2] + p[3]) / 2, (q[2] + q[3]) / 2
+				local old = (Engine.Time - q[1]) / item.Lifetime
+				if (a - b).Magnitude < 40 then
+					table.insert(beams, { a = { a.X, a.Y, a.Z }, b = { b.X, b.Y, b.Z }, w = { (p[2] - p[3]).Magnitude * (1 - old * 0.8), (p[2] - p[3]).Magnitude * (1 - old * 0.8) }, k = color(item.Color.Keypoints[1].Value), t = { { 0, 0.9 * (1 - old) }, { 1, 0.9 * (1 - old) } }, q = if item.FaceCamera then nil else { { p[2].X, p[2].Y, p[2].Z }, { p[3].X, p[3].Y, p[3].Z }, { q[3].X, q[3].Y, q[3].Z }, { q[2].X, q[2].Y, q[2].Z } }, plain = true })
+				end
+			end
+		end
+	end
 	local screens = {}
 	if player and not options.bare then
 		for _, item in player:FindFirstChildOfClass("PlayerGui"):GetChildren() do
@@ -624,11 +660,12 @@ function World.snapshot(name, player, options)
 		end
 	end
 	for _, air in airs do
-		local item, frame, box = air[1], air[2], air[3]
+		local item, home, box = air[1], air[2], air[3]
 		local mean = (item.Lifetime.Min + item.Lifetime.Max) / 2
 		local count = math.min(math.floor(item.Rate * mean + 0.5), 220)
 		local face = if item.EmissionDirection.Name == "Bottom" then Vector3.new(0, -1, 0) else Vector3.new(0, 1, 0)
 		for index = 1, count do
+			local frame = home
 			local slot = Engine.Time / mean + index / count
 			local rng = Engine.Random.new(index * 131 + math.floor(slot) * 977)
 			local x = slot % 1
@@ -636,6 +673,15 @@ function World.snapshot(name, player, options)
 			local dir = (face + rng:NextUnitVector() * math.min(item.SpreadAngle.X, 180) / 90).Unit
 			local speed = item.Speed.Min + (item.Speed.Max - item.Speed.Min) * rng:NextNumber()
 			local start = Vector3.new(rng:NextNumber() - 0.5, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5) * box
+			local past = World.Past[item.Parent]
+			if past then
+				for k = #past, 1, -1 do
+					if past[k][1] <= Engine.Time - age then
+						frame = past[k][2]
+						break
+					end
+				end
+			end
 			local at = frame * start + frame:VectorToWorldSpace(dir) * speed * age + item.Acceleration * age * age / 2
 			local function curve(keys)
 				for k = 1, #keys - 1 do

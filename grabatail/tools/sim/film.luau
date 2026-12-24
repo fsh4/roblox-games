@@ -2,6 +2,7 @@ local process = require("@lune/process")
 local World = require("./world")
 local phone = process.args[1] == "phone"
 World.load("build/game.rbxl", if phone then { 844, 390 } else { 1280, 720 }, phone)
+World.Watch = true
 World.boot()
 World.run(0.3)
 local p = World.join(1, "Farx")

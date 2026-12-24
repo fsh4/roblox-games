@@ -139,9 +139,9 @@ window.render = async (i) => {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const a = new THREE.Vector3(...b.a), z = new THREE.Vector3(...b.b), eye = new THREE.Vector3(...s.cam.cf.slice(0, 3));
     const along = z.clone().sub(a), side = along.clone().cross(eye.sub(a)).normalize();
-    const pts = [a.clone().addScaledVector(side, -b.w[0] / 2), a.clone().addScaledVector(side, b.w[0] / 2), z.clone().addScaledVector(side, b.w[1] / 2), z.clone().addScaledVector(side, -b.w[1] / 2)];
+    const pts = b.q ? b.q.map(v => new THREE.Vector3(...v)) : [a.clone().addScaledVector(side, -b.w[0] / 2), a.clone().addScaledVector(side, b.w[0] / 2), z.clone().addScaledVector(side, b.w[1] / 2), z.clone().addScaledVector(side, -b.w[1] / 2)];
     const q = new THREE.BufferGeometry().setFromPoints(pts); q.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); q.setIndex([0, 1, 2, 0, 2, 3]);
-    scene.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: t, color: b.k, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })));
+    scene.add(new THREE.Mesh(q, new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color().setRGB(...b.k, THREE.SRGBColorSpace), transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: b.plain ? THREE.NormalBlending : THREE.AdditiveBlending })));
   }
   for (const p of asList(s.panels)) {
     const src = tint(p.img, null, p.k); if (!src || p.a <= 0) continue;

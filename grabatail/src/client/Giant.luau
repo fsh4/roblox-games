@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Rigs = require(Shared.Data.GiantRigs) :: { [string]: any }
+local Aura = require(script.Parent.Aura)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 
@@ -48,7 +49,7 @@ function Giant.new(name: string, variant: number, parent: Instance, scale: numbe
 	rim.Enabled = false
 	rim.Parent = folder
 	folder.Parent = parent
-	local self = setmetatable({ Folder = folder, Bones = bones, Rim = rim, Scale = scale, At = {} :: { [string]: CFrame }, Pivots = {} :: { [string]: Vector3 }, Ghost = 0, Shut = false }, Giant)
+	local self = setmetatable({ Folder = folder, Bones = bones, Rim = rim, Scale = scale, At = {} :: { [string]: CFrame }, Pivots = {} :: { [string]: Vector3 }, Ghost = 0, Shut = false, Glow = Aura.new(variant, rig.Body.size.X * scale, rig.Body.size.Y * scale, rig.Body.size.Z * scale, true), Clock = os.clock() }, Giant)
 	for _, bone in bones do
 		self.Pivots[bone.Name] = bone.Pivot
 	end
@@ -82,6 +83,11 @@ function Giant.pose(self: Giant, root: CFrame, shape: Shape, unseen: boolean?)
 		at[key] = frame
 		Mover.put(bone.Part, if unseen then away else frame * bone.Centre)
 	end
+	local now = os.clock()
+	if self.Glow and not unseen then
+		Aura.step(self.Glow, root, at.Body or root, 0, now - self.Clock)
+	end
+	self.Clock = now
 end
 
 function Giant.spot(self: Giant, key: string, point: Vector3): Vector3
@@ -112,6 +118,10 @@ function Giant.rim(self: Giant, color: Color3?)
 end
 
 function Giant.free(self: Giant)
+	if self.Glow then
+		Aura.free(self.Glow)
+		self.Glow = nil
+	end
 	self.Folder:Destroy()
 end
 

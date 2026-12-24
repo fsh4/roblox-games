@@ -262,10 +262,24 @@ def drop(n=128):
     return Image.fromarray(np.dstack([np.full((n, n, 3), 255), a * 255]).astype(np.uint8), "RGBA")
 
 
+def seam(side, top):
+    """one colour along the edge where the sides meet the top, so the corner of the box does not show"""
+    v, u = np.mgrid[0:N, 0:N]
+    u, v = np.abs((u + .5) / N * 2 - 1), np.abs((v + .5) / N * 2 - 1)
+    ring = np.maximum(u, v)
+    edge = np.median(np.concatenate([top[ring > .9], side[:40].reshape(-1, 3)]), 0)
+    smooth = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+    high = 1 - (np.arange(N) + .5) / N * 2
+    a = smooth((high - .5) / .46)[:, None, None]
+    b = smooth((ring - .55) / .42)[..., None]
+    return side + (edge - side) * a, top + (edge - top) * b
+
+
 def make(name):
     if name in SKIES:
+        faces = seam(np.clip(SKIES[name](False), 0, 255), np.clip(SKIES[name](True), 0, 255))
         for up in (False, True):
-            img = Image.fromarray(np.clip(SKIES[name](up), 0, 255).astype(np.uint8))
+            img = Image.fromarray(faces[up].astype(np.uint8))
             if up:
                 img = img.resize((512, 512), Image.LANCZOS)
             img.quantize(200, dither=1).save(f"{OUT}/Sky{name}{'Up' if up else ''}.png", optimize=True)

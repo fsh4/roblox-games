@@ -2,6 +2,7 @@ local process = require("@lune/process")
 local World = require("./world")
 local phone = process.args[1] == "phone"
 World.load("build/game.rbxl", if phone then { 844, 390 } else { 1280, 720 }, phone)
+World.Watch = true
 World.boot()
 World.run(0.3)
 local p = World.join(1, "Farx")
@@ -95,6 +96,7 @@ end)
 World.run(3, 30)
 check("the reset button gives a new character", p.Character ~= old and p.Character.HumanoidRootPart.Anchored == false)
 
+World.run(52, 4)
 ride(5)
 whale(4)
 check("a rainbow whale plays", Cutscene.On)

@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Rigs = require(Shared.Data.AnimalRigs) :: { [string]: any }
 local Util = require(Shared.Util)
+local Aura = require(script.Parent.Aura)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Shade = require(script.Parent.Shade)
@@ -137,6 +138,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 		Step = 0,
 		Steps = 0,
 		Key = key,
+		Glow = nil :: Aura.Aura?,
 		Shade = Shade.new(wide * 1.5 + 0.6, body.size.Z * size * 1.3 + 0.6, folder),
 	}, Beast)
 	self:face("Run")
@@ -372,6 +374,20 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 			Mover.put(joints.Tail.Part, tail * CFrame.Angles(sin(p * 0.5 + 1) * 0.15 * go, sin(t * 7) * (0.2 + 0.2 * go) * (1 - self.Fold), 0) * joints.Tail.Centre)
 		end
 	end
+	local lit = self.Variant > 1 and not self.Dark and self.Ghost < 0.5
+	local glow = self.Glow
+	if lit then
+		if not glow then
+			glow = Aura.new(self.Variant, self.Joints.Body.Part.Size.X, self.High, self.Long)
+			self.Glow = glow
+		end
+		if glow then
+			Aura.step(glow, at, core, speed, dt)
+		end
+	elseif glow then
+		Aura.free(glow)
+		self.Glow = nil
+	end
 	local beat = math.floor(p / math.pi)
 	if beat ~= self.Step then
 		self.Step = beat
@@ -386,6 +402,10 @@ function Beast.free(self: Beast)
 	self.Resting = true
 	for _, joint in self.Joints do
 		Mover.put(joint.Part, away)
+	end
+	if self.Glow then
+		Aura.free(self.Glow)
+		self.Glow = nil
 	end
 	Shade.hide(self.Shade)
 	table.insert(resting, self)
