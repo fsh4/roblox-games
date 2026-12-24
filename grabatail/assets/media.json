@@ -9,8 +9,20 @@
    "id": 133002954760963
   },
   "AnimalsC3": {
-   "hash": "d86079710e69b308",
-   "id": 138431105072078
+   "hash": "9b5eedd46bc2841c",
+   "id": 82811339496087
+  },
+  "AnimalsC4": {
+   "hash": "02eab80f05c14d96",
+   "id": 122313397869211
+  },
+  "AnimalsC5": {
+   "hash": "75ba467060017952",
+   "id": 132855053518951
+  },
+  "AnimalsC6": {
+   "hash": "3c9f3ad696f241df",
+   "id": 131292849691444
   },
   "AnimalsD1": {
    "hash": "c4dc09a6ea6c2bff",
@@ -21,8 +33,20 @@
    "id": 114431033701972
   },
   "AnimalsD3": {
-   "hash": "104aa76709a9c79e",
-   "id": 109176952879531
+   "hash": "befba4ca13fe1edf",
+   "id": 84241273556102
+  },
+  "AnimalsD4": {
+   "hash": "68f3cb065e8b8282",
+   "id": 94681404554918
+  },
+  "AnimalsD5": {
+   "hash": "289787b4c9e5c316",
+   "id": 101861774805732
+  },
+  "AnimalsD6": {
+   "hash": "dee98269b6dcfd9d",
+   "id": 131229317176957
   },
   "AnimalsG1": {
    "hash": "fd32716919fbcb6b",
@@ -33,8 +57,20 @@
    "id": 135730899401655
   },
   "AnimalsG3": {
-   "hash": "19f7f720e34c16d0",
-   "id": 75704965036523
+   "hash": "b5fe128759a4f7f7",
+   "id": 73691653383305
+  },
+  "AnimalsG4": {
+   "hash": "e8c0c6d63df65092",
+   "id": 85657335195626
+  },
+  "AnimalsG5": {
+   "hash": "3ff33c71329d6bdd",
+   "id": 128033874353398
+  },
+  "AnimalsG6": {
+   "hash": "57f17e33789db0bd",
+   "id": 80126363901878
   },
   "AnimalsL1": {
    "hash": "fcbccba3e1089144",
@@ -45,8 +81,20 @@
    "id": 86063294732654
   },
   "AnimalsL3": {
-   "hash": "96fe3bd63cae3188",
-   "id": 106754898485796
+   "hash": "2e3ceb1c95d0b610",
+   "id": 102057085869047
+  },
+  "AnimalsL4": {
+   "hash": "5ebab89c3ba4d93b",
+   "id": 136427028110363
+  },
+  "AnimalsL5": {
+   "hash": "df16cba187fcd2e0",
+   "id": 106543919846759
+  },
+  "AnimalsL6": {
+   "hash": "0a21690d72b51619",
+   "id": 83625317500125
   },
   "AnimalsN1": {
    "hash": "388982d73274d699",
@@ -57,8 +105,20 @@
    "id": 79002015582310
   },
   "AnimalsN3": {
-   "hash": "4c8bc29af48be8b9",
-   "id": 135012774496465
+   "hash": "db42b70133091ae9",
+   "id": 132742184785980
+  },
+  "AnimalsN4": {
+   "hash": "39490c8c23e8a083",
+   "id": 110544206684640
+  },
+  "AnimalsN5": {
+   "hash": "d209d7b6adca8ee5",
+   "id": 112251148359614
+  },
+  "AnimalsN6": {
+   "hash": "13ec1625b14f7ed6",
+   "id": 133670719418933
   },
   "AnimalsR1": {
    "hash": "86d8b1654a1da825",
@@ -69,8 +129,20 @@
    "id": 77384415347267
   },
   "AnimalsR3": {
-   "hash": "37c42f9d739f1723",
-   "id": 90091761109017
+   "hash": "ec70e94ba65e6768",
+   "id": 109657748827139
+  },
+  "AnimalsR4": {
+   "hash": "6b1eabcb38b241ea",
+   "id": 120501530511848
+  },
+  "AnimalsR5": {
+   "hash": "2517d4605f35a79a",
+   "id": 82409267510275
+  },
+  "AnimalsR6": {
+   "hash": "75c62bc2954d18c7",
+   "id": 91326696657632
   },
   "AnimalsX1": {
    "hash": "2cfb6e69abce49b5",
@@ -81,8 +153,20 @@
    "id": 136262159883458
   },
   "AnimalsX3": {
-   "hash": "8d6fc1797773ac1a",
-   "id": 89017063856147
+   "hash": "48a8cf62fbfec13c",
+   "id": 107405449711694
+  },
+  "AnimalsX4": {
+   "hash": "968dfb6b4e7a65ae",
+   "id": 138714716522495
+  },
+  "AnimalsX5": {
+   "hash": "0c63e78199c91fbf",
+   "id": 73175689392398
+  },
+  "AnimalsX6": {
+   "hash": "296ac346f3a47d8f",
+   "id": 86128997983670
   },
   "Bit": {
    "hash": "268bf45f4088ac87",
@@ -172,6 +256,10 @@
    "hash": "8ca6bdafe003bfaa",
    "id": 121310433030422
   },
+  "Gear2": {
+   "hash": "283e3c24d9945e4e",
+   "id": 72238020692867
+  },
   "Gloss": {
    "hash": "9af56c4f8cfb04b8",
    "id": 74711023926436
@@ -251,6 +339,18 @@
   "SkyAuroraUp": {
    "hash": "925b6285887de2ef",
    "id": 77153260320541
+  },
+  "SkyCity": {
+   "hash": "b6eea56c445eddc9",
+   "id": 82392173473427
+  },
+  "SkyCityDn": {
+   "hash": "e9e0e294ab8100e6",
+   "id": 85188884800450
+  },
+  "SkyCityUp": {
+   "hash": "aeaedd5bc54e7aa4",
+   "id": 107259393208152
   },
   "SkyDawn": {
    "hash": "62ab406e36f6ff0c",
@@ -332,6 +432,22 @@
    "hash": "814aaa752e685ac0",
    "id": 126515045650260
   },
+  "SkyMyth": {
+   "hash": "de1b4be76d3832c0",
+   "id": 128263333370848
+  },
+  "SkyMythDn": {
+   "hash": "6d15ee63a78d65de",
+   "id": 122970675465482
+  },
+  "SkyMythSun": {
+   "hash": "4bb67f1645ac61c7",
+   "id": 139856136567974
+  },
+  "SkyMythUp": {
+   "hash": "34ac6542353953a5",
+   "id": 100646954256173
+  },
   "SkyNight": {
    "hash": "28cbcc8d9b65c6c5",
    "id": 111439615046487
@@ -347,6 +463,22 @@
   "SkyRainUp": {
    "hash": "611e7f40dbb75257",
    "id": 131404720701500
+  },
+  "SkyReef": {
+   "hash": "189ea4fceba69bc3",
+   "id": 138032189153490
+  },
+  "SkyReefDn": {
+   "hash": "d2d3674e6c327bad",
+   "id": 87171888128388
+  },
+  "SkyReefSun": {
+   "hash": "73cfe5873ed2b4df",
+   "id": 98526292684142
+  },
+  "SkyReefUp": {
+   "hash": "2007329430c61be8",
+   "id": 140637930829907
   },
   "SkySavanna": {
    "hash": "715b91a4fd6d4697",
@@ -411,6 +543,22 @@
   "SkySunsetUp": {
    "hash": "2fac99b9114439ad",
    "id": 94354947806761
+  },
+  "SkyToy": {
+   "hash": "86b29109108ac219",
+   "id": 114450825447214
+  },
+  "SkyToyDn": {
+   "hash": "68520e13d3c62cac",
+   "id": 73169944002520
+  },
+  "SkyToySun": {
+   "hash": "f4f24b7a4524b6bd",
+   "id": 119487378685285
+  },
+  "SkyToyUp": {
+   "hash": "71d848c8e215cacf",
+   "id": 102970396940190
   },
   "Star": {
    "hash": "7bb81c3e958deb70",

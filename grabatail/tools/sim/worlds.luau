@@ -17,8 +17,8 @@ local Data, Runs, Worlds = World.server("Data"), World.server("Runs"), shared("W
 local profile = Data.get(p)
 profile.Runs, profile.Gift.Day = 5, Runs.day()
 profile.Best = Worlds.List[start].From + 10
-profile.Trained = ({ 300, 1500, 6000, 20000, 60000, 170000 })[start]
-profile.Glove = ({ "Garden", "Cowboy", "Boxing", "Goo", "Claw", "Rainbow" })[start]
+profile.Trained = ({ 300, 700, 1600, 7000, 28000, 62000, 340000, 1200000, 3100000, 11000000 })[start]
+profile.Glove = ({ "Garden", "Oven", "Cowboy", "Boxing", "Boxing", "Goo", "Diver", "Claw", "Claw", "King" })[start]
 profile.Gloves[profile.Glove] = true
 local ctx = World.client(p)
 World.run(1)

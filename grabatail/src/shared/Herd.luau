@@ -1,14 +1,15 @@
 --!strict
 local Animals = require(script.Parent.Animals)
 local Rarity = require(script.Parent.Rarity)
+local Stampede = require(script.Parent.Stampede)
 local Worlds = require(script.Parent.Worlds)
 
 local Herd = {}
 
 export type Entry = { Name: string, Weight: number, Rank: number }
-export type Luck = { Boost: number, Gold: string?, First: boolean?, Stampede: boolean?, Wild: number?, Treat: number?, Guest: string? }
+export type Luck = { Boost: number, Gold: string?, First: boolean?, Stampede: boolean?, Wild: number?, Treat: number?, Guest: string?, Meteor: number? }
 
-local BEFORE, AFTER, SECRET, OWN, GUEST = 0.22, 0.05, 1 / 700, 2.6, 1 / 45
+local BEFORE, AFTER, SECRET, OWN, GUEST, SERPENT = 0.22, 0.05, 1 / 700, 2.6, 1 / 45, 1 / 420
 
 local pools: { { Entry } } = {}
 local sums: { number } = {}
@@ -17,7 +18,7 @@ for index, world in Worlds.List do
 	for _, info in Animals.List do
 		if not info.Rare then
 			local home = Worlds.Index[info.World]
-			local share = if world.Any then (if home == index then OWN else (home / 5) ^ 2) elseif home == index then 1 elseif home == index - 1 then BEFORE elseif home == index + 1 then AFTER else 0
+			local share = if world.Any then (if home == index then OWN else (home / 9) ^ 2) elseif home == index then 1 elseif home == index - 1 then BEFORE elseif home == index + 1 then AFTER else 0
 			if share > 0 then
 				local weight = Rarity.List[info.Rarity].Weight * share
 				sum += weight
@@ -32,7 +33,7 @@ Herd.Pools = pools
 function Herd.chance(name: string, world: number): number
 	local info = Animals.ByName[name]
 	if info.Rare then
-		return if info.Season then GUEST else SECRET
+		return if info.Season then GUEST elseif info.Home then SERPENT else SECRET
 	end
 	for _, entry in pools[world] do
 		if entry.Name == name then
@@ -64,6 +65,8 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 	local roll = rng:NextNumber()
 	if k > 2 and rare < SECRET * luck.Boost then
 		name = "Unicorn"
+	elseif k > 2 and world == Worlds.Index.Myth and rare < (SECRET + SERPENT) * luck.Boost then
+		name = "WorldSerpent"
 	elseif k > 2 and luck.Guest and 1 - rare < GUEST * math.min(luck.Boost, 4) then
 		name = luck.Guest
 	end
@@ -75,10 +78,10 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 		if index == 2 and luck.Gold == name then
 			odds *= 5
 		end
-		if luck.Stampede and (luck.Wild or 1) == 1 then
+		if luck.Stampede and Stampede.Luck[luck.Wild or 1] then
 			odds *= 3
 		end
-		if world > 5 then
+		if Worlds.List[world].Lucky then
 			odds *= 2
 		end
 		edge += odds
@@ -86,6 +89,9 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 			variant = index
 			break
 		end
+	end
+	if luck.Meteor == k then
+		variant = 7
 	end
 	if luck.Treat == k then
 		variant = Animals.better(variant, 4)

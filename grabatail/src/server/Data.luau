@@ -8,6 +8,7 @@ local Config = require(Shared.Config)
 
 local Catch = require(Shared.Catch)
 local Quests = require(Shared.Quests)
+local Stations = require(Shared.Stations)
 local Worlds = require(Shared.Worlds)
 local ProfileStore = require(script.Parent.ProfileStore) :: any
 
@@ -56,8 +57,14 @@ export type Profile = {
 
 local Data = {}
 local LOCK, AUTO, WAIT = 1800, 120, 80
-local VERSION = 4
-local OLD = { 0, 2500, 7000, 13500, 22000, 33000 }
+local VERSION = 5
+type Marks = { number }
+local FIRST: Marks = { 0, 2500, 7000, 13500, 22000, 33000 }
+local SECOND: Marks = { 0, 3000, 8500, 16500, 27000, 40000 }
+local THIRD: Marks = {}
+for index, name in { "Meadow", "Savanna", "Jungle", "Snow", "Dino", "Moon" } do
+	THIRD[index] = Worlds.List[Worlds.Index[name]].From
+end
 
 local function fresh(): Profile
 	return {
@@ -78,23 +85,28 @@ local going: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local ready = Instance.new("BindableEvent")
 Data.Ready = ready.Event
 
-local function longer(best: number): number
-	for index = #OLD, 1, -1 do
-		local from, now = OLD[index], Worlds.List[index].From
-		if best >= from then
-			local after = OLD[index + 1]
-			return math.floor(if after then now + (best - from) / (after - from) * (Worlds.List[index + 1].From - now) else now + best - from)
+local function moved(best: number, old: Marks, new: Marks): number
+	for index = #old, 1, -1 do
+		if best >= old[index] then
+			local after = old[index + 1]
+			local share = best - old[index]
+			return math.floor(new[index] + (if after then share / (after - old[index]) * (new[index + 1] - new[index]) else share))
 		end
 	end
 	return best
 end
 
 local function fill(profile: any): Profile
-	if (profile.Version or 1) < 3 and profile.Slots then
+	local version = profile.Version or 1
+	if version < 3 and profile.Slots then
 		profile.Slots += 2
 	end
 	if not profile.Long and profile.Best then
-		profile.Best = longer(profile.Best)
+		profile.Best = moved(profile.Best, FIRST, SECOND)
+	end
+	if version < 5 then
+		profile.Best = moved(profile.Best or 0, SECOND, THIRD)
+		profile.Bar = Stations.Old[profile.Bar or 1] or 1
 	end
 	profile.Long = true
 	profile.Version = VERSION
@@ -261,6 +273,31 @@ function Data.save(player: Player): boolean
 		task.wait(try)
 	end
 	return done()
+end
+
+function Data.reset(player: Player): boolean
+	local slot = slots[player]
+	if not slot or not Data.live(player) or slot.Profile.Held then
+		return false
+	end
+	local seed = fresh()
+	seed.Rev = slot.Profile.Rev
+	local box = slot.Profile :: any
+	local function clean()
+		local rev = box.Rev
+		for name in table.clone(box) do
+			box[name] = nil
+		end
+		for name, value in table.clone(seed) :: any do
+			box[name] = value
+		end
+		box.Rev = rev
+	end
+	clean()
+	local good = Data.save(player)
+	seed = fresh()
+	clean()
+	return good
 end
 
 Data.Leaving = {} :: { (Player) -> () }

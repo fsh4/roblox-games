@@ -26,7 +26,7 @@ local Perks = require(script.Parent.Perks)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
 
-export type Held = { K: number, Name: string, Variant: number, World: number, At: number, Till: number? }
+export type Held = { K: number, Name: string, Variant: number, World: number, At: number, Till: number?, Sure: boolean? }
 export type Run = {
 	Seed: number,
 	World: number,
@@ -57,19 +57,23 @@ export type Run = {
 	First: boolean,
 	Crew: number,
 	Seat: number,
-	Extra: { [number]: { Name: string, Variant: number } },
+	Extra: { [number]: { Name: string, Variant: number, Nap: number? } },
 }
 
 local Runs = {}
 local GAP = 9
 local caught: { [Player]: number } = {}
 local dice = Random.new()
+local showers: { [Player]: number } = {}
 local live: { [Player]: Run } = {}
 local offers: { [Player]: { any } } = {}
 Runs.Live = live
 Runs.Offers = offers
 Runs.Began = {} :: { (Player) -> () }
 Runs.Ended = {} :: { (Player, Data.Profile, Run) -> () }
+Runs.Nap = function(_: Player, _: number): boolean
+	return false
+end
 Runs.Road = math.random(1, 1000000)
 
 function Runs.day(): number
@@ -88,6 +92,10 @@ local function offer(player: Player)
 	local list = {}
 	local wild = Stampede.at(workspace:GetServerTimeNow())
 	local luck: Herd.Luck = { Boost = (if player:GetAttribute("Luck") then 2 else 1) * Perks.luck(player), Gold = Runs.gold(), First = profile.Runs == 0, Stampede = wild, Wild = if wild then Stampede.kind(workspace:GetServerTimeNow()) else nil, Treat = if profile.Runs == 3 then 6 else nil, Guest = Season.now(os.time()) }
+	local now = workspace:GetServerTimeNow()
+	if wild and luck.Wild == 4 and showers[player] ~= Stampede.round(now) then
+		luck.Meteor = math.random(16, 30)
+	end
 	for index, world in Worlds.List do
 		local seed = math.random(1, 2 ^ 26)
 		local name, variant = Herd.pick(seed, 0, index, luck)
@@ -178,6 +186,14 @@ local function load(run: Run, list: any, now: number)
 	local room = Cart.room(run.Top, run.Big)
 	local cart: { Cart.Cargo } = {}
 	local used: { [number]: boolean } = {}
+	for k, log in run.Log do
+		if log.Sure then
+			used[k] = true
+			local cargo = Cart.cargo(k, log.Name, log.Variant, log.World)
+			cargo.Sure = true
+			table.insert(cart, cargo)
+		end
+	end
 	if type(list) == "table" then
 		for index = 1, math.min(#list, #Config.Cart.Slots + (if run.Big then 1 else 0)) do
 			local k = list[index]
@@ -192,7 +208,13 @@ local function load(run: Run, list: any, now: number)
 		local held = run.Held
 		cart[1] = Cart.cargo(held.K, held.Name, held.Variant, held.World)
 	elseif not run.Safe and #cart > 1 then
-		cart = { cart[Cart.best(cart)] }
+		local sure = {}
+		for _, cargo in cart do
+			if cargo.Sure then
+				table.insert(sure, cargo)
+			end
+		end
+		cart = if #sure > 0 then sure else { cart[Cart.best(cart)] }
 	end
 	run.Cart = cart
 end
@@ -217,7 +239,7 @@ local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 		count.Tenth = profile.Crates % Config.Cart.Tenth == 0
 		local luck = Catch.luck(count)
 		local least = if index == #run.Cart and not profile.Shiny and profile.Runs >= 3 then 2 else 1
-		local pet = Catch.open(dice, profile.NextId, cargo.Name, cargo.Variant, cargo.World, luck, run.First, least, run.Luck.Stampede and run.Luck.Wild == 3)
+		local pet = Catch.open(dice, profile.NextId, cargo.Name, cargo.Variant, cargo.World, luck, run.First, least, run.Luck.Stampede and Stampede.Giant[run.Luck.Wild or 1])
 		profile.NextId += 1
 		if pet.Variant > 1 then
 			profile.Shiny = true
@@ -328,6 +350,22 @@ local function finish(player: Player, quiet: boolean?)
 	end
 end
 
+function Runs.drop(player: Player): boolean
+	local profile = Data.get(player)
+	if not profile or profile.Held or not Data.live(player) then
+		return false
+	end
+	player:SetAttribute("Wiped", true)
+	for other, theirs in table.clone(live) do
+		if theirs.Lead == player then
+			finish(other)
+		end
+	end
+	live[player] = nil
+	player:SetAttribute("Running", nil)
+	return true
+end
+
 function Runs.stats(player: Player)
 	local profile = Data.get(player)
 	local stats = player:FindFirstChild("leaderstats")
@@ -400,13 +438,21 @@ function Runs.start()
 		end
 		local extra = run.Extra[k]
 		local name, variant
-		if extra then
+		local sure
+		if extra and extra.Nap then
+			sure = if Runs.Nap(player, extra.Nap) then true else nil
+			name, variant = extra.Name, if sure then extra.Variant else 1
+			world = Worlds.Index[Animals.ByName[name].World] or world
+		elseif extra then
 			name, variant = extra.Name, extra.Variant
 		else
 			name, variant = Herd.pick(run.Seed, k, world, run.Luck)
 		end
 		run.Held.Till = now
-		run.Held = { K = k, Name = name, Variant = variant, World = world, At = now }
+		run.Held = { K = k, Name = name, Variant = variant, World = world, At = now, Sure = sure }
+		if run.Luck.Meteor == k then
+			showers[player] = Stampede.round(workspace:GetServerTimeNow())
+		end
 		run.Log[k] = run.Held
 		if how == "Land" and perfect == true then
 			run.Perfects += 1
@@ -525,6 +571,7 @@ function Runs.start()
 		finish(player, true)
 		offers[player] = nil
 		caught[player] = nil
+		showers[player] = nil
 		Track.gone(player)
 		Badges.gone(player)
 		Tell.others(player, "Stop", player.UserId)

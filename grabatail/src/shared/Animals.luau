@@ -19,6 +19,15 @@ export type Info = {
 	Coins: boolean?,
 	Rare: boolean?,
 	Season: boolean?,
+	Home: string?,
+	Arms: boolean?,
+	Pole: boolean?,
+	Necks: boolean?,
+	Kick: boolean?,
+	Key: boolean?,
+	Wag: boolean?,
+	Trick: string?,
+	Kind: string,
 	Tail: { string },
 	Line: string,
 	Pitch: number?,
@@ -27,13 +36,13 @@ export type Info = {
 }
 
 local ranks: { [string]: string } = {
-	Common = "Chicken Pig Zebra Crocodile Penguin Raptor MoonBunny",
-	Uncommon = "Duck Sheep Ostrich Giraffe Capybara RedPanda ArcticFox Moose Triceratops SpaceCat",
-	Rare = "Goat Rhino Peacock PolarBear Ankylosaurus Stegosaurus RoboDog",
-	Epic = "Cow Lion Gorilla SnowLeopard Axolotl",
-	Legendary = "Elephant Tiger Mammoth TRex MoonWolf",
-	Mythic = "Dragon StarWhale Reindeer",
-	Secret = "Unicorn",
+	Common = "Chicken Pig Horse Cat Dog Pigeon Zebra Crocodile Lemur Clownfish Turtle Penguin Raptor WindUpMouse RockingHorse MoonBunny AstroMonkey",
+	Uncommon = "Duck Sheep Squirrel Raccoon Ostrich Giraffe Capybara RedPanda Seahorse Lobster ArcticFox Moose Walrus Triceratops EggThief RubberShark ToyTrain SpaceCat MoonRover",
+	Rare = "Goat Skunk Rhino Cheetah Peacock Pufferfish PolarBear Ankylosaurus Stegosaurus YoYo RoboDog JellyAlien Basilisk LittleImp",
+	Epic = "Cow Scarecrow SkaterDog Lion Hippo Gorilla Chameleon ThresherShark SnowLeopard Spinosaurus BalloonDog GameConsole Axolotl Nekomata Griffin Manticore JadeLion",
+	Legendary = "GoldenPoodle Elephant Tiger Mermaid Mammoth TRex Brachiosaurus ClawMachine MoonWolf Kitsune Phoenix Hydra",
+	Mythic = "GarbageKing Kraken Yeti Dragon StarWhale CometFox Reindeer",
+	Secret = "Unicorn WorldSerpent",
 }
 local rankOf: { [string]: number } = {}
 for rank, names in ranks do
@@ -41,11 +50,22 @@ for rank, names in ranks do
 		rankOf[name] = Rarity.Index[rank]
 	end
 end
-local base: { [string]: number } = { Meadow = 1, Savanna = 8, Jungle = 45, Snow = 220, Dino = 1000, Moon = 4500, Any = 7 }
+local base: { [string]: number } = { Meadow = 1, City = 3, Savanna = 8, Jungle = 45, Reef = 100, Snow = 220, Dino = 1000, Toy = 2200, Moon = 4500, Myth = 20000, Any = 7 }
 
 local function round(value: number): number
 	local step = 10 ^ math.max(0, math.floor(math.log10(value)) - 1)
 	return math.floor(value / step + 0.5) * step
+end
+
+local kindOf: { [string]: string } = {}
+for kind, names in {
+	Short = "Pig Sheep Capybara PolarBear Rhino MoonBunny Turtle Hippo Pufferfish Duck Goat Penguin",
+	Long = "Giraffe Crocodile SnowLeopard Mammoth TRex Brachiosaurus Lemur Tiger Dragon ThresherShark Basilisk WorldSerpent Hydra Axolotl Cat Cheetah",
+	Fan = "Peacock Pigeon Ostrich Chicken Lobster StarWhale EggThief Kitsune Phoenix Mermaid Spinosaurus",
+} :: { [string]: string } do
+	for _, name in string.split(names, " ") do
+		kindOf[name] = kind
+	end
 end
 
 local function a(name: string, show: string, world: string, speed: number, patience: number, pull: number, bonus: number, rope: number, gait: string, tail: { string }, line: string, extra: { [string]: any }?): Info
@@ -53,6 +73,7 @@ local function a(name: string, show: string, world: string, speed: number, patie
 	for key, value in extra or {} do
 		info[key] = value
 	end
+	info.Kind = kindOf[name] or "Plain"
 	return info
 end
 
@@ -95,6 +116,56 @@ local list: { Info } = {
 	a("MoonWolf", "Moon Wolf", "Moon", 94, 7, 1.4, 34, 8, "Gallop", { "56619c", "ffe27a" }, "The moon howls back.", { Hop = 2 }),
 	a("StarWhale", "Star Whale", "Moon", 86, 12, 1.5, 40, 12, "Fly", { "5a55de", "ffe27a" }, "It swims through the stars.", { Fly = 10 }),
 	a("Reindeer", "Reindeer", "Any", 76, 12, 0.85, 22, 7, "Lope", { "a9713f", "f6e6cb" }, "Late for work. Take the sleigh.", { Hop = 1.6, Rare = true, Season = true }),
+	a("Horse", "Horse", "Meadow", 58, 13, 0.95, 1, 7, "Gallop", { "4a2b1c", "6b4230" }, "The one you should learn on."),
+	a("Squirrel", "Squirrel", "Meadow", 60, 8, 0.85, 1, 6, "Bounce", { "d9702a", "fff0dc" }, "It thinks you are an acorn.", { Hop = 2.4, Sway = 6 }),
+	a("Skunk", "Skunk", "Meadow", 52, 7, 0.9, 2, 7, "Trot", { "2b2833", "fbf8f2" }, "Do not make it mad. Really.", { Trick = "Stink" }),
+	a("Scarecrow", "Scarecrow", "Meadow", 55, 11, 1.0, 3, 7, "Bounce", { "f0c44e", "c98f2e" }, "It was not supposed to move.", { Hop = 2.2, Pole = true }),
+	a("Cat", "Cat", "City", 62, 8, 0.85, 2, 7, "Gallop", { "f29b3c", "cf7422" }, "Always lands on its feet. You too, once.", { Sway = 5, Trick = "Land" }),
+	a("Dog", "Dog", "City", 60, 13, 0.9, 2, 6, "Gallop", { "e0a668", "fff4e2" }, "Its tail wags. So do you.", { Sway = 5, Wag = true }),
+	a("Pigeon", "Pigeon", "City", 56, 10, 0.8, 2, 6, "Biped", { "8d97ad", "2c3040" }, "Runs until it sees bread.", { Hop = 2, Trick = "Bread" }),
+	a("Raccoon", "Raccoon", "City", 60, 9, 0.95, 3, 7, "Gallop", { "8b8c9c", "272631" }, "Every bin is a gift.", { Trick = "Bins" }),
+	a("SkaterDog", "Skater Dog", "City", 72, 11, 1.0, 4, 7, "Skate", { "c98f58", "ff4f9a" }, "Do not grab the board.", { Drift = 0.4, Trick = "Tricks" }),
+	a("GoldenPoodle", "Golden Poodle", "City", 66, 13, 0.9, 6, 7, "Trot", { "ffd45a", "fff0a8" }, "No photos. Many photos.", { Coins = true }),
+	a("GarbageKing", "Garbage King", "City", 64, 14, 1.25, 9, 9, "Biped", { "6f8a5c", "26282c" }, "All your trash belongs to it.", { Smash = true, Arms = true, Trick = "Bins" }),
+	a("Cheetah", "Cheetah", "Savanna", 86, 8, 1.05, 4, 8, "Gallop", { "ffc24a", "3a2a22" }, "Five great seconds.", { Trick = "Sprint" }),
+	a("Hippo", "Hippo", "Savanna", 58, 12, 1.25, 5, 7, "Trot", { "9a86b8", "6d5a8c" }, "The tail is a propeller. Sorry.", { Smash = true, Wag = true }),
+	a("Lemur", "Lemur", "Jungle", 68, 10, 0.85, 6, 8, "Bounce", { "f4f2ee", "2b2a33" }, "Jumps over it. All of it.", { Hop = 2.6, Trick = "Hurdle" }),
+	a("Chameleon", "Chameleon", "Jungle", 60, 11, 1.05, 8, 7, "Crawl", { "6fd04a", "ffb03a" }, "You are holding nothing. Maybe.", { Trick = "Blend" }),
+	a("Clownfish", "Clownfish", "Reef", 68, 11, 0.85, 7, 6, "Swim", { "ff8426", "fffdf6" }, "Lost. Again.", { Sway = 4 }),
+	a("Turtle", "Turtle", "Reef", 58, 16, 1.0, 7, 7, "Swim", { "6cc26a", "459a52" }, "Slowest here. Hardest too.", { Smash = true }),
+	a("Seahorse", "Seahorse", "Reef", 66, 11, 0.9, 8, 6, "Swim", { "ffb93a", "e88a1c" }, "A horse. Sort of.", { Hop = 2 }),
+	a("Lobster", "Lobster", "Reef", 70, 8, 1.1, 8, 7, "Swim", { "b52f24", "ff9a5e" }, "Both claws are busy. Lucky you.", { Kick = true, Sway = 5 }),
+	a("Pufferfish", "Pufferfish", "Reef", 64, 7, 1.1, 9, 6, "Swim", { "ffd84a", "ff9a3c" }, "Round one: small. Round two: not.", { Trick = "Puff" }),
+	a("ThresherShark", "Thresher Shark", "Reef", 78, 8, 1.25, 10, 10, "Swim", { "4f6a9a", "d9e6ff" }, "The tail does all the work.", { Trick = "Whip" }),
+	a("Mermaid", "Mermaid", "Reef", 72, 14, 0.95, 12, 8, "Swim", { "1fc4b2", "ff7ac6" }, "Her song brings the whole reef.", { Kick = true, Arms = true, Coins = true, Trick = "Song" }),
+	a("Kraken", "Kraken Jr.", "Reef", 68, 12, 1.4, 15, 11, "Swim", { "4a349c", "ff6fb0" }, "Only eight arms. Still growing.", { Smash = true, Arms = true, Trick = "Ink" }),
+	a("Walrus", "Walrus", "Snow", 64, 14, 1.2, 10, 7, "Flop", { "a8735c", "33232a" }, "Give it ice and get out of the way.", { Smash = true, Drift = 0.45 }),
+	a("Yeti", "Yeti", "Snow", 70, 11, 1.4, 16, 8, "Biped", { "f4fbff", "6fb7ea" }, "Nobody has a sharp photo of it.", { Smash = true, Arms = true, Hop = 1.8 }),
+	a("EggThief", "Egg Thief", "Dino", 88, 9, 1.05, 16, 7, "Biped", { "b45ccf", "ffd84a" }, "Not its egg. Not yours either.", { Trick = "Egg" }),
+	a("Spinosaurus", "Spinosaurus", "Dino", 76, 9, 1.45, 19, 11, "Biped", { "2f9e8c", "ff8a3c" }, "Half boat, half problem.", { Smash = true }),
+	a("Brachiosaurus", "Brachiosaurus", "Dino", 60, 18, 1.5, 22, 14, "Trot", { "7fb84e", "3f6f2c" }, "The tail arrives a minute later.", { Smash = true }),
+	a("WindUpMouse", "Wind Up Mouse", "Toy", 82, 9, 1.0, 21, 7, "Roll", { "ff9ab0", "ffc2d0" }, "Runs until the key stops.", { Sway = 6, Key = true, Trick = "Key" }),
+	a("RockingHorse", "Rocking Horse", "Toy", 80, 12, 1.05, 21, 7, "Rock", { "e2453e", "ffd23c" }, "Going nowhere, very fast.", { Hop = 1.8 }),
+	a("RubberShark", "Rubber Shark", "Toy", 84, 10, 1.1, 22, 8, "Swim", { "5cc0f0", "2f94d0" }, "Squeaks when you hold on.", { Hop = 2.2, Trick = "Squeak" }),
+	a("ToyTrain", "Toy Train", "Toy", 80, 16, 1.2, 23, 9, "Roll", { "c5cfe4", "4fc46a" }, "You are the last wagon.", { Smash = true }),
+	a("YoYo", "Yo-Yo", "Toy", 86, 9, 1.15, 24, 10, "Roll", { "fff4fb", "4fd2ff" }, "It goes. It comes back.", { Trick = "Yo" }),
+	a("BalloonDog", "Balloon Dog", "Toy", 82, 8, 0.8, 26, 7, "Bounce", { "ff4fa6", "ffd6ec" }, "Do not squeeze.", { Hop = 2.6, Trick = "Float" }),
+	a("GameConsole", "Game Console", "Toy", 84, 12, 1.2, 27, 9, "Biped", { "1f2233", "ffd23c" }, "Never pull out the cable.", { Arms = true, Coins = true }),
+	a("ClawMachine", "Claw Machine", "Toy", 80, 13, 1.35, 31, 9, "Biped", { "c5cfe4", "ff4fa0" }, "For once, the claw has you.", { Smash = true, Arms = true, Trick = "Claw" }),
+	a("AstroMonkey", "Astro Monkey", "Moon", 86, 10, 1.0, 26, 8, "Biped", { "f2f4fb", "ff7a3d" }, "That is its air hose. Easy.", { Hop = 2.8, Arms = true }),
+	a("MoonRover", "Moon Rover", "Moon", 82, 999, 1.1, 27, 8, "Roll", { "ffffff", "ff5a4a" }, "Still sending photos home."),
+	a("JellyAlien", "Jelly Alien", "Moon", 80, 10, 1.05, 30, 7, "Bounce", { "6df0a4", "b06bff" }, "Pull harder and there are two.", { Hop = 2.2, Trick = "Split" }),
+	a("CometFox", "Comet Fox", "Moon", 98, 8, 1.35, 42, 9, "Gallop", { "2c3a86", "4fd2ff" }, "Make a wish. Then hold on.", { Coins = true, Trick = "Comet" }),
+	a("LittleImp", "Little Imp", "Myth", 90, 7, 1.1, 46, 8, "Biped", { "ea4438", "ffb03a" }, "Small. Loud. Yours now.", { Sway = 9 }),
+	a("Basilisk", "Basilisk", "Myth", 88, 9, 1.35, 46, 11, "Slither", { "5fa04a", "ffe03d" }, "Look at the tail. Only the tail.", { Trick = "Stone", Sway = 6 }),
+	a("Nekomata", "Nekomata", "Myth", 96, 8, 1.2, 52, 8, "Gallop", { "35304a", "ff7a3d" }, "Two tails. Pick one.", { Hop = 2.2, Trick = "Land" }),
+	a("Griffin", "Griffin", "Myth", 94, 10, 1.4, 54, 9, "Gallop", { "e0a94a", "8a5a30" }, "Runs first. Then it remembers the wings.", { Trick = "Glide" }),
+	a("Manticore", "Manticore", "Myth", 92, 7, 1.5, 55, 10, "Gallop", { "8a3fae", "c94fd8" }, "Wrong end. Very wrong end.", { Smash = true }),
+	a("JadeLion", "Jade Lion", "Myth", 88, 15, 1.45, 56, 8, "Gallop", { "4fd0a2", "ffcf3a" }, "It stood still for a thousand years.", { Smash = true }),
+	a("Kitsune", "Kitsune", "Myth", 100, 10, 1.3, 66, 9, "Gallop", { "fff8f0", "ff8f45" }, "Nine tails. You found the right one.", { Hop = 2, Coins = true }),
+	a("Phoenix", "Phoenix", "Myth", 98, 11, 1.4, 70, 11, "Fly", { "f0432e", "ffd83c" }, "Falls once. Gets up burning.", { Fly = 10, Trick = "Rebirth" }),
+	a("Hydra", "Hydra", "Myth", 86, 13, 1.65, 72, 12, "Trot", { "45a862", "b8f56a" }, "Three heads. None agree where to go.", { Smash = true, Necks = true, Sway = 7 }),
+	a("WorldSerpent", "World Serpent", "Myth", 92, 16, 1.6, 120, 14, "Slither", { "2f8c9c", "ffd23c" }, "It goes around the world. Now so do you.", { Smash = true, Coins = true, Rare = true, Home = "Myth" }),
 }
 
 local Animals = { List = list, ByName = {} :: { [string]: Info }, Index = {} :: { [string]: number } }

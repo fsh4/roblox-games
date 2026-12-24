@@ -20,7 +20,7 @@ FALL = (0, 10)
 CIRCLE = (0, 72, 18)
 # pen fronts: centre x, z, yaw; the gate looks along -z. The first pens given out are the ones next to the road
 PENS = [(s * (STEP * k + 38), FRONT, 0) for k in range(3) for s in (-1, 1)]
-GATES = dict(Savanna=(-108, 25, 180), Jungle=(108, 25, 180), Snow=(-146, 25, 180), Dino=(146, 25, 180), Moon=(-184, 25, 180))
+GATES = dict(City=(-93, 25, 180), Savanna=(-120, 25, 180), Jungle=(-147, 25, 180), Reef=(-174, 25, 180), Snow=(93, 25, 180), Dino=(120, 25, 180), Toy=(147, 25, 180), Moon=(174, 25, 180), Myth=(201, 25, 180))
 GATE = .72
 SHOP = .74
 # walk-in frames in front of the counters: x, z, half width, half depth
@@ -171,7 +171,7 @@ PLACES = [
     ("Bush", 40, 62, 0, .8), ("Flowers", 34, 72, 30, .9), ("Flowers", 45, 74, 80, .8), ("Bench", 40, 54, 180, .8),
     ("Hay", 200, 62, 30, .8), ("Hay", 206, 78, 100, .7), ("Oak", 204, 94, 0, .75),
 ] + both([
-    ("Lantern", 22, 102, 0, .7), ("Lantern", 58, 102, 0, .7), ("Lantern", 88, 102, 0, .7), ("Lantern", 128, 102, 0, .7), ("Lantern", 158, 102, 0, .7), ("Lantern", 27, 51, 180, .7), ("Lantern", 88, 30, 180, .7), ("Lantern", 127, 30, 180, .7), ("Lantern", 165, 30, 180, .7),
+    ("Lantern", 22, 102, 0, .7), ("Lantern", 58, 102, 0, .7), ("Lantern", 88, 102, 0, .7), ("Lantern", 128, 102, 0, .7), ("Lantern", 158, 102, 0, .7), ("Lantern", 27, 51, 180, .7), ("Lantern", 106.5, 40, 180, .7), ("Lantern", 133.5, 40, 180, .7), ("Lantern", 160.5, 40, 180, .7),
     ("Oak", 122, 64, 0, .8), ("Cherry", 76, 82, 0, .7), ("Bench", 70, 64, 90, .8), ("Bench", 98, 74, 0, .8), ("Flowers", 106, 58, 0, .9), ("Bush", 132, 84, 30, .8), ("Rock", 60, 90, 0, .5), ("Flowers", 60, 74, 50, .8), ("Flowers", 57, 62, 20, .8), ("Flowers", 142, 62, 30, .9), ("Bush", 146, 76, 0, .7), ("Cherry", 172, 70, 0, .75), ("Flowers", 160, 62, 60, .9), ("Rock", 160, 86, 20, .5), ("Bush", 184, 58, 40, .75), ("Flowers", 188, 72, 10, .9),
     # the strips between the pens
     *((n, x + d, z + e, yaw, s) for x in (73, 143) for n, d, z, e, yaw, s in (
@@ -236,7 +236,7 @@ def audit(f, size):
 SOLID = dict(
     Oak=[(0, 8, 0, 4, 16, 4)], Cherry=[(0, 8, 0, 4, 16, 4)], Autumn=[(0, 8, 0, 4, 16, 4)], Pine=[(0, 8, 0, 4, 16, 4)], GiantTree=[(0, 20, 0, 16, 40, 16)],
     ShopGloves="all", ShopTrade="all", LedgerPen="all", LedgerBest="all", LedgerLuck="all", Rock="all", Hay="all", Barn="all", Windmill="all", Tent="all", Fence="all", Signpost="all", Bench="all",
-    PortalSavanna="all", PortalJungle="all", PortalSnow="all", PortalDino="all", PortalMoon="all", Cannon="all", Lantern=[(0, 7, 0, 2, 14, 2)], Mushroom="all",
+    PortalSavanna="all", PortalJungle="all", PortalSnow="all", PortalDino="all", PortalMoon="all", PortalCity="all", PortalReef="all", PortalToy="all", PortalMyth="all", Cannon="all", Lantern=[(0, 7, 0, 2, 14, 2)], Mushroom="all",
     Podium=[(0, .4, 0, 25.6, .8, 25.6), (0, 1.2, 0, 19, 2.4, 19), (0, 2, 0, 15.6, 4, 15.6)], GateMeadow=[(35.4, 14, 0, 8, 28, 8), (-35.4, 14, 0, 8, 28, 8)], Ferris="all",
 )
 
@@ -337,6 +337,7 @@ if __name__ == "__main__":
     import props2
     import props3
     import props4
+    import props6
     import vox
     from sheet import TMP, cf, shoot
     t = time.time()
@@ -348,6 +349,7 @@ if __name__ == "__main__":
     allp = dict(props1.ALL, **props2.ALL)
     allp.update(props3.ALL)
     allp.update(props4.ALL)
+    allp.update({k: v for k, v in props6.ALL.items() if k[:6] == 'Portal'})
     rows = layout(f)
     names = {r[0] for r in rows} | set(props4.ALL) | {"Balloon"}
     models = {n: allp[n]() for n in names}
@@ -376,7 +378,7 @@ if __name__ == "__main__":
     parts = [dict(t="box", s=[SIDE * 2, 1, 8], c=[0, -1.2, 212, 1, 0, 0, 0, 1, 0, 0, 0, 1], k=water), dict(t="box", s=[38, 1, 22], c=[0, -1.2, 210, 1, 0, 0, 0, 1, 0, 0, 0, 1], k=water)]
     for x, w, z, k in FALLS:
         parts.append(dict(t="box", s=[w, HILL + 1.4, 1], c=[x, HILL / 2 - 1.2, BACK - z, 1, 0, 0, 0, 1, 0, 0, 0, 1], k=[int(k[q:q + 2], 16) / 255 for q in (0, 2, 4)]))
-    views = [("h1", (0, 14, 98), (0, 6, 24), 70), ("h2", (0, 14, 50), (0, 6, 140), 70), ("h4", (0, 235, -100), (0, 0, 128), 62), ("h3", (-84, 66, 8), (12, 0, 164), 70),
+    views = [("hg", (0, 60, 130), (0, 6, 24), 100), ("h1", (0, 14, 98), (0, 6, 24), 70), ("h2", (0, 14, 50), (0, 6, 140), 70), ("h4", (0, 235, -100), (0, 0, 128), 62), ("h3", (-84, 66, 8), (12, 0, 164), 70),
              ("h5", (-110, 12, 84), (-180, 6, 68), 70), ("h6", (40, 10, 100), (80, 6, 34), 70), ("h7", (-38, 12, 96), (-38, 3, 148), 65), ("h8", (20, 12, 104), (48, 4, 60), 65), ("h9", (0, 8, 160), (0, 9, 222), 70), ("h0", (40, 34, 200), (116, 44, 254), 70)]
     if len(sys.argv) > 2:
         views = [v for v in views if v[0] in sys.argv[2:]]

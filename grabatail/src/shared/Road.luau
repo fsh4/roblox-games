@@ -1,9 +1,10 @@
 --!strict
+local Riddles = require(script.Parent.Riddles)
 local Worlds = require(script.Parent.Worlds)
 
 local LENGTH, BEND, HILL = 200, 32, 12
 
-export type Item = { Kind: string, S: number, U: number, Y: number, Key: number, Name: string?, Half: number, Who: number?, Phase: number? }
+export type Item = { Kind: string, S: number, U: number, Y: number, Key: number, Name: string?, Half: number, Who: number?, Phase: number?, Move: string? }
 export type Piece = { Index: number, World: number, Id: string, Kind: string, X: number, S: number }
 
 local Road = {}
@@ -14,6 +15,8 @@ local ids = { "A1", "A2", "B", "C", "D" }
 local powers = { "Magnet", "Purse", "Helmet", "Balloon" }
 local BUSY = { 1.15, 1.1, 0.5 }
 local ROLL = 17
+local CARS = { "CarRed", "CarBlue", "CarTaxi" }
+local WAIT, CROSS, CURB = 3.2, 1.9, 40
 
 function Road.new(seed: number)
 	return setmetatable({ Seed = seed, Pieces = {} :: { Piece }, Lists = {} :: { [number]: { Item } } }, Road)
@@ -75,7 +78,19 @@ local function add(list: { Item }, index: number, kind: string, s: number, u: nu
 end
 
 function Road.where(item: Item, clock: number): number
+	if item.Move == "Car" then
+		local t = (clock + (item.Phase :: number)) % ((WAIT + CROSS) * 2)
+		local back = t >= WAIT + CROSS
+		local part = math.clamp((t % (WAIT + CROSS) - WAIT) / CROSS, 0, 1)
+		local u = -CURB + 2 * CURB * part * part * (3 - 2 * part)
+		return if back then -u else u
+	end
 	return if item.Phase then ROLL * math.sin(clock * 1.15 + item.Phase) else item.U
+end
+
+function Road.light(item: Item, clock: number): (boolean, number)
+	local t = (clock + (item.Phase :: number)) % (WAIT + CROSS)
+	return t < WAIT - 0.6, if t < WAIT - 0.6 then WAIT - 0.6 - t else WAIT + CROSS - t
 end
 
 local function lane(rng: Random): number
@@ -104,7 +119,10 @@ function Road.items(self: Road, index: number): { Item }
 	local honey = 0.7 + 0.08 * (1 - 0.6 * deep)
 	local alone = honey + 0.22 * deep * 0.55
 	local gift = if index % 5 == 4 then "Chest" elseif index % (if deep > 0.45 then 4 else 2) == 0 and index > 1 then "Power" else nil
-	local rolls = index > 3 and index % 3 == 1
+	local cars = world.Name == "City" and index % 2 == 0
+	local tiles = world.Name == "Toy" and index % 3 == 2
+	local riddle = world.Name == "Myth" and index % 3 == 2
+	local rolls = index > 3 and index % 3 == 1 and not cars
 	for slot = 0, slots - 1 do
 		local s = piece.S + 24 + slot * 36 + rng:NextNumber(-4, 4)
 		local roll = rng:NextNumber()
@@ -116,7 +134,25 @@ function Road.items(self: Road, index: number): { Item }
 				add(list, index, "Coin", at + i * 5, math.clamp(u + math.sin(i / 5 * math.pi) * bend, -23, 23), 0, 0)
 			end
 		end
-		if early and slot < 3 then
+		if cars and slot == 3 then
+			local phase = rng:NextNumber() * 10
+			for side = 0, 1 do
+				add(list, index, "Rock", piece.S + 134 + side * 13, 0, 0, 8.6, CARS[rng:NextInteger(1, #CARS)])
+				list[#list].Move = "Car"
+				list[#list].Phase = phase + side * (WAIT + CROSS)
+			end
+		elseif cars and slot == 4 then
+			row(piece.S + 162, 0, rng:NextInteger(-1, 1) * 10)
+		elseif tiles and slot > 0 then
+			local side = if slot % 2 == 0 then 1 else -1
+			add(list, index, "Rock", piece.S + 20 + slot * 40, side * 15, 0, 12.4, "Domino")
+			list[#list].Move = "Fall"
+			row(piece.S + 6 + slot * 40, side * -13, 0)
+		elseif riddle and slot == 3 then
+			row(piece.S + 124, 0, 0)
+		elseif riddle and slot == 4 then
+			add(list, index, "Riddle", piece.S + 176, 0, 0, 0, if rng:NextNumber() < 0.5 then "Left" else "Right", rng:NextInteger(1, #Riddles))
+		elseif early and slot < 3 then
 			row(s, if slot == 0 then 0 elseif slot == 1 then -9 else 9, 0)
 		elseif early and slot == 3 then
 			add(list, index, "Hitch", s, 0, 0, 0, nil, rng:NextInteger(1, 12))
@@ -133,7 +169,7 @@ function Road.items(self: Road, index: number): { Item }
 			local u = lane(rng)
 			rock(s, u)
 			local other = if u > 0 then u - 16 else u + 16
-			if rng:NextNumber() < 0.25 * piece.World then
+			if rng:NextNumber() < math.min(0.95, 0.15 * piece.World) then
 				rock(s + rng:NextNumber(-2, 2), if math.abs(u) < 1 then 18 else -u)
 			end
 			row(s - 12, other, 0)

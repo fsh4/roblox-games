@@ -3,6 +3,7 @@ local Play = require("./play")
 local args = require("@lune/process").args
 local shared = Play.shared
 local Grip, Worlds, Catch, Cart, Config, Layout, Animals = shared("Grip"), shared("Worlds"), shared("Catch"), shared("Cart"), shared("Config"), shared("Pens"), shared("Animals")
+local Stations = shared("Stations")
 local gloves = shared("Gloves").List
 local skill, hours, from, to = tonumber(args[1]), tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
 local loud = args[5] == "loud"
@@ -35,7 +36,7 @@ for seed = from, to do
 		for s = start, sim.Top, 50 do
 			p.trained += Grip.train(s, s + 50)
 		end
-		p.trained += train * Config.Train.Gain[p.bar] / Config.Train.Beat * 1.3
+		p.trained += train * Config.Train.Gain[p.bar] / Stations.beat(p.bar).Slow * 1.3
 		p.coins += sim.Coins + Catch.total(p.pets) * spent
 		p.best = math.max(p.best, sim.Top)
 		while p.world < Worlds.at(p.best) do

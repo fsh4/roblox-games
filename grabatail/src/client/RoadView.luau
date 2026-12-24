@@ -13,13 +13,15 @@ local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Signs = require(script.Parent.Signs)
 local Store = require(script.Parent.Store)
+local Cue = require(script.Parent.UI.Cue)
+local Icons = require(script.Parent.UI.Icons)
 local Theme = require(script.Parent.UI.Theme)
 local Water = require(script.Parent.Water)
 
 local RoadView = {}
 
 type Chunk = { Folder: Folder, Parts: { BasePart }, Offsets: { CFrame }, Todo: { any }, World: string, Id: string }
-type Thing = { Item: Road.Item, Part: MeshPart?, Lid: MeshPart?, Buddy: Buddy.Buddy?, Name: string, Base: CFrame, Spin: number }
+type Thing = { Item: Road.Item, Part: MeshPart?, Lid: MeshPart?, Buddy: Buddy.Buddy?, Name: string, Base: CFrame, Spin: number, Step: ((number, number) -> ())?, Free: (() -> ())? }
 type Post = { Name: string, Part: MeshPart, Board: BasePart? }
 type Slot = { Index: number, Chunk: Chunk, Things: { Thing }, Posts: { Post } }
 
@@ -36,6 +38,7 @@ local pieces: { [string]: { [string]: MeshPart } } = {}
 local clock = 0
 RoadView.Folder = folder
 RoadView.Ahead = 4
+RoadView.Thud = nil :: ((Vector3) -> ())?
 local EDGE, FLAG = 33, 29
 local WHEEL = 5
 
@@ -113,8 +116,121 @@ local function origin(piece: Road.Piece): CFrame
 	return CFrame.new(piece.X, 0, -piece.S)
 end
 
+local LIGHTS = { Vector3.new(11.1, 16.2, 1.5), Vector3.new(11.1, 10.2, 1.5) }
+local RED, GREEN, DARK = Util.hex("ff3b30"), Util.hex("35e04a"), Util.hex("3a3040")
+
+local function car(road: Road.Road, item: Road.Item): Thing
+	local name = item.Name :: string
+	local part = Models.take(name, extras)
+	local lamp: MeshPart? = nil
+	local bulbs: { Part } = {}
+	local stand = road:frame(item.S - 9, -30) * CFrame.Angles(0, math.pi, 0)
+	if item.S % Road.Length < 140 then
+		local post = Models.take("TrafficLight", extras)
+		stand = road:frame(item.S - 9, 30) * CFrame.Angles(0, math.pi, 0)
+		post.CFrame = stand * Models.offset("TrafficLight", 1)
+		lamp = post
+		for index, at in LIGHTS do
+			local bulb = Instance.new("Part")
+			bulb.Shape = Enum.PartType.Ball
+			bulb.Anchored = true
+			bulb.CanCollide, bulb.CanTouch, bulb.CanQuery, bulb.CastShadow = false, false, false, false
+			bulb.Size = Vector3.one * 2.5
+			bulb.Material = Enum.Material.Neon
+			bulb.CFrame = stand * CFrame.new(at.X, at.Y, -at.Z)
+			bulb.Parent = extras
+			bulbs[index] = bulb
+		end
+	end
+	local was, face = Road.where(item, 0), 1
+	return {
+		Item = item, Name = name, Part = part, Base = road:frame(item.S, 0), Spin = 0,
+		Step = function(_, now)
+			local u = Road.where(item, now)
+			if math.abs(u - was) > 1e-3 then
+				face = if u > was then 1 else -1
+			end
+			local bob = if u ~= was then math.sin(now * 30) * 0.12 else 0
+			was = u
+			Mover.put(part, road:frame(item.S, u, bob) * CFrame.Angles(0, -face * math.pi / 2, 0) * Models.offset(name, 1))
+			if bulbs[1] then
+				local go = Road.light(item, now)
+				bulbs[1].Color = if go then DARK else RED
+				bulbs[2].Color = if go then GREEN else DARK
+			end
+		end,
+		Free = function()
+			if lamp then
+				Models.give("TrafficLight", lamp)
+			end
+			for _, bulb in bulbs do
+				bulb:Destroy()
+			end
+		end,
+	}
+end
+
+local function domino(road: Road.Road, item: Road.Item): Thing
+	local part = Models.take("Domino", extras)
+	local side = if item.U > 0 then 1 else -1
+	local fallen = false
+	return {
+		Item = item, Name = "Domino", Part = part, Base = road:frame(item.S, item.U), Spin = 0,
+		Step = function(gap)
+			local t = math.clamp((165 - gap) / 60, 0, 1)
+			local turn = if t < 0.86 then (t / 0.86) ^ 2.6 else 1 - math.sin((t - 0.86) / 0.14 * math.pi) * 0.05
+			if t >= 0.86 and not fallen then
+				fallen = true
+				if RoadView.Thud and gap > 20 then
+					RoadView.Thud(road:point(item.S, item.U, 1))
+				end
+			end
+			Mover.put(part, road:frame(item.S, side * 28) * CFrame.Angles(0, 0, side * turn * math.pi / 2) * CFrame.new(side * 2, 0, 0) * CFrame.Angles(0, math.pi / 2, 0) * Models.offset("Domino", 1))
+		end,
+	}
+end
+
+local function riddle(road: Road.Road, item: Road.Item): Thing
+	local parts: { Instance } = {}
+	local _, a, b = Cue.names(item.Who :: number, item.Name :: string)
+	for index, name in { a, b } do
+		local at = road:frame(item.S, if index == 1 then -12.4 else 12.4)
+		local gate = Models.clone("Torii", 0.66)
+		gate.CFrame = at * Models.offset("Torii", 0.66)
+		gate.Parent = extras
+		local board = Instance.new("BillboardGui")
+		board.Size = UDim2.fromScale(12, 12)
+		board.StudsOffsetWorldSpace = Vector3.new(0, 12, 0)
+		board.LightInfluence = 0
+		board.MaxDistance = 700
+		board.Adornee = gate
+		local face = Instance.new("ImageLabel")
+		face.BackgroundTransparency = 1
+		face.Size = UDim2.fromScale(1, 1)
+		face.Parent = board
+		Icons.set(face, Icons.animal(name, 1))
+		board.Parent = gate
+		table.insert(parts, gate)
+	end
+	return {
+		Item = item, Name = "Riddle", Base = road:frame(item.S, 0), Spin = 0,
+		Free = function()
+			for _, part in parts do
+				part:Destroy()
+			end
+		end,
+	}
+end
+
 local function make(road: Road.Road, item: Road.Item): Thing?
 	local base = road:frame(item.S, item.U, item.Y)
+	if item.Move == "Car" then
+		return car(road, item)
+	elseif item.Move == "Fall" then
+		return domino(road, item)
+	elseif item.Kind == "Riddle" then
+		return riddle(road, item)
+	end
 	if item.Kind == "Coin" then
 		return { Item = item, Name = "Coin", Part = Models.take("Coin", extras), Base = base * CFrame.new(0, 2.6, 0), Spin = item.S * 0.05 }
 	elseif item.Kind == "Honey" then
@@ -138,7 +254,12 @@ end
 
 local function spawn(road: Road.Road, item: Road.Item): Thing?
 	local thing = make(road, item)
-	if thing and thing.Part then
+	if thing and thing.Step then
+		if thing.Part then
+			thing.Part.CFrame = far
+		end
+		thing.Step(300, clock)
+	elseif thing and thing.Part then
 		if thing.Lid then
 			thing.Part.CFrame = thing.Base * Models.offset(thing.Name, 1)
 			thing.Lid.CFrame = thing.Base * Models.hinge("LuckyChest_Lid", 1, 0)
@@ -154,6 +275,9 @@ local function spawn(road: Road.Road, item: Road.Item): Thing?
 end
 
 local function drop(thing: Thing)
+	if thing.Free then
+		thing.Free()
+	end
 	if thing.Part then
 		Models.give(thing.Name, thing.Part)
 		if thing.Lid then
@@ -305,7 +429,9 @@ function RoadView.step(s: number, dt: number, road: Road.Road?, now: number?)
 		for _, thing in slot.Things do
 			local gap = thing.Item.S - s
 			if gap > -30 and gap < 420 then
-				if thing.Name == "Coin" then
+				if thing.Step then
+					thing.Step(gap, now or clock)
+				elseif thing.Name == "Coin" then
 					Mover.put(thing.Part :: MeshPart, thing.Base * CFrame.Angles(0, clock * 3.4 + thing.Spin, 0))
 				elseif thing.Name == "Honey" then
 					Mover.put(thing.Part :: MeshPart, thing.Base * CFrame.new(0, math.sin(clock * 3) * 0.4 + 0.4, 0) * CFrame.Angles(0, clock * 1.6, 0))

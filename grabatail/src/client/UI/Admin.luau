@@ -74,7 +74,7 @@ end
 
 local own = page("Player")
 local values: { [string]: TextLabel } = {}
-local VALUES = { { "Coins", "Give coins", "Coins", "10K" }, { "SetCoins", "Set coins", "Coins", "2.5M" }, { "SetGrip", "Trained grip", "Trained", "500" }, { "SetBest", "Best metres", "Best", "9000" }, { "SetRebirths", "Rebirths", "Rebirths", "0 to 10" }, { "SetSlots", "Pen slots", "Slots", "6 to 18" }, { "SetBar", "Train bar", "Bar", "1 to 6" } }
+local VALUES = { { "Coins", "Give coins", "Coins", "10K" }, { "SetCoins", "Set coins", "Coins", "2.5M" }, { "SetGrip", "Trained grip", "Trained", "500" }, { "SetBest", "Best metres", "Best", "9000" }, { "SetRebirths", "Rebirths", "Rebirths", "0 to 10" }, { "SetSlots", "Pen slots", "Slots", "6 to 18" }, { "SetBar", "Train tool", "Bar", "1 to 19" } }
 for index, row in VALUES do
 	local y = (index - 1) * 88
 	label(own, row[2], 8, y, 280)
@@ -118,6 +118,25 @@ kick = push(own, "Kick from server", "Red", 910, 480, 490, function()
 	else
 		sure = 0
 		act("Kick")
+	end
+end)
+
+local wiping, whose = 0, target
+local wipe: Kit.Button
+wipe = push(own, "Reset ALL data", "Red", 910, 384, 490, function()
+	local now = os.clock()
+	if now - wiping < 0.6 then
+		return
+	elseif now - wiping > 4 or whose ~= target then
+		wiping, whose = now, target
+		wipe.Say("Sure? Everything is lost")
+		task.delay(4, function()
+			wiping = 0
+			wipe.Say("Reset ALL data")
+		end)
+	else
+		wiping = 0
+		act("Wipe", "RESET")
 	end
 end)
 
@@ -201,9 +220,9 @@ label(event, "Seconds", 8, 0, 200)
 choice(event, { { 30, "30" }, { 60, "60" }, { 120, "120" }, { 300, "300" }, { 600, "600" }, { 1800, "1800" } }, 220, 0, 150, "Blue", function(value)
 	span = value
 end, 120)
-local LOOKS = { "Lime", "Yellow", "Pink" }
+local LOOKS = { "Lime", "Yellow", "Pink", "Purple", "Orange" }
 for index, kind in Stampede.Kinds do
-	push(event, kind.Name, LOOKS[index], 8 + (index - 1) * 466, 100, 452, function()
+	push(event, string.match(kind.Name, "^%a+") or kind.Name, LOOKS[index], 8 + (index - 1) * 279, 100, 269, function()
 		act("Event", index, span)
 	end, 118)
 end
@@ -212,6 +231,12 @@ push(event, "Stop events", "Red", 8, 236, 452, function()
 end, 90)
 push(event, "Back to normal", "Dark", 474, 236, 452, function()
 	act("Clear")
+end, 90)
+push(event, "Release", "Teal", 940, 236, 220, function()
+	act("Release")
+end, 90)
+push(event, "Sleeper", "Blue", 1170, 236, 220, function()
+	act("Nap")
 end, 90)
 label(event, "Message to everyone", 8, 356, 700)
 local message = Kit.input(event, "Message", "Write here", 1100, 90, UDim2.fromOffset(8, 430), 44)

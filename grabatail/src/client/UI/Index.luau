@@ -163,7 +163,7 @@ fill = function()
 end
 
 local rows: { Tabs.Row } = {}
-local faces: { [string]: { string } } = { Meadow = { "Pig", "Lime" }, Savanna = { "Lion", "Orange" }, Jungle = { "Tiger", "Teal" }, Snow = { "Penguin", "Blue" }, Dino = { "TRex", "Purple" }, Moon = { "StarWhale", "Dark" } }
+local faces: { [string]: { string } } = { Meadow = { "Pig", "Lime" }, Savanna = { "Lion", "Orange" }, Jungle = { "Tiger", "Teal" }, Snow = { "Penguin", "Blue" }, Dino = { "TRex", "Purple" }, City = { "SkaterDog", "Grey" }, Reef = { "Clownfish", "Teal" }, Toy = { "YoYo", "Pink" }, Moon = { "StarWhale", "Dark" }, Myth = { "Phoenix", "Red" } }
 for _, info in Worlds.List do
 	local face = faces[info.Name]
 	if face then

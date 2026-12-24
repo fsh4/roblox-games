@@ -10,10 +10,24 @@ Recordings.Songs = {
 		{ Id = 9039990196, Loud = -17.6, From = 0.15, Till = 136.5 },
 		{ Id = 9039993970, Loud = -16.2, From = 7.95, Till = 126 },
 	},
+	Chase = { { Id = 1841463768, Loud = -10.8, From = 0, Till = 116.95, Back = 44.49 } },
 	Stampede = { { Id = 1841463768, Loud = -10.8, From = 0, Till = 116.95, Back = 44.49 } },
 	Meadow = {
 		{ Id = 9039987815, Loud = -13.2, From = 44.6, Till = 122 },
 		{ Id = 9039541555, Loud = -15.7, From = 0.35, Till = 129.5 },
+	},
+	City = { { Id = 1840434670, Loud = -17.3, From = 0, Till = 148.4 } },
+	Reef = {
+		{ Id = 1847233991, Loud = -10.6, From = 0, Till = 173.2 },
+		{ Id = 1837464924, Loud = -18.4, From = 0, Till = 97.4 },
+	},
+	Toy = {
+		{ Id = 1840204134, Loud = -12.2, From = 0, Till = 87 },
+		{ Id = 1844611874, Loud = -16.4, From = 0, Till = 163.2 },
+	},
+	Myth = {
+		{ Id = 1845973140, Loud = -10.9, From = 0, Till = 171.7 },
+		{ Id = 1845119464, Loud = -6.1, From = 0, Till = 181.4 },
 	},
 	Savanna = {
 		{ Id = 1845522694, Loud = -11.4, From = 0.38, Till = 148.5 },
@@ -97,6 +111,23 @@ Recordings.Effects = {
 	Plunge = { Id = 9120589380, From = 0, To = 3.4, Loud = -5.9 },
 	Glory = { Id = 1843035275, From = 0, To = 3.6, Loud = -15.2 },
 	Whalesong = { Id = 1837578991, From = 91, To = 94.6, Loud = -12.2 },
+	Hippo1 = { Id = 9114808462, From = 0, To = 0.9, Loud = -35 },
+	Hippo2 = { Id = 9114808462, From = 1, To = 1.75, Loud = -37.9 },
+	Hiss = { Id = 9119302978, From = 2.6, To = 4.4, Loud = -17.7 },
+	Toy1 = { Id = 9125994570, From = 0, To = 0.4, Loud = -17.6 },
+	Toy2 = { Id = 9125994773, From = 0, To = 0.4, Loud = -23.2 },
+	Train = { Id = 9120223157, From = 0.2, To = 0.8, Loud = -14.7 },
+	Whistle1 = { Id = 9119198150, From = 0, To = 1.05, Loud = -27.9 },
+	Whistle2 = { Id = 9119197920, From = 0.1, To = 1.6, Loud = -35 },
+	Winder = { Id = 9120224646, From = 0.1, To = 0.85, Loud = -26.5 },
+	Bubbles1 = { Id = 9125409816, From = 0.05, To = 1.4, Loud = -26.6 },
+	Bubbles2 = { Id = 9120310416, From = 0, To = 0.4, Loud = -27.2 },
+	Arcade1 = { Id = 9120413351, From = 0.05, To = 0.75, Loud = -28.1 },
+	Arcade2 = { Id = 9120415601, From = 0.05, To = 0.75, Loud = -28.1 },
+	Chimp = { Id = 9113794137, From = 0, To = 0.45, Loud = -20.9 },
+	Macaw = { Id = 9116332476, From = 0.8, To = 2.6, Loud = -29.6 },
+	Screech = { Id = 9117889959, From = 0.1, To = 1.7, Loud = -20.5 },
+	Chirp = { Id = 9125475743, From = 0.5, To = 2.1, Loud = -32.6 },
 	Whip = { Id = 9126229280, From = 0, To = 0.7, Loud = -13.9 },
 } :: { [string]: Effect }
 

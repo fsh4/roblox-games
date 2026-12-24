@@ -11,13 +11,16 @@ local Bubbles = require(Shared.Bubbles)
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Gloves = require(Shared.Gloves)
+local Herd = require(Shared.Herd)
 local Layout = require(Shared.Pens)
 local Powers = require(Shared.Powers)
 local Rebirth = require(Shared.Rebirth)
 local Stampede = require(Shared.Stampede)
 local Worlds = require(Shared.Worlds)
+local Boards = require(script.Parent.Boards)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
+local Naps = require(script.Parent.Naps)
 local Pens = require(script.Parent.Pens)
 local Perks = require(script.Parent.Perks)
 local Runs = require(script.Parent.Runs)
@@ -27,6 +30,7 @@ local Train = require(script.Parent.Train)
 type Act = { All: boolean?, Do: (Player, Player, any, any, any) -> any }
 
 local Admin = {}
+local LOOSE = { 2, 5, 3 }
 local AGAIN, KEEP, STRIKES, FAST = 120, 300, 3, 8
 local trusted: { [Player]: number } = {}
 local strikes: { [Player]: number } = {}
@@ -302,6 +306,23 @@ acts.Kick = { Do = function(player, who): any
 	return "kick"
 end }
 
+acts.Wipe = { Do = function(player, who, word): any
+	if word ~= "RESET" or (may(who) and who ~= player) then
+		return nil
+	end
+	if not Runs.drop(who) then
+		return nil
+	end
+	local id, name = who.UserId, who.Name
+	if not Data.reset(who) then
+		who:Kick("The data reset did not finish. Please rejoin.")
+		return nil
+	end
+	who:Kick("Your data was reset. Rejoin to start from the beginning.")
+	task.spawn(Boards.forget, id)
+	return string.format("FULL DATA RESET %s (%d)", name, id)
+end }
+
 local server: { [string]: (Player, any, any) -> any } = {}
 
 function server.Event(_, which, seconds): any
@@ -327,6 +348,29 @@ function server.AllLuck(_, times, minutes): any
 	Perks.lift(nil, x, m * 60)
 	Tell.all("Toast", if x > 1 then "Server luck x" .. x .. " for " .. m .. " min!" else "Server luck is back to normal")
 	return "server luck x" .. x .. " for " .. m .. " min"
+end
+
+function server.Release(_): any
+	local loose: number = 0
+	for rider, run in Runs.Live do
+		if run.Lead or run.Over then
+			continue
+		end
+		local pool = Herd.Pools[Worlds.at(run.S)]
+		for _ = 1, 3 do
+			local entry = pool[math.random(1, #pool)]
+			local variant = LOOSE[math.random(1, #LOOSE)]
+			serial += 1
+			run.Extra[serial] = { Name = entry.Name, Variant = variant }
+			Tell.to(rider, "Spawn", serial, entry.Name, variant)
+			loose = loose + 1
+		end
+	end
+	return if loose > 0 then string.format("released %d animals", loose :: number) else nil
+end
+
+function server.Nap(_): any
+	return if Naps.now() then "sleeping animal placed" else nil
 end
 
 function server.Say(player, text): any

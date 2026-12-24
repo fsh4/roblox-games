@@ -12,7 +12,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.dirname(HERE))
+sys.path.append(os.path.dirname(HERE))
 import check
 import skins
 import vox
@@ -96,7 +96,7 @@ def write_rigs(name, rigs):
     d = ROOT + "/src/shared/Data"
     os.makedirs(d, exist_ok=True)
     with open(f"{d}/{name}.luau", "w") as f:
-        f.write("--!strict\nreturn " + lua(rigs) + " :: { [string]: any }\n")
+        f.write("--!nonstrict\nreturn " + lua(rigs) + " :: { [string]: any }\n")
 
 
 def build(what=None):

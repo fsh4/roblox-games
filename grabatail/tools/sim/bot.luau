@@ -65,7 +65,7 @@ local function wants(bot, sim)
 				for _, item in road:items((sim.S // 200) + i) do
 					local ahead = item.S - sim.S
 					if not sim.Taken[item.Key] and ahead > -2 and ahead < 75 then
-						if item.Kind == "Rock" and math.abs(item.U - goal) < item.Half + 2 then
+						if item.Kind == "Rock" and math.abs((if item.Move == "Car" then (sim.Road :: any).where(item, sim.Clock + ahead / 70) else item.U) - goal) < item.Half + 2 then
 							value -= 5 * skill * (1.2 - ahead / 75)
 						elseif item.Kind ~= "Rock" and item.Kind ~= "Ramp" and math.abs(item.U - goal) < 4 then
 							value += 0.35

@@ -8,7 +8,7 @@ local Products, Herd, Worlds, Grip, Config, Catch = Suite.shared("Products"), Su
 local store = Config.SaveKey
 
 local a, la, pa = Suite.arrive(11, "Ada")
-check("profile and offers arrive", la.Profile and la.Offer and #la.Offer[1] == 6 and la.Profile[1].Best == 0 and la.Profile[1].Slots == 6)
+check("profile and offers arrive", la.Profile and la.Offer and #la.Offer[1] == #Worlds.List and la.Profile[1].Best == 0 and la.Profile[1].Slots == 6)
 check("first animal is the pig", la.Offer[1][1].Name == "Pig")
 check("character stands in the hub", a.Character and not a.Character.HumanoidRootPart.Anchored)
 check("leaderstats", a.leaderstats.Best.Value == 0 and a.leaderstats["Coins/s"].Value == 0)
@@ -331,7 +331,7 @@ World.run(3)
 check("shutdown saves", Engine.Stores[store].u11.Data.Coins == 4242 and Engine.Stores[store].u11.MetaData.ActiveSession == nil)
 World.run(80)
 World.within(World.serverContext, function()
-	World.server("Badges").reached(a, 8600)
+	World.server("Badges").reached(a, Worlds.List[5].From - 100)
 end)
 World.run(1)
 local badges = {}

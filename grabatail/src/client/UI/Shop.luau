@@ -24,7 +24,7 @@ local panel = Modal.new("Shop", "Shop", "Shop", 1240, 790)
 local list: ScrollingFrame = Kit.scroll(panel.Body, { Name = "List", Size = UDim2.new(1, 14, 1, 0) })
 local page = "Gloves"
 local TITLES = { Gloves = "Glove Shop", Passes = "Passes", Coins = "Coins" }
-local LOOKS = { Bare = "Grey", Garden = "Lime", Cowboy = "Orange", Boxing = "Red", Goo = "Teal", Claw = "Blue", King = "Yellow", Rainbow = "Purple" }
+local LOOKS = { Bare = "Grey", Garden = "Lime", Oven = "Red", Cowboy = "Orange", Boxing = "Red", Goo = "Teal", Diver = "Yellow", Claw = "Blue", Puppet = "Lime", King = "Yellow", Robot = "Teal", Rainbow = "Purple", Astro = "Blue", Dragon = "Purple", Phoenix = "Orange" }
 Modal.purse(panel)
 
 local function robux(price: number): string

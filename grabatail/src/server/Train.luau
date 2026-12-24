@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Bubbles = require(Shared.Bubbles)
 local Config = require(Shared.Config)
+local Stations = require(Shared.Stations)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
 local Perks = require(script.Parent.Perks)
@@ -77,10 +78,11 @@ function Train.start()
 			return
 		end
 		local now = os.clock()
-		if now - work.At < Config.Train.Quick * 0.8 then
+		local beat = Stations.beat(profile.Bar)
+		if now - work.At < beat.Quick * 0.8 then
 			return
 		end
-		work.Idle = if quick == true or player:GetAttribute("Auto") then 0 else work.Idle + math.min(now - work.At, Config.Train.Beat)
+		work.Idle = if quick == true or player:GetAttribute("Auto") then 0 else work.Idle + math.min(now - work.At, beat.Slow)
 		work.At = now
 		if work.Idle > Config.Train.Rest then
 			stop(player)

@@ -221,6 +221,182 @@ return {
 				},
 			},
 		},
+		City = {
+			A1 = {
+				kind = "A",
+				size = Vector3.new(192, 43, 200),
+				centre = Vector3.new(0, 17.5, -100),
+				props = { { "Cafe", 54.9, 4, -20.5, 118, 1.15 }, { "CityTree", 60.7, 6, -174.6, 357, 1.04 }, { "TowerC", 49.3, 4, -93.7, 41, 1.05 }, { "TowerA", -59.6, 6, -175.7, 75, 1.15 }, { "CityTree", -47.5, 2, -37.3, 70, 0.93 }, { "CityTree", 62, 6, -163.1, 136, 0.87 }, { "TowerA", -59.9, -4, -141.6, 78, 0.98 }, { "Snackcart", 46.1, 2, -185.2, 47, 0.85 }, { "CityTree", 48.6, 4, -63.3, 189, 0.87 }, { "TowerA", -41.8, 0, -71.8, 323, 0.86 }, { "CityTree", -64.5, 6, -46, 250, 1.14 }, { "CityTree", 61.5, 6, -111.9, 205, 0.97 }, { "CityTree", 45.9, 4, -138.5, 234, 0.92 }, { "TowerC", -42.5, 0, -119.1, 275, 1.12 }, { "StreetLamp", -39.1, 2, -8.3, 177, 0.95 }, { "CityTree", 40.7, 0, -129.2, 358, 0.84 }, { "CityTree", 38, 2, -162.7, 194, 0.99 }, { "CityTree", -38.1, 0, -181.3, 347, 0.88 }, { "CityTree", -39.9, 0, -147.3, 302, 1.18 }, { "CityTree", 36.2, 2, -54.2, 287, 0.85 }, { "CityTree", 37.8, 2, -41.5, 228, 0.86 }, { "StreetLamp", 37.9, 0, -147.3, 293, 0.92 }, { "StreetLamp", 45, 2, -154.1, 154, 0.9 }, { "StreetLamp", -46.7, 2, -20.6, 16, 1.06 }, { "StreetLamp", -42.6, 2, -53.7, 170, 1.18 }, { "TowerC", 91.6, 33, -65.9, 13, 0.86 }, { "CityTree", -92, 33, -180.1, 336, 0.87 }, { "TowerC", -89.3, 36, -78.9, 79, 1.03 }, { "CityTree", 77.7, 30, -45.1, 173, 1.11 }, { "TowerC", -91.3, 33, -120.9, 169, 1.04 }, { "GlassTower", 84.4, 27, -161.2, 138, 1.12 } },
+				water = {
+					at = Vector3.new(-64, -1.4, -104),
+					size = Vector3.new(74, 1, 110),
+				},
+			},
+			A2 = {
+				kind = "A",
+				size = Vector3.new(192, 43, 200),
+				centre = Vector3.new(0, 17.5, -100),
+				props = { { "GlassTower", -51.5, 4, -14.6, -125, 1.1 }, { "TowerB", -47.2, 4, -54.5, 210, 1.15 }, { "TowerC", 53.7, 4, -39.1, 295, 0.88 }, { "CityTree", 43.3, 2, -180.5, 228, 1.1 }, { "TowerA", -68.8, 6, -114.6, 295, 0.81 }, { "TowerB", 59.7, -4, -66.4, 354, 1.11 }, { "CityTree", 56, 0, -152.9, 336, 1.16 }, { "CityTree", -45.2, 2, -178.8, 274, 1.05 }, { "CityTree", -65, 6, -164.1, 226, 1.05 }, { "CityTree", -44.2, 2, -114.9, 341, 0.84 }, { "Snackcart", -63.7, 6, -37.5, 146, 1.07 }, { "CityTree", 51.1, 4, -170.8, 161, 0.86 }, { "TowerC", 42.6, 0, -137.4, 318, 0.85 }, { "Snackcart", 44.8, 2, -161.2, 335, 0.8 }, { "StreetLamp", 45.8, 2, -14.1, 291, 0.84 }, { "CityTree", 38.4, 0, -92.5, 31, 0.99 }, { "Mailbox", -44.8, 2, -143.6, 212, 1.18 }, { "StreetLamp", -40.5, 0, -159.7, 239, 1.04 }, { "StreetLamp", -37.8, 2, -34.2, 291, 1.14 }, { "CityTree", -37.1, 0, -134.8, 241, 1.07 }, { "StreetLamp", 35.9, 0, -81.6, 110, 0.95 }, { "Mailbox", 44, -4, -105, 328, 1.07 }, { "StreetLamp", -40, 2, -106.2, 66, 1.09 }, { "CityTree", -39.6, 2, -84.2, 122, 1.14 }, { "StreetLamp", 39.5, 2, -70.4, 320, 1.06 }, { "GlassTower", -79.6, 24, -11.2, 243, 1 }, { "GlassTower", 77.8, 27, -17.7, 287, 0.9 }, { "CityTree", 85, 24, -143.5, 291, 0.95 }, { "GlassTower", -83.3, 24, -153.2, 59, 0.88 }, { "TowerC", -75.1, 24, -183.7, 41, 1 }, { "GlassTower", 84.2, 30, -57.9, 333, 0.98 } },
+				water = {
+					at = Vector3.new(64, -1.4, -104),
+					size = Vector3.new(74, 1, 110),
+				},
+			},
+			B = {
+				kind = "B",
+				size = Vector3.new(224, 48, 200),
+				centre = Vector3.new(16, 24, -100),
+				props = { { "Bus", -28.9, 4, -171.1, -128, 1.1 }, { "TowerB", 61.1, 4, -39, 93, 0.98 }, { "CityTree", 71.4, 6, -73.9, 249, 1.14 }, { "TowerA", -48.5, 6, -106, 295, 1.15 }, { "Snackcart", -9.1, 2, -188, 109, 0.87 }, { "CityTree", -39.2, 2, -25.5, 56, 1.15 }, { "TowerC", 62.4, 2, -94.5, 36, 1.13 }, { "TowerA", -18.6, 2, -138, 191, 1.03 }, { "TowerA", 88.3, 4, -172.6, 295, 1.01 }, { "TowerA", 82.4, 4, -134.7, 106, 1.17 }, { "Snackcart", 45.2, 2, -16.9, 296, 0.8 }, { "TowerB", -50.1, 6, -55.1, 214, 1.14 }, { "TowerB", -58.5, 6, -12, 232, 0.96 }, { "StreetLamp", 37.7, 0, -37.2, 144, 1 }, { "StreetLamp", 54.3, 2, -68.5, 145, 0.8 }, { "StreetLamp", 77.1, 2, -189.4, 325, 0.92 }, { "CityTree", 67.1, 0, -167.1, 79, 1.18 }, { "CityTree", 44, 0, -51.9, 31, 1.14 }, { "CityTree", 67.5, 0, -154.3, 194, 1 }, { "CityTree", -29.9, 2, -80.3, 143, 1.01 }, { "Mailbox", -26.4, 2, -90.8, 267, 1.04 }, { "StreetLamp", -38, 2, -37, 230, 0.95 }, { "Mailbox", -24.2, 2, -116.5, 208, 1.06 }, { "StreetLamp", -18.5, 0, -110.9, 257, 1.04 }, { "TowerC", -83.6, 30, -17.5, 5, 0.96 }, { "CityTree", 84.1, 27, -16, 52, 0.9 }, { "TowerC", -67.2, 36, -126.9, 55, 0.85 }, { "TowerC", 107.9, 24, -190.5, 210, 1.02 }, { "GlassTower", -84.7, 36, -46.1, 101, 1.06 }, { "CityTree", -68.1, 27, -74.2, 83, 1.05 } },
+			},
+			C = {
+				kind = "C",
+				size = Vector3.new(224, 45, 200),
+				centre = Vector3.new(-16, 22.5, -100),
+				props = { { "Cafe", -59.9, 6, -32.4, -122, 1.1 }, { "TowerB", 44.3, 4, -57.9, 260, 0.96 }, { "CityTree", -52, 2, -60.5, 349, 0.86 }, { "TowerC", -58.9, 4, -73.4, 334, 0.82 }, { "TowerA", -84.7, 4, -161.7, 211, 1.06 }, { "TowerA", 21, 2, -127.2, 340, 1.11 }, { "CityTree", -69, 4, -91.5, 222, 1.12 }, { "TowerA", 20.4, 4, -157.4, 334, 0.93 }, { "TowerA", 12.8, 2, -183.3, 221, 1.03 }, { "TowerA", -77.1, 4, -118, 74, 0.94 }, { "TowerC", 55.7, 4, -25.3, 21, 0.93 }, { "Snackcart", -87.6, 10, -140.8, 247, 0.95 }, { "TowerB", 44, 6, -86.8, 172, 0.85 }, { "TowerA", -89.8, 6, -190.4, 69, 1.11 }, { "CityTree", -60.4, 2, -107.6, 358, 0.91 }, { "StreetLamp", -68.5, 2, -171, 307, 0.83 }, { "StreetLamp", 28, 4, -105.5, 161, 1.06 }, { "CityTree", -66.4, 2, -139.1, 63, 1.05 }, { "StreetLamp", 31, 2, -42.8, 357, 1.02 }, { "StreetLamp", -45.2, 2, -52.1, 318, 0.85 }, { "StreetLamp", 24.6, 2, -93.1, 157, 0.98 }, { "CityTree", -39.2, 2, -9.8, 193, 1.13 }, { "StreetLamp", -55, 2, -89.3, 40, 1.18 }, { "StreetLamp", -68.7, 0, -180.2, 323, 0.82 }, { "CityTree", 67.7, 36, -109.6, 290, 1.07 }, { "CityTree", -116.8, 33, -144.1, 51, 1.16 }, { "CityTree", -106.5, 33, -104.8, 69, 1.03 }, { "GlassTower", 81.9, 27, -15.2, 199, 1.1 }, { "TowerC", 78.9, 39, -74.6, 161, 1.15 }, { "CityTree", 57.6, 36, -157.3, 222, 1.04 } },
+			},
+			D = {
+				kind = "D",
+				size = Vector3.new(192, 43, 200),
+				centre = Vector3.new(0, 17.5, -100),
+				props = { { "TowerA", 68, 8, -63.6, 98, 1.1 }, { "TowerA", 41.7, 4, -42.8, 21, 1.06 }, { "TowerB", -43.5, 2, -17.1, 143, 0.87 }, { "TowerA", -64.2, -4, -79.3, 141, 0.98 }, { "TowerB", 63, 6, -184, 40, 0.85 }, { "TowerA", -52.9, 8, -147.5, 347, 0.9 }, { "TowerA", 53.2, 8, -145.7, 356, 1.08 }, { "TowerB", -55.3, 6, -177.2, 224, 1.17 }, { "TowerB", -57.8, 8, -39.6, 138, 0.87 }, { "TowerA", -46.4, 10, -58, 350, 0.82 }, { "CityTree", -62, 8, -128.1, 104, 1.15 }, { "CityTree", -41.8, 6, -75.5, 164, 1.01 }, { "TowerB", 63.8, 6, -17.6, 210, 0.92 }, { "Mailbox", 47.4, 6, -120.3, 53, 1.04 }, { "StreetLamp", 39.1, 6, -117.7, 276, 1.08 }, { "StreetLamp", 43, -4, -79.8, 202, 1.13 }, { "CityTree", 43.7, 2, -181.8, 67, 1.17 }, { "CityTree", 45.6, 2, -14.8, 328, 0.81 }, { "CityTree", -38.7, 6, -159.6, 37, 0.99 }, { "CityTree", -45.6, -4, -116.7, 232, 1.07 }, { "StreetLamp", 35.3, 6, -80, 310, 0.85 }, { "CityTree", 36.9, 2, -8.4, 320, 0.98 }, { "CityTree", 39, 2, -168.8, 141, 0.86 }, { "Mailbox", -34.5, 2, -181.8, 230, 0.92 }, { "GlassTower", -85.6, 27, -136.1, 81, 1 }, { "TowerC", -90.4, 36, -35.5, 2, 1.16 }, { "CityTree", -83.4, 24, -63.4, 331, 1.05 }, { "CityTree", 82.3, 27, -27.2, 244, 0.97 }, { "TowerC", 91.5, 33, -79.3, 171, 0.81 }, { "TowerC", -90.2, 33, -181.3, 293, 0.99 }, { "RoadBridgeCity", 0, 0, -100, 0, 1 } },
+				water = {
+					at = Vector3.new(0, -1.4, -100),
+					size = Vector3.new(192, 1, 78),
+				},
+			},
+		},
+		Reef = {
+			A1 = {
+				kind = "A",
+				size = Vector3.new(192, 46, 200),
+				centre = Vector3.new(0, 19, -100),
+				props = { { "Shipwreck", 55.1, 6, -55.3, 117, 1.1 }, { "CoralGold", -50.7, 4, -41.3, 8, 0.95 }, { "BrainCoral", -44.3, 2, -159.2, 207, 1.05 }, { "TubeCoral", 44.4, 2, -20.3, 305, 1.1 }, { "TubeCoral", 67.3, 10, -29.5, 250, 0.83 }, { "TubeCoral", -57.1, 4, -159, 199, 0.89 }, { "CoralGold", 60.7, 6, -126.2, 265, 0.83 }, { "SeaRock", 48.5, 4, -168.4, 127, 1.15 }, { "Kelp", -49.1, 0, -134.3, 355, 1.1 }, { "BrainCoral", 46.5, 2, -125, 168, 0.95 }, { "Kelp", 49.4, 4, -152.4, 20, 0.84 }, { "BrainCoral", -68.3, -4, -62.5, 24, 1.17 }, { "SeaRock", -43.9, -4, -91, 125, 0.97 }, { "CoralPink", 48.3, 2, -10.2, 342, 1.09 }, { "CoralPink", 36.9, 0, -113.2, 28, 0.94 }, { "Kelp", -43.3, 0, -74, 247, 0.85 }, { "Shell", 45.3, 2, -99, 340, 1.02 }, { "CoralGold", -35.1, 0, -61.2, 6, 0.95 }, { "CoralPink", -44.6, 2, -44.2, 100, 0.8 }, { "CoralPink", 40.9, 2, -82.7, 220, 1.11 }, { "CoralGold", -43.7, 2, -182.2, 49, 1.09 }, { "CoralPink", -43.8, 2, -56.2, 3, 1.13 }, { "Kelp", -35.8, 0, -101.5, 238, 0.84 }, { "CoralGold", -36, 0, -116.6, 165, 0.87 }, { "CoralPink", 46, 2, -191.2, 5, 1.07 }, { "Kelp", 86.2, 27, -16.9, 336, 1.11 }, { "TubeCoral", 82, 24, -165.7, 221, 1.11 }, { "TubeCoral", 88.1, 33, -178.3, 53, 0.8 }, { "Kelp", -91.7, 33, -110.9, 326, 0.99 }, { "Kelp", 90, 36, -66.9, 175, 1.02 }, { "SeaRock", -85.2, 39, -70.9, 338, 0.91 } },
+				water = {
+					at = Vector3.new(-64, -1.4, -104),
+					size = Vector3.new(74, 1, 110),
+				},
+			},
+			A2 = {
+				kind = "A",
+				size = Vector3.new(192, 49, 200),
+				centre = Vector3.new(0, 20.5, -100),
+				props = { { "SeaRuin", 56.3, 4, -171, 105, 1.3 }, { "Kelp", -55.6, 4, -20.3, 226, 1.04 }, { "Kelp", -51.2, 4, -68.1, 332, 1.2 }, { "CoralGold", -59.4, 6, -180.3, 6, 0.87 }, { "SeaRock", 41, -4, -83.3, 22, 1.09 }, { "TubeCoral", -53, 4, -127.5, 299, 1.15 }, { "Kelp", -52.7, 4, -9.1, 149, 1.04 }, { "BrainCoral", -48.8, 2, -28.3, 326, 1.08 }, { "CoralGold", -49.2, 4, -90.4, 212, 0.84 }, { "TubeCoral", 40.8, 2, -187.8, 117, 0.87 }, { "TubeCoral", -57.5, 4, -155.4, 108, 1.18 }, { "SeaRock", 62.8, 0, -60, 338, 1.15 }, { "Kelp", -40, 2, -41.3, 104, 0.96 }, { "TubeCoral", 44.8, 2, -46.5, 196, 1.18 }, { "CoralGold", 37.3, 0, -68.8, 317, 0.93 }, { "CoralGold", -38.9, 0, -127.7, 322, 0.84 }, { "CoralGold", 36.5, 0, -142.4, 163, 0.97 }, { "CoralPink", 38.7, 0, -24, 17, 0.97 }, { "Kelp", -35.7, 0, -171.6, 53, 1.15 }, { "Kelp", -41.2, 2, -75.2, 128, 1.08 }, { "CoralPink", 44.8, 2, -64.3, 349, 1.06 }, { "CoralGold", -36.4, 0, -137, 123, 1.01 }, { "CoralGold", -40.9, 2, -87.4, 163, 1.17 }, { "Kelp", 37.5, 0, -106.6, 123, 1.09 }, { "CoralPink", -41.2, 2, -187.7, 169, 1.03 }, { "Kelp", -79, 24, -12.8, 302, 1 }, { "TubeCoral", 80, 27, -186.8, 239, 0.95 }, { "TubeCoral", 92, 39, -181.8, 148, 0.98 }, { "Kelp", 79.8, 21, -55.1, 110, 1.02 }, { "TubeCoral", -91.4, 42, -171.7, 178, 0.87 }, { "TubeCoral", -83.6, 30, -161.2, 310, 0.99 } },
+				water = {
+					at = Vector3.new(64, -1.4, -104),
+					size = Vector3.new(74, 1, 110),
+				},
+			},
+			B = {
+				kind = "B",
+				size = Vector3.new(224, 51, 200),
+				centre = Vector3.new(16, 25.5, -100),
+				props = { { "Shipwreck", 72.1, 4, -111, 118, 1 }, { "BrainCoral", 61.8, 4, -23, 303, 1.18 }, { "Kelp", 72.5, 2, -146.1, 303, 1.07 }, { "BrainCoral", -45.5, 2, -9.7, 189, 0.98 }, { "CoralPink", 89.6, 6, -134.2, 190, 0.96 }, { "CoralGold", -39.7, 4, -52.7, 5, 1.2 }, { "Kelp", -41.3, 6, -112.6, 96, 1.18 }, { "TubeCoral", -32.3, 4, -120.3, 203, 1.11 }, { "Kelp", 47.5, 2, -45, 103, 1.18 }, { "CoralGold", 90.2, 6, -155.7, 314, 0.93 }, { "Kelp", -25.2, 4, -183.7, 4, 0.81 }, { "CoralGold", -53.3, 4, -17.2, 79, 1.03 }, { "TubeCoral", 86.1, 6, -165.2, 37, 1.07 }, { "CoralPink", 66.4, 4, -80.2, 188, 1.04 }, { "CoralGold", 47.7, 0, -87.6, 187, 0.94 }, { "CoralPink", -28.1, 2, -73, 202, 0.9 }, { "CoralPink", -9.3, 2, -170.5, 283, 1.06 }, { "Kelp", -15.4, 2, -180.4, 79, 0.82 }, { "CoralGold", 63.7, 0, -153.7, 7, 1.18 }, { "Shell", 56.8, 2, -88.9, 237, 1.16 }, { "Kelp", 53.7, 2, -74.9, 7, 1.16 }, { "Kelp", 43.6, 0, -36.3, 196, 1.07 }, { "CoralPink", -8.2, 2, -181.3, 200, 1 }, { "Shell", 70, 2, -172.2, 350, 0.81 }, { "Kelp", 66.9, 0, -183.6, 205, 1.08 }, { "Kelp", 81.1, 24, -13.2, 116, 0.85 }, { "Kelp", 119.3, 30, -179.1, 328, 1.08 }, { "Kelp", 116.2, 33, -140.4, 281, 0.84 }, { "Kelp", 100, 24, -122.4, 120, 0.81 }, { "Kelp", -79.2, 39, -40.3, 205, 0.83 }, { "TubeCoral", -67.2, 33, -51.2, 339, 1.14 } },
+			},
+			C = {
+				kind = "C",
+				size = Vector3.new(224, 51, 200),
+				centre = Vector3.new(-16, 25.5, -100),
+				props = { { "SeaRuin", 37.5, 6, -102.1, 97, 1.2 }, { "SeaRock", 36.4, 4, -78.8, 97, 1.06 }, { "SeaRock", -71.8, 6, -76, 45, 1.16 }, { "SeaRock", 57.6, 6, -22.9, 225, 0.88 }, { "CoralGold", 28.3, 6, -159.3, 130, 1.08 }, { "SeaRock", -87, 6, -168.7, 249, 1.13 }, { "CoralGold", -49.5, 0, -70.2, 169, 0.86 }, { "Kelp", -62, 6, -50.2, 258, 1.11 }, { "Kelp", 30.6, 4, -124.5, 300, 0.82 }, { "SeaRock", 18.9, 4, -153.4, 87, 0.97 }, { "Kelp", -58.1, 6, -26.1, 143, 0.99 }, { "CoralPink", -51.5, 4, -29.6, 216, 1.2 }, { "SeaRock", 32.8, 6, -168.9, 269, 0.81 }, { "Kelp", 54, 6, -35, 174, 1.14 }, { "Kelp", -45.7, 2, -15.3, 236, 0.99 }, { "CoralGold", -72.9, 2, -167.2, 53, 0.92 }, { "Kelp", -71.7, 2, -186.7, 178, 0.82 }, { "CoralGold", -46.9, 0, -59.9, 105, 0.93 }, { "CoralGold", -56.7, 2, -93.1, 178, 1.19 }, { "CoralPink", 41.9, 2, -28, 337, 1.08 }, { "CoralGold", -56.7, 0, -125.8, 181, 0.88 }, { "CoralGold", -74.4, 2, -179, 281, 1.01 }, { "Kelp", 13.7, 2, -171.7, 214, 1.05 }, { "CoralGold", -38.2, 2, -14.9, 43, 0.91 }, { "CoralPink", -42.9, 2, -24.8, 118, 1.06 }, { "SeaRock", 43.6, 15, -152, 141, 1 }, { "SeaRock", 78.3, 42, -76.8, 71, 1.17 }, { "Kelp", -104.6, 27, -143.8, 289, 0.98 }, { "Kelp", -89.3, 24, -69.5, 242, 0.95 }, { "SeaRock", 61.4, 24, -89.3, 94, 0.86 }, { "Kelp", -101.8, 24, -150.5, 54, 0.99 } },
+			},
+			D = {
+				kind = "D",
+				size = Vector3.new(192, 49, 200),
+				centre = Vector3.new(0, 20.5, -100),
+				props = { { "TubeCoral", -52.2, 10, -123.3, -116, 1.8 }, { "CoralGold", -43.8, 2, -18.1, 230, 1.12 }, { "TubeCoral", -59.4, 8, -57.7, 224, 1.01 }, { "CoralPink", -42.3, 4, -175.3, 244, 0.86 }, { "CoralPink", -57.7, 8, -158.5, 207, 0.8 }, { "CoralGold", -53.8, 4, -21.1, 53, 1.04 }, { "BrainCoral", 43.2, 2, -171.9, 246, 1 }, { "TubeCoral", 60.6, 8, -55.5, 45, 0.89 }, { "TubeCoral", 46.6, 8, -140.3, 250, 0.92 }, { "BrainCoral", 64.2, 8, -36.6, 257, 1.19 }, { "Kelp", 55.2, 8, -70, 132, 1.02 }, { "SeaRock", 44.9, 8, -59.7, 139, 0.91 }, { "TubeCoral", -40.4, 2, -8.8, 20, 1.05 }, { "CoralGold", -49.7, 8, -49.5, 299, 1.02 }, { "CoralPink", -38, 6, -46.8, 5, 0.93 }, { "CoralGold", 37.7, 4, -156.6, 185, 1.07 }, { "CoralGold", 42.5, 4, -36.9, 107, 1.02 }, { "CoralPink", 44, 6, -152.3, 259, 0.81 }, { "Shell", -37.5, 6, -161.4, 239, 0.96 }, { "Kelp", 35.4, 2, -18.4, 295, 1.01 }, { "CoralGold", -41.6, 4, -25.3, 326, 0.81 }, { "Shell", 36.8, 2, -181.5, 319, 0.87 }, { "CoralPink", 47.7, 6, -77, 135, 1.08 }, { "CoralGold", -41.7, -4, -79.8, 190, 1.12 }, { "Shell", 38.3, 2, -11, 227, 1.01 }, { "SeaRock", -86.5, 30, -170.4, 54, 0.94 }, { "Kelp", -82.2, 24, -51.8, 69, 1.14 }, { "Kelp", 84, 30, -178.4, 310, 0.85 }, { "Kelp", -74.1, 15, -60.1, 182, 1 }, { "Kelp", 71.3, 21, -145.8, 33, 0.94 }, { "Kelp", 91.2, 39, -48.5, 208, 0.87 }, { "RoadBridgeReef", 0, 0, -100, 0, 1 } },
+				water = {
+					at = Vector3.new(0, -1.4, -100),
+					size = Vector3.new(192, 1, 78),
+				},
+			},
+		},
+		Toy = {
+			A1 = {
+				kind = "A",
+				size = Vector3.new(192, 43, 200),
+				centre = Vector3.new(0, 17.5, -100),
+				props = { { "ToyCastle", -57.7, 6, -46.9, -128, 1.15 }, { "StackRings", -49.5, 2, -170.6, 65, 0.9 }, { "Dice", 54.3, 4, -64.6, 356, 1.05 }, { "StackRings", 41.7, 2, -152.8, 160, 0.96 }, { "CrayonGreen", 44, 2, -27.2, 143, 1.12 }, { "Pencil", -43.2, 0, -138.7, 37, 1.19 }, { "StackRings", 53.1, 4, -117.6, 107, 1.18 }, { "StackRings", 41.4, 0, -130.9, 252, 0.87 }, { "StackRings", 40.1, 2, -46.1, 170, 0.97 }, { "StackRings", 54.7, 4, -180.9, 106, 0.94 }, { "Pencil", 56.2, 4, -17.8, 92, 0.87 }, { "Marbles", -54.6, 4, -17.4, 206, 1.19 }, { "Dice", 55.1, 4, -84.5, 89, 0.85 }, { "Dice", -43.3, -4, -107.5, 80, 0.99 }, { "Marbles", -37.5, 2, -76.5, 152, 1.07 }, { "Marbles", 37.1, 0, -113.1, 132, 1.16 }, { "Marbles", 45.8, 4, -166.8, 27, 0.9 }, { "Marbles", 43.5, 2, -15.5, 327, 0.85 }, { "CrayonGreen", 34.5, 2, -164, 118, 0.9 }, { "CrayonRed", -46, 2, -150.4, 56, 1.05 }, { "CrayonRed", -45.7, -4, -78.7, 33, 1.14 }, { "CrayonRed", -37.2, 0, -181.7, 213, 1.11 }, { "ToyBlock", -42.3, 2, -11.9, 104, 1.15 }, { "Marbles", 46.7, 2, -99.8, 22, 0.96 }, { "CrayonGreen", -41.4, 0, -128.2, 262, 0.89 }, { "Pencil", -86.6, 27, -154.5, 209, 1 }, { "ToyBlocks", -89.7, 39, -68.4, 194, 0.82 }, { "Pencil", -92, 39, -87.1, 51, 1.07 }, { "ToyBlocks", 79.9, 24, -40.2, 252, 0.99 }, { "Pencil", 83.8, 33, -170.8, 88, 0.88 }, { "ToyBlocks", 91.1, 36, -10.4, 156, 1.2 } },
+				water = {
+					at = Vector3.new(-64, -1.4, -104),
+					size = Vector3.new(74, 1, 110),
+				},
+			},
+			A2 = {
+				kind = "A",
+				size = Vector3.new(192, 46, 200),
+				centre = Vector3.new(0, 19, -100),
+				props = { { "ToyDuck", 68.1, -4, -63.6, 98, 1.3 }, { "ToyBlocks", 41.7, 2, -42.8, 21, 1.06 }, { "Dice", -43.5, 2, -17.1, 143, 0.87 }, { "ToyBlocks", -64.2, 6, -79.3, 141, 0.98 }, { "StackRings", 47.2, 2, -18.8, 229, 0.85 }, { "Dice", -61.2, 6, -37.5, 187, 1.07 }, { "Marbles", 67.6, -4, -152.2, 190, 1.05 }, { "StackRings", -54.6, 4, -128.8, 65, 1.17 }, { "Dice", -65.9, 10, -181.9, 46, 1.09 }, { "Dice", -63.7, 6, -109.8, 68, 1 }, { "StackRings", 53.2, 0, -145.7, 356, 0.82 }, { "Dice", 41.3, 0, -164, 243, 1.17 }, { "CrayonRed", -64.3, 6, -57.6, 22, 1.06 }, { "StackRings", -47.3, 2, -151.1, 194, 1.05 }, { "ToyBlock", 37.8, 2, -74.4, 313, 1.04 }, { "ToyBlock", -41.9, 2, -99.7, 170, 1.19 }, { "ToyBlock", -37.8, 2, -55.8, 277, 0.93 }, { "ToyBlock", -38.2, 0, -137.5, 90, 1.09 }, { "Marbles", 43.9, -4, -112.5, 149, 0.9 }, { "CrayonGreen", -38.6, 0, -163.7, 237, 0.94 }, { "CrayonGreen", -37.4, 0, -117.3, 359, 1.11 }, { "Marbles", 41.5, 2, -191.4, 156, 0.93 }, { "Marbles", -38.3, 2, -44, 275, 1.1 }, { "ToyBlock", 40.5, 0, -137.5, 149, 0.8 }, { "CrayonGreen", -42.7, 2, -191.3, 103, 1.09 }, { "Pencil", 91.8, 33, -16.7, 175, 0.97 }, { "Pencil", -84.5, 27, -51.9, 292, 1.05 }, { "StackRings", -76.3, 24, -14.5, 330, 1.12 }, { "ToyBlocks", 83.9, 27, -185.9, 251, 0.92 }, { "Pencil", -82.9, 27, -188.4, 251, 1.01 }, { "Pencil", -91.8, 39, -175.9, 158, 0.82 } },
+				water = {
+					at = Vector3.new(64, -1.4, -104),
+					size = Vector3.new(74, 1, 110),
+				},
+			},
+			B = {
+				kind = "B",
+				size = Vector3.new(224, 48, 200),
+				centre = Vector3.new(16, 24, -100),
+				props = { { "ToyCastle", 62.9, 4, -36.1, 105, 1 }, { "Pencil", -27.3, 4, -180, 323, 0.91 }, { "CrayonRed", -32.6, 4, -102.7, 69, 1.1 }, { "StackRings", -43.2, 2, -10.8, 115, 0.99 }, { "CrayonRed", 84.7, 4, -191.2, 255, 0.84 }, { "Dice", -49.1, 6, -74.7, 302, 0.83 }, { "CrayonRed", -44.9, 4, -40.2, 29, 0.92 }, { "CrayonRed", 67.1, 0, -150.6, 260, 1.19 }, { "Pencil", 61.7, 2, -109.6, 23, 0.86 }, { "Marbles", -25.3, 4, -148.3, 212, 1.16 }, { "Dice", 80.1, 6, -93, 289, 1.08 }, { "ToyBlocks", -50.2, 8, -111.5, 232, 0.87 }, { "Pencil", -26, 4, -131.4, 281, 0.91 }, { "CrayonRed", 91.3, 6, -139.5, 56, 0.96 }, { "CrayonGreen", -20.4, 0, -101.4, 269, 0.97 }, { "CrayonGreen", -24, 2, -112.1, 15, 0.95 }, { "CrayonRed", 65.9, 2, -135.3, 118, 0.93 }, { "Marbles", -5.6, 2, -185.3, 304, 1.06 }, { "Marbles", 74.8, 2, -164.8, 36, 1.08 }, { "CrayonGreen", 55.2, 2, -82.2, 142, 1.05 }, { "ToyBlock", 77.9, 2, -177.2, 170, 0.9 }, { "CrayonRed", -40.2, 4, -61.4, 264, 1.05 }, { "CrayonRed", -36.7, 2, -29.4, 81, 1.13 }, { "CrayonRed", -35.8, 2, -44.9, 25, 1.04 }, { "ToyBlock", -13.9, 2, -158.1, 356, 1.01 }, { "Pencil", 92.6, 27, -30, 85, 0.85 }, { "ToyBlocks", -71.2, 30, -100.2, 233, 0.85 }, { "ToyBlocks", -75, 24, -13.8, 340, 1.14 }, { "StackRings", 99.9, 24, -95.6, 277, 0.81 }, { "ToyBlocks", -77.7, 27, -56.4, 231, 1.03 }, { "ToyBlocks", -59, 36, -165, 305, 1.15 } },
+			},
+			C = {
+				kind = "C",
+				size = Vector3.new(224, 48, 200),
+				centre = Vector3.new(-16, 24, -100),
+				props = { { "ToyDuck", 53.2, 4, -20.5, 118, 1.5 }, { "Pencil", 30.1, 6, -174.6, 357, 1.04 }, { "Dice", 34.9, 6, -93.7, 41, 1.05 }, { "StackRings", -90.3, 6, -175.7, 75, 1.15 }, { "Pencil", -50.4, 4, -37.3, 70, 0.93 }, { "CrayonGreen", 32.9, 6, -163.1, 136, 0.87 }, { "ToyBlocks", -73.3, 2, -190.2, 337, 0.98 }, { "CrayonRed", -71.4, 6, -73.6, 359, 0.93 }, { "CrayonRed", -55.8, 2, -92, 220, 0.97 }, { "CrayonGreen", -89.2, 4, -191.8, 205, 0.95 }, { "Marbles", 13.5, 2, -191.3, 115, 1.16 }, { "StackRings", -61.6, 6, -19.1, 36, 0.82 }, { "CrayonGreen", -49.5, 0, -65.6, 108, 0.93 }, { "Dice", -75.9, 4, -147.7, 250, 1.18 }, { "CrayonGreen", 25.2, 2, -111.9, 205, 0.97 }, { "CrayonGreen", 12, 0, -138.5, 234, 0.92 }, { "CrayonRed", 35.4, 4, -75.6, 158, 1.12 }, { "CrayonRed", -66.2, 2, -167.1, 218, 1.17 }, { "Marbles", 16.9, 4, -170, 267, 0.89 }, { "CrayonGreen", -66.8, 2, -134.8, 146, 0.92 }, { "Marbles", 23.4, 2, -136.3, 59, 0.91 }, { "Marbles", 21.3, 2, -96, 219, 0.98 }, { "ToyBlock", -39.2, 2, -8.3, 177, 0.97 }, { "CrayonGreen", -56.1, 2, -78.5, 173, 0.84 }, { "Marbles", -42.6, 2, -31.5, 69, 1.09 }, { "Pencil", 60, 33, -123.9, 7, 0.95 }, { "Pencil", -107.7, 24, -181.3, 347, 0.92 }, { "ToyBlocks", -105.8, 30, -147.3, 302, 1.18 }, { "ToyBlocks", 69.6, 33, -95.6, 167, 0.85 }, { "ToyBlocks", 84.6, 30, -25.6, 207, 1.04 }, { "ToyBlocks", 80.9, 30, -50.9, 74, 0.84 } },
+			},
+			D = {
+				kind = "D",
+				size = Vector3.new(192, 43, 200),
+				centre = Vector3.new(0, 17.5, -100),
+				props = { { "StackRings", -45.1, 2, -190.4, -128, 1.4 }, { "Pencil", -51.1, 8, -145.9, 219, 1.17 }, { "Pencil", 61.5, 8, -152.9, 259, 1.17 }, { "Pencil", 59.3, 6, -13, 321, 1.01 }, { "Marbles", 48.5, 8, -67.8, 200, 0.86 }, { "Pencil", 63.2, 8, -64.7, 318, 1.1 }, { "CrayonGreen", 61.9, 8, -44.3, 165, 1.12 }, { "Pencil", -63.6, 8, -34.2, 354, 0.95 }, { "StackRings", 50.7, 4, -182.3, 104, 1.09 }, { "Dice", 53.6, 8, -138.8, 157, 1.08 }, { "Dice", -43.3, 10, -61.1, 171, 0.98 }, { "ToyBlocks", -61.1, 6, -72.5, 163, 1.07 }, { "Dice", 41.8, 6, -75.5, 241, 0.87 }, { "StackRings", -45.9, 6, -35.8, 326, 0.83 }, { "ToyBlock", -37.8, 4, -164.6, 167, 0.89 }, { "ToyBlock", 36.6, 6, -47.9, 271, 0.8 }, { "ToyBlock", -36.6, 6, -46.4, 127, 0.84 }, { "CrayonRed", 47, 4, -29.7, 16, 0.81 }, { "ToyBlock", 40.7, 4, -161.8, 180, 1.16 }, { "CrayonRed", -42.4, 6, -74.7, 262, 1.07 }, { "CrayonGreen", -35.9, 2, -13.4, 337, 1.09 }, { "CrayonRed", 37.6, 4, -37.8, 296, 0.98 }, { "CrayonGreen", -42.5, 4, -173.6, 122, 0.91 }, { "ToyBlock", 42.8, 6, -119.6, 167, 1.09 }, { "ToyBlock", 46.4, 4, -19, 139, 1.15 }, { "ToyBlocks", -91.8, 30, -165.6, 332, 1.11 }, { "Pencil", 79.3, 24, -12.5, 189, 1.1 }, { "Pencil", -75.6, 21, -54, 256, 0.9 }, { "Pencil", 76.1, 15, -37.2, 286, 1.19 }, { "StackRings", 84.1, 27, -76.8, 214, 0.95 }, { "Pencil", -75.8, 24, -25.2, 273, 1.15 }, { "RoadBridgeToy", 0, 0, -100, 0, 1 } },
+				water = {
+					at = Vector3.new(0, -1.4, -100),
+					size = Vector3.new(192, 1, 78),
+				},
+			},
+		},
+		Myth = {
+			A1 = {
+				kind = "A",
+				size = Vector3.new(192, 49, 200),
+				centre = Vector3.new(0, 20.5, -100),
+				props = { { "Shrine", -60.3, 0, -57.6, -122, 1.1 }, { "MapleGold", 52, 4, -120.3, 59, 1.09 }, { "MapleGold", -59, 6, -160.9, 221, 1.13 }, { "Torii", -52.2, 4, -9.8, 179, 0.8 }, { "MapleGold", 48, 4, -56.8, 245, 0.8 }, { "MapleRed", 40.8, 2, -99, 294, 0.91 }, { "MapleGold", 59.8, 6, -167, 226, 1.14 }, { "MapleRed", 42.9, 2, -162.5, 94, 0.91 }, { "MapleRed", -47.3, 0, -146.6, 291, 0.9 }, { "MapleGold", 56.9, 4, -78.4, 190, 1.08 }, { "MapleGold", 44.5, 2, -19.7, 149, 0.92 }, { "MapleRed", 59.4, 6, -11.3, 118, 1.01 }, { "MythPillar", 51.8, 4, -149.5, 121, 1.19 }, { "MapleGold", 40.7, 2, -79.3, 47, 0.85 }, { "StoneLantern", -40.6, 0, -181.8, 225, 0.89 }, { "StoneLantern", -37, 0, -162.8, 202, 0.89 }, { "Urn", 41.8, 4, -47, 173, 0.9 }, { "StoneLantern", 45.5, 2, -189.8, 321, 1.04 }, { "StoneLantern", 37.1, 2, -36.7, 62, 1.12 }, { "Urn", -36, 2, -73.2, 131, 0.85 }, { "StoneLantern", -36.3, 0, -41.6, 243, 1 }, { "StoneLantern", -42.5, 0, -106.2, 234, 0.93 }, { "StoneLantern", -40.6, 0, -98.1, 139, 1.01 }, { "LionStatue", -38.1, 2, -28, 68, 0.86 }, { "StoneLantern", 47.4, 4, -39.6, 213, 1.04 }, { "MapleRed", -88.9, 24, -142.4, 302, 0.91 }, { "MapleRed", 84.3, 36, -20.7, 139, 1.03 }, { "MapleRed", -80.7, 24, -185.2, 208, 0.96 }, { "MapleRed", 90.5, 33, -179.7, 135, 0.89 }, { "MythPillar", 75.4, 24, -190.8, 349, 0.85 }, { "MapleRed", 75.2, 27, -176.4, 36, 0.96 } },
+				water = {
+					at = Vector3.new(-64, -1.4, -104),
+					size = Vector3.new(74, 1, 110),
+				},
+			},
+			A2 = {
+				kind = "A",
+				size = Vector3.new(192, 49, 200),
+				centre = Vector3.new(0, 20.5, -100),
+				props = { { "Torii", -65.5, 4, -136.9, -124, 1.5 }, { "StoneLantern", -48.8, 2, -43.5, 276, 0.81 }, { "MythPillar", -50.5, 4, -61.5, 42, 1.09 }, { "StoneLantern", -58.8, 6, -67.9, 219, 1.19 }, { "MapleRed", 48.7, 0, -146, 100, 1.1 }, { "MapleGold", -60.2, 6, -170.7, 335, 0.86 }, { "MapleGold", 43.1, -4, -100.3, 133, 0.81 }, { "MapleGold", -50.2, 4, -32.1, 144, 0.88 }, { "MapleRed", -41.1, 2, -184.5, 133, 1.09 }, { "MapleRed", -67.3, 6, -29.7, 72, 0.82 }, { "StoneLantern", 60, 6, -20.2, 201, 1.1 }, { "MapleGold", -59, 6, -84.5, 120, 1.12 }, { "MapleRed", 59.3, 4, -164.5, 199, 1.14 }, { "MapleRed", -52.8, 4, -104.5, 41, 0.89 }, { "LionStatue", 43, 2, -183.5, 43, 1.09 }, { "StoneLantern", -40.9, 2, -67.6, 319, 0.97 }, { "StoneLantern", 44, -4, -76.1, 104, 1.13 }, { "StoneLantern", 43, 2, -163.7, 77, 1.03 }, { "StoneLantern", 35.5, 0, -80, 297, 0.93 }, { "LionStatue", 42.6, 2, -35, 112, 0.91 }, { "StoneLantern", -41.6, 2, -39.8, 15, 1.03 }, { "LionStatue", -39.7, 2, -81.6, 302, 1.07 }, { "StoneLantern", -45.1, 2, -17.1, 9, 0.93 }, { "StoneLantern", 36.2, 0, -157.2, 135, 1.06 }, { "StoneLantern", -42.6, 2, -160.9, 27, 0.91 }, { "MapleGold", -70.8, 18, -101.1, 268, 0.84 }, { "MapleRed", -83.7, 33, -168, 20, 1.07 }, { "MapleRed", 91.7, 39, -102, 3, 0.98 }, { "MapleRed", 82.9, 27, -8.6, 90, 0.97 }, { "MapleRed", -89.9, 42, -117.3, 309, 0.82 }, { "MythPillar", -75.3, 18, -55, 282, 1.2 } },
+				water = {
+					at = Vector3.new(64, -1.4, -104),
+					size = Vector3.new(74, 1, 110),
+				},
+			},
+			B = {
+				kind = "B",
+				size = Vector3.new(224, 54, 200),
+				centre = Vector3.new(16, 27, -100),
+				props = { { "Shrine", -30.8, 4, -156.8, -122, 1 }, { "StoneLantern", 64, 4, -81, 138, 1.08 }, { "StoneLantern", -43.9, 4, -58.4, 307, 1.02 }, { "StoneLantern", -28, 2, -91.9, 137, 1 }, { "MythPillar", -56.5, 8, -75.9, 109, 0.99 }, { "MapleGold", -39.9, 6, -109.1, 6, 1 }, { "MapleGold", -16.7, 2, -186, 189, 0.83 }, { "MythPillar", 91.4, 6, -177.1, 218, 1.15 }, { "Torii", -38.3, 4, -41.8, 296, 0.82 }, { "MapleRed", 55, 2, -60.2, 101, 0.83 }, { "MapleGold", 69.7, 6, -57.2, 277, 0.84 }, { "MapleGold", -42.6, 6, -73.7, 235, 1.08 }, { "MapleGold", 88.8, 6, -120.8, 37, 0.97 }, { "Torii", 51.2, 2, -19.6, 87, 0.82 }, { "StoneLantern", 51, 2, -43.8, 85, 1.01 }, { "StoneLantern", 61.6, 2, -92.3, 141, 1.1 }, { "StoneLantern", 44.5, 0, -69.2, 216, 0.98 }, { "StoneLantern", -34.8, 0, -10.1, 251, 0.83 }, { "StoneLantern", -7.5, 0, -168.3, 324, 0.96 }, { "StoneLantern", 36.4, 0, -11.2, 136, 1.09 }, { "StoneLantern", -20.5, 0, -115.5, 115, 1.01 }, { "StoneLantern", 71.1, 2, -175.6, 178, 1.03 }, { "StoneLantern", 56.3, 0, -110.1, 37, 0.92 }, { "LionStatue", 74.3, 2, -146, 87, 1.16 }, { "StoneLantern", -45.3, 4, -22.5, 75, 0.86 }, { "MapleRed", -49.9, 27, -187.6, 9, 1.19 }, { "MapleRed", 118.6, 27, -172.3, 174, 0.95 }, { "MythPillar", -63.1, 21, -95.8, 50, 1.01 }, { "MapleGold", 98.2, 27, -64.5, 174, 0.9 }, { "MapleGold", -81.6, 42, -43, 313, 1.16 }, { "MapleRed", 108.7, 27, -124.6, 122, 0.83 } },
+			},
+			C = {
+				kind = "C",
+				size = Vector3.new(224, 54, 200),
+				centre = Vector3.new(-16, 27, -100),
+				props = { { "LionStatue", 57.3, 6, -40.4, 126, 1.9 }, { "StoneLantern", 10.6, 2, -170.1, 285, 0.92 }, { "MythPillar", 37.5, 2, -38.3, 116, 0.9 }, { "MapleGold", 20.1, 4, -181.5, 37, 1.11 }, { "MapleRed", -51.5, 2, -65.3, 322, 1.07 }, { "Torii", -88.4, 6, -165.1, 246, 1.02 }, { "MythPillar", 35.3, 8, -151.9, 189, 0.98 }, { "Torii", -75.5, 4, -130.3, 129, 0.94 }, { "MapleRed", 21, 2, -141.8, 296, 1.12 }, { "MythPillar", -62.1, 2, -117.4, 133, 0.81 }, { "MapleRed", 36.5, 2, -61.8, 65, 1.1 }, { "Torii", -76.7, 6, -87.3, 31, 0.9 }, { "MythPillar", 34.6, 4, -134.9, 67, 1.09 }, { "MapleGold", 48.2, 4, -20.1, 51, 0.96 }, { "Urn", -63.8, 2, -100.9, 272, 1.16 }, { "LionStatue", -70.8, 2, -190.8, 10, 0.99 }, { "Urn", 22.9, 2, -108.3, 329, 1.19 }, { "StoneLantern", 31.2, 4, -93.5, 24, 1.02 }, { "StoneLantern", 17, 0, -122.2, 273, 1.03 }, { "Urn", -36.2, 2, -17.7, 94, 1.16 }, { "StoneLantern", -54.1, 0, -101, 181, 0.85 }, { "StoneLantern", -44, 2, -53.6, 10, 0.88 }, { "LionStatue", -68.1, 2, -154.1, 250, 0.99 }, { "StoneLantern", -52.2, 2, -79.5, 171, 1.14 }, { "StoneLantern", -45.7, 2, -42, 60, 1.15 }, { "MapleRed", 62.3, 42, -160.1, 208, 0.82 }, { "MapleRed", 75.7, 30, -59.5, 185, 0.92 }, { "MythPillar", 69.7, 39, -120.3, 165, 0.82 }, { "MapleGold", -108.5, 24, -180.5, 72, 0.96 }, { "MapleGold", 51.6, 30, -123.2, 321, 1.03 }, { "MapleGold", -103, 30, -136.2, 347, 0.97 } },
+			},
+			D = {
+				kind = "D",
+				size = Vector3.new(192, 49, 200),
+				centre = Vector3.new(0, 20.5, -100),
+				props = { { "Torii", -52.1, 4, -14, -117, 1.2 }, { "MapleRed", 46.4, 4, -174.2, 281, 0.98 }, { "MythPillar", 57.5, 8, -64.7, 93, 1 }, { "MapleGold", -52, 10, -59.2, 333, 0.98 }, { "MapleGold", 44.1, 2, -20.6, 263, 1.11 }, { "MapleRed", 58.3, 6, -190, 248, 1.07 }, { "MapleRed", 56.5, 6, -44.2, 6, 1.07 }, { "MapleGold", 61.8, 8, -154.3, 215, 1.04 }, { "MythPillar", -47.9, 4, -171, 312, 0.93 }, { "MythPillar", -48.3, 8, -155.4, 301, 1 }, { "MythPillar", -59.9, 8, -139.8, 96, 1.18 }, { "MythPillar", -51, 4, -187.3, 83, 0.92 }, { "MapleGold", 40.2, 8, -141.3, 254, 1.1 }, { "MapleRed", -59.9, 6, -122.6, 354, 1.04 }, { "StoneLantern", -37.9, 2, -178.2, 236, 1.11 }, { "StoneLantern", -38.1, 6, -162.6, 37, 1.11 }, { "Urn", 35.3, 2, -35.2, 218, 0.93 }, { "LionStatue", -38.7, 6, -41, 268, 1.09 }, { "StoneLantern", -41.8, 6, -74.9, 211, 1 }, { "Urn", 41.4, 6, -156, 273, 1.07 }, { "StoneLantern", 38.6, 6, -119.7, 178, 0.88 }, { "Urn", 38.5, 6, -46.5, 217, 1.11 }, { "Urn", -42.4, -4, -117.4, 78, 0.81 }, { "MapleRed", 83.8, 24, -37.2, 316, 1.06 }, { "MapleRed", -91.2, 27, -163.5, 228, 0.94 }, { "MapleRed", -84.1, 30, -14.7, 0, 1 }, { "MapleRed", 78.7, 27, -174.7, 132, 1.04 }, { "MapleRed", -84.4, 21, -59, 242, 1.02 }, { "MapleRed", 91.5, 39, -151.8, 9, 0.92 }, { "RoadBridgeMyth", 0, 0, -100, 0, 1 } },
+				water = {
+					at = Vector3.new(0, -1.4, -100),
+					size = Vector3.new(192, 1, 78),
+				},
+			},
+		},
 		Moon = {
 			A1 = {
 				kind = "A",
@@ -1067,6 +1243,426 @@ return {
 			centre = Vector3.new(0, 9.5, -0.25),
 			pivot = Vector3.new(0, 0, 0),
 		},
+		TowerA = {
+			size = Vector3.new(26, 43, 24),
+			centre = Vector3.new(0, 21.5, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		TowerB = {
+			size = Vector3.new(26, 46, 24),
+			centre = Vector3.new(0, 23, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		TowerC = {
+			size = Vector3.new(26, 51, 24),
+			centre = Vector3.new(0, 25.5, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GlassTower = {
+			size = Vector3.new(24, 73.2, 24),
+			centre = Vector3.new(0, 36.6, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Cafe = {
+			size = Vector3.new(30.6, 26.1, 25.2),
+			centre = Vector3.new(0, 13.05, -0.9),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Bus = {
+			size = Vector3.new(12.8, 12.8, 33.6),
+			centre = Vector3.new(0, 6.4, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CarRed = {
+			size = Vector3.new(8.8, 7.7, 18.7),
+			centre = Vector3.new(0, 3.85, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CarBlue = {
+			size = Vector3.new(8.8, 7.7, 18.7),
+			centre = Vector3.new(0, 3.85, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CarTaxi = {
+			size = Vector3.new(8.8, 8.25, 18.7),
+			centre = Vector3.new(0, 4.125, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		TrafficLight = {
+			size = Vector3.new(15, 19.2, 3.6),
+			centre = Vector3.new(5.7, 9.6, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		StreetLamp = {
+			size = Vector3.new(4, 15, 4),
+			centre = Vector3.new(0, 7.5, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CityTree = {
+			size = Vector3.new(11.2, 20.8, 11.2),
+			centre = Vector3.new(0, 10.4, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Mailbox = {
+			size = Vector3.new(3.6, 5.4, 2.7),
+			centre = Vector3.new(0, 2.7, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Snackcart = {
+			size = Vector3.new(10.8, 13.8, 10.2),
+			centre = Vector3.new(0, 6.9, 0.3),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObCone = {
+			size = Vector3.new(13.2, 6, 4.8),
+			centre = Vector3.new(0, 3, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObBin = {
+			size = Vector3.new(10.8, 9, 6),
+			centre = Vector3.new(0, 4.5, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObHydrant = {
+			size = Vector3.new(6.6, 7.7, 5.5),
+			centre = Vector3.new(0, 3.85, -0.55),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RollCity = {
+			size = Vector3.new(10.8, 10.8, 4.8),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CoralPink = {
+			size = Vector3.new(9.1, 9.8, 9.1),
+			centre = Vector3.new(0.35, 4.9, 0.35),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CoralGold = {
+			size = Vector3.new(9.1, 8.4, 8.4),
+			centre = Vector3.new(-0.35, 4.2, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		TubeCoral = {
+			size = Vector3.new(11.2, 13.6, 11.2),
+			centre = Vector3.new(0, 6.8, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		BrainCoral = {
+			size = Vector3.new(11.2, 5.6, 11.2),
+			centre = Vector3.new(0, 2.8, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Kelp = {
+			size = Vector3.new(9.8, 23.8, 5.6),
+			centre = Vector3.new(0, 11.9, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Shell = {
+			size = Vector3.new(8.8, 6.6, 3.3),
+			centre = Vector3.new(0, 3.3, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		SeaRock = {
+			size = Vector3.new(15.3, 8.1, 12.6),
+			centre = Vector3.new(0.45, 4.05, 0.9),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Shipwreck = {
+			size = Vector3.new(24.2, 41.8, 55),
+			centre = Vector3.new(0, 20.9, -1.1),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		SeaRuin = {
+			size = Vector3.new(30, 25, 8),
+			centre = Vector3.new(0, 12.5, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObCoral = {
+			size = Vector3.new(12.35, 7.8, 5.2),
+			centre = Vector3.new(0.325, 3.9, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObClam = {
+			size = Vector3.new(12.6, 8.4, 9.1),
+			centre = Vector3.new(0, 4.2, 0.35),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObAnchor = {
+			size = Vector3.new(11.7, 10.4, 3.9),
+			centre = Vector3.new(0, 5.2, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RollReef = {
+			size = Vector3.new(9.6, 9.6, 9.6),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Pencil = {
+			size = Vector3.new(8.8, 46.2, 11),
+			centre = Vector3.new(0, 23.1, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrayonRed = {
+			size = Vector3.new(4.8, 16.8, 4.8),
+			centre = Vector3.new(0, 8.4, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		CrayonGreen = {
+			size = Vector3.new(4.8, 16.8, 4.8),
+			centre = Vector3.new(0, 8.4, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ToyBlocks = {
+			size = Vector3.new(24, 24, 12),
+			centre = Vector3.new(0, 12, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ToyBlock = {
+			size = Vector3.new(9.6, 9.6, 9.6),
+			centre = Vector3.new(0, 4.8, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Dice = {
+			size = Vector3.new(14, 14, 14),
+			centre = Vector3.new(0, 7, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		StackRings = {
+			size = Vector3.new(18, 26, 18),
+			centre = Vector3.new(0, 13, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Marbles = {
+			size = Vector3.new(8.4, 4.8, 6.6),
+			centre = Vector3.new(-0.6, 2.4, 0.3),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ToyCastle = {
+			size = Vector3.new(44, 35.2, 17.6),
+			centre = Vector3.new(0, 17.6, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ToyDuck = {
+			size = Vector3.new(24, 25, 30),
+			centre = Vector3.new(0, 12.5, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Domino = {
+			size = Vector3.new(12, 26, 4),
+			centre = Vector3.new(0, 13, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObBlock = {
+			size = Vector3.new(6.5, 6.5, 6.5),
+			centre = Vector3.new(0, 3.25, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObDomino = {
+			size = Vector3.new(11.7, 7.8, 2.6),
+			centre = Vector3.new(0, 3.9, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObJack = {
+			size = Vector3.new(8.4, 8.4, 8.4),
+			centre = Vector3.new(0, 4.2, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RollToy = {
+			size = Vector3.new(9.6, 9.6, 9.6),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Shrine = {
+			size = Vector3.new(41.8, 41.8, 35.2),
+			centre = Vector3.new(0, 20.9, -1.1),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Torii = {
+			size = Vector3.new(36, 32, 6),
+			centre = Vector3.new(0, 16, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MapleRed = {
+			size = Vector3.new(20.7, 27, 14.4),
+			centre = Vector3.new(0.45, 13.5, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MapleGold = {
+			size = Vector3.new(20.7, 27, 14.4),
+			centre = Vector3.new(0.45, 13.5, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		StoneLantern = {
+			size = Vector3.new(7, 11.9, 7),
+			centre = Vector3.new(0, 5.95, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		MythPillar = {
+			size = Vector3.new(9, 26.1, 9),
+			centre = Vector3.new(0, 13.05, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		LionStatue = {
+			size = Vector3.new(9.6, 17.6, 15.2),
+			centre = Vector3.new(0, 8.8, 0.4),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		Urn = {
+			size = Vector3.new(4.8, 7.8, 4.8),
+			centre = Vector3.new(0, 3.9, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymRope = {
+			size = Vector3.new(15, 23.5, 9.5),
+			centre = Vector3.new(0, 11.75, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymWall = {
+			size = Vector3.new(15, 25, 9.5),
+			centre = Vector3.new(0, 12.5, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymSpin = {
+			size = Vector3.new(15, 16, 15),
+			centre = Vector3.new(0, 8, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymTail = {
+			size = Vector3.new(15.5, 5.5, 6),
+			centre = Vector3.new(4.75, 17.75, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymGold = {
+			size = Vector3.new(15, 25, 9.5),
+			centre = Vector3.new(0, 12.5, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymFire = {
+			size = Vector3.new(15, 16, 15),
+			centre = Vector3.new(0, 8, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymDragon = {
+			size = Vector3.new(15.5, 6.5, 6),
+			centre = Vector3.new(4.75, 18.25, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObUrn = {
+			size = Vector3.new(14.4, 7.8, 6),
+			centre = Vector3.new(0, 3.9, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObPillar = {
+			size = Vector3.new(14, 5.6, 5.6),
+			centre = Vector3.new(0.7, 2.8, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		ObIdol = {
+			size = Vector3.new(8.4, 9.8, 7),
+			centre = Vector3.new(0, 4.9, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RollMyth = {
+			size = Vector3.new(10.8, 10.8, 4.8),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GateCity = {
+			size = Vector3.new(79.2, 38.4, 8.4),
+			centre = Vector3.new(0, 19.2, 0.6),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GateReef = {
+			size = Vector3.new(79.2, 37.2, 8.4),
+			centre = Vector3.new(0, 18.6, 0.6),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GateToy = {
+			size = Vector3.new(79.2, 36, 8.4),
+			centre = Vector3.new(0, 18, 0.6),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GateMyth = {
+			size = Vector3.new(79.2, 37.2, 8.4),
+			centre = Vector3.new(0, 18.6, 0.6),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		PortalCity = {
+			size = Vector3.new(25.6, 26.4, 7.2),
+			centre = Vector3.new(0, 13.2, 0.4),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		PortalReef = {
+			size = Vector3.new(25.6, 26.4, 7.2),
+			centre = Vector3.new(0, 13.2, 0.4),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		PortalToy = {
+			size = Vector3.new(25.6, 25.6, 7.2),
+			centre = Vector3.new(0, 12.8, 0.4),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		PortalMyth = {
+			size = Vector3.new(25.6, 26.4, 7.2),
+			centre = Vector3.new(0, 13.2, 0.4),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RoadBridgeCity = {
+			size = Vector3.new(64, 26, 48),
+			centre = Vector3.new(0, 7, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RoadBridgeReef = {
+			size = Vector3.new(64, 26, 48),
+			centre = Vector3.new(0, 7, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RoadBridgeToy = {
+			size = Vector3.new(64, 26, 48),
+			centre = Vector3.new(0, 7, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RoadBridgeMyth = {
+			size = Vector3.new(64, 26, 48),
+			centre = Vector3.new(0, 7, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GloveOven = {
+			size = Vector3.new(1.92, 1.6, 1.76),
+			centre = Vector3.new(-0.16, -0.64, -0.08),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GloveDiver = {
+			size = Vector3.new(2.24, 2.08, 1.28),
+			centre = Vector3.new(0, -1.04, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GlovePuppet = {
+			size = Vector3.new(1.6, 2.08, 1.76),
+			centre = Vector3.new(0, -0.56, -0.24),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GloveRobot = {
+			size = Vector3.new(1.92, 2.4, 1.76),
+			centre = Vector3.new(0.16, -0.4, -0.08),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GloveAstro = {
+			size = Vector3.new(1.92, 1.76, 1.76),
+			centre = Vector3.new(-0.16, -0.56, -0.08),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GloveDragon = {
+			size = Vector3.new(1.6, 2.4, 2.08),
+			centre = Vector3.new(0, -0.88, 0.08),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GlovePhoenix = {
+			size = Vector3.new(2.24, 2.08, 2.24),
+			centre = Vector3.new(0, -0.24, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
 		MiniGranny_Head = {
 			size = Vector3.new(2.17, 2.325, 1.86),
 			centre = Vector3.new(0, 1.1625, 0),
@@ -1335,31 +1931,50 @@ return {
 				centre = Vector3.new(136, 13, 252),
 			},
 		},
-		props = { { "GateMeadow", 0, 0, 6, 0, 0.85 }, { "ShopGloves", -62, 0, 31, 180, 0.74 }, { "ShopTrade", 62, 0, 31, 180, 0.74 }, { "Zone", -62, 0, 46, 0, 1 }, { "Zone", 62, 0, 46, 0, 1 }, { "Podium", -38, 0, 70, 0, 0.62 }, { "LedgerBest", -209, 0, 48, -90, 0.8 }, { "LedgerLuck", -209, 0, 70, -90, 0.8 }, { "LedgerPen", -209, 0, 92, -90, 0.8 }, { "Ferris", 116, 16, 254, 12, 1.1 }, { "PortalSavanna", -108, 0, 25, 180, 0.72 }, { "PortalJungle", 108, 0, 25, 180, 0.72 }, { "PortalSnow", -146, 0, 25, 180, 0.72 }, { "PortalDino", 146, 0, 25, 180, 0.72 }, { "PortalMoon", -184, 0, 25, 180, 0.72 }, { "Windmill", -136, 16, 248, -16, 1.35 }, { "Barn", -72, 16, 256, -8, 1.1 }, { "Hay", -100, 16, 238, 20, 0.9 }, { "Hay", -44, 16, 240, 70, 0.9 }, { "GiantTree", 0, 16, 270, 0, 0.74 }, { "Cherry", -204, 16, 236, 0, 0.8 }, { "Autumn", 50, 16, 246, 0, 0.8 }, { "Pine", -200, 16, 270, 0, 0.9 }, { "Pine", 204, 16, 270, 40, 0.9 }, { "Cherry", 204, 16, 238, 0, 0.8 }, { "Oak", 176, 16, 248, 0, 0.8 }, { "Oak", -178, 16, 256, 30, 0.8 }, { "Flowers", -116, 16, 228, 0, 0.9 }, { "Flowers", 34, 16, 230, 40, 0.9 }, { "Bush", 66, 16, 229, 0, 0.9 }, { "Bush", -56, 16, 229, 0, 0.9 }, { "Foam", 0, -2, 217, 0, 1.2 }, { "Lily", -40, -1.1, 212, 0, 1 }, { "Lily", 47, -1.1, 213, 70, 0.8 }, { "Lily", -104, -1.1, 211, 140, 1 }, { "Lily", 107, -1.1, 213, 210, 0.9 }, { "Lily", 11, -1.1, 204, 30, 0.7 }, { "Reed", -31, 0, 206.6, 0, 1 }, { "Reed", 32, 0, 206.4, 90, 1 }, { "Reed", -86, 0, 206.6, 0, 1 }, { "Reed", 87, 0, 206.4, 0, 1 }, { "Reed", -146, 0, 206.6, 0, 1 }, { "Reed", 147, 0, 206.4, 0, 1 }, { "Reed", -194, 0, 206.6, 0, 1 }, { "Reed", 193, 0, 206.4, 0, 1 }, { "Lily", -170, -1.1, 213, 20, 1 }, { "Lily", 172, -1.1, 211, 60, 0.9 }, { "Bush", 40, 0, 62, 0, 0.8 }, { "Flowers", 34, 0, 72, 30, 0.9 }, { "Flowers", 45, 0, 74, 80, 0.8 }, { "Bench", 40, 0, 54, 180, 0.8 }, { "Hay", 200, 0, 62, 30, 0.8 }, { "Hay", 206, 0, 78, 100, 0.7 }, { "Oak", 204, 0, 94, 0, 0.75 }, { "Lantern", 22, 0, 102, 0, 0.7 }, { "Lantern", -22, 0, 102, 0, 0.7 }, { "Lantern", 58, 0, 102, 0, 0.7 }, { "Lantern", -58, 0, 102, 0, 0.7 }, { "Lantern", 88, 0, 102, 0, 0.7 }, { "Lantern", -88, 0, 102, 0, 0.7 }, { "Lantern", 128, 0, 102, 0, 0.7 }, { "Lantern", -128, 0, 102, 0, 0.7 }, { "Lantern", 158, 0, 102, 0, 0.7 }, { "Lantern", -158, 0, 102, 0, 0.7 }, { "Lantern", 27, 0, 51, 180, 0.7 }, { "Lantern", -27, 0, 51, -180, 0.7 }, { "Lantern", 88, 0, 30, 180, 0.7 }, { "Lantern", -88, 0, 30, -180, 0.7 }, { "Lantern", 127, 0, 30, 180, 0.7 }, { "Lantern", -127, 0, 30, -180, 0.7 }, { "Lantern", 165, 0, 30, 180, 0.7 }, { "Lantern", -165, 0, 30, -180, 0.7 }, { "Oak", 122, 0, 64, 0, 0.8 }, { "Oak", -122, 0, 64, 0, 0.8 }, { "Cherry", 76, 0, 82, 0, 0.7 }, { "Cherry", -76, 0, 82, 0, 0.7 }, { "Bench", 70, 0, 64, 90, 0.8 }, { "Bench", -70, 0, 64, -90, 0.8 }, { "Bench", 98, 0, 74, 0, 0.8 }, { "Bench", -98, 0, 74, 0, 0.8 }, { "Flowers", 106, 0, 58, 0, 0.9 }, { "Flowers", -106, 0, 58, 0, 0.9 }, { "Bush", 132, 0, 84, 30, 0.8 }, { "Bush", -132, 0, 84, -30, 0.8 }, { "Rock", 60, 0, 90, 0, 0.5 }, { "Rock", -60, 0, 90, 0, 0.5 }, { "Flowers", 60, 0, 74, 50, 0.8 }, { "Flowers", -60, 0, 74, -50, 0.8 }, { "Flowers", 57, 0, 62, 20, 0.8 }, { "Flowers", -57, 0, 62, -20, 0.8 }, { "Flowers", 142, 0, 62, 30, 0.9 }, { "Flowers", -142, 0, 62, -30, 0.9 }, { "Bush", 146, 0, 76, 0, 0.7 }, { "Bush", -146, 0, 76, 0, 0.7 }, { "Cherry", 172, 0, 70, 0, 0.75 }, { "Cherry", -172, 0, 70, 0, 0.75 }, { "Flowers", 160, 0, 62, 60, 0.9 }, { "Flowers", -160, 0, 62, -60, 0.9 }, { "Rock", 160, 0, 86, 20, 0.5 }, { "Rock", -160, 0, 86, -20, 0.5 }, { "Bush", 184, 0, 58, 40, 0.75 }, { "Bush", -184, 0, 58, -40, 0.75 }, { "Flowers", 188, 0, 72, 10, 0.9 }, { "Flowers", -188, 0, 72, -10, 0.9 }, { "Lantern", 73, 0, 120, 180, 0.7 }, { "Lantern", -73, 0, 120, -180, 0.7 }, { "Bush", 69, 0, 132, 0, 0.75 }, { "Bush", -69, 0, 132, 0, 0.75 }, { "Flowers", 77, 0, 134, 20, 0.8 }, { "Flowers", -77, 0, 134, -20, 0.8 }, { "Pine", 73, 0, 148, 0, 0.7 }, { "Pine", -73, 0, 148, 0, 0.7 }, { "Flowers", 69, 0, 162, 70, 0.8 }, { "Flowers", -69, 0, 162, -70, 0.8 }, { "Bush", 77, 0, 164, 40, 0.8 }, { "Bush", -77, 0, 164, -40, 0.8 }, { "Cherry", 73, 0, 178, 0, 0.6 }, { "Cherry", -73, 0, 178, 0, 0.6 }, { "Flowers", 70, 0, 192, 0, 0.8 }, { "Flowers", -70, 0, 192, 0, 0.8 }, { "Lantern", 143, 0, 120, 180, 0.7 }, { "Lantern", -143, 0, 120, -180, 0.7 }, { "Bush", 139, 0, 132, 0, 0.75 }, { "Bush", -139, 0, 132, 0, 0.75 }, { "Flowers", 147, 0, 134, 20, 0.8 }, { "Flowers", -147, 0, 134, -20, 0.8 }, { "Pine", 143, 0, 148, 0, 0.7 }, { "Pine", -143, 0, 148, 0, 0.7 }, { "Flowers", 139, 0, 162, 70, 0.8 }, { "Flowers", -139, 0, 162, -70, 0.8 }, { "Bush", 147, 0, 164, 40, 0.8 }, { "Bush", -147, 0, 164, -40, 0.8 }, { "Cherry", 143, 0, 178, 0, 0.6 }, { "Cherry", -143, 0, 178, 0, 0.6 }, { "Flowers", 140, 0, 192, 0, 0.8 }, { "Flowers", -140, 0, 192, 0, 0.8 }, { "Lantern", 10.4, 0, 130, 90, 0.7 }, { "Lantern", -10.4, 0, 130, -90, 0.7 }, { "Flowers", 12.2, 0, 142, 0, 0.7 }, { "Flowers", -12.2, 0, 142, 0, 0.7 }, { "Bush", 12.4, 0, 152, 30, 0.65 }, { "Bush", -12.4, 0, 152, -30, 0.65 }, { "Lantern", 10.4, 0, 163, 90, 0.7 }, { "Lantern", -10.4, 0, 163, -90, 0.7 }, { "Flowers", 12.2, 0, 174, 80, 0.7 }, { "Flowers", -12.2, 0, 174, -80, 0.7 }, { "Bench", 13.4, 0, 191, 90, 0.8 }, { "Bench", -13.4, 0, 191, -90, 0.8 }, { "DrapeB", -207.1, 16, 220, 0, 1 }, { "DrapeA", -189.1, 16, 220, 0, 1 }, { "DrapeA", -159.1, 16, 220, 0, 1 }, { "DrapeB", -137.1, 16, 220, 0, 1 }, { "DrapeA", -115.1, 16, 220, 0, 1 }, { "DrapeB", -87.1, 16, 220, 0, 1 }, { "DrapeB", -67.1, 16, 220, 0, 1 }, { "DrapeA", -51.1, 16, 220, 0, 1 }, { "DrapeA", -27.1, 16, 220, 0, 1 }, { "DrapeB", 22.4, 16, 220, 0, 1 }, { "DrapeA", 44.4, 16, 220, 0, 1 }, { "DrapeC", 70.4, 16, 220, 0, 1 }, { "DrapeC", 94.4, 16, 220, 0, 1 }, { "DrapeB", 112.4, 16, 220, 0, 1 }, { "DrapeC", 136.4, 16, 220, 0, 1 }, { "DrapeA", 168.4, 16, 220, 0, 1 }, { "DrapeC", 188.4, 16, 220, 0, 1 }, { "DrapeB", 208.4, 16, 220, 0, 1 }, { "DrapeB", -224.2, 32, 280, 0, 1 }, { "DrapeC", -131.8, 32, 280, 0, 1 }, { "DrapeB", -101.8, 32, 280, 0, 1 }, { "DrapeC", -71.8, 32, 280, 0, 1 }, { "DrapeA", -49.8, 32, 280, 0, 1 }, { "DrapeB", -31.8, 32, 280, 0, 1 }, { "DrapeC", 59.9, 32, 280, 0, 1 }, { "DrapeA", 85.9, 32, 280, 0, 1 }, { "DrapeC", 111.9, 32, 280, 0, 1 }, { "DrapeB", 198.4, 32, 280, 0, 1 }, { "DrapeB", 218.4, 32, 280, 0, 1 }, { "DrapeC", -204.9, 24, 22, 180, 1 }, { "DrapeA", -172.9, 24, 22, 180, 1 }, { "DrapeA", -142.9, 24, 22, 180, 1 }, { "DrapeB", -124.9, 24, 22, 180, 1 }, { "DrapeC", -106.9, 24, 22, 180, 1 }, { "DrapeC", -82.9, 24, 22, 180, 1 }, { "DrapeA", 56.9, 24, 22, 180, 1 }, { "DrapeA", 86.9, 24, 22, 180, 1 }, { "DrapeC", 108.9, 24, 22, 180, 1 }, { "DrapeB", 128.9, 24, 22, 180, 1 }, { "DrapeA", 146.9, 24, 22, 180, 1 }, { "DrapeC", 172.9, 24, 22, 180, 1 }, { "DrapeA", 204.9, 24, 22, 180, 1 }, { "DrapeB", -256, 40, 183.8, -90, 1 }, { "DrapeB", -216, 16, 29.8, -90, 1 }, { "DrapeA", -216, 16, 51.8, -90, 1 }, { "DrapeC", -216, 16, 77.8, -90, 1 }, { "DrapeB", -216, 16, 97.8, -90, 1 }, { "DrapeC", -216, 16, 115.8, -90, 1 }, { "DrapeB", -216, 16, 145.8, -90, 1 }, { "DrapeC", -216, 16, 163.8, -90, 1 }, { "DrapeB", -216, 16, 181.8, -90, 1 }, { "DrapeC", -216, 16, 205.8, -90, 1 }, { "DrapeA", 216, 16, 30.9, 90, 1 }, { "DrapeA", 216, 16, 48.9, 90, 1 }, { "DrapeC", 216, 16, 80.9, 90, 1 }, { "DrapeC", 216, 16, 104.9, 90, 1 }, { "DrapeA", 216, 16, 130.9, 90, 1 }, { "DrapeB", 216, 16, 146.9, 90, 1 }, { "DrapeA", 216, 16, 174.9, 90, 1 }, { "DrapeC", 216, 16, 206.9, 90, 1 }, { "DrapeB", 256, 40, 96.8, 90, 1 }, { "Oak", -168.8, 24, 17.5, 260, 0.72 }, { "Pine", 69.9, 24, 17.8, 113, 0.66 }, { "Pine", -230.4, 16, 115.6, 114, 0.64 }, { "Cherry", -230.8, 24, 17.9, 107, 0.78 }, { "Oak", 237.5, 24, 107, 131, 0.73 }, { "Oak", 110.5, 32, 288.6, 96, 0.77 }, { "Oak", 227.4, 16, 79.7, 345, 0.76 }, { "Pine", 228.2, 16, 165, 256, 0.74 }, { "Pine", 240.8, 32, 286.3, 16, 0.75 }, { "Oak", -236.1, 24, 78.1, 19, 0.81 }, { "Cherry", -235.4, 32, 290.2, 163, 0.73 }, { "Autumn", 238.7, 24, 212.5, 293, 0.66 }, { "Pine", -171.1, 24, 285, 284, 0.66 }, { "Autumn", 237.8, 24, 262.8, 273, 0.72 }, { "Oak", -254.3, 24, 222.6, 280, 0.73 }, { "Pine", 206.2, 32, 294.2, 76, 0.77 }, { "Oak", -246.6, 24, 37.5, 241, 0.65 }, { "Pine", 237, 24, 22.9, 276, 0.72 }, { "Oak", 241, 24, 131.2, 351, 0.78 }, { "Autumn", 229.4, 16, 43.7, 114, 0.68 }, { "Oak", 245.5, 24, 51.5, 351, 0.85 }, { "Cherry", -244.5, 24, 110.1, 168, 0.72 }, { "Oak", 231.9, 16, 198, 252, 0.83 }, { "Pine", -252.2, 32, 90.9, 89, 0.73 }, { "Pine", -237.7, 24, 160.4, 216, 0.65 }, { "Oak", 254.3, 32, 142.2, 90, 0.66 }, { "Pine", -231.4, 16, 238.2, 143, 0.8 }, { "Oak", 158, 24, 294.1, 318, 0.74 }, { "Cherry", -59, 32, 293, 48, 0.74 }, { "Pine", -13.2, 32, 292.5, 331, 0.67 }, { "Cherry", -244.5, 24, 209.9, 219, 0.65 }, { "Pine", -221.3, 16, 251.9, 19, 0.76 }, { "Oak", -222.5, 16, 56.6, 247, 0.73 }, { "Pine", -239.5, 24, 260.8, 307, 0.82 }, { "Autumn", 261.4, 40, 277.8, 333, 0.7 }, { "Autumn", 242.8, 24, 154.4, 12, 0.76 }, { "Oak", -115.2, 24, 13.1, 341, 0.73 }, { "Oak", -74.4, 32, 286, 146, 0.72 }, { "Cherry", 244.8, 24, 71.6, 29, 0.76 }, { "Pine", 222, 16, 24.2, 324, 0.68 }, { "Oak", -146.2, 32, 292.5, 274, 0.67 }, { "Autumn", 228.8, 16, 275.9, 280, 0.77 }, { "Pine", 217.2, 16, 237.7, 181, 0.64 }, { "Autumn", -253.4, 32, 273.1, 183, 0.75 }, { "Oak", 128.1, 24, 13.4, 110, 0.69 }, { "Autumn", 262.6, 40, 125, 191, 0.71 }, { "Cherry", -225.8, 16, 37.2, 48, 0.69 }, { "Pine", 251.3, 24, 99.1, 36, 0.81 }, { "Pine", -252.7, 24, 14, 332, 0.7 }, { "Pine", 217.4, 16, 258.5, 201, 0.71 }, { "Pine", 247.9, 24, 197.7, 282, 0.76 }, { "Oak", -37.1, 32, 286.7, 320, 0.66 }, { "Oak", -252.9, 32, 253.1, 35, 0.75 }, { "Pine", -189.8, 24, 17.6, 315, 0.68 }, { "Pine", 7.4, 24, 287.5, 228, 0.79 }, { "Autumn", 263.1, 40, 76.4, 110, 0.79 }, { "Oak", 137.3, 32, 291.2, 62, 0.73 }, { "Oak", -189.4, 24, 286.5, 318, 0.75 }, { "Pine", -222.6, 16, 212, 12, 0.73 }, { "Oak", -216.3, 16, 279.8, 285, 0.73 }, { "Oak", 253.4, 32, 239.7, 138, 0.82 }, { "Oak", 81.2, 32, 291.2, 272, 0.63 }, { "Cherry", -254.9, 32, 168.2, 120, 0.67 }, { "Pine", -82.4, 24, 14.1, 337, 0.69 }, { "Oak", 44.8, 24, 294.5, 170, 0.8 }, { "Oak", -260.6, 32, 208.7, 330, 0.72 }, { "Oak", -126.8, 32, 294.3, 160, 0.64 }, { "Autumn", -227.9, 16, 186.1, 21, 0.7 }, { "Cherry", -247.1, 24, 187, 314, 0.65 }, { "Oak", 93.8, 24, 17, 278, 0.72 }, { "Oak", -245.5, 24, 133.1, 154, 0.71 }, { "Oak", 45.4, 16, 17.1, 45, 0.78 }, { "Pine", 224.3, 16, 180.8, 319, 0.81 }, { "Oak", 220.7, 16, 135.8, 68, 0.77 }, { "Pine", 247.7, 24, 224.7, 291, 0.69 }, { "Oak", -205.7, 24, 15, 186, 0.62 }, { "Oak", 262.2, 32, 179.4, 308, 0.77 }, { "Pine", -223.3, 16, 90.8, 294, 0.63 }, { "Oak", 179.3, 24, 295.3, 202, 0.75 }, { "Oak", -131.7, 24, 16.1, 77, 0.85 }, { "Oak", 240, 24, 179.3, 17, 0.84 }, { "Oak", -219.4, 24, 295.4, 95, 0.74 }, { "Pine", -253, 32, 52.9, 305, 0.69 }, { "Pine", -228.1, 16, 130.6, 168, 0.67 }, { "Oak", -260.7, 32, 130.7, 6, 0.73 }, { "Pine", -94.9, 32, 290.3, 123, 0.63 }, { "Pine", -66, 24, 16.1, 340, 0.81 }, { "Pine", 222.3, 32, 292.5, 161, 0.64 }, { "Pine", 223.3, 16, 214.3, 293, 0.78 }, { "Pine", 255.5, 24, 21.1, 246, 0.69 }, { "Oak", 169.5, 24, 13.6, 239, 0.67 }, { "Autumn", 230.3, 16, 246.3, 320, 0.85 }, { "Pine", 221, 16, 107.1, 289, 0.82 }, { "Cherry", 264, 40, 162.1, 283, 0.84 }, { "Oak", 231.3, 16, 231.2, 279, 0.84 }, { "Pine", -261.8, 40, 65.4, 122, 0.74 }, { "Pine", -225.9, 16, 268, 36, 0.84 }, { "Pine", 186.1, 24, 16.3, 109, 0.67 }, { "Pine", 32.1, 24, 284.8, 83, 0.63 }, { "Pine", 253.3, 32, 256.3, 86, 0.71 }, { "Oak", 206, 24, 16.3, 71, 0.72 }, { "Pine", -110.1, 32, 295.4, 135, 0.8 }, { "Cherry", -261.4, 40, 32.1, 342, 0.72 } },
-		line = 17,
+		props = { { "GateMeadow", 0, 0, 6, 0, 0.85 }, { "ShopGloves", -62, 0, 31, 180, 0.74 }, { "ShopTrade", 62, 0, 31, 180, 0.74 }, { "Zone", -62, 0, 46, 0, 1 }, { "Zone", 62, 0, 46, 0, 1 }, { "Podium", -38, 0, 70, 0, 0.62 }, { "LedgerBest", -209, 0, 48, -90, 0.8 }, { "LedgerLuck", -209, 0, 70, -90, 0.8 }, { "LedgerPen", -209, 0, 92, -90, 0.8 }, { "Ferris", 116, 16, 254, 12, 1.1 }, { "PortalCity", -93, 0, 25, 180, 0.72 }, { "PortalSavanna", -120, 0, 25, 180, 0.72 }, { "PortalJungle", -147, 0, 25, 180, 0.72 }, { "PortalReef", -174, 0, 25, 180, 0.72 }, { "PortalSnow", 93, 0, 25, 180, 0.72 }, { "PortalDino", 120, 0, 25, 180, 0.72 }, { "PortalToy", 147, 0, 25, 180, 0.72 }, { "PortalMoon", 174, 0, 25, 180, 0.72 }, { "PortalMyth", 201, 0, 25, 180, 0.72 }, { "Windmill", -136, 16, 248, -16, 1.35 }, { "Barn", -72, 16, 256, -8, 1.1 }, { "Hay", -100, 16, 238, 20, 0.9 }, { "Hay", -44, 16, 240, 70, 0.9 }, { "GiantTree", 0, 16, 270, 0, 0.74 }, { "Cherry", -204, 16, 236, 0, 0.8 }, { "Autumn", 50, 16, 246, 0, 0.8 }, { "Pine", -200, 16, 270, 0, 0.9 }, { "Pine", 204, 16, 270, 40, 0.9 }, { "Cherry", 204, 16, 238, 0, 0.8 }, { "Oak", 176, 16, 248, 0, 0.8 }, { "Oak", -178, 16, 256, 30, 0.8 }, { "Flowers", -116, 16, 228, 0, 0.9 }, { "Flowers", 34, 16, 230, 40, 0.9 }, { "Bush", 66, 16, 229, 0, 0.9 }, { "Bush", -56, 16, 229, 0, 0.9 }, { "Foam", 0, -2, 217, 0, 1.2 }, { "Lily", -40, -1.1, 212, 0, 1 }, { "Lily", 47, -1.1, 213, 70, 0.8 }, { "Lily", -104, -1.1, 211, 140, 1 }, { "Lily", 107, -1.1, 213, 210, 0.9 }, { "Lily", 11, -1.1, 204, 30, 0.7 }, { "Reed", -31, 0, 206.6, 0, 1 }, { "Reed", 32, 0, 206.4, 90, 1 }, { "Reed", -86, 0, 206.6, 0, 1 }, { "Reed", 87, 0, 206.4, 0, 1 }, { "Reed", -146, 0, 206.6, 0, 1 }, { "Reed", 147, 0, 206.4, 0, 1 }, { "Reed", -194, 0, 206.6, 0, 1 }, { "Reed", 193, 0, 206.4, 0, 1 }, { "Lily", -170, -1.1, 213, 20, 1 }, { "Lily", 172, -1.1, 211, 60, 0.9 }, { "Bush", 40, 0, 62, 0, 0.8 }, { "Flowers", 34, 0, 72, 30, 0.9 }, { "Flowers", 45, 0, 74, 80, 0.8 }, { "Bench", 40, 0, 54, 180, 0.8 }, { "Hay", 200, 0, 62, 30, 0.8 }, { "Hay", 206, 0, 78, 100, 0.7 }, { "Oak", 204, 0, 94, 0, 0.75 }, { "Lantern", 22, 0, 102, 0, 0.7 }, { "Lantern", -22, 0, 102, 0, 0.7 }, { "Lantern", 58, 0, 102, 0, 0.7 }, { "Lantern", -58, 0, 102, 0, 0.7 }, { "Lantern", 88, 0, 102, 0, 0.7 }, { "Lantern", -88, 0, 102, 0, 0.7 }, { "Lantern", 128, 0, 102, 0, 0.7 }, { "Lantern", -128, 0, 102, 0, 0.7 }, { "Lantern", 158, 0, 102, 0, 0.7 }, { "Lantern", -158, 0, 102, 0, 0.7 }, { "Lantern", 27, 0, 51, 180, 0.7 }, { "Lantern", -27, 0, 51, -180, 0.7 }, { "Lantern", 106.5, 0, 40, 180, 0.7 }, { "Lantern", -106.5, 0, 40, -180, 0.7 }, { "Lantern", 133.5, 0, 40, 180, 0.7 }, { "Lantern", -133.5, 0, 40, -180, 0.7 }, { "Lantern", 160.5, 0, 40, 180, 0.7 }, { "Lantern", -160.5, 0, 40, -180, 0.7 }, { "Oak", 122, 0, 64, 0, 0.8 }, { "Oak", -122, 0, 64, 0, 0.8 }, { "Cherry", 76, 0, 82, 0, 0.7 }, { "Cherry", -76, 0, 82, 0, 0.7 }, { "Bench", 70, 0, 64, 90, 0.8 }, { "Bench", -70, 0, 64, -90, 0.8 }, { "Bench", 98, 0, 74, 0, 0.8 }, { "Bench", -98, 0, 74, 0, 0.8 }, { "Flowers", 106, 0, 58, 0, 0.9 }, { "Flowers", -106, 0, 58, 0, 0.9 }, { "Bush", 132, 0, 84, 30, 0.8 }, { "Bush", -132, 0, 84, -30, 0.8 }, { "Rock", 60, 0, 90, 0, 0.5 }, { "Rock", -60, 0, 90, 0, 0.5 }, { "Flowers", 60, 0, 74, 50, 0.8 }, { "Flowers", -60, 0, 74, -50, 0.8 }, { "Flowers", 57, 0, 62, 20, 0.8 }, { "Flowers", -57, 0, 62, -20, 0.8 }, { "Flowers", 142, 0, 62, 30, 0.9 }, { "Flowers", -142, 0, 62, -30, 0.9 }, { "Bush", 146, 0, 76, 0, 0.7 }, { "Bush", -146, 0, 76, 0, 0.7 }, { "Cherry", 172, 0, 70, 0, 0.75 }, { "Cherry", -172, 0, 70, 0, 0.75 }, { "Flowers", 160, 0, 62, 60, 0.9 }, { "Flowers", -160, 0, 62, -60, 0.9 }, { "Rock", 160, 0, 86, 20, 0.5 }, { "Rock", -160, 0, 86, -20, 0.5 }, { "Bush", 184, 0, 58, 40, 0.75 }, { "Bush", -184, 0, 58, -40, 0.75 }, { "Flowers", 188, 0, 72, 10, 0.9 }, { "Flowers", -188, 0, 72, -10, 0.9 }, { "Lantern", 73, 0, 120, 180, 0.7 }, { "Lantern", -73, 0, 120, -180, 0.7 }, { "Bush", 69, 0, 132, 0, 0.75 }, { "Bush", -69, 0, 132, 0, 0.75 }, { "Flowers", 77, 0, 134, 20, 0.8 }, { "Flowers", -77, 0, 134, -20, 0.8 }, { "Pine", 73, 0, 148, 0, 0.7 }, { "Pine", -73, 0, 148, 0, 0.7 }, { "Flowers", 69, 0, 162, 70, 0.8 }, { "Flowers", -69, 0, 162, -70, 0.8 }, { "Bush", 77, 0, 164, 40, 0.8 }, { "Bush", -77, 0, 164, -40, 0.8 }, { "Cherry", 73, 0, 178, 0, 0.6 }, { "Cherry", -73, 0, 178, 0, 0.6 }, { "Flowers", 70, 0, 192, 0, 0.8 }, { "Flowers", -70, 0, 192, 0, 0.8 }, { "Lantern", 143, 0, 120, 180, 0.7 }, { "Lantern", -143, 0, 120, -180, 0.7 }, { "Bush", 139, 0, 132, 0, 0.75 }, { "Bush", -139, 0, 132, 0, 0.75 }, { "Flowers", 147, 0, 134, 20, 0.8 }, { "Flowers", -147, 0, 134, -20, 0.8 }, { "Pine", 143, 0, 148, 0, 0.7 }, { "Pine", -143, 0, 148, 0, 0.7 }, { "Flowers", 139, 0, 162, 70, 0.8 }, { "Flowers", -139, 0, 162, -70, 0.8 }, { "Bush", 147, 0, 164, 40, 0.8 }, { "Bush", -147, 0, 164, -40, 0.8 }, { "Cherry", 143, 0, 178, 0, 0.6 }, { "Cherry", -143, 0, 178, 0, 0.6 }, { "Flowers", 140, 0, 192, 0, 0.8 }, { "Flowers", -140, 0, 192, 0, 0.8 }, { "Lantern", 10.4, 0, 130, 90, 0.7 }, { "Lantern", -10.4, 0, 130, -90, 0.7 }, { "Flowers", 12.2, 0, 142, 0, 0.7 }, { "Flowers", -12.2, 0, 142, 0, 0.7 }, { "Bush", 12.4, 0, 152, 30, 0.65 }, { "Bush", -12.4, 0, 152, -30, 0.65 }, { "Lantern", 10.4, 0, 163, 90, 0.7 }, { "Lantern", -10.4, 0, 163, -90, 0.7 }, { "Flowers", 12.2, 0, 174, 80, 0.7 }, { "Flowers", -12.2, 0, 174, -80, 0.7 }, { "Bench", 13.4, 0, 191, 90, 0.8 }, { "Bench", -13.4, 0, 191, -90, 0.8 }, { "DrapeB", -207.1, 16, 220, 0, 1 }, { "DrapeA", -189.1, 16, 220, 0, 1 }, { "DrapeA", -159.1, 16, 220, 0, 1 }, { "DrapeB", -137.1, 16, 220, 0, 1 }, { "DrapeA", -115.1, 16, 220, 0, 1 }, { "DrapeB", -87.1, 16, 220, 0, 1 }, { "DrapeB", -67.1, 16, 220, 0, 1 }, { "DrapeA", -51.1, 16, 220, 0, 1 }, { "DrapeA", -27.1, 16, 220, 0, 1 }, { "DrapeB", 22.4, 16, 220, 0, 1 }, { "DrapeA", 44.4, 16, 220, 0, 1 }, { "DrapeC", 70.4, 16, 220, 0, 1 }, { "DrapeC", 94.4, 16, 220, 0, 1 }, { "DrapeB", 112.4, 16, 220, 0, 1 }, { "DrapeC", 136.4, 16, 220, 0, 1 }, { "DrapeA", 168.4, 16, 220, 0, 1 }, { "DrapeC", 188.4, 16, 220, 0, 1 }, { "DrapeB", 208.4, 16, 220, 0, 1 }, { "DrapeB", -224.2, 32, 280, 0, 1 }, { "DrapeC", -131.8, 32, 280, 0, 1 }, { "DrapeB", -101.8, 32, 280, 0, 1 }, { "DrapeC", -71.8, 32, 280, 0, 1 }, { "DrapeA", -49.8, 32, 280, 0, 1 }, { "DrapeB", -31.8, 32, 280, 0, 1 }, { "DrapeC", 59.9, 32, 280, 0, 1 }, { "DrapeA", 85.9, 32, 280, 0, 1 }, { "DrapeC", 111.9, 32, 280, 0, 1 }, { "DrapeB", 198.4, 32, 280, 0, 1 }, { "DrapeB", 218.4, 32, 280, 0, 1 }, { "DrapeC", -204.9, 24, 22, 180, 1 }, { "DrapeA", -172.9, 24, 22, 180, 1 }, { "DrapeA", -142.9, 24, 22, 180, 1 }, { "DrapeB", -124.9, 24, 22, 180, 1 }, { "DrapeC", -106.9, 24, 22, 180, 1 }, { "DrapeC", -82.9, 24, 22, 180, 1 }, { "DrapeA", 56.9, 24, 22, 180, 1 }, { "DrapeA", 86.9, 24, 22, 180, 1 }, { "DrapeC", 108.9, 24, 22, 180, 1 }, { "DrapeB", 128.9, 24, 22, 180, 1 }, { "DrapeA", 146.9, 24, 22, 180, 1 }, { "DrapeC", 172.9, 24, 22, 180, 1 }, { "DrapeA", 204.9, 24, 22, 180, 1 }, { "DrapeB", -256, 40, 183.8, -90, 1 }, { "DrapeB", -216, 16, 29.8, -90, 1 }, { "DrapeA", -216, 16, 51.8, -90, 1 }, { "DrapeC", -216, 16, 77.8, -90, 1 }, { "DrapeB", -216, 16, 97.8, -90, 1 }, { "DrapeC", -216, 16, 115.8, -90, 1 }, { "DrapeB", -216, 16, 145.8, -90, 1 }, { "DrapeC", -216, 16, 163.8, -90, 1 }, { "DrapeB", -216, 16, 181.8, -90, 1 }, { "DrapeC", -216, 16, 205.8, -90, 1 }, { "DrapeA", 216, 16, 30.9, 90, 1 }, { "DrapeA", 216, 16, 48.9, 90, 1 }, { "DrapeC", 216, 16, 80.9, 90, 1 }, { "DrapeC", 216, 16, 104.9, 90, 1 }, { "DrapeA", 216, 16, 130.9, 90, 1 }, { "DrapeB", 216, 16, 146.9, 90, 1 }, { "DrapeA", 216, 16, 174.9, 90, 1 }, { "DrapeC", 216, 16, 206.9, 90, 1 }, { "DrapeB", 256, 40, 96.8, 90, 1 }, { "Oak", -168.8, 24, 17.5, 260, 0.72 }, { "Pine", 69.9, 24, 17.8, 113, 0.66 }, { "Pine", -230.4, 16, 115.6, 114, 0.64 }, { "Cherry", -230.8, 24, 17.9, 107, 0.78 }, { "Oak", 237.5, 24, 107, 131, 0.73 }, { "Oak", 110.5, 32, 288.6, 96, 0.77 }, { "Oak", 227.4, 16, 79.7, 345, 0.76 }, { "Pine", 228.2, 16, 165, 256, 0.74 }, { "Pine", 240.8, 32, 286.3, 16, 0.75 }, { "Oak", -236.1, 24, 78.1, 19, 0.81 }, { "Cherry", -235.4, 32, 290.2, 163, 0.73 }, { "Autumn", 238.7, 24, 212.5, 293, 0.66 }, { "Pine", -171.1, 24, 285, 284, 0.66 }, { "Autumn", 237.8, 24, 262.8, 273, 0.72 }, { "Oak", -254.3, 24, 222.6, 280, 0.73 }, { "Pine", 206.2, 32, 294.2, 76, 0.77 }, { "Oak", -246.6, 24, 37.5, 241, 0.65 }, { "Pine", 237, 24, 22.9, 276, 0.72 }, { "Oak", 241, 24, 131.2, 351, 0.78 }, { "Autumn", 229.4, 16, 43.7, 114, 0.68 }, { "Oak", 245.5, 24, 51.5, 351, 0.85 }, { "Cherry", -244.5, 24, 110.1, 168, 0.72 }, { "Oak", 231.9, 16, 198, 252, 0.83 }, { "Pine", -252.2, 32, 90.9, 89, 0.73 }, { "Pine", -237.7, 24, 160.4, 216, 0.65 }, { "Oak", 254.3, 32, 142.2, 90, 0.66 }, { "Pine", -231.4, 16, 238.2, 143, 0.8 }, { "Oak", 158, 24, 294.1, 318, 0.74 }, { "Cherry", -59, 32, 293, 48, 0.74 }, { "Pine", -13.2, 32, 292.5, 331, 0.67 }, { "Cherry", -244.5, 24, 209.9, 219, 0.65 }, { "Pine", -221.3, 16, 251.9, 19, 0.76 }, { "Oak", -222.5, 16, 56.6, 247, 0.73 }, { "Pine", -239.5, 24, 260.8, 307, 0.82 }, { "Autumn", 261.4, 40, 277.8, 333, 0.7 }, { "Autumn", 242.8, 24, 154.4, 12, 0.76 }, { "Oak", -115.2, 24, 13.1, 341, 0.73 }, { "Oak", -74.4, 32, 286, 146, 0.72 }, { "Cherry", 244.8, 24, 71.6, 29, 0.76 }, { "Pine", 222, 16, 24.2, 324, 0.68 }, { "Oak", -146.2, 32, 292.5, 274, 0.67 }, { "Autumn", 228.8, 16, 275.9, 280, 0.77 }, { "Pine", 217.2, 16, 237.7, 181, 0.64 }, { "Autumn", -253.4, 32, 273.1, 183, 0.75 }, { "Oak", 128.1, 24, 13.4, 110, 0.69 }, { "Autumn", 262.6, 40, 125, 191, 0.71 }, { "Cherry", -225.8, 16, 37.2, 48, 0.69 }, { "Pine", 251.3, 24, 99.1, 36, 0.81 }, { "Pine", -252.7, 24, 14, 332, 0.7 }, { "Pine", 217.4, 16, 258.5, 201, 0.71 }, { "Pine", 247.9, 24, 197.7, 282, 0.76 }, { "Oak", -37.1, 32, 286.7, 320, 0.66 }, { "Oak", -252.9, 32, 253.1, 35, 0.75 }, { "Pine", -189.8, 24, 17.6, 315, 0.68 }, { "Pine", 7.4, 24, 287.5, 228, 0.79 }, { "Autumn", 263.1, 40, 76.4, 110, 0.79 }, { "Oak", 137.3, 32, 291.2, 62, 0.73 }, { "Oak", -189.4, 24, 286.5, 318, 0.75 }, { "Pine", -222.6, 16, 212, 12, 0.73 }, { "Oak", -216.3, 16, 279.8, 285, 0.73 }, { "Oak", 253.4, 32, 239.7, 138, 0.82 }, { "Oak", 81.2, 32, 291.2, 272, 0.63 }, { "Cherry", -254.9, 32, 168.2, 120, 0.67 }, { "Pine", -82.4, 24, 14.1, 337, 0.69 }, { "Oak", 44.8, 24, 294.5, 170, 0.8 }, { "Oak", -260.6, 32, 208.7, 330, 0.72 }, { "Oak", -126.8, 32, 294.3, 160, 0.64 }, { "Autumn", -227.9, 16, 186.1, 21, 0.7 }, { "Cherry", -247.1, 24, 187, 314, 0.65 }, { "Oak", 93.8, 24, 17, 278, 0.72 }, { "Oak", -245.5, 24, 133.1, 154, 0.71 }, { "Oak", 45.4, 16, 17.1, 45, 0.78 }, { "Pine", 224.3, 16, 180.8, 319, 0.81 }, { "Oak", 220.7, 16, 135.8, 68, 0.77 }, { "Pine", 247.7, 24, 224.7, 291, 0.69 }, { "Oak", -205.7, 24, 15, 186, 0.62 }, { "Oak", 262.2, 32, 179.4, 308, 0.77 }, { "Pine", -223.3, 16, 90.8, 294, 0.63 }, { "Oak", 179.3, 24, 295.3, 202, 0.75 }, { "Oak", -131.7, 24, 16.1, 77, 0.85 }, { "Oak", 240, 24, 179.3, 17, 0.84 }, { "Oak", -219.4, 24, 295.4, 95, 0.74 }, { "Pine", -253, 32, 52.9, 305, 0.69 }, { "Pine", -228.1, 16, 130.6, 168, 0.67 }, { "Oak", -260.7, 32, 130.7, 6, 0.73 }, { "Pine", -94.9, 32, 290.3, 123, 0.63 }, { "Pine", -66, 24, 16.1, 340, 0.81 }, { "Pine", 222.3, 32, 292.5, 161, 0.64 }, { "Pine", 223.3, 16, 214.3, 293, 0.78 }, { "Pine", 255.5, 24, 21.1, 246, 0.69 }, { "Oak", 169.5, 24, 13.6, 239, 0.67 }, { "Autumn", 230.3, 16, 246.3, 320, 0.85 }, { "Pine", 221, 16, 107.1, 289, 0.82 }, { "Cherry", 264, 40, 162.1, 283, 0.84 }, { "Oak", 231.3, 16, 231.2, 279, 0.84 }, { "Pine", -261.8, 40, 65.4, 122, 0.74 }, { "Pine", -225.9, 16, 268, 36, 0.84 }, { "Pine", 186.1, 24, 16.3, 109, 0.67 }, { "Pine", 32.1, 24, 284.8, 83, 0.63 }, { "Pine", 253.3, 32, 256.3, 86, 0.71 }, { "Oak", 206, 24, 16.3, 71, 0.72 }, { "Pine", -110.1, 32, 295.4, 135, 0.8 }, { "Cherry", -261.4, 40, 32.1, 342, 0.72 } },
 		gates = {
+			City = {
+				x = -93,
+				z = 25,
+				yaw = 180,
+			},
 			Savanna = {
-				x = -108,
+				x = -120,
 				z = 25,
 				yaw = 180,
 			},
 			Jungle = {
-				x = 108,
+				x = -147,
+				z = 25,
+				yaw = 180,
+			},
+			Reef = {
+				x = -174,
 				z = 25,
 				yaw = 180,
 			},
 			Snow = {
-				x = -146,
+				x = 93,
 				z = 25,
 				yaw = 180,
 			},
 			Dino = {
-				x = 146,
+				x = 120,
+				z = 25,
+				yaw = 180,
+			},
+			Toy = {
+				x = 147,
 				z = 25,
 				yaw = 180,
 			},
 			Moon = {
-				x = -184,
+				x = 174,
+				z = 25,
+				yaw = 180,
+			},
+			Myth = {
+				x = 201,
 				z = 25,
 				yaw = 180,
 			},
@@ -1429,6 +2044,7 @@ return {
 			w = 216,
 			d = 8,
 		},
+		line = 17,
 		basin = {
 			x = 0,
 			z = 210,
@@ -1436,6 +2052,6 @@ return {
 			d = 22,
 		},
 		boxes = { { -272, -216, 0, 304, 40 }, { -216, -64, 0, 22, 40 }, { -216, -18, 22, 208, 0 }, { -216, 216, 208, 216, -2 }, { -216, -14, 216, 220, 0 }, { -216, 272, 220, 304, 40 }, { -64, -56, 0, 8, 8 }, { -64, -40, 8, 22, 40 }, { -56, -48, 0, 8, 4 }, { -48, -40, 0, 8, 2 }, { -40, -34, 0, 8, 4 }, { -40, -34, 8, 22, 8 }, { -34, 34, 0, 22, 0 }, { -18, -16, 22, 206, 0 }, { -18, 18, 206, 208, -2 }, { -16, -14, 22, 204, 0 }, { -16, 16, 204, 206, -2 }, { -14, -10, 22, 202, 0 }, { -14, 14, 202, 204, -2 }, { -14, 14, 216, 218, -2 }, { -14, -10, 218, 220, 0 }, { -10, 216, 22, 200, 0 }, { -10, 10, 200, 202, -2 }, { -10, 10, 218, 220, -2 }, { 10, 216, 200, 202, 0 }, { 10, 216, 218, 220, 0 }, { 14, 216, 202, 204, 0 }, { 14, 216, 216, 218, 0 }, { 16, 216, 204, 206, 0 }, { 18, 216, 206, 208, 0 }, { 34, 40, 0, 8, 4 }, { 34, 40, 8, 22, 8 }, { 40, 48, 0, 8, 2 }, { 40, 272, 8, 22, 40 }, { 48, 56, 0, 8, 4 }, { 56, 64, 0, 8, 8 }, { 64, 272, 0, 8, 40 }, { 216, 272, 22, 220, 40 } },
-		solids = { { 30.09, 11.9, 6, 0, 6.8, 23.8, 6.8 }, { -30.09, 11.9, 6, 0, 6.8, 23.8, 6.8 }, { -62, 11.25, 30.7, 180, 20.13, 22.5, 13.62 }, { 62, 11.84, 30.7, 180, 20.13, 23.68, 13.62 }, { -38, 0.25, 70, 0, 15.87, 0.5, 15.87 }, { -38, 0.74, 70, 0, 11.78, 1.49, 11.78 }, { -38, 1.24, 70, 0, 9.67, 2.48, 9.67 }, { -209, 11.2, 48, -90, 17.92, 22.4, 5.12 }, { -209, 11.52, 70, -90, 17.92, 23.04, 5.12 }, { -209, 11.52, 92, -90, 17.92, 23.04, 5.12 }, { 116, 43.72, 254, 12, 55.44, 79.2, 29.04 }, { -108, 9.79, 24.71, 180, 18.43, 19.58, 5.18 }, { 108, 9.22, 24.71, 180, 18.43, 18.43, 5.18 }, { -146, 8.93, 24.71, 180, 18.43, 17.86, 5.18 }, { 146, 9.5, 24.71, 180, 18.43, 19.01, 5.18 }, { -184, 9.5, 24.71, 180, 18.43, 19.01, 5.18 }, { -135.44, 41.65, 246.05, -16, 37.8, 51.3, 22.95 }, { -72, 30.3, 256, -8, 30.8, 28.6, 26.4 }, { -100, 18.16, 238, 20, 5.4, 4.32, 4.32 }, { -44, 18.16, 240, 70, 5.4, 4.32, 4.32 }, { 0, 30.8, 270, 0, 11.84, 29.6, 11.84 }, { -204, 22.4, 236, 0, 3.2, 12.8, 3.2 }, { 50, 22.4, 246, 0, 3.2, 12.8, 3.2 }, { -200, 23.2, 270, 0, 3.6, 14.4, 3.6 }, { 204, 23.2, 270, 40, 3.6, 14.4, 3.6 }, { 204, 22.4, 238, 0, 3.2, 12.8, 3.2 }, { 176, 22.4, 248, 0, 3.2, 12.8, 3.2 }, { -178, 22.4, 256, 30, 3.2, 12.8, 3.2 }, { 40, 1.92, 54, 180, 6.72, 3.84, 2.88 }, { 200, 1.92, 62, 30, 4.8, 3.84, 3.84 }, { 206, 1.68, 78, 100, 4.2, 3.36, 3.36 }, { 204, 6, 94, 0, 3, 12, 3 }, { 22, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { -22, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { 58, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { -58, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { 88, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { -88, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { 128, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { -128, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { 158, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { -158, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { 27, 4.9, 51, 180, 1.4, 9.8, 1.4 }, { -27, 4.9, 51, -180, 1.4, 9.8, 1.4 }, { 88, 4.9, 30, 180, 1.4, 9.8, 1.4 }, { -88, 4.9, 30, -180, 1.4, 9.8, 1.4 }, { 127, 4.9, 30, 180, 1.4, 9.8, 1.4 }, { -127, 4.9, 30, -180, 1.4, 9.8, 1.4 }, { 165, 4.9, 30, 180, 1.4, 9.8, 1.4 }, { -165, 4.9, 30, -180, 1.4, 9.8, 1.4 }, { 122, 6.4, 64, 0, 3.2, 12.8, 3.2 }, { -122, 6.4, 64, 0, 3.2, 12.8, 3.2 }, { 76, 5.6, 82, 0, 2.8, 11.2, 2.8 }, { -76, 5.6, 82, 0, 2.8, 11.2, 2.8 }, { 70, 1.92, 64, 90, 6.72, 3.84, 2.88 }, { -70, 1.92, 64, -90, 6.72, 3.84, 2.88 }, { 98, 1.92, 74, 0, 6.72, 3.84, 2.88 }, { -98, 1.92, 74, 0, 6.72, 3.84, 2.88 }, { 60.2, 1.6, 90, 0, 5.2, 3.2, 4 }, { -59.8, 1.6, 90, 0, 5.2, 3.2, 4 }, { 172, 6, 70, 0, 3, 12, 3 }, { -172, 6, 70, 0, 3, 12, 3 }, { 160.19, 1.6, 85.93, 20, 5.2, 3.2, 4 }, { -159.81, 1.6, 86.07, -20, 5.2, 3.2, 4 }, { 73, 4.9, 120, 180, 1.4, 9.8, 1.4 }, { -73, 4.9, 120, -180, 1.4, 9.8, 1.4 }, { 73, 5.6, 148, 0, 2.8, 11.2, 2.8 }, { -73, 5.6, 148, 0, 2.8, 11.2, 2.8 }, { 73, 4.8, 178, 0, 2.4, 9.6, 2.4 }, { -73, 4.8, 178, 0, 2.4, 9.6, 2.4 }, { 143, 4.9, 120, 180, 1.4, 9.8, 1.4 }, { -143, 4.9, 120, -180, 1.4, 9.8, 1.4 }, { 143, 5.6, 148, 0, 2.8, 11.2, 2.8 }, { -143, 5.6, 148, 0, 2.8, 11.2, 2.8 }, { 143, 4.8, 178, 0, 2.4, 9.6, 2.4 }, { -143, 4.8, 178, 0, 2.4, 9.6, 2.4 }, { 10.4, 4.9, 130, 90, 1.4, 9.8, 1.4 }, { -10.4, 4.9, 130, -90, 1.4, 9.8, 1.4 }, { 10.4, 4.9, 163, 90, 1.4, 9.8, 1.4 }, { -10.4, 4.9, 163, -90, 1.4, 9.8, 1.4 }, { 13.4, 1.92, 191, 90, 6.72, 3.84, 2.88 }, { -13.4, 1.92, 191, -90, 6.72, 3.84, 2.88 } },
+		solids = { { 30.09, 11.9, 6, 0, 6.8, 23.8, 6.8 }, { -30.09, 11.9, 6, 0, 6.8, 23.8, 6.8 }, { -62, 11.25, 30.7, 180, 20.13, 22.5, 13.62 }, { 62, 11.84, 30.7, 180, 20.13, 23.68, 13.62 }, { -38, 0.25, 70, 0, 15.87, 0.5, 15.87 }, { -38, 0.74, 70, 0, 11.78, 1.49, 11.78 }, { -38, 1.24, 70, 0, 9.67, 2.48, 9.67 }, { -209, 11.2, 48, -90, 17.92, 22.4, 5.12 }, { -209, 11.52, 70, -90, 17.92, 23.04, 5.12 }, { -209, 11.52, 92, -90, 17.92, 23.04, 5.12 }, { 116, 43.72, 254, 12, 55.44, 79.2, 29.04 }, { -93, 9.5, 24.71, 180, 18.43, 19.01, 5.18 }, { -120, 9.79, 24.71, 180, 18.43, 19.58, 5.18 }, { -147, 9.22, 24.71, 180, 18.43, 18.43, 5.18 }, { -174, 9.5, 24.71, 180, 18.43, 19.01, 5.18 }, { 93, 8.93, 24.71, 180, 18.43, 17.86, 5.18 }, { 120, 9.5, 24.71, 180, 18.43, 19.01, 5.18 }, { 147, 9.22, 24.71, 180, 18.43, 18.43, 5.18 }, { 174, 9.5, 24.71, 180, 18.43, 19.01, 5.18 }, { 201, 9.5, 24.71, 180, 18.43, 19.01, 5.18 }, { -135.44, 41.65, 246.05, -16, 37.8, 51.3, 22.95 }, { -72, 30.3, 256, -8, 30.8, 28.6, 26.4 }, { -100, 18.16, 238, 20, 5.4, 4.32, 4.32 }, { -44, 18.16, 240, 70, 5.4, 4.32, 4.32 }, { 0, 30.8, 270, 0, 11.84, 29.6, 11.84 }, { -204, 22.4, 236, 0, 3.2, 12.8, 3.2 }, { 50, 22.4, 246, 0, 3.2, 12.8, 3.2 }, { -200, 23.2, 270, 0, 3.6, 14.4, 3.6 }, { 204, 23.2, 270, 40, 3.6, 14.4, 3.6 }, { 204, 22.4, 238, 0, 3.2, 12.8, 3.2 }, { 176, 22.4, 248, 0, 3.2, 12.8, 3.2 }, { -178, 22.4, 256, 30, 3.2, 12.8, 3.2 }, { 40, 1.92, 54, 180, 6.72, 3.84, 2.88 }, { 200, 1.92, 62, 30, 4.8, 3.84, 3.84 }, { 206, 1.68, 78, 100, 4.2, 3.36, 3.36 }, { 204, 6, 94, 0, 3, 12, 3 }, { 22, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { -22, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { 58, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { -58, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { 88, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { -88, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { 128, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { -128, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { 158, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { -158, 4.9, 102, 0, 1.4, 9.8, 1.4 }, { 27, 4.9, 51, 180, 1.4, 9.8, 1.4 }, { -27, 4.9, 51, -180, 1.4, 9.8, 1.4 }, { 106.5, 4.9, 40, 180, 1.4, 9.8, 1.4 }, { -106.5, 4.9, 40, -180, 1.4, 9.8, 1.4 }, { 133.5, 4.9, 40, 180, 1.4, 9.8, 1.4 }, { -133.5, 4.9, 40, -180, 1.4, 9.8, 1.4 }, { 160.5, 4.9, 40, 180, 1.4, 9.8, 1.4 }, { -160.5, 4.9, 40, -180, 1.4, 9.8, 1.4 }, { 122, 6.4, 64, 0, 3.2, 12.8, 3.2 }, { -122, 6.4, 64, 0, 3.2, 12.8, 3.2 }, { 76, 5.6, 82, 0, 2.8, 11.2, 2.8 }, { -76, 5.6, 82, 0, 2.8, 11.2, 2.8 }, { 70, 1.92, 64, 90, 6.72, 3.84, 2.88 }, { -70, 1.92, 64, -90, 6.72, 3.84, 2.88 }, { 98, 1.92, 74, 0, 6.72, 3.84, 2.88 }, { -98, 1.92, 74, 0, 6.72, 3.84, 2.88 }, { 60.2, 1.6, 90, 0, 5.2, 3.2, 4 }, { -59.8, 1.6, 90, 0, 5.2, 3.2, 4 }, { 172, 6, 70, 0, 3, 12, 3 }, { -172, 6, 70, 0, 3, 12, 3 }, { 160.19, 1.6, 85.93, 20, 5.2, 3.2, 4 }, { -159.81, 1.6, 86.07, -20, 5.2, 3.2, 4 }, { 73, 4.9, 120, 180, 1.4, 9.8, 1.4 }, { -73, 4.9, 120, -180, 1.4, 9.8, 1.4 }, { 73, 5.6, 148, 0, 2.8, 11.2, 2.8 }, { -73, 5.6, 148, 0, 2.8, 11.2, 2.8 }, { 73, 4.8, 178, 0, 2.4, 9.6, 2.4 }, { -73, 4.8, 178, 0, 2.4, 9.6, 2.4 }, { 143, 4.9, 120, 180, 1.4, 9.8, 1.4 }, { -143, 4.9, 120, -180, 1.4, 9.8, 1.4 }, { 143, 5.6, 148, 0, 2.8, 11.2, 2.8 }, { -143, 5.6, 148, 0, 2.8, 11.2, 2.8 }, { 143, 4.8, 178, 0, 2.4, 9.6, 2.4 }, { -143, 4.8, 178, 0, 2.4, 9.6, 2.4 }, { 10.4, 4.9, 130, 90, 1.4, 9.8, 1.4 }, { -10.4, 4.9, 130, -90, 1.4, 9.8, 1.4 }, { 10.4, 4.9, 163, 90, 1.4, 9.8, 1.4 }, { -10.4, 4.9, 163, -90, 1.4, 9.8, 1.4 }, { 13.4, 1.92, 191, 90, 6.72, 3.84, 2.88 }, { -13.4, 1.92, 191, -90, 6.72, 3.84, 2.88 } },
 	},
 } :: { [string]: any }

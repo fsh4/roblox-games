@@ -2,7 +2,7 @@
 local Loudness = require(script.Parent.Loudness)
 local Recordings = require(script.Parent.Recordings)
 
-local Mix = { Song = { Fair = -26.5, Stampede = -23.5 } :: { [string]: number }, Run = -24.5, Voice = -18 }
+local Mix = { Song = { Fair = -26.5, Stampede = -23.5, Chase = -22.5 } :: { [string]: number }, Run = -23.2, Voice = -18 }
 
 local goal: { [string]: number } = {
 	Hover = -34, Click = -26, Open = -26.5, Close = -29.5, No = -24.5, Buy = -21.5, Sell = -21.5, Count = -25.5, Hello = -21.5, Coins = -23.5,

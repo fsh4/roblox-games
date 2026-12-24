@@ -2,7 +2,7 @@
 local Animals = require(script.Parent.Animals)
 local Config = require(script.Parent.Config)
 
-export type Cargo = { K: number, Name: string, Variant: number, World: number, Worth: number }
+export type Cargo = { K: number, Name: string, Variant: number, World: number, Worth: number, Sure: boolean? }
 
 local Cart = {}
 
@@ -31,7 +31,7 @@ end
 function Cart.least(list: { Cargo }): number
 	local at = 1
 	for index, cargo in list do
-		if cargo.Worth < list[at].Worth then
+		if (cargo.Worth < list[at].Worth and not cargo.Sure) or (list[at].Sure and not cargo.Sure) then
 			at = index
 		end
 	end

@@ -13,10 +13,11 @@ import props2
 import props3
 import props4
 import props5
+import props6
 import vox
 from chunks import BIOMES, LEN, WIDE, centre, chunk, rise
 
-PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL, **minis.ALL}
+PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL, **props6.ALL, **minis.ALL}
 PIECES = dict(A1=("A", 3), A2=("A", 8), B=("B", 4), C=("C", 6), D=("D", 5))
 # near the road / in the fields / on the cliffs / one landmark: name -> weight, scale range
 DECO = dict(
@@ -25,9 +26,13 @@ DECO = dict(
     Jungle=dict(near=dict(Fern=5, BigFlower=2, MossRock=1), mid=dict(JungleTree=4, Palm=4, BigFlower=1, Fern=1, MossRock=1), top=dict(JungleTree=2, Palm=3), mark=dict(A1=("Temple", 1.3), A2=("Temple", 1), B=("JungleTree", 1.3), C=("Temple", 1.4), D=("Palm", 1.4))),
     Snow=dict(near=dict(SnowRock=2, IceSpike=1), mid=dict(SnowPine=6, IceSpike=2, SnowRock=2, Snowman=1), top=dict(SnowPine=4), mark=dict(A1=("Igloo", 1.2), A2=("Snowman", 1.8), B=("Igloo", 1), C=("Snowman", 1.4), D=("IceSpike", 1.8))),
     Dino=dict(near=dict(DarkFern=4, DarkRock=1, Crystal=1), mid=dict(FernTree=5, Crystal=2, DarkRock=2, DarkFern=2, Nest=1), top=dict(FernTree=3, Crystal=1), mark=dict(A1=("Nest", 1.6), A2=("Crystal", 2.4), B=("Nest", 1.4), C=("Crystal", 2), D=("FernTree", 1.4)), ribs="Ribs"),
+    City=dict(near=dict(StreetLamp=3, CityTree=2, Mailbox=1), mid=dict(TowerA=2, TowerB=2, TowerC=1, CityTree=3, Snackcart=1), top=dict(GlassTower=2, TowerC=1, CityTree=2), mark=dict(A1=("Cafe", 1.15), A2=("GlassTower", 1.1), B=("Bus", 1.1), C=("Cafe", 1.1), D=("TowerA", 1.1))),
+    Reef=dict(near=dict(CoralPink=2, CoralGold=2, Shell=1, Kelp=1), mid=dict(TubeCoral=3, CoralPink=2, CoralGold=2, BrainCoral=2, Kelp=3, SeaRock=2), top=dict(Kelp=3, TubeCoral=1, SeaRock=1), mark=dict(A1=("Shipwreck", 1.1), A2=("SeaRuin", 1.3), B=("Shipwreck", 1), C=("SeaRuin", 1.2), D=("TubeCoral", 1.8))),
+    Toy=dict(near=dict(Marbles=2, CrayonRed=1, CrayonGreen=1, ToyBlock=1), mid=dict(ToyBlocks=2, StackRings=2, Dice=2, Pencil=2, CrayonRed=1, CrayonGreen=1, Marbles=1), top=dict(Pencil=2, ToyBlocks=1, StackRings=1), mark=dict(A1=("ToyCastle", 1.15), A2=("ToyDuck", 1.3), B=("ToyCastle", 1), C=("ToyDuck", 1.5), D=("StackRings", 1.4))),
+    Myth=dict(near=dict(StoneLantern=3, Urn=1, LionStatue=1), mid=dict(MapleRed=4, MapleGold=3, MythPillar=2, Torii=1, StoneLantern=1), top=dict(MapleRed=2, MapleGold=2, MythPillar=1), mark=dict(A1=("Shrine", 1.1), A2=("Torii", 1.5), B=("Shrine", 1), C=("LionStatue", 1.9), D=("Torii", 1.2))),
     Moon=dict(near=dict(MoonRock=3, MoonCrystal=1), mid=dict(MoonRock=4, MoonCrystal=4, Flag=1), top=dict(MoonCrystal=1, MoonRock=1), mark=dict(A1=("Rocket", 1.2), A2=("Ufo", 1.3), B=("Rocket", 1), C=("Ufo", 1), D=("Rocket", .9))),
 )
-BIG = dict(Barn=20, Windmill=15, Baobab=16, JungleTree=13, Temple=14, Igloo=14, Rocket=9, Ufo=12, Oak=9, Cherry=9, Autumn=9, Acacia=13, Palm=10, FernTree=11, Pine=8, SnowPine=8, Ribs=20, Nest=8, Crystal=7, MoonCrystal=7, IceSpike=7, Hut=9)
+BIG = dict(TowerA=15, TowerB=15, TowerC=15, GlassTower=13, Cafe=19, Bus=17, CityTree=6, Snackcart=8, Shipwreck=21, SeaRuin=14, TubeCoral=6, SeaRock=9, BrainCoral=7, Kelp=4, ToyBlocks=13, StackRings=9, Dice=9, Pencil=6, ToyCastle=22, ToyDuck=14, ToyBlock=7, Shrine=23, Torii=16, MapleRed=9, MapleGold=9, MythPillar=6, LionStatue=8, Barn=20, Windmill=15, Baobab=16, JungleTree=13, Temple=14, Igloo=14, Rocket=9, Ufo=12, Oak=9, Cherry=9, Autumn=9, Acacia=13, Palm=10, FernTree=11, Pine=8, SnowPine=8, Ribs=20, Nest=8, Crystal=7, MoonCrystal=7, IceSpike=7, Hut=9)
 
 
 def pick(r, w):
@@ -129,10 +134,11 @@ def build(pool, tmp, write_rigs):
         data["Pieces"].setdefault(b, {})[p] = d
     for b, ms in by.items():
         vox.write_glb(f"{tmp}/W_{b}.glb", ms)
-    groups = [[] for _ in range(GROUPS + 2)]
+    groups = [[] for _ in range(GROUPS + 4)]
     size = [0] * GROUPS
+    late = {n: GROUPS + 2 + i % 2 for i, n in enumerate(props6.ALL)}
     for n, ms, rig in pool.map(prop, list(PROPS)):
-        k = GROUPS if n in props5.ALL else GROUPS + 1 if n in minis.ALL else int(np.argmin(size))
+        k = late[n] if n in late else GROUPS if n in props5.ALL else GROUPS + 1 if n in minis.ALL else int(np.argmin(size))
         if k < GROUPS:
             size[k] += sum(len(g["P"]) for g in ms)
         groups[k] += ms

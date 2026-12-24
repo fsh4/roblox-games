@@ -8,7 +8,9 @@ local Grip = require(script.Parent.Grip)
 local Herd = require(script.Parent.Herd)
 local Rigs = require(script.Parent.Data.AnimalRigs) :: { [string]: any }
 local Road = require(script.Parent.Road)
+local Stampede = require(script.Parent.Stampede)
 local Swing = require(script.Parent.Swing)
+local Tricks = require(script.Parent.Tricks)
 local Util = require(script.Parent.Util)
 local Worlds = require(script.Parent.Worlds)
 
@@ -40,6 +42,7 @@ export type Mount = {
 	Wait: number?,
 	Weave: boolean?,
 	Chase: boolean?,
+	Nap: number?,
 }
 
 export type Options = { Big: boolean?,
@@ -150,11 +153,22 @@ function Sim.new(o: Options)
 		Helmet = false,
 		Nears = 0,
 		Close = {} :: { [number]: boolean },
+		Trick = nil :: Tricks.Trick?,
+		Buck = 0,
+		BuckT = 0,
+		BuckHold = 0,
+		BuckWait = Config.Buck.First,
+		Dust = 0,
+		Fall = false,
+		Rise = false,
+		Risen = false,
+		Extra = 1,
 	}, Sim)
 	self:fill()
 	return self
 end
 
+export type Nap = { Id: number, K: number, World: number, Name: string, Variant: number, S: number, U: number, Till: number }
 export type Sim = typeof(Sim.new({} :: any))
 
 function Sim.emit(self: Sim, kind: string, a: any?, b: any?, c: any?)
@@ -266,7 +280,8 @@ function Sim.pay(self: Sim, amount: number, why: string)
 	if self.Rush or self.Purse > 0 then
 		gain *= Config.Rush.Coins
 	end
-	if why == "Coin" and self.Luck.Stampede and self.Luck.Wild == 2 then
+	gain *= self.Extra
+	if why == "Coin" and self.Luck.Stampede and Stampede.Coins[self.Luck.Wild or 1] then
 		gain *= 3
 	end
 	self.Coins += gain
@@ -281,11 +296,93 @@ function Sim.tame(self: Sim, mount: Mount)
 	mount.Tame = true
 	local cargo = Cart.cargo(mount.K, mount.Name, mount.Variant, mount.World)
 	table.insert(self.Cart, cargo)
+	cargo.Sure = if mount.Nap then true else nil
 	local lost
 	if #self.Cart > self.Room then
 		lost = table.remove(self.Cart, Cart.least(self.Cart))
 	end
 	self:emit("Tame", mount, cargo, lost)
+end
+
+function Sim.nap(self: Sim, nap: Nap): Mount?
+	if self.Luck.First or nap.S < self.S + 60 or self.Phase == "Over" then
+		return nil
+	end
+	local mount = Sim.mount(nap.K, nap.Name, nap.Variant, nap.S, nap.U, nap.World)
+	mount.Wait = 0
+	mount.Nap = nap.Id
+	mount.Close = -2
+	table.insert(self.Herd, mount)
+	return mount
+end
+
+function Sim.wake(self: Sim, id: number): Mount?
+	for index, mount in self.Herd do
+		if mount.Nap == id then
+			table.remove(self.Herd, index)
+			self:emit("Gone", mount)
+			return mount
+		end
+	end
+	return nil
+end
+
+local function learn(self: Sim, mount: Mount)
+	local kind = Config.Kinds[mount.Info.Kind]
+	local trick = if mount.Info.Trick then Tricks[mount.Info.Trick] else nil
+	self.Trick = trick
+	self.Extra = kind.Coins * (if trick then trick.Coins or 1 else 1)
+	self.Buck, self.BuckHold, self.BuckWait, self.Dust = 0, 0, Config.Buck.First, 0
+	if not trick or self.Luck.First then
+		return
+	end
+	if trick.Fall then
+		self.Fall = true
+	end
+	if trick.Rise and not self.Risen then
+		self.Rise = true
+	end
+	if trick.Power then
+		self:power(trick.Power)
+	end
+	if trick.Rush and self.Boost <= 0 then
+		self.Power, self.BoostMax = trick.Rush, 2.6
+		self.Boost = self.BoostMax
+	end
+end
+
+local function buck(self: Sim, mount: Mount, dt: number, steer: number)
+	if mount.Info.Rarity < Config.Buck.From or self.Luck.First then
+		return
+	end
+	if self.Buck == 0 then
+		self.BuckWait -= dt
+		if self.BuckWait <= 0 and self.Boost <= 0 and not mount.Mad then
+			self.Buck = if mount.U > 0 then -1 else 1
+			self.BuckT, self.BuckHold = Config.Buck.Time, 0
+			self:emit("Buck", mount, self.Buck)
+		end
+		return
+	end
+	self.BuckT -= dt
+	if steer * self.Buck > 0.3 then
+		self.BuckHold += dt
+	end
+	if self.BuckHold >= Config.Buck.Need then
+		self.Buck, self.BuckWait = 0, Config.Buck.Every
+		self:heal(Config.Buck.Win * Grip.might(self.Max, self:need(mount)))
+		self:pay(6, "Buck")
+		self:emit("Rode", mount)
+	elseif self.BuckT <= 0 then
+		self.Buck, self.BuckWait = 0, Config.Buck.Every
+		self.Grip = math.max(self.Max * 0.02, self.Grip - self.Max * Config.Buck.Lose)
+		self.VY = 18
+		self:emit("Thrown", mount)
+	end
+end
+
+function Sim.push(self: Sim, s: number): number
+	return if Worlds.List[self.World].Name == "Reef" then Config.Current * math.sin(s / 85) else 0
 end
 
 function Sim.power(self: Sim, name: string)
@@ -404,6 +501,10 @@ function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
 		end
 		self:pay((if perfect then 8 else 3) * Animals.Variants[mount.Variant].Coins, if perfect then "Perfect" else "Land")
 	end
+	learn(self, mount)
+	if mount.Nap then
+		self:tame(mount)
+	end
 	self:emit("Grab", mount, how, { Perfect = perfect, New = fresh, Hop = hop, Weak = self.Max < need, Quick = rest < 0.75 })
 	local rush = Animals.rush(mount.Name, mount.Variant)
 	if rush > 0 then
@@ -495,8 +596,13 @@ function Sim.tumble(self: Sim, why: string)
 	self.Carry = 0
 	self.VS = math.min(self.VS, 70)
 	self.Misses += 1
-	self.Grip -= self.Max * Config.Grip.Miss
-	self:emit("Tumble", why)
+	self.Buck, self.Dust = 0, 0
+	local free = self.Fall
+	self.Fall = false
+	if not free then
+		self.Grip -= self.Max * Config.Grip.Miss
+	end
+	self:emit("Tumble", why, free)
 	if self.Grip <= 0 then
 		self.Grip = 0
 	end
@@ -617,10 +723,30 @@ function Sim.touch(self: Sim, before: number, mountBefore: number?)
 						self.Ramp = item.S
 						self:emit("Ramp", item)
 					end
+				elseif item.Kind == "Riddle" then
+					if mount and mountBefore and item.S > mountBefore and item.S <= mount.S and self.Phase == "Drag" then
+						self.Taken[item.Key] = true
+						local right = (mount.U < 0) == (item.Name == "Left")
+						if right then
+							self:heal(Config.Riddle.Win * Grip.might(self.Max, self:need(mount)))
+							self.Power, self.BoostMax = math.max(Config.Riddle.Fast, if self.Boost > 0 then self.Power else 0), Config.Riddle.Boost
+							self.Boost = math.max(self.Boost, self.BoostMax)
+							self:pay(12, "Riddle")
+						else
+							self.Grip = math.max(self.Max * 0.02, self.Grip - self.Max * Config.Riddle.Lose)
+							self.VY = 20
+						end
+						self:emit("Riddle", item, right)
+					end
 				elseif item.Kind == "Rock" then
 					local at = Road.where(item, self.Clock)
 					if mount and mountBefore and item.S > mountBefore + 8 and item.S <= mount.S + 8 and math.abs(at - mount.U) < item.Half + 1.5 and mount.Y < 5 then
-						if mount.Info.Smash or self.Boost > 0 or mighty then
+						if self.Trick and self.Trick.Leap then
+							mount.Hop = 1
+							self.VY = math.max(self.VY, 21)
+							self.Taken[item.Key] = true
+							self:emit("Skip", item)
+						elseif mount.Info.Smash or self.Boost > 0 or mighty then
 							self.Taken[item.Key] = true
 							self:pay(if mount.Info.Smash then 5 else 2, "Smash")
 							self:emit("Smash", item)
@@ -757,6 +883,17 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		if not m.Tame and m.Age >= m.Hold then
 			self:tame(m)
 		end
+		if self.Dust > 0 then
+			self.Dust = math.max(0, self.Dust - dt)
+		elseif m.Age > Config.Dust.After and m.Age - dt <= Config.Dust.After and not self.Luck.First then
+			self.Dust = Config.Dust.Time
+			self:emit("Dust", m)
+		end
+		buck(self, m, dt, steer)
+		local trick = self.Trick
+		if trick and trick.Heal then
+			self:heal(trick.Heal * dt * math.min(1, Grip.might(self.Max, self:need(m))))
+		end
 		if not m.Warned and m.Age > info.Patience * 0.7 then
 			m.Warned = true
 			self:emit("Warn", m)
@@ -771,12 +908,17 @@ function Sim.step(self: Sim, dt: number, steer: number)
 			self.Rush = false
 			self:emit("Calm")
 		end
-		local goal = self:top(info) * (if m.Mad then 1.12 elseif boost then 1 + self.Power else 1)
+		local goal = self:top(info) * (if m.Mad then 1.12 elseif boost then 1 + self.Power else 1) * Config.Kinds[info.Kind].Fast * (if self.Dust > 0 then 1 + Config.Dust.Fast else 1) * (if m.Nap then 1 + Config.Nap.Fast else 1)
+		if trick and trick.Fast then
+			goal *= trick.Fast + ((trick.Slow or 1) - trick.Fast) * math.min(1, m.Age / 8)
+		elseif trick and trick.Pulse then
+			goal *= 1 + trick.Pulse * math.sin(m.Age * 2.4)
+		end
 		m.V = Util.toward(m.V, goal, (if boost then 130 elseif m.V > goal then Config.Pace.Ease else 42) * dt)
 		local agile = 33 * (if info.Drift then 0.95 else 1)
 		m.VU = Util.approach(m.VU, steer * agile, if info.Drift then 3.2 else 9, dt)
 		m.Beat += dt
-		local sway = (info.Sway or 0) * math.sin(m.Beat * 2.6) + (if m.Mad then 9 * math.sin(m.Beat * 5.2) else 0)
+		local sway = (info.Sway or 0) * math.sin(m.Beat * 2.6) + (if m.Mad then 9 * math.sin(m.Beat * 5.2) else 0) + self:push(m.S)
 		local from = m.S
 		m.U = math.clamp(m.U + (m.VU + sway) * dt, -Config.Half, Config.Half)
 		m.S += m.V * dt
@@ -812,8 +954,13 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		end
 		self:touch(before, from)
 		if self.Phase == "Drag" then
-			self.Grip -= (if boost then 0 else 1) * Grip.drain(self.S, m.Name, self.Glove.Id, #self.Hitch, self.Tired) * (if m.Mad then 2.8 else 1) * (if self.Y > 6 then 0.5 else 1) * dt
-			if self.Grip <= 0 then
+			self.Grip -= (if boost then 0 else 1) * Grip.drain(self.S, m.Name, self.Glove.Id, #self.Hitch, self.Tired) * Config.Kinds[info.Kind].Drain * (if m.Mad then 2.8 else 1) * (if self.Y > 6 then 0.5 else 1) * dt
+			if self.Grip <= 0 and self.Rise then
+				self.Rise, self.Risen = false, true
+				self.Grip = self.Max * 0.5
+				self.Power, self.BoostMax, self.Boost = 0.4, 3, 3
+				self:emit("Rise", m)
+			elseif self.Grip <= 0 then
 				self.Grip = 0
 				m.Free = true
 				table.insert(self.Herd, m)

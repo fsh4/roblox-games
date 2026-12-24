@@ -71,7 +71,7 @@ for _ = 1, 680 do
 	send(a, "Rep", false)
 	World.run(2.2)
 end
-check("idle training ends", a:GetAttribute("Training") == nil and pa.Trained <= trained + Config.Train.Gain[1] * (Config.Train.Rest / Config.Train.Beat + 3), pa.Trained - trained)
+check("idle training ends", a:GetAttribute("Training") == nil and pa.Trained <= trained + Config.Train.Gain[1] * (Config.Train.Rest / 1.1 + 3), pa.Trained - trained)
 World.server("Money").settle(a)
 pa.Coins = 1000
 act(a, "Bar")

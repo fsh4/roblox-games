@@ -18,7 +18,7 @@ local profile = Data.get(p)
 if start > 1 then
 	profile.Runs = 5
 	profile.Best = Worlds.List[start].From + 10
-	profile.Trained = ({ 0, 1500, 6000, 20000, 60000, 170000 })[start]
+	profile.Trained = ({ 0, 700, 1600, 7000, 28000, 62000, 340000, 1200000, 3100000, 11000000 })[start]
 end
 local ctx = World.client(p)
 World.run(1)

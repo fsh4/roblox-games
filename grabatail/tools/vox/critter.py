@@ -120,7 +120,8 @@ def tone(p, top=1.09, under=.84, lo=.95, hi=1.02):
 
 
 SHIFT = dict(Body=(0, 0, 0), Head=(1, 1, -1), Jaw=(-2, -2, -2), EyesOpen=(1, 1, -2.2), EyesShut=(1, 1, -2.2), EyesMad=(1, 1, -2.2),
-             LegF=(2, 2, 2), LegB=(2, 2, 2), WingR=(3, 3, 3), WingL=(-3, 3, 3), Tail=(-1, -1, 1))
+             LegF=(2, 2, 2), LegB=(2, 2, 2), WingR=(3, 3, 3), WingL=(-3, 3, 3), Tail=(-1, -1, 1),
+             Hind=(-3.8, -3.8, .6), Hind2=(4, 4, -.7), Spin=(-3.2, -3, -3), SpinF=(3.8, -3, -3), EarR=(1.6, 2.6, 1.8), EarL=(-1.6, 2.6, 1.8))
 STEP = .022
 
 
@@ -224,3 +225,26 @@ def lift(m, name, n):
     p.flat = np.roll(p.flat, n, axis=1)
     if m.face["parent"] == name:
         m.face["y"] += n
+
+
+def side(s, a, c):
+    return (a, c) if s > 0 else (-c, -a)
+
+
+def pair(m, names, lo, hi, pivot, parent, fn):
+    """the same part on both sides, x given outwards; fn(part, sx) paints it with sx(a, c)"""
+    for s, nm in ((1, names[0]), (-1, names[1])):
+        x0, x1 = side(s, lo[0], hi[0])
+        w = m.part(nm, (x0, lo[1], lo[2]), (x1, hi[1], hi[2]), (pivot[0] * s, pivot[1], pivot[2]), parent)
+        fn(w, lambda a, c, s=s: side(s, a, c))
+
+
+def dots(p, mask, colour, every=5, seed=0, size=1.0):
+    """regular rows of small square spots"""
+    i, j, k = np.floor(p.X + 60), np.floor(p.Y + 60), np.floor(p.Z + 60)
+    u, w = k + seed, j + seed * 2
+    row = np.floor(w / every)
+    a = ((u + row * (every // 2 + 1)) % every < size) & (w % every < size)
+    row2 = np.floor(k / every)
+    b = ((i + row2 * (every // 2 + 1)) % every < size) & (k % every < size)
+    p.paint(mask & (a | (b & (p.Y > 0) & ~p.box2(0, 0, 0, 0, 0, 0))), colour)

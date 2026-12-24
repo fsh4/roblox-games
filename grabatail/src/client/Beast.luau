@@ -23,6 +23,9 @@ local INK = Color3.new(0.02, 0.02, 0.05)
 local away = CFrame.new(0, -4000, 0)
 local SHOWN: { [string]: string } = { Sleep = "EyesShut", Mad = "EyesMad" }
 local STROLL: { [string]: string } = { Gallop = "Trot", Lope = "Trot", Slide = "Waddle" }
+local STRIDE: { [string]: number } = { Gallop = 2.1, Lope = 1.9, Bounce = 2.4, Biped = 1.7, Swim = 3, Slither = 2.6, Rock = 2.6, Skate = 5, Flop = 2.2, Roll = 2.4 }
+local FLOAT: { [string]: boolean } = { Swim = true, Slither = true, Roll = true, Skate = true, Rock = true }
+local STIFF: { [string]: boolean } = { Roll = true, Skate = true, Rock = true }
 
 local function library(name: string): { [string]: MeshPart }
 	local found = store[name]
@@ -82,7 +85,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 			Skin = part.TextureID,
 		}
 	end
-	for _, slot in { "Body", "Head", "Jaw", "EyesOpen", "EyesShut", "EyesMad", "WingR", "WingL", "Tail" } do
+	for _, slot in { "Body", "Head", "Jaw", "EyesOpen", "EyesShut", "EyesMad", "WingR", "WingL", "EarR", "EarL", "Hind", "Hind2", "Spin", "SpinF", "Tail" } do
 		add(slot, slot, 1)
 	end
 	add("LegFR", "LegF", 1)
@@ -100,17 +103,24 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 			high = math.max(high, spec.pivot.Y + spec.centre.Y + spec.size.Y / 2)
 		end
 	end
-	local hip = rig.parts.LegB.pivot.Y * size
+	local info = Animals.ByName[name]
+	local low = math.max(body.pivot.Y + body.centre.Y - body.size.Y / 2, 0)
+	local hip = (if rig.parts.LegB then rig.parts.LegB.pivot.Y else math.max(body.pivot.Y, 1.2)) * size
+	local drop = if STIFF[info.Gait] or info.Pole then 0 elseif FLOAT[info.Gait] or not rig.parts.LegB then low * size else hip * 0.62
 	local wide = body.size.X * size
 	folder.Parent = parent
 	local self = setmetatable({
 		Name = name,
 		Variant = variant,
-		Info = Animals.ByName[name],
+		Info = info,
 		Folder = folder,
 		Joints = joints,
 		Mark = mark,
 		Hip = hip,
+		Drop = drop,
+		Dist = 0,
+		Ear = 0,
+		EarV = 0,
 		Base = body.pivot * size,
 		Long = body.size.Z * size,
 		Wide = wide,
@@ -219,7 +229,7 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	local mood = self.Mood
 	self.Clock += dt
 	local t = self.Clock
-	local stride = max(self.Hip, 1.4) * (if gait == "Gallop" then 2.1 elseif gait == "Lope" then 1.9 elseif gait == "Bounce" then 2.4 elseif gait == "Biped" then 1.7 else 1.6)
+	local stride = max(self.Hip, 1.4) * (STRIDE[gait] or 1.6)
 	local rate = math.min(speed / stride, 17)
 	if gait == "Fly" then
 		rate = 9
@@ -228,7 +238,7 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	end
 	local go = math.clamp(speed / 18, 0, 1)
 	local swing = 0.85
-	if stroll and gait ~= "Fly" then
+	if stroll and gait ~= "Fly" and not FLOAT[gait] then
 		local leg = max(self.Hip, 0.9)
 		go = math.clamp(speed / leg, 0, 1)
 		swing = 0.5 + 0.22 * math.clamp(speed / leg / 4 - 0.4, 0, 1)
@@ -243,6 +253,8 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	local fr, fl, br, bl = 0, 0, 0, 0
 	local headX, headY, headZ = 0, -lean * 0.25, 0
 	local wing, jaw = 0, 0
+	local arm, bend, bend2, wag = 0, 0, 0, 0
+	local dip = 0
 	local rear = 0
 	if gait == "Trot" or gait == "Crawl" then
 		local a = (if stroll then swing elseif gait == "Crawl" then 0.6 else 0.85) * go
@@ -262,6 +274,9 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 		pitch = sin(p + 1.2) * (if gait == "Lope" then 0.09 else 0.15) * go
 		bob = max(0, sin(p + 1.9)) * (if gait == "Lope" then 0.16 else 0.3) * self.Hip * go
 		headX = -sin(p + 1.4) * 0.17 * go
+		if self.Joints.WingR and not info.Necks then
+			wing = (0.2 + sin(p) * 0.55) * go - 0.25 * (1 - go)
+		end
 	elseif gait == "Bounce" then
 		local h = abs(sin(p * 0.5))
 		local a = go * (if self.Joints.WingR then 0.3 else 0.75)
@@ -270,6 +285,12 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 		bob = h * 0.62 * max(self.Hip, 2) * go
 		pitch = cos(p) * 0.1 * go
 		headX = -cos(p) * 0.12 * go
+		if info.Pole then
+			pitch = -0.12 * go + cos(p) * 0.16 * go
+			roll += sin(p * 0.5) * 0.12 * go
+			wing = sin(p + 0.6) * 0.3 * go + sin(t * 1.6) * 0.06
+			headZ = sin(p * 0.5 + 0.8) * 0.16 * go
+		end
 	elseif gait == "Biped" then
 		local a = (if stroll then swing else 0.98) * go
 		br, bl = sin(p) * a, -sin(p) * a
@@ -292,6 +313,59 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 		yaw += sin(p) * 0.12 * go
 		bob = abs(cos(p)) * 0.1 * self.Hip * go
 		wing = 0.3 * go
+	elseif gait == "Swim" then
+		local free = 0.35 + 0.65 * go
+		local beat = p * 0.9 + t * 1.6
+		bob = sin(t * 2.1) * 0.22 * s
+		if info.Kick then
+			pitch = sin(beat) * 0.09 * free
+			dip = sin(beat - 1) * 0.36 * free
+			headX = -sin(beat) * 0.06 * free
+		else
+			yaw += sin(beat) * 0.1 * free
+			bend = -sin(beat - 1.1) * 0.34 * free
+			headY -= sin(beat) * 0.09 * free
+		end
+		wing = sin(beat * 0.8) * 0.36 * free
+		arm = sin(beat * 0.8 + 0.7) * 0.22 * free
+		br, bl = sin(beat) * 0.4 * free, -sin(beat) * 0.4 * free
+		wag = sin(beat - 2) * 0.3 * free
+	elseif gait == "Slither" then
+		local beat = p + t * 0.8
+		local free = 0.25 + 0.75 * go
+		yaw += sin(beat) * 0.2 * free
+		bend = -sin(beat - 0.9) * 0.46 * free
+		bend2 = -sin(beat - 1.9) * 0.52 * free
+		wag = -sin(beat - 2.8) * 0.5 * free
+		headY -= sin(beat - 0.3) * 0.2 * free
+		headX = sin(t * 1.7) * 0.05
+		jaw = max(0, sin(t * 0.9)) * 0.16
+	elseif gait == "Roll" then
+		bob = abs(sin(p * 2)) * 0.07 * s * go
+		pitch = sin(p * 2) * 0.02 * go
+		roll += sin(p) * 0.03 * go
+		headX = sin(p * 2 + 0.7) * 0.05 * go
+		headZ = sin(p) * 0.06 * go
+	elseif gait == "Skate" then
+		local push = sin(p)
+		local shove = max(0, push)
+		pitch = -0.04 * go
+		roll += sin(p * 0.5) * 0.09 * go
+		yaw += sin(p * 0.5) * 0.12 * go
+		bl = -shove * 1.1 * go + max(0, -push) * 0.5 * go
+		fr, fl = 0.12 * go, -0.08 * go
+		headX = -0.08 * go + push * 0.05 * go
+	elseif gait == "Rock" then
+		pitch = sin(p) * 0.3 * go
+		bob = max(0, -sin(p + 0.5)) * 0.5 * s * go
+		headX = -sin(p + 0.7) * 0.16 * go
+	elseif gait == "Flop" then
+		pitch = sin(p) * 0.13 * go
+		bob = max(0, sin(p + 0.9)) * 0.55 * s * go
+		headX = -sin(p + 0.5) * 0.2 * go
+		dip = -sin(p - 0.7) * 0.36 * go
+		arm = sin(p + 1.2) * 0.7 * go
+		wing = 0.12 * go
 	elseif gait == "Fly" then
 		fr, fl, br, bl = -0.7, -0.7, -0.9, -0.9
 		bob = -sin(p) * 0.45 * s
@@ -299,6 +373,10 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 		wing = sin(p) * 0.75
 		jaw = 0.12 + abs(sin(t * 1.4)) * 0.15
 		headX = -sin(p) * 0.06
+	end
+	if info.Arms and gait ~= "Swim" and gait ~= "Flop" then
+		arm = (if br ~= 0 then bl else sin(p) * go) * 0.9 + sin(t * 1.8) * 0.04
+		wing = -0.03
 	end
 	if go < 1 and mood ~= "Sleep" then
 		local rest = 1 - go
@@ -314,9 +392,12 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	self.Fold = Util.approach(self.Fold, if mood == "Sleep" then 1 else 0, if mood == "Sleep" then 6 else 16, dt)
 	if self.Fold > 0.01 then
 		local f = self.Fold
-		bob -= (self.Hip * 0.62) * f - (0.06 + sin(t * 1.7) * 0.09) * s * f
-		fr, fl = fr - 1.35 * f, fl - 1.35 * f
-		br, bl = br + 1.35 * f, bl + 1.35 * f
+		bob -= self.Drop * f - (0.06 + sin(t * 1.7) * 0.09) * s * f
+		if self.Drop > 0 and gait ~= "Swim" then
+			fr, fl = fr - 1.35 * f, fl - 1.35 * f
+			br, bl = br + 1.35 * f, bl + 1.35 * f
+		end
+		wing *= 1 - f
 		headX -= (0.3 + sin(t * 1.7) * 0.04) * f
 		headZ += 0.12 * f
 	end
@@ -344,11 +425,11 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	local core = at * CFrame.new(0, base.Y + bob, base.Z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, roll)
 	self.Core = core
 	local joints = self.Joints
-	local function set(joint: Joint?, turnBy: CFrame): CFrame
+	local function set(joint: Joint?, turnBy: CFrame, from: CFrame?, root: Vector3?): CFrame
 		if not joint then
 			return core
 		end
-		local cf = core * CFrame.new(joint.Pivot - base) * turnBy
+		local cf = (from or core) * CFrame.new(joint.Pivot - (root or base)) * turnBy
 		Mover.put(joint.Part, cf * joint.Centre)
 		return cf
 	end
@@ -365,7 +446,7 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 		Mover.put(joints.Jaw.Part, head * CFrame.new(joints.Jaw.Pivot - joints.Head.Pivot) * CFrame.Angles(-jaw, 0, 0) * joints.Jaw.Centre)
 	end
 	local one, two = 0, 0
-	if stroll and gait ~= "Fly" and gait ~= "Bounce" then
+	if stroll and gait ~= "Fly" and gait ~= "Bounce" and not FLOAT[gait] and gait ~= "Flop" then
 		local high = self.Hip * 0.16 * go * (1 - self.Fold)
 		one, two = max(0, cos(p)) * high, max(0, -cos(p)) * high
 	end
@@ -374,16 +455,55 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	set(joints.LegBR, CFrame.new(0, if joints.LegFR then two else one, 0) * CFrame.Angles(br, 0, 0))
 	set(joints.LegBL, CFrame.new(0, if joints.LegFR then one else two, 0) * CFrame.Angles(bl, 0, 0))
 	if joints.WingR then
-		set(joints.WingR, CFrame.Angles(0, 0, wing))
-		set(joints.WingL, CFrame.Angles(0, 0, -wing))
+		if info.Necks then
+			local free = 1 - self.Fold
+			set(joints.WingR, CFrame.Angles(sin(t * 1.9) * 0.1 * free - headX * 0.5, sin(t * 1.1) * 0.22 * free, sin(p + 1) * 0.05 * go))
+			set(joints.WingL, CFrame.Angles(sin(t * 1.6 + 2) * 0.12 * free - headX * 0.5, sin(t * 0.9 + 1) * 0.24 * free, -sin(p) * 0.05 * go))
+		elseif gait == "Swim" and info.Arms then
+			set(joints.WingR, CFrame.Angles(arm, sin(t * 1.3) * 0.16, wing))
+			set(joints.WingL, CFrame.Angles(-arm, -sin(t * 1.3 + 1) * 0.16, -wing))
+		elseif gait == "Flop" then
+			set(joints.WingR, CFrame.Angles(arm, 0, wing))
+			set(joints.WingL, CFrame.Angles(arm, 0, -wing))
+		else
+			set(joints.WingR, CFrame.Angles(arm, 0, wing))
+			set(joints.WingL, CFrame.Angles(-arm, 0, -wing))
+		end
 	end
-	local tail = core * CFrame.new(self.Mark - base)
+	if joints.EarR and joints.Head then
+		self.Ear, self.EarV = Util.spring(self.Ear, self.EarV, (sin(p * (if gait == "Trot" then 2 else 1) + 0.4) * 0.32 + 0.18) * go, 130, 9, dt)
+		local flap = self.Ear
+		set(joints.EarR, CFrame.Angles(-flap * 0.5, 0, max(0, flap)), head, joints.Head.Pivot)
+		set(joints.EarL, CFrame.Angles(-flap * 0.5, 0, -max(0, flap)), head, joints.Head.Pivot)
+	end
+	self.Dist += speed * dt
+	for _, key in { "Spin", "SpinF" } do
+		local wheel = joints[key]
+		if wheel then
+			set(wheel, CFrame.Angles(-(self.Dist / max(wheel.Pivot.Y, 0.4)) % (math.pi * 2), 0, 0))
+		end
+	end
+	local last, root = core, base
+	local hind = joints.Hind
+	if hind then
+		if info.Key then
+			set(hind, CFrame.Angles((t * (0.6 + go * 5)) % (math.pi * 2), 0, 0))
+		else
+			last = set(hind, CFrame.Angles(dip * (1 - self.Fold), bend * (1 - self.Fold), 0))
+			root = hind.Pivot
+			if joints.Hind2 then
+				last = set(joints.Hind2, CFrame.Angles(0, bend2 * (1 - self.Fold), 0), last, root)
+				root = joints.Hind2.Pivot
+			end
+		end
+	end
+	local tail = last * CFrame.new(self.Mark - root)
 	self.Tail = tail
 	if joints.Tail then
 		if self.Held then
 			Mover.put(joints.Tail.Part, away)
 		else
-			Mover.put(joints.Tail.Part, tail * CFrame.Angles(sin(p * 0.5 + 1) * 0.15 * go, sin(t * 7) * (0.2 + 0.2 * go) * (1 - self.Fold), 0) * joints.Tail.Centre)
+			Mover.put(joints.Tail.Part, tail * CFrame.Angles(sin(p * 0.5 + 1) * 0.15 * go, (sin(t * (if info.Wag then 13 else 7)) * (if info.Wag then 0.55 elseif FLOAT[gait] then 0.08 else 0.2 + 0.2 * go) + wag) * (1 - self.Fold), 0) * joints.Tail.Centre)
 		end
 	end
 	local lit = self.Variant > 1 and not self.Dark and self.Ghost < 0.5

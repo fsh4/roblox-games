@@ -4,13 +4,11 @@ local Worlds = require(script.Parent.Worlds)
 export type Step = { Coins: number, World: number }
 
 local Rebirth = { Coins = 0.5, Train = 0.5, Most = 10 }
-local STEPS: { Step } = {
-	{ Coins = 50000, World = 2 },
-	{ Coins = 2000000, World = 3 },
-	{ Coins = 60000000, World = 4 },
-	{ Coins = 1500000000, World = 5 },
-	{ Coins = 40000000000, World = 6 },
-}
+local ROWS: { { any } } = { { "Savanna", 50000 }, { "Jungle", 2000000 }, { "Snow", 60000000 }, { "Dino", 1500000000 }, { "Moon", 40000000000 }, { "Myth", 800000000000 } }
+local STEPS: { Step } = {}
+for index, row in ROWS do
+	STEPS[index] = { Coins = row[2], World = Worlds.Index[row[1]] }
+end
 
 function Rebirth.step(count: number): Step?
 	if count >= Rebirth.Most then

@@ -323,6 +323,73 @@ def x_rainbow(p):
         slab(p, (np.abs(p.X - x) + np.abs(p.Y - y) < 2.6), "fff7b0", -3, 0)
 
 
+def x_oven(p):
+    slab(p, (np.abs(p.X) < 5) & (np.abs(p.Y + 1.6) < 4.4), "fff2d6", -5, -3)
+    q = (np.abs(p.X) < 5) & (np.abs(p.Y + 1.6) < 4.4) & (p.Z < -3)
+    p.paint(q & ((np.floor((p.X + 30) / 2) + np.floor((p.Y + 30) / 2)) % 2 == 0) & (p.v > 0) & (p.Y > -7), "ff9a8c", True)
+    for x, y in ((-1.4, -.2), (1.4, -.2)):
+        slab(p, disc(p, x, y, 1.7), "e8402f", -6, -3)
+    slab(p, (np.abs(p.X) + np.abs(p.Y + 1.8) < 2.8) & (p.Y < -.6), "e8402f", -6, -3)
+
+
+def x_diver(p):
+    for x in (-4, 0, 4):
+        p.put(p.rbox((x, 3.4, 0), (1.6, 2.6, 1.8), .6), "ffd23c", True)
+    p.put(p.ell((0, -2.6, -3.6), (3.4, 3.4, 1.6)), "ffd23c", True)
+    p.put(p.ell((0, -2.6, -4.6), (2.3, 2.3, 1.4)), "9ff0ff", True)
+    for x, y, r in ((-11.6, 6, 1.7), (-10, 10.6, 1.1), (12, 9, 1.5)):
+        slab(p, disc(p, x, y, r), "c8f6ff", -2, 1)
+
+
+def x_puppet(p):
+    for x in (-3.6, 3.6):
+        p.put(p.ell((x, 3.4, -3.6), (2.8, 3, 1.8)), "ffffff", True)
+        p.put(p.ell((x + .4, 3, -5), (1.2, 1.4, 1.2)), "231f33", True)
+    p.put(p.ell((0, -3.4, -3.4), (6, 2.4, 1.6)), "7a1430", True)
+    p.put(p.ell((0, -4.2, -4.2), (3.2, 1.3, 1.4)), "ff6f8a", True)
+    for x in (-6, -1, 4):
+        p.put(p.cap((x, 11, 0), (x + 2, 14, 0), 1, .7), "c92a3a", True)
+
+
+def x_robot(p):
+    for x in (-6, -2, 2, 6):
+        p.paint((np.abs(p.X - x) < 2.2) & (np.abs(p.Y - 5.6) < .6), "59637c", True)
+        p.paint((np.abs(p.X - x) < 2.2) & (p.Y > 7.6), "35e0d6", True)
+    p.put(p.ell((0, -2.4, -3.6), (3.6, 3.6, 1.6)), "59637c", True)
+    p.put(p.ell((0, -2.4, -4.4), (2.6, 2.6, 1.6)), "35e0d6", True)
+    p.put(p.ell((0, -2.4, -5.4), (1.1, 1.1, 1)), "eaffff", True)
+    for x in (-6, 6):
+        slab(p, disc(p, x, -6, .9), "ffd23c", -6, -3)
+
+
+def x_astro(p):
+    slab(p, (np.abs(p.X) < 4.4) & (np.abs(p.Y + 2) < 3), "2f4fd0", -5, -3)
+    for a in range(5):
+        t = math.pi / 2 + a * 1.257
+        slab(p, disc(p, math.cos(t) * 1.4, -2 + math.sin(t) * 1.4, 1), "ffd23c", -6, -3)
+    for x in (-6, -2, 2, 6):
+        p.paint((np.abs(p.X - x) < 2.4) & (np.abs(p.Y - 3.4) < .8), "ff8a3c", True)
+
+
+def x_dragon(p):
+    for x, h in ((-6, 7.4), (-2, 10.4), (2, 10.8), (6, 8.4)):
+        p.put(p.cap((x * 1.08, h + 1, 0), (x * 1.14, h + 4.4, -.6), 1.5, .4), "ffd23c", True)
+    k = p.v == vox.pack("1f9d5a")
+    p.paint(k & ((np.floor((p.X + 30) / 2.4) + np.floor((p.Y + 30) / 2.4)) % 2 == 0) & (p.Y < 3), "2fc074", True)
+    p.put(p.ell((0, -2.4, -3.8), (2.8, 2.8, 1.6)), "ff3f4f", True)
+    p.put(p.ell((-.8, -1.6, -5), (.9, .9, .8)), "ffc4c8", True)
+
+
+def x_phoenix(p):
+    for x, h in ((-6, 7), (-2, 10), (2, 10.4), (6, 8)):
+        p.put(p.cap((x, h - 1, 0), (x * 1.1, h + 3.6, 0), 2, .5), "ffc93a", True)
+        p.put(p.cap((x, h, 0), (x * 1.1, h + 1.8, -.8), 1.4, .5), "fff3b0", True)
+    for x, y, a in ((-9.6, -8, -1), (9.6, -8, 1), (-9, -12, -1), (9, -12, 1)):
+        p.put(p.cap((x, y, 0), (x + a * 3.4, y + 3.4, 0), 1.7, .5), "ffc93a", True)
+    p.put(p.ell((0, -2.4, -3.6), (3, 3.4, 1.6)), "ffd23c", True)
+    p.put(p.ell((0, -2.4, -4.6), (1.6, 2, 1.4)), "fff3b0", True)
+
+
 def boxing():
     m, p = new("i", 15, 8)
     p.put(p.rbox((-1, 3, 0), (10, 9, 6.4), 5), "ff3f4f", True)
@@ -387,10 +454,12 @@ def chance():
 
 
 ICONS = ["Coin", "Grip", "Tails", "Shop", "Gift", "Trophy", "Lock", "Home", "Again", "Honey", "SoundOn", "SoundOff", "MusicOn", "MusicOff", "Check", "Leap"]
+GEAR2 = ["GloveOven", "GloveDiver", "GlovePuppet", "GloveRobot", "GloveAstro", "GloveDragon", "GlovePhoenix"]
 GEAR = ["GloveBare", "GloveGarden", "GloveCowboy", "GloveBoxing", "GloveGoo", "GloveClaw", "GloveKing", "GloveRainbow", "PassGrip", "PassCoins", "PassLuck", "Chance", "Coins1", "Coins2", "Coins3", "Heart"]
 MAKE = dict(Coin=coin, Honey=props2.honey, Grip=grip, Tails=tails, Shop=shop, Gift=gift(), Trophy=trophy, Lock=lock, Home=home, Again=again, SoundOn=speaker(True), SoundOff=speaker(False), MusicOn=music(True), MusicOff=music(False), Check=check, Leap=leap,
             GloveBare=hand("ffc78f", "ffd9b0", "e0935c"), GloveGarden=hand("5fc46a", "ffd84a", "3f9a4d", x_garden), GloveCowboy=hand("b5713f", "7d4826", "8a5230", x_cowboy), GloveBoxing=boxing, GloveGoo=hand("5fe04a", "8bf56f", "3cb82f", x_goo), GloveClaw=claw,
-            GloveKing=hand("ffd23c", "ffffff", "e59a14", x_king), GloveRainbow=hand("ffffff", "fff4dc", "e8e2f4", x_rainbow), PassGrip=passgrip, PassCoins=passcoins, PassLuck=luck, Chance=chance, Coins1=coins(1), Coins2=coins(2), Coins3=coins(3), Heart=props2.heart)
+            GloveKing=hand("ffd23c", "ffffff", "e59a14", x_king), GloveRainbow=hand("ffffff", "fff4dc", "e8e2f4", x_rainbow), GloveOven=hand("e8402f", "fff2d6", "b52e20", x_oven), GloveDiver=hand("1f8fb0", "ffd23c", "146a86", x_diver), GlovePuppet=hand("ff6a4a", "ffd23c", "d94a2c", x_puppet), GloveRobot=hand("c3cbdc", "59637c", "8d97ad", x_robot),
+            GloveAstro=hand("f4f6fb", "ff8a3c", "c5cddd", x_astro), GloveDragon=hand("1f9d5a", "ffd23c", "14733f", x_dragon), GlovePhoenix=hand("ff5a2c", "e02f2f", "c93a1c", x_phoenix), PassGrip=passgrip, PassCoins=passcoins, PassLuck=luck, Chance=chance, Coins1=coins(1), Coins2=coins(2), Coins3=coins(3), Heart=props2.heart)
 
 
 MAKE.update(icons2.MAKE)
@@ -590,6 +659,8 @@ if __name__ == "__main__":
         elif what == "art":
             icons2.art(IMAGES)
             swish()
+        elif what == "gear2":
+            sheet(GEAR2, "Gear2")
         elif what == "gear":
             sheet(GEAR, "Gear")
         else:

@@ -41,6 +41,7 @@ local Sky = require(script.Parent.Sky)
 local Aura = require(script.Parent.Aura)
 local Audio = require(script.Parent.Sound)
 local Spray = require(script.Parent.Spray)
+local Wilds = require(script.Parent.Wilds)
 local Spare = require(script.Parent.Spare)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.UI.Hud)
@@ -109,8 +110,7 @@ end
 Run.road = getRoad
 
 local function tune(index: number, start: boolean?): string
-	local self = sim
-	return if start and self and self.Luck.Stampede then "Stampede" else Worlds.List[index].Name
+	return if start then "Chase" else Worlds.List[index].Name
 end
 
 local function leave()
@@ -203,6 +203,7 @@ local function release()
 		rider = nil
 	end
 	table.clear(rung)
+	Wilds.clear()
 	Hide.clear()
 	Others.Mine = nil
 	Marks.hide()
@@ -351,6 +352,7 @@ local function handle(self: Sim.Sim, event: { any })
 			stop = 0.04
 		end
 		cry(a.Name, 1.3)
+		Wilds.learn(a)
 		if self.Phase ~= "Over" and Cutscene.has(a.Name) then
 			local set = Store.Profile.Set
 			local scene = Cutscene.kind(a.Name, a.Variant, info.New == true, (set and set.Show) or 1, os.clock())
@@ -556,6 +558,8 @@ local function handle(self: Sim.Sim, event: { any })
 			herd[a] = nil
 			beast:free()
 		end
+	else
+		Wilds.event(self, kind, a, b, here)
 	end
 end
 
@@ -869,6 +873,7 @@ local function step(dt: number)
 	Audio.loop("Slide", if (riding or self.Phase == "Tumble") and self.Y < 1 then 0.9 else 0, 0.9 + hoof * 0.2)
 	Guard.run("Others.step", Others.step, r, self.S, dt)
 	Hide.step(self.S, moving)
+	Guard.run("Wilds", Wilds.step, self, r, moving)
 	Marks.step(moving)
 	Fx.step(moving)
 	Spray.step(moving)
@@ -1017,6 +1022,9 @@ function Run.begin(index: number, quick: boolean?): boolean
 			hint("Aim")
 		end
 		Net.send("Start", index)
+		if Wilds.Nap then
+			s:nap(Wilds.Nap)
+		end
 	end
 	if wiped then
 		Wipe.close(function()
@@ -1213,6 +1221,34 @@ function Run.start()
 			Hud.word(Animals.title(name, variant) .. "!", Animals.Variants[variant].Color, 2, 1.2)
 		end
 	end)
+	Wilds.Go = function(place)
+		if Run.State == "Hub" and Store.Offers and Store.Offers[place] and Store.Profile.Best >= Worlds.List[place].From then
+			Run.begin(place, true)
+		elseif Run.State == "Hub" then
+			Audio.play("No")
+			Hud.hint("Ride to <y>" .. Worlds.List[place].Show .. "</y> to open it", 3)
+		end
+	end
+	Wilds.Left = function()
+		local self, nap = sim, Wilds.Nap
+		return if self and nap and Run.State == "Run" and nap.S > self.S and nap.S - self.S < 3500 then nap.S - self.S else nil
+	end
+	Wilds.Placed = function(nap)
+		if sim and Run.State == "Run" and not ended then
+			sim:nap(nap)
+		end
+	end
+	Wilds.Gone = function(id)
+		if sim and Run.State == "Run" then
+			sim:wake(id)
+		end
+	end
+	Wilds.start()
+	RoadView.Thud = function(at)
+		Audio.at("Stomp", at, 260, 0.6, 1.25)
+		Fx.burst("Dust", at, 14, "ffe0c0")
+		Fx.shake(0.18)
+	end
 	Net.on("NoSpare", function()
 		if sim and sim.Phase == "Over" and not ended then
 			finish()

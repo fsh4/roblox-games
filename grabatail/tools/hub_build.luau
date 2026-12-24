@@ -5,7 +5,7 @@ local Instance, CFrame, Vector3 = roblox.Instance, roblox.CFrame, roblox.Vector3
 
 local data = luau.load(fs.readFile("src/shared/Data/World.luau"), { environment = { Vector3 = Vector3 } })()
 local props = {}
-for _, n in { "P_1", "P_2", "P_3", "P_4", "P_5", "H_Hub" } do
+for _, n in { "P_1", "P_2", "P_3", "P_4", "P_5", "P_8", "P_9", "H_Hub" } do
 	for _, folder in roblox.deserializeModel(fs.readFile("assets/models/" .. n .. ".rbxm")) do
 		for _, part in folder:GetChildren() do
 			props[part.Name] = part

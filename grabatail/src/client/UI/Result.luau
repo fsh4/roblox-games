@@ -106,8 +106,11 @@ function Result.show(data: any, index: number, guest: boolean)
 		track.Paint(Util.hex(after.Color))
 		track.Set((data.Best - here.From) / (after.From - here.From))
 	else
-		goal.Text = "The Moon is yours"
-		track.Set(1)
+		local step = 10000
+		local mark = (data.Best // step + 1) * step
+		goal.Text = "Next mark " .. Util.comma(mark - data.Best) .. " m"
+		track.Paint(Util.hex(here.Color))
+		track.Set((data.Best % step) / step)
 	end
 	Audio.play(if record then "Record" else "Count")
 	box.Visible = true

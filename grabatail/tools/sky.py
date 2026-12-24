@@ -14,6 +14,10 @@ WORLDS = dict(
     Jungle=dict(sky=((-90, "9ff0c4"), (0, "b4f7d2"), (10, "62dcb4"), (34, "1fb0b4"), (90, "128aa8")), cloud=("ffffff", "e4fff2", "aeeed6"), n=6),
     Snow=dict(sky=((-90, "d5eeff"), (0, "e3f5ff"), (12, "a6dcff"), (36, "5fb4fa"), (90, "3a90ea")), cloud=("ffffff", "f4fbff", "d3eaff"), n=8, sun=("ffffff", "f2fbff", 60, 20, 5)),
     Dino=dict(sky=((-90, "e58bd8"), (0, "ff9ec4"), (9, "d06be0"), (28, "8a3fd6"), (60, "5a24ac"), (90, "43188e")), cloud=("ffd3ec", "f0a4e2", "b468dc"), n=5, sun=("ffe9a6", "ffc65a", 28, 17, 11)),
+    City=dict(sky=((-90, "a9dcff"), (0, "bfe6ff"), (10, "74c0ff"), (34, "3a94f0"), (90, "1f74dc")), cloud=("ffffff", "f2f8ff", "cfe4fb"), n=6),
+    Reef=dict(sky=((-90, "0a5fae"), (0, "1f9fd0"), (12, "1b8fd0"), (36, "2fb6e4"), (62, "7fe4f7"), (90, "d2fbff")), cloud=("6fdcf2", "4cc4e6", "35add8"), n=5, sun=("ffffff", "c9fbff", 60, 24, 7)),
+    Toy=dict(sky=((-90, "ffd0a8"), (0, "ffd9b4"), (10, "ffb9a0"), (32, "ff93b0"), (62, "d680d8"), (90, "a86fe6")), cloud=("ffffff", "fff0e8", "ffd6d0"), n=7, sun=("fff3b8", "ffd84a", 28, 19, 8)),
+    Myth=dict(sky=((-90, "ffb27a"), (0, "ffc78a"), (9, "ff9a5c"), (26, "f56a48"), (55, "c23f56"), (90, "7a2a5e")), cloud=("ffe9c4", "ffc99a", "f59a72"), n=6, sun=("fff0b0", "ffb83c", 26, 16, 12)),
     Moon=dict(sky=((-90, "4a3cae"), (0, "4f40b8"), (12, "352a92"), (40, "1f1868"), (90, "140f4a")), cloud=("6a5ad6", "5a4bc4", "4a3cae"), n=2, stars=150, sun=("7fe3ff", "3fa8ff", 58, 27, 10)),
 )
 
@@ -117,11 +121,16 @@ def shade():
 
 
 if __name__ == "__main__":
+    import sys
     for name, spec in WORLDS.items():
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         face(name, spec, 1024, False, False).quantize(128, dither=0).save(f"{OUT}/Sky{name}.png", optimize=True)
         face(name, spec, 512, True, False).save(f"{OUT}/Sky{name}Up.png", optimize=True)
         Image.new("RGB", (32, 32), tuple(int(v) for v in rgb(spec["sky"][0][1]))).save(f"{OUT}/Sky{name}Dn.png")
         if spec.get("sun"):
             face(name, spec, 1024, False, True).quantize(128, dither=0).save(f"{OUT}/Sky{name}Sun.png", optimize=True)
+    if sys.argv[1:]:
+        raise SystemExit
     water().save(f"{OUT}/Flow.png")
     shade().save(f"{OUT}/Shade.png")

@@ -8,7 +8,7 @@ local Assets = require(script.Parent.Assets)
 local Mover = require(script.Parent.Mover)
 
 local Water = {}
-Water.Tones = { Meadow = "2aa8ff", Savanna = "22bfc4", Jungle = "0fb39a", Snow = "3cc8f5", Dino = "ff6a10", Moon = "8a4cff" } :: { [string]: string }
+Water.Tones = { Meadow = "2aa8ff", City = "3aa8f0", Reef = "1267d8", Toy = "ff6fb0", Myth = "27c7b4", Savanna = "22bfc4", Jungle = "0fb39a", Snow = "3cc8f5", Dino = "ff6a10", Moon = "8a4cff" } :: { [string]: string }
 
 local LEVEL = -0.7
 local rng = Random.new(7)

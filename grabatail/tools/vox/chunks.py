@@ -70,6 +70,14 @@ BIOMES = dict(
               water="3cc8f5", shore="b8dcff", cap=("dcf0ff", "cfe8ff"), spots=("b0d4fb", "eaf6ff", "a4cbf6"), lip=3, wall="tiles"),
     Dino=dict(ground=("6a3fb8", "5f36a8", "774bc6"), road=("c98d78", "bb7f6b", "9c6454"), dirt=("44286e", "3a2160", "4e2f7c"), rock=("4a2c78", "3f2468"),
               water="ff6a10", shore="35204f", cap=("1fb584", "18a375"), spots=("2ccf98", "ffa51f", "9a74e0"), lip=2, lava=True, wall="tiles"),
+    City=dict(ground=("4ecb3a", "45bf32", "5cd848"), road=("6d7489", "656c81", "b9bfcd"), dirt=("9aa1b4", "8b93a7", "a9b0c2"), rock=("c9775a", "b96849"),
+              water="3aa8f0", shore="c9cedb", cap=("5cd848", "4ecb3a"), spots=("ffffff", "ffd23c", "ff7ab8"), lip=2, wall="tiles", mark="lane"),
+    Reef=dict(ground=("e9cd86", "dfc177", "f2da9a"), road=("d2a862", "c59b57", "2f8fa8"), dirt=("4aa6bc", "3f97ae", "58b4c8"), rock=("2f86a6", "287896"),
+              water="1267d8", shore="fbeabb", cap=("ffa0b4", "ff8aa4"), spots=("ff8aa4", "6fe0d0", "ffffff"), lip=2, wall="tiles", mark="sand"),
+    Toy=dict(ground=("f5b647", "ecaa3a", "fcc65f"), road=("4f9de0", "4490d6", "f3ead8"), dirt=("f0705a", "e4624c", "f98570"), rock=("ff8fb8", "4fb6f0"),
+             water="ff6fb0", shore="fff2d8", cap=("6fd85a", "60cb4a"), spots=("ff6f91", "ffffff", "5ac8fa"), lip=2, wall="tiles", mark="mat"),
+    Myth=dict(ground=("e3903c", "d98430", "eda04e"), road=("cdb48e", "bfa57f", "b83426"), dirt=("a8563a", "9a4a30", "b56446"), rock=("8f4a3c", "7f3f33"),
+              water="27c7b4", shore="f7e2b8", cap=("ffb84a", "f5a838"), spots=("e0502e", "ffe382", "ff7a36"), lip=2, wall="tiles", mark="slab"),
     Moon=dict(ground=("a9b4e4", "9ca7da", "b7c1ec"), road=("7c88c4", "707cb8", "5b66a2"), dirt=("6a75ae", "5f6aa2", "7681ba"), rock=("7f8ac6", "727db9"),
               water="8a4cff", shore="99a4d6", cap=("b7c1ec", "a9b4e4"), spots=("8d98d0", "d2daf8", "8d98d0"), lip=2, wall="tiles"),
 )
@@ -82,8 +90,35 @@ DAY = dict(
     Jungle=dict(expo=.45, ambient="#8a968c", outdoor="#aef0dc", bright=1.7, haze="#4fd6ac", density=.22),
     Snow=dict(expo=.3, ambient="#9aa2b4", outdoor="#bcdcff", bright=1.6, haze="#8ccaff", density=.2),
     Dino=dict(expo=.55, ambient="#948ab0", outdoor="#d8b4ff", bright=1.8, haze="#a45ae6", density=.22),
+    City=dict(expo=.48, ambient="#959aa6", outdoor="#c2d2ee", bright=1.8, haze="#7fb8f0", density=.2),
+    Reef=dict(expo=.5, ambient="#7aa0b8", outdoor="#8fe0f4", bright=1.7, haze="#1f9fd0", density=.3),
+    Toy=dict(expo=.5, ambient="#a2949c", outdoor="#ffe0cc", bright=1.8, haze="#ffb08a", density=.2),
+    Myth=dict(expo=.5, ambient="#a28f8a", outdoor="#ffd2b8", bright=1.8, haze="#ff8a5a", density=.2),
     Moon=dict(expo=.45, ambient="#8c92c0", outdoor="#b0b8ff", bright=1.7, haze="#352c86", density=.12),
 )
+
+
+def paving(mark, T, R, D, r0, r1, re):
+    """what is drawn on the road of a world: lanes, ripples, play mat or stone slabs"""
+    a = np.abs(R)
+    rd = a < WIDE + 20
+    edge = (a >= WIDE + 20) & (a < WIDE + 24)
+    if mark == "lane":
+        T = np.where(edge, re, T)
+        T = np.where(rd & (np.abs(a - (WIDE + 17)) < 1), pack("ffd23c"), T)
+        T = np.where((np.abs(a - 9) < 1) & (np.floor(D / 8) % 3 < 2), pack("eef1f7"), T)
+        T = np.where(rd & (a < WIDE + 15) & (np.abs(D - 172) < 6) & (np.floor((R + 64) / 4) % 2 == 0), pack("eef1f7"), T)
+    if mark == "sand":
+        T = np.where(rd & (np.sin(D * .52 + np.sin(R * .16) * 2.2) > .55), r1, T)
+    if mark == "mat":
+        T = np.where(rd, np.where((np.floor((R + 64) / 8) + np.floor(D / 8)) % 2 == 0, r0, r1), T)
+        T = np.where(edge, np.where(np.floor(D / 8) % 2 == 0, pack("e8433a"), re), T)
+    if mark == "slab":
+        row = np.floor(D / 10)
+        joint = (D % 10 < 2) | ((R + 64 + (row % 2) * 8) % 16 < 2)
+        T = np.where(rd & joint, pack(mul("bfa57f", .86)), T)
+        T = np.where(edge, np.where(np.floor(D / 4) % 5 == 0, pack("ffc93a"), re), T)
+    return T
 
 
 def canon(a):
@@ -131,7 +166,7 @@ def chunk(biome, kind, seed):
             rr = 9 + (q * 5) % 7
             custom = custom + np.where(r < rr, -4, np.where(r < rr + 4, 3, 0)) * (A > 26)
     else:
-        amp = dict(Meadow=13, Jungle=15, Snow=18, Dino=20).get(biome, 12)
+        amp = dict(Meadow=13, Jungle=15, Snow=18, Dino=20, Reef=16, Myth=18, City=8, Toy=10).get(biome, 12)
         custom = ramp + np.where(wide > 58, (cell - .35) * amp + (cell2 - .5) * 3, (n2 - .4) * 2 * np.clip((wide - 24) / 14, 0, 1))
     h = canon(A + WIDE) * (1 - w) + custom * w
     h = np.where(A < 24, 0, np.maximum(h, 0))
@@ -178,13 +213,14 @@ def chunk(biome, kind, seed):
     cap = [pack(c) for c in s["cap"]]
     T = np.where(rock_, np.where(chk, cap[0], cap[1]), T)
     r0, r1, re = [pack(c) for c in s["road"]]
-    wob = np.round(np.sin(D * .23 + seed) + np.sin(D * .11 + X * 0)) * .9
+    wob = np.round(np.sin(D * .23 + seed) + np.sin(D * .11 + X * 0)) * .9 * ("mark" not in s)
     rd = A < 20 + wob
     T = np.where(A < 24, np.where((A < 22 + wob) & (A >= 20 + wob), re, T), T)
     T = np.where(rd, np.where(n3 > .56, r1, r0), T)
     for lane in (-1, 1):
         rut = np.abs(R - lane * 10 - np.sin(D * .05) * 1.2) < 1
         T = np.where(rd & rut & (np.floor(D / 6) % 5 != 0), r1, T)
+    T = paving(s.get("mark"), T, np.where(A < 24, X - centre(kind, D), 99.), D, r0, r1, re)
     shore = pack(s["shore"])
     if kind in "AD":
         T = np.where(bank & (f.H < 12) & (A > 24), shore, T)

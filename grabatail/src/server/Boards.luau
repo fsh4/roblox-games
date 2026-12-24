@@ -38,7 +38,7 @@ end
 
 local function push(player: Player)
 	local profile = Data.get(player)
-	if not profile or not Data.live(player) or player.UserId <= 0 then
+	if not profile or not Data.live(player) or player.UserId <= 0 or player:GetAttribute("Wiped") then
 		return
 	end
 	local rows: { [string]: number } = { Best = profile.Best, Luck = profile.Luckiest, Pen = Catch.total(profile.Pets) }
@@ -47,6 +47,17 @@ local function push(player: Player)
 		if s and value >= 1 then
 			pcall(function()
 				s:SetAsync(tostring(player.UserId), math.floor(value))
+			end)
+		end
+	end
+end
+
+function Boards.forget(id: number)
+	for _, key in { "Best", "Luck", "Pen" } do
+		local s = store(key)
+		if s then
+			pcall(function()
+				s:RemoveAsync(tostring(id))
 			end)
 		end
 	end

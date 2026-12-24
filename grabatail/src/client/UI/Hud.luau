@@ -20,7 +20,7 @@ local Theme = require(script.Parent.Theme)
 local Hud = {}
 Hud.Home = nil :: (() -> ())?
 
-local FACES = { "Cow", "Elephant", "Gorilla", "PolarBear", "TRex", "Unicorn" }
+local FACES: { [string]: string } = { Meadow = "Cow", City = "Raccoon", Savanna = "Elephant", Jungle = "Gorilla", Reef = "Clownfish", Snow = "PolarBear", Dino = "TRex", Toy = "BalloonDog", Moon = "Unicorn", Myth = "Kitsune" }
 
 local function edge(name: string, at: UDim2, size: UDim2, turn: number): Frame
 	local frame = Kit.new("Frame", { Name = name, BackgroundColor3 = Color3.fromHex("ff2338"), Position = at, Size = size, ZIndex = 1, Parent = Kit.Gui })
@@ -212,8 +212,8 @@ local function distance(s: number)
 	if index ~= shownWorld then
 		shownWorld = index
 		track.Paint(Util.hex(here.Color))
-		Icons.set(hereIcon, FACES[index] .. ":N")
-		Icons.set(nextIcon, if not after then "Trophy" elseif best >= after.From then FACES[index + 1] .. ":N" else "Lock")
+		Icons.set(hereIcon, FACES[here.Name] .. ":N")
+		Icons.set(nextIcon, if not after then "Trophy" elseif best >= after.From then FACES[after.Name] .. ":N" else "Lock")
 		flag.Visible = after ~= nil and best > here.From and best < after.From
 		if flag.Visible and after then
 			flag.Position = UDim2.fromScale((best - here.From) / (after.From - here.From), 0.5)

@@ -191,7 +191,7 @@ check("all quests give luck", kid:GetAttribute("LuckX") == 4 or kid:GetAttribute
 
 act(kid, "Rebirth")
 check("rebirth needs coins and distance", pk.Rebirths == 0)
-pk.Coins, pk.Trained, pk.Best = 60000, 300, Suite.shared("Worlds").List[2].From
+pk.Coins, pk.Trained, pk.Best = 50000 + 60, 300, Suite.shared("Worlds").List[Suite.shared("Worlds").Index.Savanna].From
 act(kid, "Rebirth")
 check("rebirth works", pk.Rebirths == 1 and pk.Coins < 100 and pk.Trained == 0 and pk.Best > 0 and lk.Raised and lk.Raised[2] == 1, pk.Coins)
 check("rebirth raises coins", World.server("Perks").coins(kid) == 1.5)
@@ -267,7 +267,7 @@ local function sifted(max, name, variant, size, odds)
 	return #Crate.sift({ { Pet = { Id = 1, Name = name, Variant = variant, Size = size, Odds = odds }, New = true } })
 end
 check("a beginner sees every animal", sifted(500, "Chicken", 1, 1, 5) == 1)
-check("one zone ahead still sees them", sifted(1500, "Chicken", 1, 1, 5) == 1)
+check("one zone ahead still sees them", sifted(Suite.shared("Grip").need(Suite.shared("Worlds").List[2].From) * 1.05, "Chicken", 1, 1, 5) == 1)
 check("600K skips a chicken", sifted(600000, "Chicken", 1, 1, 5) == 0)
 check("600K skips a golden savanna animal", sifted(600000, "Lion", 2, 1, 2000) == 0)
 check("600K still sees a rainbow chicken", sifted(600000, "Chicken", 4, 1, 3000) == 1)

@@ -32,7 +32,7 @@ for n in names:
     mid = [float(v) for v in (lo + hi) / 2]
     d = np.array((-.6, .38, -1.0))
     k = size * 1.75 / np.linalg.norm(d)
-    scenes.append(dict(name="_p_" + n, w=W, h=W, items=[dict(glb=p, cf=cf())], parts=[GROUND], cam=dict(p=[mid[i] + float(d[i]) * k for i in range(3)], t=mid, fov=40), shadow=size * 1.6, sky="#a9e2ff"))
+    scenes.append(dict(name="_p_" + n, w=W, h=W, items=[dict(glb=p, cf=cf())], parts=[] if os.environ.get('AIR') else [GROUND], cam=dict(p=[mid[i] + float(d[i]) * k for i in range(3)], t=mid, fov=40), shadow=size * 1.6, sky="#a9e2ff"))
 shoot(scenes, TMP)
 C = min(C, len(scenes))
 S = Image.new("RGB", (C * W, (len(scenes) + C - 1) // C * W))

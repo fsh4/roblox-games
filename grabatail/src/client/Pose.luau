@@ -194,6 +194,43 @@ function Pose.pull(u: number, t: number): Pose
 	)
 end
 
+local HIGH: Arm = { Swing = 1.68, Out = 0.46, Bend = 0.88, Yaw = 0.75 }
+local LOW: Arm = { Swing = 1.01, Out = -1.04, Bend = 1.62, Yaw = 1.23 }
+local FAR: Arm = { Swing = 1.93, Out = 0.11, Bend = 1.24, Yaw = 0.37 }
+local NEAR: Arm = { Swing = 1.26, Out = -0.78, Bend = 2.49, Yaw = 1.22 }
+Pose.Reach = 1.2
+
+local function between(a: Arm, b: Arm, k: number, lift: number): Arm
+	local function at(x: number?, y: number?): number
+		return (x or 0) + ((y or 0) - (x or 0)) * k
+	end
+	return { Swing = at(a.Swing, b.Swing) - lift * 0.3, Out = at(a.Out, b.Out), Bend = at(a.Bend, b.Bend) + lift * 0.5, Yaw = at(a.Yaw, b.Yaw) }
+end
+
+function Pose.climb(k: number, right: boolean, wide: boolean, t: number): (Pose, number)
+	local u = k * k * (3 - 2 * k)
+	local up, down = if wide then FAR else HIGH, if wide then NEAR else LOW
+	local pulls, reaches = between(up, down, u, 0), between(down, up, u, sin(k * math.pi))
+	local bend, straight = 1.5 - u * 0.9, 0.6 + u * 0.9
+	local spread = if wide then -0.42 else -0.1
+	local one: Leg = { Swing = bend * 0.95, Out = spread, Knee = bend * 1.25, Toe = -0.2 }
+	local two: Leg = { Swing = straight * 0.95, Out = spread, Knee = straight * 1.25, Toe = -0.2 }
+	local lean = (if right then 1 else -1) * (0.5 - u) * 0.24
+	return make(A(-0.05, lean, lean * 0.5), A(0.28 + sin(t * 3) * 0.05, -lean, 0), if right then pulls else reaches, if right then reaches else pulls, if right then two else one, if right then one else two), u
+end
+
+function Pose.slide(t: number, wide: boolean): Pose
+	local shake = sin(t * 34) * 0.03
+	return make(
+		A(-0.1, 0, shake),
+		A(0.35, 0, -shake),
+		if wide then FAR else HIGH,
+		if wide then FAR else LOW,
+		{ Swing = 1.1 + shake, Out = -0.08, Knee = 1.5, Toe = -0.4 },
+		{ Swing = 0.95 - shake, Out = -0.08, Knee = 1.3, Toe = -0.4 }
+	)
+end
+
 function Pose.mix(a: Pose, b: Pose, k: number): Pose
 	local out: Pose = {}
 	for key, value in b do
