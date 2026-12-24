@@ -177,11 +177,12 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 - Test: `tools/sim/film.luau`, `tools/sim/aura.luau pc check`, `tools/sim/reveals.luau`.
 - Only on the owner's word: more animals and upgrades.
 
-## Version 21 (place version 37)
+## Version 21 (place version 38)
 - The eight film scenes (all but the whale) are rewritten as one continuous take each, with a different idea per animal. `Scenes/Track.luau` is the spline the camera and the animal follow, `Scenes/Director.luau` runs the take, and the only hard camera change sits under a full wash of colour. No black bars. SKIP button top right, or hold SPACE, E or A.
 - `Colossus.luau`: springs for head, tail and body, a low walk and act poses.
 - Orbiting pieces of the mutations are real brick models: `tools/vox/charms.py` makes `A_Charms` (Saturn, Earth, Moon, Coin, Gem, Candy, Lolly, Rock, three stars). Smaller orbits, floor marks and particles; the rainbow arch over the head is gone.
 - Start line: `Workspace.Walk.Front` is a solid invisible block from the checkered line on (`Hub.line` in `World.luau`). Next to it the Grab button always shows.
+- Animals near the rider are hidden while a scene plays (`hush` in `Run.luau`), so nothing blocks the view on the way back.
 - Test: `tools/sim/smooth.luau <Film>` counts visible camera cuts, `tools/sim/line.luau` probes the wall.
 
 ## Open

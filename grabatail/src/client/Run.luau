@@ -153,6 +153,18 @@ local function resume()
 	Audio.play("Latch")
 end
 
+local function hush(dt: number)
+	local ride, now = rider, sim
+	if not ride or not now then
+		return
+	end
+	for mount, beast in herd do
+		if mount ~= now.Mount and (beast.Core.Position - ride.Root.Position).Magnitude < 26 + beast.Long * 0.5 then
+			beast:fade(1, dt)
+		end
+	end
+end
+
 local function perform()
 	local now, ride = due, rider
 	due = nil
@@ -1299,6 +1311,7 @@ function Run.start()
 		if (Run.State == "Run" or Run.State == "Result") and sim and rider then
 			if Cutscene.On and Run.State == "Run" then
 				Cutscene.step(dt)
+				hush(dt)
 				idle += dt
 				if idle >= 1 / Config.StateRate and #packet > 0 then
 					idle = 0
