@@ -97,6 +97,21 @@ function Grip.need(s: number, species: string?): number
 	return Config.Grip.Drain * Worlds.drain(math.max(s, 0)) * pull * Config.Power.Hold
 end
 
+function Grip.zone(max: number): number
+	local found = 1
+	for index, world in Worlds.List do
+		if max >= Grip.need(world.From) then
+			found = index
+		end
+	end
+	return found
+end
+
+function Grip.might(max: number, need: number): number
+	local over = max / need
+	return math.min(1, (over / Config.Power.Ample) ^ Config.Power.Fail) * math.min(1, over ^ Config.Power.Fail)
+end
+
 function Grip.fast(max: number, s: number): number
 	local over = max / Grip.need(s)
 	return math.clamp(math.log(over / Config.Power.From) / math.log(Config.Power.Full / Config.Power.From), 0, 1)

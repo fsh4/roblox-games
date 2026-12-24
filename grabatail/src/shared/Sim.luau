@@ -131,6 +131,7 @@ function Sim.new(o: Options)
 		Rescuer = nil :: Mount?,
 		Pull = 0,
 		Swing = -1,
+		Held = 0,
 		Level = 1,
 		Boost = 0,
 		BoostMax = 1,
@@ -379,13 +380,15 @@ function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
 	self.Carry = mount.V
 	local species = self.Tails[mount.Name] == nil
 	local fresh = not Grip.owns(self.Tails, mount.Name, mount.Variant)
-	local might = math.min(1, (self.Max / self:need(mount)) ^ Config.Power.Fail)
+	local need = self:need(mount)
+	local might = Grip.might(self.Max, need) * (if self.Max < Config.Power.Early then Config.Power.Kind else 1)
+	local rest = if self.Luck.First then 1 else math.clamp(self.Held / Config.Power.Rest, Config.Power.Least, 1)
 	if fresh then
 		self.Tails[mount.Name] = bit32.bor(self.Tails[mount.Name] or 0, bit32.lshift(1, mount.Variant - 1))
 		self.New += 1
-		self:heal((if species or mount.Variant > 1 then 1 else Config.Grip.Perfect) * might)
+		self:heal((if species or mount.Variant > 1 then (if mount.S < Worlds.List[2].From then 1 else Config.Grip.New) else Config.Grip.Perfect) * might)
 	elseif how == "Land" then
-		self:heal((if perfect then Config.Grip.Perfect elseif hop then Config.Leap.Hop else Config.Grip.Land) * might)
+		self:heal((if perfect then Config.Grip.Perfect elseif hop then Config.Leap.Hop else Config.Grip.Land) * might * rest)
 	else
 		self.Saves += 1
 		self:heal(0.1)
@@ -400,7 +403,7 @@ function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
 		end
 		self:pay((if perfect then 8 else 3) * Animals.Variants[mount.Variant].Coins, if perfect then "Perfect" else "Land")
 	end
-	self:emit("Grab", mount, how, { Perfect = perfect, New = fresh, Hop = hop, Weak = might < 1 })
+	self:emit("Grab", mount, how, { Perfect = perfect, New = fresh, Hop = hop, Weak = self.Max < need, Quick = rest < 0.75 })
 	local rush = Animals.rush(mount.Name, mount.Variant)
 	if rush > 0 then
 		self.Rush = true
@@ -445,6 +448,7 @@ function Sim.tap(self: Sim): boolean
 		self.Phase = "Leap"
 		self.LeapT = 0
 		self.Carry = mount.V
+		self.Held = mount.Age
 		self.LeapY = self.Y
 		self.LeapHigh = (9 + mount.Tall * 0.75) * (self.LeapSpan / self:airtime()) ^ 1.5
 		self.T = 0

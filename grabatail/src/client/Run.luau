@@ -35,7 +35,6 @@ local Net = require(script.Parent.Net)
 local Others = require(script.Parent.Others)
 local Rider = require(script.Parent.Rider)
 local RoadView = require(script.Parent.RoadView)
-local Rope = require(script.Parent.Rope)
 local Sky = require(script.Parent.Sky)
 local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
@@ -159,7 +158,7 @@ local function walk(on: boolean)
 end
 
 local WORDS: { [string]: { Touch: string, Pad: string, Keys: string, Time: number } } = {
-	Aim = { Touch = "<y>Tap</y> when the tail is on <g>green</g>!", Pad = "Press <y>A</y> when the tail is on <g>green</g>!", Keys = "<y>Click</y> when the tail is on <g>green</g>!", Time = 9 },
+	Aim = { Touch = "<y>Tap</y> when the glove is on <g>green</g>!", Pad = "Press <y>A</y> when the glove is on <g>green</g>!", Keys = "<y>Click</y> when the glove is on <g>green</g>!", Time = 9 },
 	Steer = { Touch = "<y>Slide your thumb</y> to steer", Pad = "Steer with the <y>left stick</y>", Keys = "Steer with <y>A</y> and <y>D</y>", Time = 3.5 },
 	Leap = { Touch = "<y>Tap</y> to leap to the next <g>tail</g>!", Pad = "Press <y>A</y> to leap to the next <g>tail</g>!", Keys = "Press <y>Space</y> to leap to the next <g>tail</g>!", Time = 9 },
 	Grip = { Touch = "Leap again before your <p>grip</p> runs out", Pad = "Leap again before your <p>grip</p> runs out", Keys = "Leap again before your <p>grip</p> runs out", Time = 3.5 },
@@ -278,6 +277,9 @@ local function handle(self: Sim.Sim, event: { any })
 		Hud.combo(self:multiplier(), self.Combo)
 		if info.Weak and b == "Land" then
 			Hud.word("Too strong! Need " .. Util.short(self:need(a)), "ff6b5e", 2, 1.2)
+		end
+		if info.Quick and b ~= "New" and not info.New then
+			Hud.word("Tired hands!", "ffd8a0", 1, 0.8)
 		end
 		if info.New then
 			Audio.play("New")
@@ -738,7 +740,7 @@ local function step(dt: number)
 		Marks.hide()
 	end
 	if self.Phase == "Aim" and m then
-		Dial.show(ride.Catch, self.Swing, self.Level, (Rope.tint(m.Name, m.Variant)), dt)
+		Dial.show(ride.Catch, self.Swing, self.Level, dt)
 	else
 		Dial.hide(dt)
 	end

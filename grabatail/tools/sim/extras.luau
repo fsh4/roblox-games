@@ -258,4 +258,22 @@ World.run(95)
 check("the host is thanked once", pk.Invites == 1)
 check("the season animal is on", Season.now(1798000000) == "Reindeer" and Season.now(1900000000) == nil)
 
+
+local cs = World.client(kid)
+World.run(0.5)
+local Crate, Shop = World.module(cs, "Crate"), World.module(cs, "Store")
+local function sifted(max, name, variant, size, odds)
+	Shop.Profile.Max = max
+	return #Crate.sift({ { Pet = { Id = 1, Name = name, Variant = variant, Size = size, Odds = odds }, New = true } })
+end
+check("a beginner sees every animal", sifted(500, "Chicken", 1, 1, 5) == 1)
+check("one zone ahead still sees them", sifted(1500, "Chicken", 1, 1, 5) == 1)
+check("600K skips a chicken", sifted(600000, "Chicken", 1, 1, 5) == 0)
+check("600K skips a golden savanna animal", sifted(600000, "Lion", 2, 1, 2000) == 0)
+check("600K still sees a rainbow chicken", sifted(600000, "Chicken", 4, 1, 3000) == 1)
+check("600K still sees a very rare one", sifted(600000, "Chicken", 1, 1, 200000) == 1)
+check("600K sees a dino", sifted(600000, "TRex", 1, 1, 900) == 1)
+local Might = Suite.shared("Grip")
+check("a strong player heals in full", Might.might(6000, 1000) == 1 and Might.might(1500, 1000) < 0.5 and Might.might(500, 1000) < 0.12, Might.might(1500, 1000))
+
 Suite.finish()

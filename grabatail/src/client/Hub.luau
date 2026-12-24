@@ -373,12 +373,16 @@ local function go(name: string)
 	(Workspace.CurrentCamera :: Camera).CFrame = CFrame.lookAt(goal.Position - look * 15 + Vector3.new(0, 7, 0), goal.Position + look * 6)
 end
 
+local function rest()
+	local mine = Pen.mine()
+	local at = if mine then Layout.at(mine) else CFrame.new(0, 0, 64)
+	Camera.cut()
+	Camera.step({ Eye = at * Vector3.new(4, 13, -20), Aim = at * Vector3.new(0, 2, 12), Fov = 62, Rate = 6 }, 0.016, Vector3.zero)
+end
+
 local function arrive(result: any, world: number, guest: boolean)
 	if guest or not result.List or #result.List == 0 then
-		local mine = Pen.mine()
-		local at = if mine then Layout.at(mine) else CFrame.new(0, 0, 64)
-		Camera.cut()
-		Camera.step({ Eye = at * Vector3.new(4, 13, -20), Aim = at * Vector3.new(0, 2, 12), Fov = 62, Rate = 6 }, 0.016, Vector3.zero)
+		rest()
 		Result.show(result, world, true)
 		Run.music()
 		return
@@ -390,7 +394,14 @@ local function arrive(result: any, world: number, guest: boolean)
 	for _, item in result.List do
 		item.New = fresh[item.Pet.Name .. item.Pet.Variant] == true
 	end
-	Crate.play(result.List, function()
+	local list = Crate.sift(result.List)
+	if #list == 0 then
+		rest()
+		Result.show(result, world, false)
+		Run.music()
+		return
+	end
+	Crate.play(list, function()
 		Result.show(result, world, false)
 		Run.music()
 	end)

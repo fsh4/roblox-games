@@ -144,6 +144,13 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 - UI: smaller trade, invite, quest and rebirth windows, growing bars, coin spray (`Spray.luau`), rebirth banner (`Raise.luau`).
 - New sims: `polish.luau`, `gates.luau`. Next: cutscenes.
 
+## Version 17 (place version 29)
+- Swap healing: Land 24%, Perfect 42%, new animal 60% of the grip (all of it in Meadow). Multiplied by power against the need of the animal (`Grip.might`, full from 5.5 times the need) and by how long the last animal was held (`Config.Power.Rest` 2.2 s, at least 30%), so quick swaps do not refill the bar. Under 1,500 grip heals are 1.7 times stronger and the first ride has no quick swap penalty. `ranges.luau <skill> quick own` plays a rider who swaps as fast as possible.
+- Start meter (`Dial.luau`, `tools/dial.py`): a studded bar and a glove that slides over it and closes. Timing is unchanged (`Swing.luau`).
+- Loading screen (`Cover.client.luau`, `tools/vox/cover.py`): a pig, a zebra or a T-Rex drags a screaming mini figure by the tail, jumps over a hay bale, the figure does not. Progress is a row of 16 bricks.
+- Crates: `Crate.sift` drops animals from 2 or more zones below the rider's grip (`Grip.zone`) unless huge, Diamond or better, or 1 in 100,000. Riders in the first zone get a longer show with confetti.
+- Only on the owner's word: events, cutscenes, more animals, more training machines and upgrades, more zones.
+
 ## Open
 Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).
 Referral Rewards banner and the notification string in Creator Hub (owner only).

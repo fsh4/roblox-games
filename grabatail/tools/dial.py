@@ -1,5 +1,4 @@
-"""python tools/dial.py: draws the start meter (a sleepy face whose mouth is the gauge) into assets/images/Dial.png"""
-import math
+"""python tools/dial.py: draws the start meter (a studded bar and the glove that slides over it) into assets/images/Dial.png"""
 import os
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -7,8 +6,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 K = 3
 INK = (14, 12, 22)
-SPAN, PERFECT, GOOD, EDGE = 62, .38, .74, 66
-R, INNER, PX, PY = 486, 226, 480, 26
+PERFECT, GOOD = .38, .74
 
 
 def rgb(h):
@@ -17,27 +15,6 @@ def rgb(h):
 
 def mix(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
-
-
-def sector(size, cx, cy, r0, r1, a0, a1, grow=0):
-    m = Image.new("L", (size[0] * K, size[1] * K), 0)
-    d = ImageDraw.Draw(m)
-    pts = []
-    n = 60
-    pad = grow
-    for i in range(n + 1):
-        a = math.radians(a0 + (a1 - a0) * i / n)
-        pts.append((cx + math.sin(a) * r1, cy + math.cos(a) * r1))
-    for i in range(n + 1):
-        a = math.radians(a1 + (a0 - a1) * i / n)
-        pts.append((cx + math.sin(a) * r0, cy + math.cos(a) * r0))
-    pts = [(x * K, y * K) for x, y in pts]
-    d.polygon(pts, fill=255)
-    if pad:
-        d.line(pts + pts[:2], fill=255, width=int(pad * 2 * K), joint="curve")
-        for x, y in pts:
-            d.ellipse([x - pad * K, y - pad * K, x + pad * K, y + pad * K], fill=255)
-    return m
 
 
 def fill(im, mask, color):
@@ -51,124 +28,98 @@ def shade(im, mask, top, low, y0, y1):
     im.paste(ramp.resize(im.size), (0, 0), mask)
 
 
-def fan():
-    size = (960, 544)
-    im = Image.new("RGBA", (size[0] * K, size[1] * K), (0, 0, 0, 0))
-    fill(im, sector(size, PX, PY + 10, INNER, R, -EDGE, EDGE, 13), INK)
-    fill(im, sector(size, PX, PY, INNER, R, -EDGE, EDGE, 13), INK)
-    p, g = SPAN * PERFECT, SPAN * GOOD
-    gap = 1.15
-    zones = [(-EDGE, -g - gap, "ff7a9f", "e0325f"), (-g + gap, -p - gap, "ffe45c", "ffb01f"), (-p + gap, p - gap, "b6f552", "4fc72e"), (p + gap, g - gap, "ffe45c", "ffb01f"), (g + gap, EDGE, "ff7a9f", "e0325f")]
-    for a0, a1, top, low in zones:
-        body = sector(size, PX, PY, INNER, R, a0, a1)
-        shade(im, body, rgb(top), rgb(low), 120, 500)
-        rim = ImageChops.subtract(body, sector(size, PX, PY - 16, INNER, R, a0 - 3, a1 + 3))
+W, H, MID, HALF = 960, 200, 480, 430
+
+
+def slab(size, x0, y0, x1, y1, r):
+    m = Image.new("L", (size[0] * K, size[1] * K), 0)
+    ImageDraw.Draw(m).rounded_rectangle([x0 * K, y0 * K, x1 * K, y1 * K], r * K, fill=255)
+    return m
+
+
+def bar():
+    size = (W, H)
+    im = Image.new("RGBA", (W * K, H * K), (0, 0, 0, 0))
+    fill(im, slab(size, 6, 14, W - 6, H - 2, 44), INK)
+    fill(im, slab(size, 6, 4, W - 6, H - 14, 44), INK)
+    whole = slab(size, 20, 18, W - 20, H - 30, 32)
+    p, g, gap = HALF * PERFECT, HALF * GOOD, 5
+    zones = [(-HALF - 30, -g, "ff8f6b", "ee4a3c"), (-g, -p, "ffe45c", "ffb01f"), (-p, p, "b6f552", "4fc72e"), (p, g, "ffe45c", "ffb01f"), (g, HALF + 30, "ff8f6b", "ee4a3c")]
+    for x0, x1, top, low in zones:
+        body = ImageChops.multiply(whole, slab(size, MID + x0 + gap, 0, MID + x1 - gap, H, 6))
+        shade(im, body, rgb(top), rgb(low), 20, H - 40)
+        rim = ImageChops.subtract(body, slab(size, 0, 0, W, H - 46, 0))
         fill(im, rim, mix(rgb(low), INK, .28))
-        lit = ImageChops.subtract(body, sector(size, PX, PY + 9, INNER, R + 9, a0, a1, 5))
         light = Image.new("RGBA", im.size, (255, 255, 255, 0))
-        light.putalpha(lit.point(lambda v: int(v * .55)))
+        light.putalpha(ImageChops.subtract(body, slab(size, 0, 26, W, H, 0)).point(lambda v: int(v * .55)))
         im.alpha_composite(light)
-        n = max(1, round((a1 - a0) / 15))
-        for r in (INNER + 78, INNER + 178):
-            for i in range(n):
-                a = math.radians(a0 + (a1 - a0) * (i + .5) / n)
-                x, y = PX + math.sin(a) * r, PY + math.cos(a) * r
-                w = 25
+        n = max(1, round((x1 - x0) / 74))
+        for i in range(n):
+            x = MID + x0 + (x1 - x0) * (i + .5) / n
+            for y in (56, 114):
+                w = 19
                 layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
                 d = ImageDraw.Draw(layer)
-                d.ellipse([(x - w) * K, (y - w + 6) * K, (x + w) * K, (y + w + 6) * K], fill=mix(rgb(low), INK, .25) + (150,))
-                d.ellipse([(x - w) * K, (y - w) * K, (x + w) * K, (y + w) * K], fill=mix(mix(rgb(top), rgb(low), min(1, max(0, (y - 120) / 380))), (255, 255, 255), .2) + (255,))
+                d.ellipse([(x - w) * K, (y - w + 5) * K, (x + w) * K, (y + w + 5) * K], fill=mix(rgb(low), INK, .25) + (150,))
+                d.ellipse([(x - w) * K, (y - w) * K, (x + w) * K, (y + w) * K], fill=mix(mix(rgb(top), rgb(low), y / 170), (255, 255, 255), .22) + (255,))
                 layer.putalpha(ImageChops.multiply(layer.getchannel("A"), body))
                 im.alpha_composite(layer)
     return im.resize(size, Image.LANCZOS)
 
 
 def hot():
-    size = (448, 336)
-    im = Image.new("RGBA", (size[0] * K, size[1] * K), (0, 0, 0, 0))
-    p = SPAN * PERFECT - 1.15
-    m = sector(size, 224, PY - 196, INNER, R, -p, p)
-    glow = sector(size, 224, PY - 196, INNER + 8, R - 8, -p, p).filter(ImageFilter.GaussianBlur(26))
-    base = Image.new("RGBA", im.size, (255, 255, 255, 0))
-    base.putalpha(ImageChops.lighter(glow.point(lambda v: int(v * .5)), m.point(lambda v: int(v * .42))))
-    im.alpha_composite(base)
+    size = (400, H)
+    p = HALF * PERFECT
+    im = Image.new("RGBA", (size[0] * K, H * K), (255, 255, 255, 0))
+    m = slab(size, 200 - p + 5, 18, 200 + p - 5, H - 30, 6)
+    glow = m.filter(ImageFilter.GaussianBlur(24))
+    im.putalpha(ImageChops.lighter(glow.point(lambda v: int(v * .6)), m.point(lambda v: int(v * .5))))
     return im.resize(size, Image.LANCZOS)
 
 
-def needle():
-    size = (150, 456)
+def glove(shut):
+    """a big cartoon glove that hangs over the bar, fingers down; shut: a fist"""
+    size = (300, 340)
     im = Image.new("RGBA", (size[0] * K, size[1] * K), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    n = 400
-    line = []
-    for i in range(n + 1):
-        t = i / n
-        y = 44 + t * 348
-        x = 75 + math.sin(t * math.pi * 1.9) * 15 * (1 - t * .75)
-        w = 21 + 7 * (1 - t) if t < .72 else 23 + 27 * math.sin(min(1, (t - .72) / .2) * math.pi / 2) - max(0, t - .93) * 60
-        line.append((x, y, w))
 
-    def dots(grow, c, dx=0, dy=0, k=1):
-        for x, y, w in line:
-            r = w * k + grow
-            d.ellipse([(x - r + dx) * K, (y - r + dy) * K, (x + r + dx) * K, (y + r + dy) * K], fill=c + (255,))
-    dots(12, INK)
-    dots(0, (176, 176, 190))
-    dots(0, (255, 255, 255), -4, -5, .86)
-    x, y, w = line[-34]
-    for a, b, r in ((-.45, -.42, .2), (-.12, -.62, .11)):
-        d.ellipse([(x + a * w - r * w) * K, (y + b * w - r * w) * K, (x + a * w + r * w) * K, (y + b * w + r * w) * K], fill=(255, 255, 255, 255))
-    return im.resize(size, Image.LANCZOS)
+    def limb(x0, y0, x1, y1, r):
+        m = Image.new("L", im.size, 0)
+        d = ImageDraw.Draw(m)
+        d.line([x0 * K, y0 * K, x1 * K, y1 * K], fill=255, width=int(r * 2 * K))
+        for x, y in ((x0, y0), (x1, y1)):
+            d.ellipse([(x - r) * K, (y - r) * K, (x + r) * K, (y + r) * K], fill=255)
+        return m
 
-
-CELL = 128
-
-
-def eye(kind):
-    im = Image.new("RGBA", (CELL * K, CELL * K), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    c, r = 64, 50
-
-    def disc(x, y, a, col):
-        d.ellipse([(x - a) * K, (y - a) * K, (x + a) * K, (y + a) * K], fill=col + (255,))
-    if kind == "Ball":
-        disc(c, c, r + 9, INK)
-        disc(c, c, r, (204, 214, 232))
-        disc(c, c - 4, r - 3, (255, 255, 255))
-    elif kind == "Pupil":
-        disc(c, c, 29, INK)
-        disc(c + 9, c - 11, 10, (255, 255, 255))
-        disc(c - 9, c + 10, 5, (255, 255, 255))
+    def part(m, top, low, y0, y1):
+        fill(im, m.filter(ImageFilter.MaxFilter(27)), INK)
+        shade(im, m, rgb(top), rgb(low), y0, y1)
+        lit = ImageChops.subtract(m, ImageChops.offset(m, 5 * K, 7 * K))
+        light = Image.new("RGBA", im.size, (255, 255, 255, 0))
+        light.putalpha(lit.point(lambda v: int(v * .7)))
+        im.alpha_composite(light)
+    white = ("ffffff", "c9d6ff")
+    if shut:
+        part(slab(size, 70, 92, 230, 236, 54), *white, 90, 270)
+        for x in (208, 162, 116):
+            part(limb(x, 196, x, 232, 25), *white, 150, 270)
+        part(limb(66, 176, 128, 190, 25), *white, 120, 240)
     else:
-        cut = {"Shut": 88, "Half": 58, "Wide": 30, "Mad": 44}[kind]
-        tilt = 26 if kind == "Mad" else 0
-        ball = Image.new("L", im.size, 0)
-        ImageDraw.Draw(ball).ellipse([(c - r - 1) * K, (c - r - 1) * K, (c + r + 1) * K, (c + r + 1) * K], fill=255)
-        bow = 13 if kind == "Shut" else -4
-
-        def top(extra):
-            m = Image.new("L", im.size, 0)
-            pts = [(0, 0)]
-            pts = [(0, -10), (0, 0)] + [(x, cut + extra + tilt * (x - c) / 64 + bow * (1 - ((x - c) / 58) ** 2)) for x in range(0, 129, 2)] + [(128, -10)]
-            ImageDraw.Draw(m).polygon([(x * K, y * K) for x, y in pts], fill=255)
-            return ImageChops.multiply(m, ball)
-        fill(im, top(9), INK)
-        fill(im, top(0), (196, 196, 208))
-        fill(im, top(-9), (255, 255, 255))
-        if kind == "Shut":
-            for a in (-34, 0, 34):
-                x = c + a
-                y = cut + bow * (1 - (a / 58) ** 2) + 5
-                d.line([x * K, y * K, (x + a * .22) * K, (y + 15) * K], fill=INK + (255,), width=8 * K)
-                disc(x + a * .22, y + 15, 4, INK)
-    return im.resize((CELL, CELL), Image.LANCZOS)
+        whole = slab(size, 70, 92, 230, 222, 52)
+        for m in (limb(92, 158, 40, 214, 24), limb(112, 190, 98, 280, 25), limb(154, 190, 154, 296, 25), limb(196, 190, 212, 280, 25)):
+            whole = ImageChops.lighter(whole, m)
+        part(whole, *white, 92, 330)
+        d = ImageDraw.Draw(im)
+        for x0, x1 in ((131, 126), (177, 184)):
+            d.line([x0 * K, 208 * K, x1 * K, 262 * K], fill=INK + (255,), width=9 * K)
+            d.ellipse([(x0 - 4.5) * K, 203.5 * K, (x0 + 4.5) * K, 212.5 * K], fill=INK + (255,))
+    part(slab(size, 76, 34, 224, 104, 24), "ff9a3d", "ee6a1c", 34, 104)
+    return im.resize(size, Image.LANCZOS)
 
 
 if __name__ == "__main__":
     sheet = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    sheet.paste(fan(), (0, 0))
-    sheet.paste(hot(), (0, 560))
-    sheet.paste(needle(), (460, 560))
-    for i, kind in enumerate(("Ball", "Pupil", "Shut", "Half", "Wide", "Mad")):
-        sheet.paste(eye(kind), (628 + i % 3 * 130, 560 + i // 3 * 130))
+    sheet.paste(bar(), (0, 0))
+    sheet.paste(hot(), (0, 210))
+    sheet.paste(glove(False), (0, 420))
+    sheet.paste(glove(True), (310, 420))
     sheet.save(ROOT + "/assets/images/Dial.png")

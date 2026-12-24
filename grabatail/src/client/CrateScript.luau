@@ -11,6 +11,7 @@ local Script = {
 	Drop = 0.4,
 	Gate = { 0, 1000, 100000, math.huge },
 	Lights = { "cfe0ff", "8dff5a", "5fc0ff", "c07bff", "ffcf2e" },
+	Cheers = { "What a catch!", "Wow!", "Nice grab!", "Welcome home!" },
 	Words = { "", "", "Super lucky!", "Out of this world!", "IMPOSSIBLE!" },
 }
 local SHAKES = { 1, 2, 3, 3, 4 }
@@ -27,7 +28,7 @@ local function round(value: number): number
 	return math.max(2, math.floor(value / step + 0.5) * step)
 end
 
-function Script.make(pet: Catch.Pet, tier: number, full: boolean, first: boolean, last: boolean): { Beat }
+function Script.make(pet: Catch.Pet, tier: number, full: boolean, first: boolean, last: boolean, hype: boolean?): { Beat }
 	local beats: { Beat } = {}
 	local t = 0
 	local function add(kind: string, value: any)
@@ -45,7 +46,8 @@ function Script.make(pet: Catch.Pet, tier: number, full: boolean, first: boolean
 	t = Script.Drop
 	add("Land", nil)
 	t += 0.12
-	for step = 1, SHAKES[tier] do
+	local shakes = SHAKES[tier] + (if hype then 1 else 0)
+	for step = 1, shakes do
 		add("Shake", step)
 		t += GAPS[tier] * rate
 	end
@@ -62,7 +64,7 @@ function Script.make(pet: Catch.Pet, tier: number, full: boolean, first: boolean
 		t += STEPS[tier] * rate
 	end
 	add("Show", nil)
-	t += HOLDS[tier] * (if last then 1 else 0.85)
+	t += HOLDS[tier] * (if last then 1 else 0.85) * (if hype then 1.25 else 1)
 	add("Next", nil)
 	return beats
 end

@@ -8,8 +8,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
+local Grip = require(Shared.Grip)
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
+local Worlds = require(Shared.Worlds)
 local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Camera = require(script.Parent.Camera)
@@ -36,9 +38,10 @@ local INSIDE, UPRIGHT, CHEER = 14.5, 3, 2.2
 local HIGH, LONG, WIDE = 17, 25, 22
 local REST, OVER = 2.5, 14
 local SIDES = { Vector3.new(15, 0, 8), Vector3.new(-15, 0, 9), Vector3.new(3, 0, 16) }
+local BEHIND, SPECIAL = 2, 100000
 local NIGHT, DEEP = Util.hex("1d1857"), Util.hex("0d0a2c")
 
-type Row = { Pet: Catch.Pet, How: string, Sold: number, Gold: boolean, Tier: number, Full: boolean, Beats: { Script.Beat } }
+type Row = { Pet: Catch.Pet, How: string, Sold: number, Gold: boolean, Tier: number, Full: boolean, Hype: boolean, Beats: { Script.Beat } }
 type Box = { Kind: string, Body: MeshPart, Lid: MeshPart, Side: Vector3, Late: number, Landed: boolean }
 type Extra = { Beast: Beast.Beast, Side: Vector3, From: Vector3, T: number }
 type Show = {
@@ -237,6 +240,17 @@ function acts.Show(row: Row, _: any, quiet: boolean)
 	end
 	if row.Tier >= 3 then
 		Reveal.praise(Script.Words[row.Tier], color)
+	elseif row.Hype then
+		Reveal.praise(Script.Cheers[(s.Index + pet.Id) % #Script.Cheers + 1], color)
+		Reveal.flash(0.3)
+		Fx.burst("Confetti", at + Vector3.new(0, 6, 0), 34)
+		Fx.burst("Ring", at, 12, color:ToHex())
+		task.delay(0.22, function()
+			if show == s then
+				Flair.wave(Stage.At * CFrame.new(0, 0.4, 0), "ffffff", 58, 0.7)
+				Fx.burst("Star", at, 22, "ffe14d")
+			end
+		end)
 	end
 	if not quiet or row.Tier >= 2 then
 		task.delay(0.14, function()
@@ -339,6 +353,30 @@ local function skip()
 	end
 end
 
+local function zone(): number
+	local profile = Store.Profile
+	return Grip.zone((profile and profile.Max) or 0)
+end
+
+local function behind(pet: Catch.Pet): boolean
+	local home = Worlds.Index[Animals.ByName[pet.Name].World]
+	return home ~= nil and zone() - home >= BEHIND and pet.Size <= 2 and pet.Odds < SPECIAL and (pet.Variant == 1 or Animals.Variants[pet.Variant].Odds >= 0.01)
+end
+
+function Crate.sift(list: { any }): { any }
+	local profile = Store.Profile
+	if ((profile and profile.Set and profile.Set.Show) or 1) ~= 1 then
+		return list
+	end
+	local kept = {}
+	for _, item in list do
+		if not behind(item.Pet) then
+			table.insert(kept, item)
+		end
+	end
+	return kept
+end
+
 local function wanted(pet: Catch.Pet, new: boolean): boolean
 	local profile = Store.Profile
 	local show = (profile and profile.Set and profile.Set.Show) or 1
@@ -350,13 +388,13 @@ end
 
 function Crate.play(list: { any }, done: () -> ())
 	local rows: { Row }, boxes: { Box } = {}, {}
-	local limit = OVER
+	local limit, hype = OVER, zone() == 1
 	for index, item in list do
 		local pet: Catch.Pet = item.Pet
 		local full = wanted(pet, item.New == true)
 		local gold = item.Count ~= nil and item.Count.Tenth == true
 		local tier = Script.tier(pet.Odds)
-		rows[index] = { Pet = pet, How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Beats = Script.make(pet, tier, full, index == 1, index == #list) }
+		rows[index] = { Pet = pet, How = item.How, Sold = item.Sold, Gold = gold, Tier = tier, Full = full, Hype = hype and full, Beats = Script.make(pet, tier, full, index == 1, index == #list, hype) }
 		limit += rows[index].Beats[#rows[index].Beats].At
 	end
 	show = {
