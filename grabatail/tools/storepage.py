@@ -4,6 +4,7 @@ storepage.py upload a.png "Name" b.png "Name"   upload images, prints their asse
 storepage.py icon <assetId>                     icon of the start place
 storepage.py previews <assetId>=alt text ...    thumbnails on the game page, in this order
 storepage.py home a.png b.png ...               homepage thumbnails that Roblox picks from
+storepage.py bare                               take every thumbnail off, the icon stays
 storepage.py show                               what is live now
 """
 import json
@@ -81,6 +82,14 @@ def home(paths):
         print(cloud.request("POST", HOME + "/personalization/create", {"homepageThumbnailIds": ids}))
 
 
+def bare():
+    print(settled(change("previews", {"previews": []})))
+    _, page = cloud.request("GET", HOME + "/thumbnails?limit=50")
+    ids = [row["homepageThumbnailId"] for row in page.get("homepageThumbnails", [])]
+    if ids:
+        print(*cloud.request("DELETE", HOME + "/thumbnails?" + "&".join("homepageThumbnailIds=" + i for i in ids)))
+
+
 if __name__ == "__main__":
     act, rest = sys.argv[1], sys.argv[2:]
     if act == "upload":
@@ -93,6 +102,8 @@ if __name__ == "__main__":
         print(settled(change("previews", {"previews": [{"asset": "assets/" + i, "altText": t} for i, t in rows]})))
     elif act == "home":
         home(rest)
+    elif act == "bare":
+        bare()
     elif act == "show":
         print(*cloud.request("GET", f"{ASSETS}/assets/{cloud.PLACE}?readMask=icon,previews"))
         print(*cloud.request("GET", HOME + "/personalization?status=Active"))

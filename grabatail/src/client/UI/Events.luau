@@ -5,20 +5,20 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
 local Season = require(Shared.Season)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
-local Spare = require(script.Parent.Parent.Spare)
-local Store = require(script.Parent.Parent.Store)
-local Kit = require(script.Parent.Kit)
+local Banner = require(script.Parent.Banner)
 local Icons = require(script.Parent.Icons)
+local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
 
-export type Now = { On: boolean, Left: number, Line: string?, Color: string?, Sign: string?, Text: string?, Calm: boolean?, Icon: string? }
-type Event = { Root: Frame, Icon: ImageLabel, Sign: ImageLabel, Time: TextLabel, Line: TextLabel, Read: (number) -> Now?, Was: boolean, Since: number, Shown: string, Face: string }
+export type Now = { On: boolean, Left: number, Color: string?, Icon: string?, Text: string?, Calm: boolean?, Card: Banner.Row? }
+type Event = { Root: Frame, Icon: ImageLabel, Glow: ImageLabel, Time: TextLabel, Read: (number) -> Now?, State: Now?, Was: boolean, Face: string }
 
 local Events = { Place = "" }
-local WIDE, GAP, TELL = 112, 10, 7
+local WIDE, SLOT = 112, 134
 local list: { Event } = {}
 local touch = UserInputService.TouchEnabled
 
@@ -26,19 +26,39 @@ local shelf = Kit.group("Events", Vector2.new(1, 1), UDim2.fromScale(1, 1), 10, 
 shelf.Visible = false
 Events.Shelf = shelf
 
-function Events.add(name: string, icon: string, read: (number) -> Now?, tap: (() -> ())?)
-	local root = Kit.new("Frame", { Name = name, AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(WIDE, WIDE), Visible = false, Parent = shelf })
-	local art = Kit.icon(root, icon, WIDE, UDim2.fromScale(0.5, 0.44))
-	local sign = Kit.icon(root, icon, WIDE * 0.5, UDim2.fromScale(0.86, 0.2), nil, 4)
-	sign.Visible = false
-	local clock = Kit.text(root, { Text = "", Size = 42, At = UDim2.new(0, -30, 1, -44), Box = UDim2.new(1, 60, 0, 44), Z = 5, Name = "Time" })
-	local line = Kit.text(root, { Text = "", Size = 36, X = Enum.TextXAlignment.Right, At = UDim2.new(0, -412, 0.5, -20), Box = UDim2.fromOffset(400, 40), Z = 5, Name = "Line" })
-	line.Visible = false
-	if tap then
-		local press = Kit.new("TextButton", { Name = "Press", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1.1), ZIndex = 8, Parent = root })
-		press.Activated:Connect(tap)
+function Events.clock(left: number): string
+	if left >= 86400 then
+		return math.ceil(left / 86400) .. "d"
+	elseif left >= 3600 then
+		return math.ceil(left / 3600) .. "h"
 	end
-	table.insert(list, { Root = root, Icon = art, Sign = sign, Time = clock, Line = line, Read = read, Was = false, Since = -TELL, Shown = "", Face = icon })
+	return string.format("%d:%02d", left // 60, math.floor(left % 60))
+end
+
+function Events.add(name: string, icon: string, read: (number) -> Now?, tap: ((Now) -> ())?, sign: string?)
+	local root = Kit.new("Frame", { Name = name, AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(SLOT, WIDE), Visible = false, Parent = shelf })
+	local glow = Kit.art(root, "Glow", WIDE * 1.7, UDim2.fromScale(0.5, 0.42), Theme.White, 0.4, 1)
+	glow.Visible = false
+	local art = Kit.icon(root, icon, WIDE, UDim2.fromScale(0.5, 0.4), nil, 3)
+	if sign then
+		Kit.icon(root, sign, WIDE * 0.5, UDim2.fromScale(0.82, 0.14), nil, 4)
+	end
+	local clock = Kit.text(root, { Text = "", Size = 42, At = UDim2.new(0, 0, 1, -44), Box = UDim2.new(1, 0, 0, 44), Z = 5, Name = "Time" })
+	local event: Event = { Root = root, Icon = art, Glow = glow, Time = clock, Read = read, State = nil, Was = false, Face = icon }
+	local press = Kit.new("TextButton", { Name = "Press", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8, Parent = root })
+	press.Activated:Connect(function()
+		local state = event.State
+		if not state then
+			return
+		end
+		Kit.pop(root, 0.8, 0.3)
+		if tap then
+			tap(state)
+		elseif state.Card then
+			Banner.show(state.Card)
+		end
+	end)
+	table.insert(list, event)
 end
 
 local function corner(): UDim2
@@ -72,52 +92,49 @@ function Events.step(all: boolean?)
 	for _, event in list do
 		local state = event.Read(now)
 		local open = state ~= nil and ((state.On and not state.Calm) or Events.Place == "Hub")
+		event.State = state
 		event.Root.Visible = open
 		if open and state then
+			local lit = state.On and not state.Calm
 			event.Root.Position = UDim2.new(1, -x, 1, 0)
-			x += WIDE + GAP
-			event.Time.Text = state.Text or string.format("%d:%02d", state.Left // 60, math.floor(state.Left % 60))
+			x += SLOT
+			event.Time.Text = state.Text or Events.clock(state.Left)
 			event.Time.TextColor3 = if state.On then Util.hex(state.Color or "8dff3a") else Theme.White
-			if state.Icon and state.Icon ~= event.Face then
-				event.Face = state.Icon
-				Icons.set(event.Icon, state.Icon)
-				event.Since = os.clock()
+			local face = state.Icon or event.Face
+			if face ~= event.Face then
+				event.Face = face
+				Icons.set(event.Icon, face)
 				Kit.pop(event.Root, 0.5)
 			end
 			if state.On ~= event.Was then
 				event.Was = state.On
-				event.Since = os.clock()
 				Kit.pop(event.Root, 0.5)
 			end
-			event.Icon.Rotation = if state.On and not state.Calm and not GuiService.ReducedMotionEnabled then math.sin(os.clock() * 14) * 9 else 0
-			local sign = if state.On then state.Sign or "" else ""
-			if event.Shown ~= sign then
-				event.Shown = sign
-				event.Sign.Visible = sign ~= ""
-				if sign ~= "" then
-					Icons.set(event.Sign, sign)
-				end
-			end
-			event.Line.Visible = state.On and Events.Place == "Hub" and os.clock() - event.Since < TELL
-			if event.Line.Visible then
-				event.Line.Text = state.Line or ""
-				event.Line.TextColor3 = event.Time.TextColor3
-			end
-		end
-	end
-	local high = 0
-	for _, event in list do
-		if event.Root.Visible and event.Line.Visible then
-			event.Line.Position = UDim2.new(0, WIDE + GAP - x - event.Root.Position.X.Offset - 412, 0.5, -20 - high)
-			high += 44
+			event.Glow.Visible = lit
+			event.Glow.ImageColor3 = event.Time.TextColor3
+			event.Icon.Rotation = if lit and not GuiService.ReducedMotionEnabled then math.sin(os.clock() * 14) * 7 else 0
 		end
 	end
 end
 
-Events.add("Stampede", "Bull", function(now)
+local told = -1
+Events.add("Stampede", "EvLucky", function(now)
 	local on, left = Stampede.at(now)
 	local kind = Stampede.Kinds[Stampede.kind(now)]
-	return { On = on, Left = left, Line = kind.Line, Color = kind.Color, Sign = kind.Icon }
+	local card: Banner.Row = {
+		Line = if on then "Happening now!" else "Starts in " .. Events.clock(left), Title = kind.Name, Icon = kind.Icon, Color = kind.Color,
+		Tag = kind.Line, Sound = if on then "Bell" else "Click", Rank = 1e12,
+	}
+	local round = Stampede.round(now)
+	if on and told ~= round and Events.Place ~= "" then
+		if told ~= -1 or left > 20 then
+			Banner.show(card)
+		end
+		told = round
+	elseif not on and told == -1 then
+		told = -2
+	end
+	return { On = on, Left = left, Color = kind.Color, Icon = kind.Icon, Card = card }
 end)
 
 Events.add("Season", "Reindeer:N", function(now)
@@ -126,30 +143,7 @@ Events.add("Season", "Reindeer:N", function(now)
 		return nil
 	end
 	local left = season.Till - now
-	return { On = false, Left = left, Text = if left > 86400 then math.ceil(left / 86400) .. " days" else nil }
+	return { On = false, Left = left, Card = { Line = "Only for " .. Events.clock(left), Title = Animals.title(season.Animal, 1), Icon = Icons.animal(season.Animal, 1), Color = "3aa8ff", Tag = "Limited pet", Rank = 1e12 } }
 end)
-
-Events.add("Spare", "Chance", function()
-	if not Store.Profile or not Store.Profile.Spare or Store.Profile.Runs < 1 then
-		return nil
-	end
-	local have = Spare.count()
-	return { On = have > 0, Calm = true, Left = Spare.left(), Color = "ff8fb8", Text = if have > 0 then "x" .. have else Spare.wait() }
-end)
-
-local function boost(kind: string): (number) -> Now?
-	return function(now)
-		local profile = Store.Profile
-		local till = if profile and profile.Boost then profile.Boost[kind] or 0 else 0
-		local line = if kind == "Luck" then "2x luck!" else "2x coins!"
-		if kind == "Luck" and (Workspace:GetAttribute("LuckTill") :: any or 0) > now then
-			till = Workspace:GetAttribute("LuckTill")
-			line = (Workspace:GetAttribute("LuckTimes") :: any) .. "x server luck!"
-		end
-		return if till > now then { On = true, Left = till - now, Line = line, Color = "7dff2a" } else nil
-	end
-end
-Events.add("Luck", "Clover", boost("Luck"))
-Events.add("Coins", "Coins2", boost("Coins"))
 
 return Events

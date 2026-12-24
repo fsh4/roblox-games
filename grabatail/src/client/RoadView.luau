@@ -13,8 +13,6 @@ local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Signs = require(script.Parent.Signs)
 local Store = require(script.Parent.Store)
-local Cue = require(script.Parent.UI.Cue)
-local Icons = require(script.Parent.UI.Icons)
 local Theme = require(script.Parent.UI.Theme)
 local Water = require(script.Parent.Water)
 
@@ -190,46 +188,12 @@ local function domino(road: Road.Road, item: Road.Item): Thing
 	}
 end
 
-local function riddle(road: Road.Road, item: Road.Item): Thing
-	local parts: { Instance } = {}
-	local _, a, b = Cue.names(item.Who :: number, item.Name :: string)
-	for index, name in { a, b } do
-		local at = road:frame(item.S, if index == 1 then -12.4 else 12.4)
-		local gate = Models.clone("Torii", 0.66)
-		gate.CFrame = at * Models.offset("Torii", 0.66)
-		gate.Parent = extras
-		local board = Instance.new("BillboardGui")
-		board.Size = UDim2.fromScale(12, 12)
-		board.StudsOffsetWorldSpace = Vector3.new(0, 12, 0)
-		board.LightInfluence = 0
-		board.MaxDistance = 700
-		board.Adornee = gate
-		local face = Instance.new("ImageLabel")
-		face.BackgroundTransparency = 1
-		face.Size = UDim2.fromScale(1, 1)
-		face.Parent = board
-		Icons.set(face, Icons.animal(name, 1))
-		board.Parent = gate
-		table.insert(parts, gate)
-	end
-	return {
-		Item = item, Name = "Riddle", Base = road:frame(item.S, 0), Spin = 0,
-		Free = function()
-			for _, part in parts do
-				part:Destroy()
-			end
-		end,
-	}
-end
-
 local function make(road: Road.Road, item: Road.Item): Thing?
 	local base = road:frame(item.S, item.U, item.Y)
 	if item.Move == "Car" then
 		return car(road, item)
 	elseif item.Move == "Fall" then
 		return domino(road, item)
-	elseif item.Kind == "Riddle" then
-		return riddle(road, item)
 	end
 	if item.Kind == "Coin" then
 		return { Item = item, Name = "Coin", Part = Models.take("Coin", extras), Base = base * CFrame.new(0, 2.6, 0), Spin = item.S * 0.05 }

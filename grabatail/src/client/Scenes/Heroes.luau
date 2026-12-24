@@ -21,8 +21,6 @@ local rows: { Pull.Hero } = {
 		Scatter = { ring({ "JungleTree", "Palm", "FernTree" }, 30, 260, 560, 2, 3.4, 22, 120) } },
 	{ Name = "Elephant", Theme = "Sunset", Kit = "Water", Size = 5.4, Tone = "ffd27a", Colors = { "ffd27a", "ffffff", "8fdcff", "ff9f43" }, Enter = "Jump", Voice = "Trumpet", Call = "Geyser",
 		Scatter = { ring({ "Acacia", "Baobab" }, 24, 290, 600, 2, 3.4, 25, 120) } },
-	{ Name = "GoldenPoodle", Theme = "Gala", Kit = "Gold", Size = 6, Tone = "ffd84a", Colors = { "ffd84a", "ffffff", "ffb01f", "ff7ac0" }, Enter = "Jump", Voice = "Harp", Call = "Jackpot",
-		Scatter = { ring({ "TowerA", "TowerB", "TowerC", "GlassTower" }, 26, 360, 620, 3, 5.4, 9) } },
 	{ Name = "GarbageKing", Theme = "Dusk", Kit = "Gold", Size = 6, Tone = "ffd84a", Colors = { "ffd84a", "ffffff", "ff9a3a", "8fd4f0" }, Enter = "Jump", Voice = "BigRoar", Call = "Jackpot", Pitch = 1.15,
 		Scatter = { ring({ "TowerA", "TowerB", "TowerC", "GlassTower" }, 26, 330, 600, 2.4, 4, 5) } },
 	{ Name = "Mermaid", Theme = "Reef", Kit = "Water", Size = 6, Tone = "8af0ff", Colors = { "ff8ac8", "8af0ff", "ffffff", "ffd84a" }, Enter = "Rise", Voice = "Harp", Call = "Bubbles1",

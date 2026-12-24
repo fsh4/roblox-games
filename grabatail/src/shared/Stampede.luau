@@ -1,19 +1,22 @@
 --!strict
-local EVERY, LAST, SHOWER, NTH = 480, 90, 180, 14
+local EVERY, LAST, SKY, NTH = 480, 90, 180, 12
 local WEEK, SATURDAY, LONG = 604800, 2 * 86400 + 17 * 3600, 1800
 
 local Stampede = { Every = EVERY, Last = LAST }
 
 Stampede.Kinds = {
-	{ Name = "Lucky Stampede", Line = "3x rare looks", Color = "8dff3a", Icon = "Clover" },
-	{ Name = "Golden Stampede", Line = "3x road coins", Color = "ffcf2e", Icon = "Coin" },
-	{ Name = "Giant Stampede", Line = "3x big animals", Color = "ff5fa2", Icon = "Up" },
-	{ Name = "Meteor Shower", Line = "Catch the glowing one", Color = "9a6bff", Icon = "Star" },
-	{ Name = "Saturday Stampede", Line = "Everything at once", Color = "ff9a2e", Icon = "Bull" },
+	{ Name = "Lucky Stampede", Line = "3x rare looks", Color = "8dff3a", Icon = "EvLucky" },
+	{ Name = "Golden Stampede", Line = "3x road coins", Color = "ffcf2e", Icon = "EvGold" },
+	{ Name = "Giant Stampede", Line = "3x big animals", Color = "ff5fa2", Icon = "EvGiant" },
+	{ Name = "Meteor Shower", Line = "Catch the glowing one", Color = "9a6bff", Icon = "EvMeteor" },
+	{ Name = "Saturday Stampede", Line = "Everything at once", Color = "ff9a2e", Icon = "EvParty" },
+	{ Name = "Thunder Storm", Line = "5x Shocked pets", Color = "ffd21f", Icon = "EvStorm" },
+	{ Name = "Black Hole", Line = "5x Void pets", Color = "c04bff", Icon = "EvHole" },
 }
-Stampede.Luck = { true, false, false, false, true } :: { boolean }
-Stampede.Coins = { false, true, false, false, true } :: { boolean }
-Stampede.Giant = { false, false, true, false, true } :: { boolean }
+local skies = { [3] = 6, [7] = 4, [11] = 7 }
+Stampede.Luck = { true, false, false, false, true, false, false } :: { boolean }
+Stampede.Coins = { false, true, false, false, true, false, false } :: { boolean }
+Stampede.Giant = { false, false, true, false, true, false, false } :: { boolean }
 
 local function called(now: number): (number?, number)
 	local till = workspace:GetAttribute("WildTill")
@@ -27,8 +30,8 @@ function Stampede.weekend(now: number): number
 	return (now - SATURDAY) % WEEK
 end
 
-local function shower(round: number): boolean
-	return round % NTH == 5
+local function sky(round: number): number?
+	return skies[round % NTH]
 end
 
 function Stampede.at(now: number): (boolean, number)
@@ -41,7 +44,7 @@ function Stampede.at(now: number): (boolean, number)
 		return true, LONG - since
 	end
 	local t = now % EVERY
-	local last = if shower(now // EVERY) then SHOWER else LAST
+	local last = if sky(now // EVERY) then SKY else LAST
 	if t < last then
 		return true, last - t
 	end
@@ -59,7 +62,7 @@ function Stampede.kind(now: number): number
 		return 5
 	end
 	local round = now // EVERY + (if wild then 0 else 1)
-	return if shower(round) then 4 else round % 3 + 1
+	return sky(round) or round % 3 + 1
 end
 
 function Stampede.round(now: number): number

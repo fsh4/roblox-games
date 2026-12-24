@@ -723,21 +723,6 @@ function Sim.touch(self: Sim, before: number, mountBefore: number?)
 						self.Ramp = item.S
 						self:emit("Ramp", item)
 					end
-				elseif item.Kind == "Riddle" then
-					if mount and mountBefore and item.S > mountBefore and item.S <= mount.S and self.Phase == "Drag" then
-						self.Taken[item.Key] = true
-						local right = (mount.U < 0) == (item.Name == "Left")
-						if right then
-							self:heal(Config.Riddle.Win * Grip.might(self.Max, self:need(mount)))
-							self.Power, self.BoostMax = math.max(Config.Riddle.Fast, if self.Boost > 0 then self.Power else 0), Config.Riddle.Boost
-							self.Boost = math.max(self.Boost, self.BoostMax)
-							self:pay(12, "Riddle")
-						else
-							self.Grip = math.max(self.Max * 0.02, self.Grip - self.Max * Config.Riddle.Lose)
-							self.VY = 20
-						end
-						self:emit("Riddle", item, right)
-					end
 				elseif item.Kind == "Rock" then
 					local at = Road.where(item, self.Clock)
 					if mount and mountBefore and item.S > mountBefore + 8 and item.S <= mount.S + 8 and math.abs(at - mount.U) < item.Half + 1.5 and mount.Y < 5 then

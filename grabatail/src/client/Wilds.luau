@@ -4,7 +4,6 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
-local Rarity = require(Shared.Rarity)
 local Road = require(Shared.Road)
 local Sim = require(Shared.Sim)
 local Tricks = require(Shared.Tricks)
@@ -13,10 +12,11 @@ local Worlds = require(Shared.Worlds)
 local Audio = require(script.Parent.Sound)
 local Fx = require(script.Parent.Fx)
 local Net = require(script.Parent.Net)
+local Banner = require(script.Parent.UI.Banner)
 local Cue = require(script.Parent.UI.Cue)
 local Events = require(script.Parent.UI.Events)
 local Hud = require(script.Parent.UI.Hud)
-local Toast = require(script.Parent.UI.Toast)
+local Icons = require(script.Parent.UI.Icons)
 
 local Wilds = {}
 Wilds.Nap = nil :: Sim.Nap?
@@ -142,20 +142,6 @@ function Wilds.event(self: Sim.Sim, kind: string, a: any, b: any, here: Vector3)
 	elseif kind == "Dust" then
 		Audio.play("Gale", 1.05, 0.7)
 		Hud.word("Dust cloud! Faster!", Worlds.List[self.World].Dust, 2, 1.1)
-	elseif kind == "Riddle" then
-		if b then
-			Audio.play("Power")
-			Audio.play("Perfect", 1.15)
-			Fx.burst("Confetti", here + Vector3.new(0, 5, 0), 40)
-			Fx.burst("Star", here, 20)
-			Hud.word("Correct!", "8dff3a", 3, 1.1)
-		else
-			Audio.play("No")
-			Audio.play("Swipe")
-			Fx.shake(0.5)
-			Hud.hurt()
-			Hud.word("Wrong gate!", "ff6b5e", 3, 1.1)
-		end
 	elseif kind == "Rise" then
 		Audio.play("Flames", 1.1)
 		Audio.play("Power")
@@ -211,21 +197,6 @@ function Wilds.step(self: Sim.Sim, road: Road.Road, dt: number)
 	beam(1, sleep, beat)
 	beam(2, glow, beat)
 	shower(live and self.Luck.Stampede == true and self.Luck.Wild == 4, road, self.S, dt)
-	local first = math.floor(self.S / Road.Length)
-	local found = false
-	if live and Worlds.List[self.World].Name == "Myth" then
-		for index = first, first + 2 do
-			for _, item in road:items(index) do
-				if item.Kind == "Riddle" and not self.Taken[item.Key] and item.S > self.S and item.S - self.S < 430 and not found then
-					found = true
-					Cue.ask(item.Key, item.Who :: number, item.Name :: string)
-				end
-			end
-		end
-	end
-	if not found then
-		Cue.ask(0, 1, "Left")
-	end
 end
 
 function Wilds.clear()
@@ -239,12 +210,18 @@ function Wilds.clear()
 	end
 end
 
+local function pet(nap: Sim.Nap): any
+	return { Id = 0, Name = nap.Name, Variant = nap.Variant, Size = 1, Odds = 0 }
+end
+
 function Wilds.start()
 	Net.on("Nap", function(nap: Sim.Nap)
 		Wilds.Nap = nap
 		local world = Worlds.List[nap.World]
-		Toast.say(Animals.title(nap.Name, nap.Variant) .. " asleep: " .. world.Show .. "!")
-		Audio.play("Bell", 0.9, 0.8)
+		Banner.show({
+			Line = "Asleep on the road!", Title = Animals.title(nap.Name, nap.Variant), Icon = Icons.animal(nap.Name, nap.Variant), Color = world.Color, Tag = world.Show,
+			Foot = Util.comma(math.floor(nap.S / 100) * 100) .. " m", Pet = pet(nap), Sound = "Bell", Rank = 1e9,
+		})
 		if Wilds.Placed then
 			Wilds.Placed(nap)
 		end
@@ -256,29 +233,29 @@ function Wilds.start()
 		end
 		Wilds.Nap = nil
 		if by then
-			Toast.say(string.sub(by, 1, 14) .. " got the " .. Animals.title(nap.Name, nap.Variant) .. "!")
+			local world = Worlds.List[nap.World]
+			Banner.show({
+				Line = string.sub(by, 1, 18) .. " woke it up and got", Title = Animals.title(nap.Name, nap.Variant), Icon = Icons.animal(nap.Name, nap.Variant), Color = world.Color, Tag = world.Show, Pet = pet(nap), Rank = 1e8,
+			})
 		end
 		if Wilds.Gone then
 			Wilds.Gone(id)
 		end
 	end)
-	Events.add("Nap", "Cow:N", function(now)
+	Events.add("Nap", "Sleep", function(now)
 		local nap = Wilds.Nap
 		if not nap or nap.Till <= now then
 			return nil
 		end
 		local far = if Wilds.Left then Wilds.Left() else nil
-		local info = Animals.ByName[nap.Name]
-		return {
-			On = true, Calm = Events.Place == "Hub", Left = nap.Till - now, Text = if far then Util.comma(math.floor(far)) .. " m" else nil, Line = "Asleep in " .. Worlds.List[nap.World].Show,
-			Color = if nap.Variant > 1 then Animals.Variants[nap.Variant].Color else Rarity.List[info.Rarity].Top, Icon = nap.Name .. ":" .. Animals.Variants[nap.Variant].Id, Sign = "Clock",
-		}
+		local world = Worlds.List[nap.World]
+		return { On = true, Calm = Events.Place == "Hub", Left = nap.Till - now, Text = if far then Util.comma(math.floor(far)) .. " m" else nil, Color = world.Color, Icon = Icons.animal(nap.Name, nap.Variant) }
 	end, function()
 		local nap = Wilds.Nap
 		if nap and Wilds.Go then
 			Wilds.Go(nap.World)
 		end
-	end)
+	end, "Sleep")
 	Net.send("Nap")
 end
 Wilds.Placed = nil :: ((Sim.Nap) -> ())?

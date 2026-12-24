@@ -13,6 +13,7 @@ local Util = require(Shared.Util)
 local Audio = require(script.Parent.Parent.Sound)
 local Input = require(script.Parent.Parent.Input)
 local Store = require(script.Parent.Parent.Store)
+local Boosts = require(script.Parent.Boosts)
 local Corner = require(script.Parent.Corner)
 local Events = require(script.Parent.Events)
 local Gift = require(script.Parent.Gift)
@@ -33,6 +34,9 @@ local Trade = require(script.Parent.Trade)
 
 local Menu = {}
 Menu.Go = nil :: ((string) -> ())?
+Menu.Ripe = function(): boolean
+	return false
+end
 
 local touch = UserInputService.TouchEnabled
 local TAB_W, TAB_H, TAB_GAP, OVER, TILE, STEP = 238, 100, 12, 30, 118, 136
@@ -266,7 +270,7 @@ end
 local function offers(profile: any, coins: number)
 	local price = Layout.price(profile.Slots)
 	local bar = Config.Train.Price[(profile.Bar or 1) + 1]
-	lure("PEN", (price ~= nil and coins >= price) or (bar ~= nil and coins >= bar))
+	lure("PEN", (price ~= nil and coins >= price) or (bar ~= nil and coins >= bar) or Menu.Ripe())
 	local gift = false
 	for _, glove in Gloves.List do
 		if not profile.Gloves[glove.Id] and coins >= glove.Price then
@@ -309,6 +313,7 @@ local function tick(dt: number)
 		return
 	end
 	slow = 0
+	Boosts.step()
 	offers(Store.Profile, coins)
 end
 
@@ -317,6 +322,7 @@ function Menu.start()
 	for _, tab in tabs do
 		tab.Badge.Visible = false
 	end
+	Boosts.start(stats)
 	Shop.start()
 	Index.start()
 	Pets.start()

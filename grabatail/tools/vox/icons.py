@@ -656,6 +656,10 @@ if __name__ == "__main__":
             sheet(icons2.MORE, "More")
         elif what == "extra":
             sheet(icons3.EXTRA, "Extra")
+        elif what == "event":
+            import icons4
+            MAKE.update(icons4.MAKE)
+            sheet(icons4.EVENT, "Event")
         elif what == "eggs":
             import eggs
             MAKE.update(eggs.ALL)

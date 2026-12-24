@@ -49,15 +49,6 @@ function Play.run(seed, skill, profile, start, first)
 			steer = math.clamp((want - u) / 4, -1, 1)
 			if math.abs(steer) < 0.25 then steer = 0 end
 			if sim.Buck ~= 0 and rng:NextNumber() < skill then steer = sim.Buck end
-			for i = 0, 1 do
-				for _, item in road:items((sim.S // 200) + i) do
-					if item.Kind == "Riddle" and not sim.Taken[item.Key] and item.S > sim.S and item.S - sim.S < 160 then
-						local right = rng:NextNumber() < 0.6 + skill * 0.4
-						local side = if (item.Name == "Left") == right then -11 else 11
-						steer = math.clamp((side - u) / 4, -1, 1)
-					end
-				end
-			end
 		end
 		if sim.Phase == "Aim" and sim.T > 0.6 and math.abs(sim.Swing) < 0.9 - skill * 0.6 and rng:NextNumber() < dt * (0.8 + skill * 4) then
 			sim:tap()

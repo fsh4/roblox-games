@@ -10,7 +10,6 @@ local Worlds = require(Shared.Worlds)
 local Audio = require(script.Parent.Parent.Sound)
 local Net = require(script.Parent.Parent.Net)
 local Store = require(script.Parent.Parent.Store)
-local Events = require(script.Parent.Events)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
 local Shine = require(script.Parent.Shine)
@@ -143,33 +142,21 @@ function Eggs.open()
 	Kit.cascade(row)
 end
 
-local function tap()
-	if Eggs.due() then
-		Eggs.hatch()
-	else
-		Eggs.open()
+local told = ""
+local function ripe()
+	local key = Eggs.due()
+	if key and key ~= told and Store.Profile and Store.Profile.Runs > 0 then
+		Toast.say(if key == "EggDream" then "Your Dream Egg is ready! Go to your pen" else "Your egg is ready! Go to your pen")
+		Audio.play("Egg", 1, 0.6)
 	end
+	told = key or ""
 end
-
-Events.add("Egg", "EggSpotty", function()
-	local left = Eggs.left()
-	if not left or Store.Profile.Runs < 1 then
-		return nil
-	end
-	return { On = left == 0, Left = left, Icon = Store.Profile.Egg.Key, Line = "Your egg is ready!", Color = "ffe14a", Calm = Events.Place ~= "Hub", Text = if left == 0 then "Hatch!" else nil }
-end, tap)
-Events.add("Dream", "EggDream", function()
-	local left = Eggs.dream()
-	if not left then
-		return nil
-	end
-	return { On = left == 0, Left = left, Line = "Your Dream Egg is ready!", Color = "b9a8ff", Calm = Events.Place ~= "Hub", Text = if left == 0 then "Hatch!" elseif left >= 3600 then math.ceil(left / 3600) .. "h" else nil }
-end, tap)
 
 function Eggs.start()
 	task.spawn(function()
 		while true do
 			task.wait(1)
+			ripe()
 			if panel.Shown then
 				tick()
 				local dream = Eggs.dream()

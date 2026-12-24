@@ -1,5 +1,4 @@
 --!strict
-local Riddles = require(script.Parent.Riddles)
 local Worlds = require(script.Parent.Worlds)
 
 local LENGTH, BEND, HILL = 200, 32, 12
@@ -121,7 +120,6 @@ function Road.items(self: Road, index: number): { Item }
 	local gift = if index % 5 == 4 then "Chest" elseif index % (if deep > 0.45 then 4 else 2) == 0 and index > 1 then "Power" else nil
 	local cars = world.Name == "City" and index % 2 == 0
 	local tiles = world.Name == "Toy" and index % 3 == 2
-	local riddle = world.Name == "Myth" and index % 3 == 2
 	local rolls = index > 3 and index % 3 == 1 and not cars
 	for slot = 0, slots - 1 do
 		local s = piece.S + 24 + slot * 36 + rng:NextNumber(-4, 4)
@@ -148,10 +146,6 @@ function Road.items(self: Road, index: number): { Item }
 			add(list, index, "Rock", piece.S + 20 + slot * 40, side * 15, 0, 12.4, "Domino")
 			list[#list].Move = "Fall"
 			row(piece.S + 6 + slot * 40, side * -13, 0)
-		elseif riddle and slot == 3 then
-			row(piece.S + 124, 0, 0)
-		elseif riddle and slot == 4 then
-			add(list, index, "Riddle", piece.S + 176, 0, 0, 0, if rng:NextNumber() < 0.5 then "Left" else "Right", rng:NextInteger(1, #Riddles))
 		elseif early and slot < 3 then
 			row(s, if slot == 0 then 0 elseif slot == 1 then -9 else 9, 0)
 		elseif early and slot == 3 then

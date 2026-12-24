@@ -352,29 +352,6 @@ Acts.ClawMachine = {
 	end,
 }
 
-Acts.GoldenPoodle = {
-	Quiet = true,
-	Shape = function(_: any, shape: any, t: number, w: number, _: any)
-		local up = D.span(w, 0.1, 0.45) * (1 - D.span(w, 1.4, 1.7))
-		if up > 0.02 then
-			Gait.rear(shape, up, t * 0.6)
-		end
-		Gait.add(shape, "Tail", V(0, 0, math.sin(t * 9) * 0.34))
-		return nil
-	end,
-	Show = function(s: any, t: number, w: number)
-		for index = 1, 7 do
-			local when = 0.1 + index * 0.27
-				local spot = s.At * (V(math.sin(index * 2.4) * 1.25, 0.75 + index % 3 * 0.3, -0.5) * s.R)
-			pop(s, "Rocket" .. index, spot, w - when, s.R * 1.1, if index % 2 == 0 then "Crown" else "Spike", s.Colors[index % #s.Colors + 1])
-			if moment(s, t, w, when) then
-				Audio.play("Build", 1.4 + index * 0.05, 0.5)
-				Fx.burst("Sky", spot, 16, s.Colors[index % #s.Colors + 1])
-			end
-		end
-	end,
-}
-
 Acts.Mermaid = {
 	Quiet = true,
 	Shape = function(_: any, shape: any, t: number, w: number, k: number)

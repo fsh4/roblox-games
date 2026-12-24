@@ -219,3 +219,20 @@ Better here: the ride itself needs skill, crates have films, trading is safe.
 ## Open
 Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).
 Referral Rewards banner and the notification string in Creator Hub (owner only).
+
+## Version 25 (owner list, Dec 2026)
+
+Rules for this version: the first 20 seconds have to show and not tell, every free source has to earn its place, nothing gets published before the whole list is tested.
+
+1. Banner: one studded card for spawns, catches and events, painted in the colour of the zone, with the zone as a tag.
+2. Bottom corner: event icons only. Egg clocks live at the nest, luck and coin boosts sit next to the stats, the free revive is only shown when you fall.
+3. Tutorial: a hand that points at the exact button, one lesson at a time and only when it matters (grab, crate, train, glove, sell, bigger pen).
+4. Mad animal: not turning the shown way costs 40 to 80 % of the grip you hold, whatever your power is. More often and harder in later zones.
+5. Balance: gifts give luck and short boosts instead of piles of coins, index milestones pay once, gloves cost more, goals and quests pay less, the first rebirth comes earlier.
+6. Pen: 9 levels, two new barns, green studded upgrade button on the sign.
+7. Pets: barn and pen buttons that say what they do, sell question only for pets that matter to you, bulk sale from the barn, room shown.
+8. Crate: rarest in the middle, the rest of the ride opens small at the sides.
+9. Weather events: Thunder Storm, Meteor Shower and Black Hole, about every half hour, seen and heard in the lobby and on the road.
+10. Zones: own music, own air, own small effects.
+11. Mutations: Toxic, Shocked, Yin Yang, Void. Storm raises Shocked, Black Hole raises Void.
+12. Films: the ones we have stay. New ones need a new opening and ending, and the owner is asked first.

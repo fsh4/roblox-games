@@ -6,8 +6,7 @@ local Catch = require(Shared.Catch)
 local Audio = require(script.Parent.Parent.Sound)
 local Chat = require(script.Parent.Parent.Chat)
 local Net = require(script.Parent.Parent.Net)
-local Cards = require(script.Parent.Cards)
-local Icons = require(script.Parent.Icons)
+local Banner = require(script.Parent.Banner)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
 local Theme = require(script.Parent.Theme)
@@ -15,14 +14,12 @@ local Theme = require(script.Parent.Theme)
 local Toast = {}
 local HIDE = UDim2.new(0.5, 0, 0, -170)
 local LOW = UDim2.new(0.5, 0, 1, 130)
-local PATIENCE = 20
 local FAR = 1000000
 
 local box = Kit.group("Toast", Vector2.new(0.5, 0), HIDE, 900, 84, "Hud", Kit.Top)
 box.ZIndex = 40
 local label = Kit.text(box, { Text = "", Size = 62 })
 local at = 0
-local under = false
 local shown = false
 local low = false
 
@@ -30,7 +27,7 @@ local function place(): UDim2
 	if low then
 		return UDim2.new(0.5, 0, 1, if Kit.Phone then -46 else -118)
 	end
-	return UDim2.new(0.5, 0, 0, (if Kit.Phone then 60 else 128) + if under then 176 * Kit.size("Hud") else 0)
+	return UDim2.new(0.5, 0, 0, (if Kit.Phone then 60 else 128) + if Banner.Under then 156 * Kit.size("Hud") else 0)
 end
 
 function Toast.up(): boolean
@@ -64,76 +61,21 @@ table.insert(Modal.Watch, function(on: boolean)
 	end
 end)
 
-local wide = Kit.group("News", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, -260), 860, 150, "Hud", Kit.Top)
-wide.ZIndex = 39
-local paint = Theme.Paint.Lime
-local base = Kit.card(wide, paint.Lip, 22, 6, { Size = UDim2.fromScale(1, 1) })
-local face = Kit.card(base, Theme.White, 22, 0, { Size = UDim2.new(1, 0, 1, -9) })
-Kit.fade(face, paint.Top, paint.Face)
-Kit.round(Kit.studs(face, 40, 0.72, 1), 22)
-Kit.icon(wide, "Clover", 158, UDim2.fromOffset(18, 66), nil, 6).Rotation = -10
-local animal = Kit.icon(wide, "Clover", 200, UDim2.new(1, -40, 0, 56), nil, 6)
-local who = Kit.text(wide, { Text = "", Size = 40, At = UDim2.fromOffset(104, 12), Box = UDim2.new(1, -260, 0, 42), Z = 6 })
-local what = Kit.text(wide, { Text = "", Size = 56, At = UDim2.fromOffset(104, 50), Box = UDim2.new(1, -260, 0, 56), Z = 6 })
-local odds = Kit.text(wide, { Text = "", Size = 40, Color = Theme.Gold, At = UDim2.fromOffset(104, 100), Box = UDim2.new(1, -260, 0, 40), Z = 6 })
-
-local queue: { { any } } = {}
-local busy = false
-table.insert(Modal.Watch, function(on: boolean)
-	if on and under then
-		Kit.tween(wide, 0.12, { Position = UDim2.new(0.5, 0, 0, -260) })
-	end
-end)
-
-local function run()
-	if busy then
-		return
-	end
-	busy = true
-	while #queue > 0 do
-		local since = os.clock()
-		while Modal.Current and os.clock() - since < PATIENCE do
-			task.wait(0.25)
-		end
-		local row = table.remove(queue, 1) :: { any }
-		local pet = row[2]
-		who.Text = row[1] .. row[3]
-		local title = Catch.title(pet)
-		what.Text = title
-		what.TextSize = math.min(56, 1040 / #title)
-		Cards.dye(what, pet)
-		odds.Text = Cards.odds(pet.Odds)
-		Icons.set(animal, Icons.animal(pet.Name, pet.Variant))
-		Audio.play("Lucky", 1, 0.6)
-		under = true
-		if shown then
-			Kit.tween(box, 0.25, { Position = place() })
-		end
-		Kit.tween(wide, 0.35, { Position = UDim2.new(0.5, 0, 0, if Kit.Phone then 60 else 128) }, Enum.EasingStyle.Back)
-		task.wait(3.6)
-		Kit.tween(wide, 0.22, { Position = UDim2.new(0.5, 0, 0, -260) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		under = false
-		task.wait(0.4)
-	end
-	busy = false
-end
-
-local function banner(name: string, pet: Catch.Pet, line: string)
-	if #queue < 3 then
-		table.insert(queue, { name, pet, line })
-		task.spawn(run)
+Banner.Moved = function()
+	if shown then
+		Kit.tween(box, 0.25, { Position = place() })
 	end
 end
 
 function Toast.news(name: string, pet: Catch.Pet)
 	Chat.catch(name, pet, false)
-	banner(name, pet, " caught a")
+	Banner.caught(name, pet, " caught")
 end
 
 function Toast.world(name: string, pet: Catch.Pet)
 	Chat.catch(name, pet, true)
 	if pet.Odds >= FAR then
-		banner(name, pet, " far away caught a")
+		Banner.caught(name, pet, " far away caught")
 	end
 end
 

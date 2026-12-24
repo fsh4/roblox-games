@@ -15,7 +15,7 @@ local function shared(name)
 	end)
 end
 local Data, Runs, Worlds, Road = World.server("Data"), World.server("Runs"), shared("Worlds"), shared("Road")
-local PLACE = { cars = "City", falls = "Toy", gates = "Myth", nap = "Reef", buck = "Savanna", meteor = "Moon", dust = "Reef" }
+local PLACE = { cars = "City", falls = "Toy", nap = "Reef", buck = "Savanna", meteor = "Moon", dust = "Reef" }
 local start = Worlds.Index[PLACE[what]]
 local profile = Data.get(p)
 profile.Runs, profile.Gift.Day = 5, Runs.day()
@@ -74,14 +74,6 @@ elseif what == "falls" then
 		ride(25, function(sim) return ahead(sim, function(i) return i.Move == "Fall" end, near - 15, near) end)
 		snap()
 	end
-elseif what == "gates" then
-	ride(40, function(sim) return ahead(sim, function(i) return i.Kind == "Riddle" end, 200, 260) end)
-	snap()
-	ride(6, function(sim) return ahead(sim, function(i) return i.Kind == "Riddle" end, 30, 90) end)
-	snap()
-	ride(6, function(sim) return sim.Dust ~= 0 or not ahead(sim, function(i) return i.Kind == "Riddle" end, 0, 200) end)
-	World.run(0.25)
-	snap()
 elseif what == "nap" then
 	snap()
 	ride(20, function(sim)

@@ -27,7 +27,9 @@ local title = Kit.text(root, { Text = "", Size = 42, X = Enum.TextXAlignment.Rig
 local bar = Kit.bar(root, 220, 38, UDim2.new(1, -ART - 232, 0, 54), Theme.Cash)
 local count = Kit.text(bar.Root, { Text = "", Size = 32, Z = 6, Name = "Count" })
 local prize = Kit.text(root, { Text = "", Size = 38, Color = Theme.Gold, X = Enum.TextXAlignment.Right, At = UDim2.fromOffset(-164, 52), Box = UDim2.fromOffset(WIDE - ART - 232 + 118, 42), Z = 4, Name = "Prize" })
-local coin = Kit.icon(root, "Coin", 44, UDim2.new(1, -ART - 258, 0, 73), nil, 4)
+prize.AnchorPoint, prize.Position = Vector2.new(1, 0), UDim2.new(1, -ART - 246, 0, 52)
+prize.Size, prize.AutomaticSize = UDim2.fromOffset(0, 42), Enum.AutomaticSize.X
+Kit.icon(prize, "Coin", 44, UDim2.new(0, -28, 0.5, 0), nil, 4)
 local press = Kit.new("TextButton", { Name = "Press", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 9, Parent = root })
 press.Activated:Connect(function()
 	local goal = Rules.List[(Store.Profile and Store.Profile.Goal) or 0]
@@ -64,7 +66,6 @@ local function draw(profile: any)
 	end
 	count.Text = short(have) .. " / " .. short(goal.Need)
 	prize.Text = "+" .. Util.short(Rules.pay(goal, profile.Income or 0))
-	coin.Position = UDim2.new(1, -ART - 258 - #prize.Text * 19, 0, 73)
 end
 
 local function won(row: any)

@@ -4,18 +4,9 @@ local Suite = require("./suite")
 Suite.boot()
 local check, send, state, act = Suite.check, Suite.send, Suite.state, Suite.act
 local Data, Admin, Runs, Naps = World.server("Data"), World.server("Admin"), World.server("Runs"), World.server("Naps")
-local Worlds, Config, Road, Sim, Herd, Stampede, Riddles, Animals = Suite.shared("Worlds"), Suite.shared("Config"), Suite.shared("Road"), Suite.shared("Sim"), Suite.shared("Herd"), Suite.shared("Stampede"), Suite.shared("Riddles"), Suite.shared("Animals")
+local Worlds, Config, Road, Sim, Herd, Stampede, Animals = Suite.shared("Worlds"), Suite.shared("Config"), Suite.shared("Road"), Suite.shared("Sim"), Suite.shared("Herd"), Suite.shared("Stampede"), Suite.shared("Animals")
 
-check("each riddle names two different real animals", (function()
-	for _, row in Riddles do
-		if not Animals.ByName[row[2]] or not Animals.ByName[row[3]] or row[2] == row[3] then
-			return false
-		end
-	end
-	return true
-end)())
-
-local cars, falls, gates, bad = 0, 0, 0, 0
+local cars, falls, bad = 0, 0, 0
 for seed = 1, 6 do
 	local road = Road.new(seed)
 	for s = 0, 66000, 200 do
@@ -36,16 +27,11 @@ for seed = 1, 6 do
 				end
 			elseif item.Move == "Fall" then
 				falls += 1
-			elseif item.Kind == "Riddle" then
-				gates += 1
-				if not Riddles[item.Who] or (item.Name ~= "Left" and item.Name ~= "Right") then
-					bad += 1
-				end
 			end
 		end
 	end
 end
-check("cars, dominoes and riddle gates are on the road", cars > 40 and falls > 20 and gates > 20, cars .. " " .. falls .. " " .. gates)
+check("cars and dominoes are on the road", cars > 40 and falls > 20, cars .. " " .. falls)
 check("a green light means no car in the lane", bad == 0, bad)
 
 Engine.Ranks[40], Engine.Ranks[41], Engine.Ranks[42] = 254, 1, 1

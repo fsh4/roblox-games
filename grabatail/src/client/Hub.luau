@@ -560,6 +560,9 @@ function Hub.start()
 	Gym.start()
 	Board.start()
 	Menu.Go = go
+	Menu.Ripe = function()
+		return Eggs.due() ~= nil and Store.Profile.Runs > 0
+	end
 	Nest.start(folder)
 	Eggs.start()
 	Goal.start()

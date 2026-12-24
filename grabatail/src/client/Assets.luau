@@ -63,6 +63,7 @@ return {
 		Drop = "rbxassetid://72838791875701",
 		Dusk = "rbxassetid://89115840248326",
 		Eggs = "rbxassetid://101723315222119",
+		Event = "rbxassetid://119174020226316",
 		Extra = "rbxassetid://111416283455339",
 		Flow = "rbxassetid://75492366124320",
 		Galaxy = "rbxassetid://72963255546894",
