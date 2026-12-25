@@ -5,11 +5,13 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Util = require(Shared.Util)
 local Assets = require(script.Parent.Assets)
+local Fx = require(script.Parent.Fx)
 local Mover = require(script.Parent.Mover)
 
 local Flair = {}
 local AWAY = CFrame.new(0, -4000, 0)
 local WHITE = Color3.new(1, 1, 1)
+local ROAD, MOST = 0.6, 30
 
 local folder = Instance.new("Folder")
 folder.Name = "Flair"
@@ -43,7 +45,7 @@ function Flair.wave(at: CFrame, color: string, size: number, life: number?)
 		wave = { Part = part, Look = look, At = at, T = 0, Life = 1, Size = 1 }
 		waves[nextWave] = wave
 	end
-	wave.At, wave.T, wave.Life, wave.Size = at, 0, life or 0.45, size
+	wave.At, wave.T, wave.Life, wave.Size = at, 0, life or 0.45, if Fx.Road then math.min(size * ROAD, MOST) else size
 	wave.Look.Color3 = Util.hex(color)
 end
 
@@ -102,7 +104,7 @@ function Flair.trail(at: CFrame?, color: Color3?)
 		a.Parent, b.Parent = part, part
 		local trail = Instance.new("Trail")
 		trail.Attachment0, trail.Attachment1 = a, b
-		trail.Lifetime = 0.42
+		trail.Lifetime = 0.07
 		trail.MinLength = 0.05
 		trail.LightEmission = 0.7
 		trail.LightInfluence = 0

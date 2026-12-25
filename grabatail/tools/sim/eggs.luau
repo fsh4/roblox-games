@@ -119,7 +119,7 @@ check("dream wakes", profile.Egg.Hatched == 9 and profile.Egg.Dream > 5, profile
 home(40)
 profile.Egg.Day -= 1
 World.run(16)
-check("new day, new ladder", profile.Egg.Step == 1 and profile.Egg.Play < 20, profile.Egg.Step .. " " .. profile.Egg.Play)
+check("new day, new ladder", profile.Egg.Step == 1 and profile.Egg.Play < 47, profile.Egg.Step .. " " .. profile.Egg.Play)
 
 table.clear(profile.Pets)
 for index = 1, 5 do

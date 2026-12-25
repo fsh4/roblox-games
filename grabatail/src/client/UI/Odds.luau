@@ -71,13 +71,13 @@ end
 local toggle: Kit.Button
 local function fill()
 	local value = if mine then luck() else 1
-	for step, chance in Catch.chances(true, value) do
+	local world = Worlds.at(Store.Profile.Best or 0)
+	for step, chance in Catch.chances(true, value, world) do
 		looks[step].Text = percent(chance)
 	end
-	for index, chance in Catch.chances(false, value) do
+	for index, chance in Catch.chances(false, value, world) do
 		sizes[index].Text = percent(chance)
 	end
-	local world = Worlds.at(Store.Profile.Best or 0)
 	rankHead.Text = Worlds.List[world].Show
 	local own = Worlds.List[world].Own
 	for index, share in Herd.shares(world) do
@@ -93,7 +93,7 @@ local function fill()
 	toggle.Say(if mine then "My luck" else "Base luck")
 	toggle.Paint(if mine then "Lime" else "Grey")
 	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. " before a ride starts" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
-	tip.Text = "Long rides, perfect leaps, gloves and friends add luck. Every 10th crate has double luck."
+	tip.Text = "Far zones hold rarer looks. Long rides, perfect leaps, gloves and friends add luck."
 end
 
 toggle = Kit.button(body, { W = 300, H = 82, Paint = "Grey", Text = "Base luck", TextSize = 48, At = UDim2.new(1, -4, 1, 0), Anchor = Vector2.new(1, 1), Name = "Luck" }, function()

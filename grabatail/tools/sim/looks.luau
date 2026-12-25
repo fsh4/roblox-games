@@ -38,7 +38,7 @@ end
 local function rolls(luck, hot, n)
 	local rng, got = Random.new(11), table.create(count, 0)
 	for _ = 1, n do
-		got[Catch.open(rng, 5, "Cow", 1, 1, luck, false, 1, nil, hot).Variant] += 1
+		got[Catch.open(rng, 5, "Cow", 1, 10, luck, false, 1, nil, hot).Variant] += 1
 	end
 	return got
 end

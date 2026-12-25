@@ -81,7 +81,7 @@ function Play.run(seed, skill, profile, start, first)
 			end
 			if event[1] == "Cube" then
 				local kind = if event[2].Name == "CubeSize" then "Size" else "Skin"
-				rolls[#rolls + 1] = { At = sim.Clock + 2.2, K = event[3].K, Kind = kind, Mount = event[3], Value = Curio.roll(rng, kind) }
+				rolls[#rolls + 1] = { At = sim.Clock + 2.2, K = event[3].K, Kind = kind, Mount = event[3], Value = Curio.roll(rng, kind, shared("Worlds").at(sim.S), Curio.luck(sim.Luck.Boost, shared("Gloves").ByName[profile.glove].Luck)) }
 			end
 		end
 		table.clear(sim.Events)

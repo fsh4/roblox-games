@@ -16,7 +16,7 @@ local STEP = TILE + GAP
 local COUNT = 7
 local FAST, FREE, SLOW, REST, HOLD = 15, 0.4, 1.55, 0.16, 0.34
 type Tile = { Root: Frame, Back: UIGradient, Icon: ImageLabel, Name: TextLabel, Odds: TextLabel, Index: number }
-type Spin = { Kind: string, Animal: string, Variant: number, Pos: number, T: number, State: string, From: number, Far: number, Goal: number, Value: number, Order: { [number]: number }, Done: () -> (), Tick: number }
+type Spin = { Kind: string, Rows: { Curio.Row }, Animal: string, Variant: number, Pos: number, T: number, State: string, From: number, Far: number, Goal: number, Value: number, Order: { [number]: number }, Done: () -> (), Tick: number }
 
 local group = Kit.group("Reel", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), WIDE, HIGH)
 group.Visible = false
@@ -40,31 +40,38 @@ Kit.round(light, 18)
 
 local spin: Spin? = nil
 local rng = Random.new()
-local shows: { [string]: { number } } = {}
-for kind, rows in Curio.Rows do
-	local list = {}
-	for _, row in rows do
-		for _ = 1, math.max(1, math.floor(row.Odds ^ 0.42 * 12 + 0.5)) do
-			table.insert(list, row.Value)
-		end
-	end
-	shows[kind] = list
-end
+local TEASE = 0.14
 
-local function chance(kind: string, value: number): string
-	for _, row in Curio.Rows[kind] do
+local function chance(s: Spin, value: number): string
+	for _, row in s.Rows do
 		if row.Value == value then
-			return string.format(if row.Odds < 0.01 then "%.2g%%" else "%.0f%%", row.Odds * 100)
+			local share = row.Odds * 100
+			return string.format(if share < 1 then "%.2g%%" elseif share < 10 or share > 99 then "%.1f%%" else "%.0f%%", share)
 		end
 	end
 	return ""
+end
+
+local function other(s: Spin): number
+	local sum = 1 - s.Rows[1].Odds
+	if rng:NextNumber() >= math.max(sum, TEASE) then
+		return s.Rows[1].Value
+	end
+	local dice = rng:NextNumber() * sum
+	for index = 2, #s.Rows do
+		dice -= s.Rows[index].Odds
+		if dice <= 0 then
+			return s.Rows[index].Value
+		end
+	end
+	return s.Rows[2].Value
 end
 
 local function dress(tile: Tile, s: Spin, value: number)
 	local name, color = Curio.name(s.Kind, value)
 	tile.Root.BackgroundColor3 = Util.hex(color)
 	tile.Name.Text = name
-	tile.Odds.Text = chance(s.Kind, value)
+	tile.Odds.Text = chance(s, value)
 	local size = if s.Kind == "Size" then 58 + value * 13 else 100
 	tile.Icon.Size = UDim2.fromOffset(size, size)
 	Icons.set(tile.Icon, Icons.animal(s.Animal, if s.Kind == "Size" then s.Variant else value))
@@ -73,10 +80,7 @@ end
 local function valueAt(s: Spin, index: number): number
 	local found = s.Order[index]
 	if not found then
-		local list = shows[s.Kind]
-		repeat
-			found = list[rng:NextInteger(1, #list)]
-		until found ~= s.Order[index - 1] or rng:NextNumber() < 0.35
+		found = other(s)
 		s.Order[index] = found :: number
 	end
 	return found :: number
@@ -95,8 +99,8 @@ local function draw(s: Spin)
 	end
 end
 
-function Reel.spin(kind: string, animal: string, variant: number)
-	spin = { Kind = kind, Animal = animal, Variant = variant, Pos = 0, T = 0, State = "Free", From = 0, Far = 0, Goal = 0, Value = 0, Order = {}, Done = function() end, Tick = 0 }
+function Reel.spin(kind: string, animal: string, variant: number, rows: { Curio.Row })
+	spin = { Kind = kind, Rows = rows, Animal = animal, Variant = variant, Pos = 0, T = 0, State = "Free", From = 0, Far = 0, Goal = 0, Value = 0, Order = {}, Done = function() end, Tick = 0 }
 	for _, tile in tiles do
 		tile.Index = -1e6
 	end

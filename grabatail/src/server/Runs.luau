@@ -619,7 +619,7 @@ function Runs.start()
 			if item.Key == key and item.Kind == "Cube" and item.S > run.Start and item.S < limit(run) and math.abs(item.S - run.S) < Curio.Reach then
 				run.Cubes[key] = true
 				local kind = if item.Name == "CubeSize" then "Size" else "Skin"
-				local value = Curio.roll(dice, kind)
+				local value = Curio.roll(dice, kind, Worlds.at(item.S), Curio.luck(run.Luck.Boost, Gloves.ByName[run.Glove].Luck))
 				local was, skin = log.Size or 1, log.Variant
 				local size, variant = Curio.apply(kind, value, was, skin)
 				log.Skin = log.Skin or skin

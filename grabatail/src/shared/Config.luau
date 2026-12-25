@@ -37,7 +37,7 @@ return {
 	Tumble = { Time = 2.8, Reach = 12, Cool = 0.45, Miss = 0.03, Clear = 1.6, Rush = 44 },
 	Herd = { Sight = 230, Near = 46, Far = 64, Slow = 15, Fast = 22, Lane = 19 },
 	Pace = { All = 0.92, Ramp = 3000, Fast = 0.18, Gap = 0.5, Kind = 0.5, Keep = 0.95, Ease = 20, Slack = 0.11 },
-	Luck = { Metre = 1 / 1000, Perfect = 0.05, Friend = 0.1 },
+	Luck = { Metre = 1 / 2000, Perfect = 0.05, Friend = 0.1 },
 	Home = { Metres = 300, Wait = 1.5 },
 	Cart = { Hold = { 2.2, 2.7, 3.6, 4.5, 5.2, 6.3, 7.5, 9 }, Room = 2, Skin = { 0, 0.4, 0.9, 1.4, 0.5, 1.1, 2, 1, 1.6, 1.8, 2.4 }, Tenth = 10, Code = 32 },
 	Train = { Rest = 900, Gain = Stations.Gain, Price = Stations.Price },

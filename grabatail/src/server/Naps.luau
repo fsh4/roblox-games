@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Config = require(Shared.Config)
 local Intro = require(Shared.Intro)
+local Mutate = require(Shared.Mutate)
 local Sim = require(Shared.Sim)
 local Worlds = require(Shared.Worlds)
 local Data = require(script.Parent.Data)
@@ -22,7 +23,7 @@ local due = 0
 local function skin(world: number): number
 	local roll = dice:NextNumber() * (if Worlds.List[world].Own then 8 else 1)
 	for step = #Config.Nap.Skin, 1, -1 do
-		if roll < Config.Nap.Skin[step] then
+		if roll < Config.Nap.Skin[step] * Mutate.rate(world, step + 1) then
 			return Animals.Ladder[step + 1]
 		end
 	end

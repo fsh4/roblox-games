@@ -59,13 +59,17 @@ def stable(p, z1, hw, d, h, roof, wall, trim, top):
     p.paint(shell & (Y > h - 3) & (Y < h - 1) & (Z < z0 + 1) & (A < hw - 2), mul(trim, .9))
     # straw inside
     k = (A < hw - 2) & (Z > z0 + 3) & (Z < z1 - 2) & (Y > 0) & (Y < 2 + np.floor(hash3(np.floor(p.X / 2), 0, np.floor(Z / 2), 3) * 2.4) + (Z > z1 - 8) * 2)
-    p.put(k, picks(p, p.X + Z, 2, ("f4cc4e", "e5b63a")))
+    p.put(k & ((A > hw - 5) | (Z > z1 - 5)), picks(p, p.X + Z, 2, ("f4cc4e", "e5b63a")))
+    # an empty bay for the egg nest: a low plank deck from the back wall out through the door
+    deck = (A < hw - 5) & (Z > z0 - 11) & (Z < z1 - 5) & (Y > 0) & (Y < 2)
+    p.put(deck, picks(p, p.X, 4, ("d9a35c", "cb9450")))
+    p.paint(deck & ((A > hw - 6) | (Z < z0 - 10)), trim)
     over = (Z > z0 - 2) & (Z < z1 + .01)
     if roof == "lean":
         r = h + 1 + (z1 - Z) * .34
         p.put((A < hw + 2) & (Y < r + 1) & (Y > r - 2) & over, picks(p, p.X, 3, top))
         p.put((A < hw) & (A > hw - 2) & (Y > h - .01) & (Y < r - 1) & deep, wall)
-        for q in (hw - 1, 0):
+        for q in (hw - 1,):
             p.put((np.abs(A - q) < 1.01) & (Y > 0) & (Y < h + 6) & (Z > z0 - 1) & (Z < z0 + 1), trim)
         return
     if roof == "tent":

@@ -6,6 +6,7 @@ local Curio = require(Shared.Curio)
 local Road = require(Shared.Road)
 local Sim = require(Shared.Sim)
 local Util = require(Shared.Util)
+local Worlds = require(Shared.Worlds)
 local Aura = require(script.Parent.Aura)
 local Audio = require(script.Parent.Sound)
 local Beast = require(script.Parent.Beast)
@@ -40,7 +41,7 @@ function Curios.take(self: Sim.Sim, item: Road.Item, mount: Sim.Mount, road: Roa
 	local kind = if item.Name == "CubeSize" then "Size" else "Skin"
 	wait = { Key = item.Key, K = mount.K, T = 0, Kind = kind }
 	Hud.push(Reel.Room)
-	Reel.spin(kind, mount.Name, mount.Variant)
+	Reel.spin(kind, mount.Name, mount.Variant, Curio.odds(kind, Worlds.at(item.S), Curio.luck(self.Luck.Boost, self.Glove.Luck)))
 	Net.send("Cube", item.Key, mount.K)
 end
 

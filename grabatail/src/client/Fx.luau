@@ -8,7 +8,8 @@ local Assets = require(script.Parent.Assets)
 local Mover = require(script.Parent.Mover)
 
 local ROAD, CALM, SAFE = 0.45, 0.6, 18
-local HUGE = { Flare = true, Shock = true, Crescent = true }
+local SMALL, SHORT, SLOW, CARRY, JUMP, NEAR = 0.55, 0.6, 0.75, 0.85, 30, 13
+local HUGE = { Flare = true, Shock = true, Crescent = true, Swirl = true, Gust = true, Comet = true, Cloud = true, Geyser = true, Flame = true, Smoke = true }
 local Fx = { Shake = 0, Kick = 0, Floor = 0, Road = false }
 
 local holder = Instance.new("Part")
@@ -19,6 +20,11 @@ holder.Transparency = 1
 holder.Size = Vector3.one
 holder.CFrame = CFrame.new(0, 0, 0)
 holder.Parent = Workspace
+
+local cart = holder:Clone()
+cart.Name = "FxRoad"
+cart.Parent = Workspace
+local seen: Vector3? = nil
 
 type Spec = { Image: string, Size: { number }, Life: { number }, Speed: { number }, Spread: number, Fall: number, Drag: number?, Spin: number?, Light: number?, Color: string?, Many: { string }?, Square: boolean?, Flat: boolean?, Flip: boolean?, Soft: boolean? }
 
@@ -60,22 +66,24 @@ type Emitter = { Spot: Attachment, Dust: ParticleEmitter }
 local pools: { [string]: { Emitter } } = {}
 local turn: { [string]: number } = {}
 
-local function emitter(name: string): Emitter
+local function emitter(name: string, road: boolean): Emitter
 	local spec = specs[name]
+	local small, short, slow = if road then SMALL else 1, if road then SHORT else 1, if road then SLOW else 1
 	local spot = Instance.new("Attachment")
-	spot.Parent = holder
+	spot.Parent = if road then cart else holder
 	local dust = Instance.new("ParticleEmitter")
 	dust.Enabled = false
 	dust.Rate = 0
+	dust.LockedToPart = road
 	dust.Texture = Assets.Images[spec.Image] or (if string.sub(spec.Image, 1, 5) == "rbxas" then spec.Image else "rbxasset://textures/particles/smoke_main.dds")
-	dust.Lifetime = NumberRange.new(spec.Life[1], spec.Life[2])
-	dust.Speed = NumberRange.new(spec.Speed[1], spec.Speed[2])
+	dust.Lifetime = NumberRange.new(spec.Life[1] * short, spec.Life[2] * short)
+	dust.Speed = NumberRange.new(spec.Speed[1] * slow, spec.Speed[2] * slow)
 	dust.SpreadAngle = Vector2.new(spec.Spread, spec.Spread)
 	dust.Acceleration = Vector3.new(0, spec.Fall, 0)
 	dust.Drag = spec.Drag or 0
 	dust.Rotation = NumberRange.new(-20, 20)
 	dust.RotSpeed = NumberRange.new(-(spec.Spin or 0), spec.Spin or 0)
-	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, spec.Size[1] * 0.4), NumberSequenceKeypoint.new(0.15, spec.Size[1]), NumberSequenceKeypoint.new(1, spec.Size[2]) })
+	dust.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, spec.Size[1] * 0.4 * small), NumberSequenceKeypoint.new(0.15, spec.Size[1] * small), NumberSequenceKeypoint.new(1, spec.Size[2] * small) })
 	dust.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(if spec.Square then 0.85 else 0.6, if spec.Square then 0 else 0.15), NumberSequenceKeypoint.new(1, 1) })
 	dust.LightEmission = spec.Light or 0
 	dust.LightInfluence = if spec.Light then 0 else 0.6
@@ -97,7 +105,8 @@ local function emitter(name: string): Emitter
 end
 
 function Fx.burst(name: string, at: Vector3, count: number, color: string?, way: Vector3?)
-	if Fx.Road and HUGE[name] then
+	local road = Fx.Road
+	if road and (HUGE[name] or (at - (Workspace.CurrentCamera :: Camera).CFrame.Position).Magnitude < NEAR) then
 		return
 	end
 	local spec = specs[name]
@@ -108,21 +117,22 @@ function Fx.burst(name: string, at: Vector3, count: number, color: string?, way:
 		end
 		return
 	end
-	local pool = pools[name]
+	local key = if road then name .. "~" else name
+	local pool = pools[key]
 	if not pool then
 		pool = {}
-		pools[name] = pool
-		for index = 1, 3 do
-			pool[index] = emitter(name)
+		pools[key] = pool
+		for index = 1, if road then 4 else 3 do
+			pool[index] = emitter(name, road)
 		end
 	end
-	local index = (turn[name] or 0) % #pool + 1
-	turn[name] = index
+	local index = (turn[key] or 0) % #pool + 1
+	turn[key] = index
 	local item = pool[index]
 	item.Spot.CFrame = if way then CFrame.lookAlong(Vector3.zero, way, if math.abs(way.Unit.Y) > 0.98 then Vector3.zAxis else Vector3.yAxis) * CFrame.Angles(-math.pi / 2, 0, 0) else CFrame.identity
 	item.Spot.WorldPosition = at
 	item.Dust.Color = ColorSequence.new(Util.hex(color or spec.Color or "ffffff"))
-	item.Dust:Emit(if Fx.Road then math.ceil(count * ROAD) else count)
+	item.Dust:Emit(if road then math.ceil(count * ROAD) else count)
 end
 
 function Fx.clear(at: Vector3): boolean
@@ -169,7 +179,20 @@ function Fx.shake(amount: number)
 	Fx.Shake = math.max(Fx.Shake, if Fx.Road then amount * CALM else amount)
 end
 
+local function follow()
+	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
+	local last = seen
+	seen = if Fx.Road then eye else nil
+	if last and seen then
+		local gap = (eye - last) * Vector3.new(1, 0, 1)
+		if gap.Magnitude < JUMP then
+			Mover.put(cart, cart.CFrame + gap * CARRY)
+		end
+	end
+end
+
 function Fx.step(dt: number)
+	follow()
 	Fx.Shake = math.max(0, Fx.Shake - dt * 3.2)
 	for index = #chips, 1, -1 do
 		local chip = chips[index]

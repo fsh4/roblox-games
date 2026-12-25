@@ -2,6 +2,7 @@
 local Animals = require(script.Parent.Animals)
 local Config = require(script.Parent.Config)
 local Herd = require(script.Parent.Herd)
+local Mutate = require(script.Parent.Mutate)
 local Stampede = require(script.Parent.Stampede)
 local Worlds = require(script.Parent.Worlds)
 
@@ -26,14 +27,16 @@ function Catch.luck(c: Count): number
 	return value * (if c.Pass then 2 else 1) * (if c.Stampede then 2 else 1) * (if c.Fell then 0.5 else 1) * (if c.Tenth then 2 else 1) * (c.Times or 1)
 end
 
-function Catch.share(odds: number, step: number, luck: number): number
-	return math.min(odds * luck, Catch.Caps[step])
+function Catch.share(skins: boolean, step: number, luck: number, world: number): number
+	local odds = if skins then Animals.Variants[Animals.Ladder[step]].Odds * Mutate.rate(world, step) else Catch.Sizes[step].Odds * Mutate.body(world, step)
+	return math.min(odds * (if skins then Catch.hard(world, luck) else luck), Catch.Caps[step])
 end
 
-local function roll(rng: Random, rows: { any }, order: { number }, luck: number, hot: number?): number
+local function roll(rng: Random, skins: boolean, luck: number, world: number, hot: number?): number
+	local order = if skins then Animals.Ladder else ALL
 	local dice, edge = rng:NextNumber(), 0
 	for step = #order, 2, -1 do
-		edge += Catch.share(rows[order[step]].Odds, step, luck * (if order[step] == hot then Stampede.Times else 1))
+		edge += Catch.share(skins, step, luck * (if skins and order[step] == hot then Stampede.Times else 1), world)
 		if dice < edge then
 			return order[step]
 		end
@@ -46,12 +49,11 @@ function Catch.hard(world: number?, luck: number): number
 	return if home and home.Own then (1 + math.max(luck - 1, 0) * HARD) / 2 else luck
 end
 
-function Catch.chances(skins: boolean, luck: number): { number }
-	local rows: { any } = if skins then Animals.Variants else Catch.Sizes
+function Catch.chances(skins: boolean, luck: number, world: number): { number }
 	local order = if skins then Animals.Ladder else ALL
 	local out, left = {}, 1
 	for step = #order, 2, -1 do
-		local share = math.min(Catch.share(rows[order[step]].Odds, step, luck), left)
+		local share = math.min(Catch.share(skins, step, luck, world), left)
 		out[step] = share
 		left -= share
 	end
@@ -73,8 +75,8 @@ function Catch.odds(name: string, variant: number, size: number, world: number):
 end
 
 function Catch.open(rng: Random, id: number, name: string, variant: number, world: number, luck: number, first: boolean?, least: number?, giant: boolean?, hot: number?, big: number?): Pet
-	local size = math.max(roll(rng, Catch.Sizes, ALL, luck * (if giant then 3 else 1)), big or 1)
-	local skin = Animals.better(Animals.better(variant, roll(rng, Animals.Variants, Animals.Ladder, Catch.hard(world, luck), if Worlds.List[world].Own then nil else hot)), least or 1)
+	local size = math.max(roll(rng, false, luck * (if giant then 3 else 1), world), big or 1)
+	local skin = Animals.better(Animals.better(variant, roll(rng, true, luck, world, if Worlds.List[world].Own then nil else hot)), least or 1)
 	if first then
 		size = math.max(size, 2)
 	end

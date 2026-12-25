@@ -61,10 +61,36 @@ function Pens.price(slots: number): number?
 end
 
 local FRONT = 5.5
+local DECK, BAY, ROOM, DOOR = 1, 5.5, 10, 2.5
+local NEST = { size = 0.62, wide = 5.7 }
 local GYM = { z = -25, scale = 0.9, ring = 9 }
 local function back(slots: number): number
 	local _, house = Pens.house(slots)
 	return Pens.deep(slots) - house - 3.5
+end
+
+function Pens.nest(index: number, slots: number): (CFrame, number)
+	local half, house = Pens.house(slots)
+	return Pens.at(index) * CFrame.new(0, DECK, Pens.deep(slots) - house - 1), NEST.size * math.min(1, (half - DOOR) / NEST.wide)
+end
+
+function Pens.deck(slots: number): (Vector3, Vector3)
+	local half, house = Pens.house(slots)
+	local from, to = Pens.deep(slots) - house - BAY, Pens.deep(slots) - 4
+	return Vector3.new((half - DOOR) * 2, 1, to - from), Vector3.new(0, DECK - 0.5, (from + to) / 2)
+end
+
+local function clear(slots: number, x: number, z: number, room: number): (number, number)
+	local _, house = Pens.house(slots)
+	local at = Pens.deep(slots) - house - 1
+	local dx, dz = x, z - at
+	local gap = math.sqrt(dx * dx + dz * dz)
+	if gap >= room then
+		return x, z
+	elseif gap < 0.1 then
+		return x, at - room
+	end
+	return dx / gap * room, at + dz / gap * room
 end
 
 function Pens.spot(index: number, slots: number, u: number, v: number): Vector3
@@ -77,7 +103,10 @@ function Pens.keep(index: number, slots: number, at: Vector3, room: number?): Ve
 	local p = home:PointToObjectSpace(at)
 	local pad = math.max((room or 0) - 2.5, 0)
 	local wide = Pens.Wide / 2 - 4 - pad
-	return home * Vector3.new(math.clamp(p.X, -wide, wide), Pens.Floor, math.clamp(p.Z, FRONT + pad, math.max(back(slots) - pad, FRONT + pad)))
+	local deep = math.max(back(slots) - pad, FRONT + pad)
+	local x, z = clear(slots, math.clamp(p.X, -wide, wide), math.clamp(p.Z, FRONT + pad, deep), math.min(ROOM, back(slots) * 0.25) + pad)
+	z = math.clamp(z, FRONT + pad, deep)
+	return home * Vector3.new(math.clamp(x, -wide, wide), Pens.Floor, z)
 end
 
 function Pens.gym(index: number): CFrame
@@ -87,7 +116,7 @@ Pens.Bar = GYM.scale
 Pens.Ring = GYM.ring
 
 function Pens.crate(index: number): CFrame
-	return Pens.at(index) * CFrame.new(0, Pens.Floor, 22)
+	return Pens.at(index) * CFrame.new(0, Pens.Floor, 20)
 end
 
 function Pens.stand(index: number): CFrame

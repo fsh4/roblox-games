@@ -82,6 +82,8 @@ local function shell(yard: Yard, slots: number, grow: boolean)
 	local wide, deep = Layout.Wide / 2, Layout.deep(slots)
 	local half, house = Layout.house(slots)
 	wall(yard, Vector3.new(wide * 2, 1, deep), Vector3.new(0, Layout.Floor - 0.5, deep / 2), true)
+	local deck, spot = Layout.deck(slots)
+	wall(yard, deck, spot, true)
 	wall(yard, Vector3.new(wide * 2, 12, 1.5), Vector3.new(0, 6, deep - 0.75))
 	for _, side in { 1, -1 } do
 		wall(yard, Vector3.new(1, 6, deep), Vector3.new((wide - 0.5) * side, 3, deep / 2))

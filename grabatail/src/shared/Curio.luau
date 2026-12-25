@@ -1,6 +1,7 @@
 --!strict
 local Animals = require(script.Parent.Animals)
 local Catch = require(script.Parent.Catch)
+local Mutate = require(script.Parent.Mutate)
 local Rigs = require(script.Parent.Data.AnimalRigs)
 
 export type Row = { Value: number, Odds: number }
@@ -17,27 +18,49 @@ local Curio = {
 
 local SCALE = { 1, 1.4, 1.85, 2.4, 3.1 }
 local TALL, LONG = 19, 30
+local GLOVE, MOST = 0.25, 0.5
 
 Curio.Rows = {
 	Size = {
-		{ Value = 2, Odds = 0.76 },
-		{ Value = 3, Odds = 0.2 },
-		{ Value = 4, Odds = 0.036 },
-		{ Value = 5, Odds = 0.004 },
+		{ Value = 2, Odds = 0.857 },
+		{ Value = 3, Odds = 0.12 },
+		{ Value = 4, Odds = 0.02 },
+		{ Value = 5, Odds = 0.003 },
 	},
 	Skin = {
-		{ Value = 2, Odds = 0.6 },
-		{ Value = 5, Odds = 0.23 },
-		{ Value = 3, Odds = 0.11 },
-		{ Value = 8, Odds = 0.04 },
-		{ Value = 6, Odds = 0.014 },
-		{ Value = 4, Odds = 0.0045 },
-		{ Value = 7, Odds = 0.0015 },
+		{ Value = 2, Odds = 0.7122 },
+		{ Value = 5, Odds = 0.18 },
+		{ Value = 3, Odds = 0.07 },
+		{ Value = 8, Odds = 0.025 },
+		{ Value = 6, Odds = 0.009 },
+		{ Value = 4, Odds = 0.003 },
+		{ Value = 7, Odds = 0.0008 },
 	},
 } :: { [string]: { Row } }
 
-function Curio.roll(rng: Random, kind: string): number
-	local rows = Curio.Rows[kind]
+function Curio.luck(boost: number, glove: number): number
+	return math.max(boost, 1) * (1 + glove * GLOVE)
+end
+
+function Curio.odds(kind: string, world: number, luck: number): { Row }
+	local rows: { Row } = {}
+	local rare = 0
+	for index, row in Curio.Rows[kind] do
+		local odds = if index == 1 then 0 else row.Odds * luck * (if kind == "Size" then Mutate.body(world, row.Value) else Mutate.rate(world, Animals.Step[row.Value]))
+		rows[index] = { Value = row.Value, Odds = odds }
+		rare += odds
+	end
+	if rare > MOST then
+		for _, row in rows do
+			row.Odds *= MOST / rare
+		end
+	end
+	rows[1].Odds = 1 - math.min(rare, MOST)
+	return rows
+end
+
+function Curio.roll(rng: Random, kind: string, world: number, luck: number): number
+	local rows = Curio.odds(kind, world, luck)
 	local dice = rng:NextNumber()
 	for index = #rows, 2, -1 do
 		dice -= rows[index].Odds

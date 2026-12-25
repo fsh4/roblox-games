@@ -19,14 +19,16 @@ type Star = { Model: string, Size: number, Lean: number?, Tail: string? }
 type Look = { Air: { Air }, Stars: { Star }, Rate: number, Wide: number, Tilt: number, Wave: number, Tumble: number, Disc: { Image: string, Color: string, Clear: number, Size: number, Spin: number }?, Ribbons: { string }?, Arcs: number? }
 type Arc = { Bars: { Part }, Due: number, Till: number }
 type Orb = { Part: MeshPart, Lean: CFrame, Size: Vector3, Tail: Trail? }
-export type Aura = { Variant: number, Box: Part, Air: { ParticleEmitter }, Low: Part, Orbs: { Orb }, Disc: Part?, Rails: { Trail }, Sides: { Attachment }, Arcs: { Arc }, Seen: number, Level: number, Clock: number, At: Vector3, Wide: number, High: number, Long: number, Scale: number, Free: boolean, Fast: boolean, Plain: boolean }
+export type Aura = { Variant: number, Box: Part, Air: { ParticleEmitter }, Low: Part, Orbs: { Orb }, Disc: Part?, Rails: { Trail }, Sides: { Attachment }, Arcs: { Arc }, Seen: number, Level: number, Clock: number, At: Vector3, Wide: number, High: number, Long: number, Scale: number, Free: boolean, Fast: boolean, Road: boolean, Near: boolean, Plain: boolean }
 
 local Aura = {}
 local AWAY = CFrame.new(0, -4000, 0)
 local RAINBOW = { "ff5a5a", "ffa63d", "ffe14a", "62e06a", "4ab8ff", "b07bff" }
 local TWINKLE = "rbxassetid://17062452122"
 local STALE = 0.5
+local SMOKE = { Puff = true, Nebula = true, Ball = true }
 local JOINTS = 4
+local QUIET, SMALL, CLOSE, BACK = 0.3, 0.55, 15, 0.3
 
 local looks: { [number]: Look } = {
 	[2] = {
@@ -308,26 +310,39 @@ local function build(variant: number): Aura
 	return {
 		Variant = variant, Box = box, Air = airs, Low = low, Orbs = orbs, Rails = rails, Sides = sides, Arcs = arcs,
 		Disc = if disc then plate("Disc", disc.Image, disc.Color, disc.Clear) else nil,
-		Seen = 0, Level = 0, Clock = math.random() * 6, At = Vector3.zero, Wide = 1, High = 1, Long = 1, Scale = 1, Free = false, Fast = false, Plain = false,
+		Seen = 0, Level = 0, Clock = math.random() * 6, At = Vector3.zero, Wide = 1, High = 1, Long = 1, Scale = 1, Free = false, Fast = false, Plain = false, Road = false, Near = false,
 	}
+end
+
+local function sizes(self: Aura)
+	local grow = self.Scale ^ 0.8 * 1.35 * (if self.Road then SMALL else 1)
+	for index, spec in looks[self.Variant].Air do
+		local item = self.Air[index]
+		item.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, spec.Size[1] * grow), NumberSequenceKeypoint.new(0.3, spec.Size[2] * grow), NumberSequenceKeypoint.new(1, spec.Size[3] * grow) })
+		item.Speed = NumberRange.new(spec.Speed[1] * grow, spec.Speed[2] * grow)
+		item.Acceleration = Vector3.new(0, (spec.Fall or 0) * grow, 0)
+		item.LockedToPart = self.Road
+	end
 end
 
 local function rates(self: Aura)
 	local look = looks[self.Variant]
 	local share = if self.Level >= 2 then 1 elseif self.Level == 1 then 0.4 else 0
-	if self.Fast and not self.Plain then
+	if self.Road then
+		share *= if self.Near then 0 else QUIET
+	elseif self.Fast and not self.Plain then
 		share *= 2.2
 	end
 	for index, item in self.Air do
-		item.Enabled = share > 0
+		item.Enabled = share > 0 and not (self.Road and SMOKE[look.Air[index].Image])
 		item.Rate = look.Air[index].Rate * share
 	end
 	for _, item in self.Rails do
-		item.Enabled = self.Level >= 2 and self.Fast and not self.Plain
+		item.Enabled = self.Level >= 2 and self.Fast and not self.Plain and not self.Road
 	end
 	for _, item in self.Orbs do
 		if item.Tail then
-			item.Tail.Enabled = self.Level >= 2 and not self.Plain and not self.Fast
+			item.Tail.Enabled = self.Level >= 2 and not self.Plain and not self.Fast and not self.Road
 		end
 	end
 end
@@ -354,17 +369,11 @@ function Aura.new(variant: number, wide: number, high: number, long: number, pla
 	local shelf = idle[variant]
 	local self = if shelf and #shelf > 0 then table.remove(shelf, #shelf) :: Aura else build(variant)
 	local scale = math.clamp((wide + high + long) / (if plain then 34 else 13), 0.6, 9)
-	self.Plain, self.Fast = plain == true, false
+	self.Plain, self.Fast, self.Road, self.Near = plain == true, false, Fx.Road, false
 	self.Free, self.Wide, self.High, self.Long, self.Scale, self.Level, self.Seen = false, wide, high, long, scale, 0, 0
 	self.Box.Size = Vector3.new(wide * 1.25, high * 1.05, long * 1.15)
 	self.Low.Size = Vector3.new(wide * 1.3, 0.4, long * 1.2)
-	for index, spec in look.Air do
-		local item = self.Air[index]
-		local grow = scale ^ 0.8 * 1.35
-		item.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, spec.Size[1] * grow), NumberSequenceKeypoint.new(0.3, spec.Size[2] * grow), NumberSequenceKeypoint.new(1, spec.Size[3] * grow) })
-		item.Speed = NumberRange.new(spec.Speed[1] * grow, spec.Speed[2] * grow)
-		item.Acceleration = Vector3.new(0, (spec.Fall or 0) * grow, 0)
-	end
+	sizes(self)
 	for _, item in self.Orbs do
 		local grow = scale ^ 0.8 * 1.25
 		item.Part.Size = item.Size * grow
@@ -395,9 +404,16 @@ function Aura.step(self: Aura, base: CFrame, core: CFrame, speed: number, dt: nu
 	self.Clock += dt
 	local look = looks[self.Variant]
 	local t = self.Clock
-	local fast = speed > 14
-	if fast ~= self.Fast then
-		self.Fast = fast
+	local fast, road = speed > 14, Fx.Road
+	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
+	local near = road and (core.Position - eye).Magnitude < CLOSE + self.Long * 0.5
+	if road ~= self.Road then
+		self.Road = road
+		sizes(self)
+		self.Fast = not fast
+	end
+	if fast ~= self.Fast or near ~= self.Near then
+		self.Fast, self.Near = fast, near
 		rates(self)
 	end
 	local ground = CFrame.new(base.Position) * CFrame.Angles(0, select(2, base:ToOrientation()), 0)
@@ -423,10 +439,16 @@ function Aura.step(self: Aura, base: CFrame, core: CFrame, speed: number, dt: nu
 	for index, item in self.Orbs do
 		local angle = t * look.Rate + index / count * math.pi * 2
 		local lift = math.sin(t * 1.7 + index * 2.1) * look.Wave * 0.5 * self.Scale
-		local at = middle * tilt * CFrame.new(math.cos(angle) * far, lift + self.High * 0.08, math.sin(angle) * far)
+		local deep = math.sin(angle) * far
+		if road and deep > 0 then
+			deep *= BACK
+		end
+		local at = if near then AWAY else middle * tilt * CFrame.new(math.cos(angle) * far, lift + self.High * 0.08, deep)
 		Mover.put(item.Part, at * item.Lean * CFrame.Angles(0, t * look.Tumble + index, 0))
 		local flash = self.Arcs[index]
-		if flash then
+		if flash and near then
+			part(flash)
+		elseif flash then
 			local skin = middle * CFrame.new((math.random() - 0.5) * self.Wide * 0.8, (math.random() - 0.2) * self.High * 0.6, (math.random() - 0.5) * self.Long * 0.7)
 			spark(flash, t, at.Position, skin.Position, self.Scale)
 		end

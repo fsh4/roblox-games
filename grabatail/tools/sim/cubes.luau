@@ -57,7 +57,6 @@ local pet = result and result.Catch and result.Catch.Pet
 check("the big animal comes home big", pet and pet.Name == name and pet.Size >= size and Animals.better(pet.Variant, variant) == pet.Variant, pet and pet.Size)
 act(a, "Cube", cubes[2].Key, 0)
 check("no block after the ride", la.n.Cube == 1)
-local count = { Size = {}, Skin = {} }
 local state0 = 7
 local dice = {
 	NextNumber = function()
@@ -65,13 +64,15 @@ local dice = {
 		return state0 / 2147483647
 	end,
 }
-for kind, rows in count do
+for _, case in { { "Size", 1, 1 }, { "Skin", 1, 1 }, { "Size", 10, 3 }, { "Skin", 6, 2 }, { "Skin", 10, 40 } } do
+	local kind, world, luck = case[1], case[2], case[3]
+	local rows = {}
 	for _ = 1, 40000 do
-		local value = Curio.roll(dice, kind)
+		local value = Curio.roll(dice, kind, world, luck)
 		rows[value] = (rows[value] or 0) + 1
 	end
 	local sum = 0
-	for _, item in Curio.Rows[kind] do
+	for _, item in Curio.odds(kind, world, luck) do
 		sum += item.Odds
 		local seen = (rows[item.Value] or 0) / 40000
 		check(kind .. " odds are what the reel says", math.abs(seen - item.Odds) < math.max(0.012, item.Odds * 0.05), seen)

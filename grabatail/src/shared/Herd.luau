@@ -1,6 +1,7 @@
 --!strict
 local Animals = require(script.Parent.Animals)
 local Rarity = require(script.Parent.Rarity)
+local Mutate = require(script.Parent.Mutate)
 local Stampede = require(script.Parent.Stampede)
 local Worlds = require(script.Parent.Worlds)
 
@@ -113,7 +114,7 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 	local name = draw(if k <= PLAIN then calm[world] else pools[world], rng:NextNumber(), luck.Boost)
 	local rare = rng:NextNumber()
 	local roll = rng:NextNumber()
-	if luck.First and (k >= 4 and k <= 6 or k == 9 or k == 12) then
+	if luck.First and k >= 4 and k <= 6 then
 		return name, 2
 	elseif k <= PLAIN then
 		return name, 1
@@ -132,7 +133,7 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 	local edge = 0
 	for step = #Animals.Ladder, 2, -1 do
 		local index = Animals.Ladder[step]
-		local odds = Animals.Variants[index].Odds * (if own then HARD else luck.Boost)
+		local odds = Animals.Variants[index].Odds * (if own then HARD else luck.Boost * Mutate.rate(world, step))
 		if own then
 			edge += odds
 			if roll < edge then
@@ -160,10 +161,10 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 		end
 	end
 	if luck.Meteor == k then
-		variant = 7
+		variant = Mutate.star(world)
 	end
 	if luck.Treat == k then
-		variant = Animals.better(variant, 4)
+		variant = Animals.better(variant, 5)
 	end
 	return name, variant
 end

@@ -464,3 +464,19 @@ Owner: player reviews. The shop and sell stands do not stand out and look low qu
 | Return card (`UI/Result.luau`) | Big "Back to pen", small "Again" with the arrow |
 
 All of it is on the client, no new message to the server.
+
+## Version 36 (place version 64)
+Owner: mutation effects still come at the camera on the road. Mutations are far too easy in the first zones. The Curiosity Block reel is always lucky. The egg nest belongs in the small house at the end of every pen. The turned stands look ugly, put them back flat and fit them to the map.
+
+| Part | Change |
+|---|---|
+| Auras on the road (`client/Aura.luau`) | Missed in version 35. Now 0.3 of the rate, 0.55 of the size, locked to the animal, no smoke, off when near the camera |
+| Bursts and trails (`client/Fx.luau`, `Flair.luau`) | Road bursts are smaller, shorter and move along with the camera. The strip behind the rider ends before the camera |
+| Mutation chance (`shared/Mutate.luau`) | Every look has a home zone: Golden and Candy 1, Diamond 2, Toxic 3, Lava 4, Rainbow 5, Shocked 6, Yin Yang 7, Galaxy 8, Void 9. Each zone earlier is 4 times rarer. Used by the road, crates and sleeping animals |
+| Luck | Gloves, distance, leaps and friends still count. Distance gives half of what it gave |
+| Curiosity Block (`shared/Curio.luau`, `UI/Reel.luau`) | Base chance BIG 85.7%, Golden 71%. Rare values grow with zone and luck. The reel is drawn from the real chances and repeats values. The roll is on the server |
+| Egg nest (`client/Nest.luau`, `shared/Pens.luau`) | Inside the house of all six pens at all nine levels, on its own floor. Animals keep a free space in front |
+| Stands (`tools/vox/stands.py`, `hub.py`) | Flat against the wall. Wood, stone and flowers of the map, one colour for roof and sign |
+| Tests | `nest.luau` new, `cubes.luau` checks the chances |
+
+Bot, first hour: 41 to 46 of 55 to 64 crates are normal (before 26 of 59). The middle game takes about 20 to 30% longer.
