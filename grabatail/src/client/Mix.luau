@@ -14,6 +14,7 @@ local goal: { [string]: number } = {
 	Stomp = -17, Growl = -19, BigRoar = -15.5, Thunder = -17, Snap = -17, Quake = -18, Riser = -20, DragonRoar = -15.5, Flames = -18, Sweep = -20, Harp = -20, Shine = -22,
 	Hoof = -23, Sleigh = -21, Gale = -22, IceCrack = -18, IceBreak = -17, Boomer = -15.5, Trumpet = -16, Avalanche = -18.5, Hunt = -16.5, TigerRoar = -15.5, Slash = -17,
 	Geyser = -18.5, Plunge = -16.5, Glory = -18, Whalesong = -16.5, Whip = -20,
+	Rumble = -25, Comet = -20.5, Rainfall = -28, Vortex = -31, Hum = -34,
 	Gallop = -24, Slide = -31.5, Wind = -26,
 }
 local cache: { [string]: number } = {}

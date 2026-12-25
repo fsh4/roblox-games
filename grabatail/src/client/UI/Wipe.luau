@@ -57,8 +57,14 @@ function Wipe.close(middle: () -> ())
 	Wipe.Busy, Wipe.Since = true, os.clock()
 	sheet.Visible = true
 	slide(0.24, -1.05, 0, Enum.EasingDirection.Out)
+	local mine = Wipe.Since
+	task.delay(1.6, function()
+		if Wipe.Busy and Wipe.Since == mine then
+			sheet.Visible, Wipe.Busy = false, false
+		end
+	end)
 	task.delay(0.42, function()
-		Guard.run("Wipe", middle)
+		task.spawn(Guard.run, "Wipe", middle)
 		task.wait(0.1)
 		slide(0.28, 0, 1.05, Enum.EasingDirection.In)
 		task.wait(0.46)

@@ -6,7 +6,7 @@ import numpy as np
 from chunks import BIOMES, canon, snap, tiles
 from props4 import BOARD, DEEP, FLOOR, GAP, WIDE
 from props3 import PAW
-from terrain import Field, fbm
+from terrain import CELL, Field, fbm
 from vox import hash3, mix, mul, pack
 
 SIDE, BACK, HILL = 216, 220, 16
@@ -255,6 +255,45 @@ def solids(f, size):
         c, q = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
         for cx, cy, cz, w, h, d in rows:
             out.append([round(x + (c * cx + q * cz) * s, 2), round(y + cy * s, 2), round(z + (-q * cx + c * cz) * s, 2), yaw, round(w * s, 2), round(h * s, 2), round(d * s, 2)])
+    return out
+
+
+def craters(f, size, reach=7.5, most=20):
+    """bare flat lawn where a meteor may land: no prop, pen, path or slope within reach"""
+    lawn = np.isin(f.top, [pack(c) for c in LAWN])
+    rows = [(*r[:5],) for r in PLACES if r[0] not in ("Bunting", "Foam")] + [(f"Pen{len(DEEP)}", *p, 1) for p in PENS]
+    boxs = [corners(size[n], x, z, yaw, s, 0) for n, x, z, yaw, s in rows] + [corners((-10, 10, 0, 9, -10, 10), x, z - 25, yaw, 1, 0) for x, z, yaw in PENS]
+    boxs.append(corners((-26, 26, 0, 9, -26, 26), CIRCLE[0], CIRCLE[1], 0, 1, 0))
+    out = []
+    cells = [(float(x), float(z)) for x, z in zip(f.X.ravel(), f.Z.ravel())]
+    order = np.random.RandomState(5).permutation(len(cells))
+    turn = [(math.cos(a) * r, math.sin(a) * r) for r in (3, 6, reach) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
+    flat = lawn.ravel()
+
+    def bare(x, z):
+        i, k = int((x - f.x0) // CELL), int((z - f.z0) // CELL)
+        return 0 <= i < f.nx and 0 <= k < f.nz and bool(lawn[i, k])
+
+    for n in order:
+        x, z = cells[n]
+        if not flat[n] or len(out) >= most or z < LINE + 14:
+            continue
+        h = f.at(x, z)
+        if any(f.at(x + a, z + b) != h or not bare(x + a, z + b) for a, b in turn):
+            continue
+        if any((x - a) ** 2 + (z - b) ** 2 < 20 ** 2 for a, _, b in out):
+            continue
+        me = corners((-reach, reach, 0, 9, -reach, reach), x, z, 0, 1, 0)
+        if any(clash(me, b) for b in boxs):
+            continue
+        out.append([round(x, 1), round(float(h), 2), round(z, 1)])
+    hills = 0
+    for n in order:
+        x, z = cells[n]
+        h = f.at(x, z)
+        if hills < 24 and h >= 16 and abs(x) < 240 and z > LINE and all(f.at(x + a, z + b) == h for a, b in turn) and not any((x - a) ** 2 + (z - b) ** 2 < 34 ** 2 for a, _, b in out):
+            out.append([round(x, 1), round(float(h), 2), round(z, 1)])
+            hills += 1
     return out
 
 

@@ -312,7 +312,7 @@ function World.run(seconds, rate, each)
 	local stop = Engine.Time + seconds
 	while Engine.Time < stop - 1e-6 do
 		Engine.step(dt)
-		for _, item in if World.Watch then game:GetService("Workspace"):GetDescendants() else {} do
+		for _, item in if World.Watch then (if World.Watch == true then game:GetService("Workspace") else World.Watch):GetDescendants() else {} do
 			if (item.Name == "Air" or item.Name == "Low") and item.CFrame.Position.Y > -500 then
 				local list = World.Past[item] or {}
 				World.Past[item] = list

@@ -53,64 +53,6 @@ local function beam(index: number, at: Vector3?, beat: number)
 	part.Size = Vector3.new(170, wide, wide)
 end
 
-type Rock = { Ball: Part, Trail: Trail, From: Vector3, To: Vector3, T: number, Span: number }
-local rocks: { Rock } = {}
-local wait = 0
-
-local function meteor(): Rock
-	local ball = solid(Enum.PartType.Ball, Vector3.one * 7, "ffd9ff", 0)
-	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
-	a.Position, b.Position = Vector3.new(0, 3.2, 0), Vector3.new(0, -3.2, 0)
-	a.Parent, b.Parent = ball, ball
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = a, b
-	trail.Lifetime = 0.7
-	trail.LightEmission = 1
-	trail.FaceCamera = true
-	trail.Color = ColorSequence.new(Util.hex("ffe9ff"), Util.hex("8a5bff"))
-	trail.Transparency = NumberSequence.new(0.1, 1)
-	trail.WidthScale = NumberSequence.new(1, 0)
-	trail.Enabled = false
-	trail.Parent = ball
-	return { Ball = ball, Trail = trail, From = Vector3.zero, To = Vector3.zero, T = 1, Span = 1 }
-end
-
-local function shower(on: boolean, road: Road.Road, s: number, dt: number)
-	wait -= dt
-	if on and wait <= 0 then
-		wait = 0.22 + math.random() * 0.4
-		if #rocks < 7 then
-			table.insert(rocks, meteor())
-		end
-		for _, rock in rocks do
-			if rock.T >= 1 then
-				local side = if math.random() < 0.5 then -1 else 1
-				rock.To = road:point(s + math.random(150, 420), side * math.random(46, 130), 0)
-				rock.From = rock.To + Vector3.new(math.random(60, 120), 190, -math.random(20, 90))
-				rock.T, rock.Span = 0, 1.3 + math.random() * 0.6
-				rock.Ball.CFrame = CFrame.new(rock.From)
-				rock.Trail:Clear()
-				rock.Trail.Enabled = true
-				break
-			end
-		end
-	end
-	for _, rock in rocks do
-		if rock.T < 1 then
-			rock.T += dt / rock.Span
-			if rock.T >= 1 then
-				rock.Trail.Enabled = false
-				rock.Ball.CFrame = away
-				Fx.burst("Gust", rock.To + Vector3.new(0, 2, 0), 5, "b98cff")
-				Fx.burst("Sky", rock.To + Vector3.new(0, 2, 0), 12, "e6d4ff")
-				Audio.at("Boomer", rock.To, 260, 0.35, 1.5 + math.random() * 0.3)
-			else
-				rock.Ball.CFrame = CFrame.new(rock.From:Lerp(rock.To, rock.T))
-			end
-		end
-	end
-end
-
 local KINDS = { Short = "Short tail: more coins, less grip", Long = "Long tail: easy to hold", Fan = "Fan tail: it slows down" }
 local told: { [string]: number } = {}
 local puff, zed, beat = 0, 0, 0
@@ -200,18 +142,12 @@ function Wilds.step(self: Sim.Sim, road: Road.Road, dt: number)
 	end
 	beam(1, sleep, beat)
 	beam(2, glow, beat)
-	shower(live and self.Luck.Stampede == true and self.Luck.Wild == 4, road, self.S, dt)
 end
 
 function Wilds.clear()
 	beam(1, nil, 0)
 	beam(2, nil, 0)
 	Cue.hide()
-	for _, rock in rocks do
-		rock.T = 1
-		rock.Trail.Enabled = false
-		rock.Ball.CFrame = away
-	end
 end
 
 local function pet(nap: Sim.Nap): any

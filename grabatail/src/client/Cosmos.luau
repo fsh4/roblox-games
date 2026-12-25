@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Util = require(Shared.Util)
 local Assets = require(script.Parent.Assets)
 local Mover = require(script.Parent.Mover)
+local Sky = require(script.Parent.Sky)
 local Themes = require(script.Parent.Scenes.Themes)
 
 local Cosmos = { On = false }
@@ -132,6 +133,7 @@ function Cosmos.open(name: string?)
 	if Cosmos.On then
 		return
 	end
+	Sky.settle()
 	dress(name or "Star")
 	Cosmos.On = true
 	night, level = false, -1

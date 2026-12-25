@@ -273,6 +273,7 @@ function Audio.loop(name: string, level: number, pitch: number?)
 		end
 		sound = made
 		sound.Looped = true
+		sound.LoopRegion = made.PlaybackRegion
 		sound.Volume = 0
 		sound.SoundGroup = beds
 		loops[name] = sound

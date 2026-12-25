@@ -1,0 +1,339 @@
+--!strict
+local ContentProvider = game:GetService("ContentProvider")
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Road = require(Shared.Road)
+local Stampede = require(Shared.Stampede)
+local Util = require(Shared.Util)
+local World = require(Shared.Data.World)
+local Assets = require(script.Parent.Assets)
+local Audio = require(script.Parent.Sound)
+local Cosmos = require(script.Parent.Cosmos)
+local Crate = require(script.Parent.Crate)
+local Fx = require(script.Parent.Fx)
+local Guard = require(script.Parent.Guard)
+local Input = require(script.Parent.Input)
+local Run = require(script.Parent.Run)
+local Sky = require(script.Parent.Sky)
+local Bolts = require(script.Parent.Skies.Bolts)
+local Hole = require(script.Parent.Skies.Hole)
+local Moods = require(script.Parent.Skies.Moods)
+local Shower = require(script.Parent.Skies.Shower)
+
+type Place = { Lobby: boolean, Road: Road.Road?, S: number }
+
+local METEOR, STORM, HOLE = 4, 6, 7
+local FLASH, RUMBLE = 0.15, 520
+local Weather = { Kind = 0 }
+local me = Players.LocalPlayer
+local cloud: Part = nil :: any
+local emitter: ParticleEmitter = nil :: any
+local drip: ParticleEmitter = nil :: any
+local flash: ColorCorrectionEffect = nil :: any
+local loop: string?
+local volume, lit, wait, far, hero = 0, 0, 0, 0, 0
+local HUB, ROAD = Vector3.new(0.34, 0.31, 1).Unit, Vector3.new(-0.56, 0.22, -1).Unit
+local way = HUB
+local late: { { At: number, Do: () -> () } } = {}
+
+local function after(time: number, act: () -> ())
+	table.insert(late, { At = os.clock() + time, Do = act })
+end
+
+local function spray(name: string): ParticleEmitter
+	local made = Instance.new("ParticleEmitter")
+	made.Name = name
+	made.Shape = Enum.ParticleEmitterShape.Box
+	made.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	made.Enabled = false
+	made.LightInfluence = 0
+	return made
+end
+
+local function build()
+	cloud = Instance.new("Part")
+	cloud.Name = "Weather"
+	cloud.Anchored = true
+	cloud.CanCollide, cloud.CanTouch, cloud.CanQuery, cloud.CastShadow = false, false, false, false
+	cloud.Transparency = 1
+	cloud.Size = Vector3.new(90, 1, 90)
+	emitter = spray("Air")
+	emitter.EmissionDirection = Enum.NormalId.Bottom
+	emitter.Parent = cloud
+	local floor = cloud:Clone()
+	floor:ClearAllChildren()
+	floor.Name = "Floor"
+	floor.Size = Vector3.new(70, 0.2, 70)
+	drip = spray("Drip")
+	drip.Texture = Assets.Images.Bit
+	drip.EmissionDirection = Enum.NormalId.Top
+	drip.Rate = 120
+	drip.Lifetime = NumberRange.new(0.16, 0.26)
+	drip.Speed = NumberRange.new(7, 13)
+	drip.SpreadAngle = Vector2.new(46, 46)
+	drip.Acceleration = Vector3.new(0, -60, 0)
+	drip.Size = NumberSequence.new(0.34, 0.1)
+	drip.Color = ColorSequence.new(Util.hex("dff0ff"))
+	drip.Transparency = NumberSequence.new(0.35, 1)
+	drip.Parent = floor
+	cloud.Parent, floor.Parent = Workspace, Workspace
+	flash = Instance.new("ColorCorrectionEffect")
+	flash.Name = "Flash"
+	flash.Enabled = false
+	flash.Parent = Lighting
+end
+
+local function dress(air: Moods.Air)
+	local half = if Input.Kind == "Touch" then 0.5 else 1
+	local list = {}
+	for index, tone in air.Colors do
+		local t = if #air.Colors == 1 then 0 else (index - 1) / (#air.Colors - 1)
+		table.insert(list, ColorSequenceKeypoint.new(t, Util.hex(tone)))
+	end
+	emitter.Texture = (Assets.Images :: any)[air.Image] or ""
+	emitter.Rate = air.Rate * half
+	emitter.Lifetime = NumberRange.new(air.Life[1], air.Life[2])
+	emitter.Speed = NumberRange.new(air.Speed * 0.8, air.Speed * 1.2)
+	emitter.Size = NumberSequence.new(air.Size[1], air.Size[2])
+	emitter.Acceleration = air.Fall
+	emitter.Color = ColorSequence.new(list)
+	emitter.LightEmission = air.Glow
+	emitter.RotSpeed = NumberRange.new(-air.Spin, air.Spin)
+	emitter.Rotation = NumberRange.new(0, if air.Spin > 0 then 360 else 0)
+	emitter.SpreadAngle = Vector2.new(air.Spread, air.Spread)
+	emitter.EmissionDirection = if air.Rise then Enum.NormalId.Top else Enum.NormalId.Bottom
+	emitter.Orientation = if air.Image == "Drop" then Enum.ParticleOrientation.VelocityParallel else Enum.ParticleOrientation.FacingCamera
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.15, if air.Image == "Drop" then 0.25 else 0.2),
+		NumberSequenceKeypoint.new(0.8, if air.Image == "Drop" then 0.3 else 0.35),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	drip.Enabled = air.Image == "Drop"
+	drip.Rate = 120 * half
+	cloud.Size = if air.Image == "Drop" then Vector3.new(66, 1, 66) else Vector3.new(130, 36, 130)
+end
+
+local function here(): Place?
+	if me:GetAttribute("Loaded") ~= 1 or Crate.On or Cosmos.On then
+		return nil
+	end
+	local sim = Run.now()
+	if Run.State == "Hub" then
+		return { Lobby = true, S = 0 }
+	elseif sim and (Run.State == "Run" or Run.State == "Follow") then
+		return { Lobby = false, Road = Run.road(), S = sim.S }
+	end
+	return nil
+end
+
+local function ahead(eye: CFrame, at: Vector3): number
+	local flat, look = (at - eye.Position) * Vector3.new(1, 0, 1), eye.LookVector * Vector3.new(1, 0, 1)
+	return if flat.Magnitude < 1 or look.Magnitude < 0.01 then 1 else flat.Unit:Dot(look.Unit)
+end
+
+local function lawn(eye: CFrame, near: number, most: number, low: number): Vector3?
+	local best: Vector3?, score = nil, -math.huge
+	for _, at in World.Hub.craters do
+		local gap = (at - eye.Position).Magnitude
+		if gap > near and gap < most and at.Y >= low and not Shower.near(at, 14) then
+			local value = math.min(ahead(eye, at), 0.72) * 1.6 + math.random() - gap / 500
+			if value > score then
+				best, score = at, value
+			end
+		end
+	end
+	return best
+end
+
+local function field(eye: CFrame): Vector3?
+	if eye.LookVector.Z > -0.2 or math.random() < 0.3 then
+		return nil
+	end
+	local side = if math.random() < 0.5 then -1 else 1
+	return Run.road():point(math.random(70, 300), side * math.random(50, 140), 0)
+end
+
+local function beat(k: number)
+	lit = math.max(lit, k)
+end
+
+local function giant(place: Place, eye: CFrame)
+	local side = if math.random() < 0.5 then -1 else 1
+	local to = if place.Road then place.Road:point(place.S + 560, side * 210, 10) else eye.Position * Vector3.new(1, 0, 1) + (eye.LookVector * Vector3.new(1, 0, 1)).Unit * 430 + Vector3.new(side * 60, 20, 0)
+	local from = to + Vector3.new(side * 420, 330, 0)
+	Shower.throw(to, 3.4, 3.4, false, 1.7, from)
+	Audio.play("Comet", 0.7, 0.8)
+	after(3.4, function()
+		beat(0.13)
+		Fx.shake(0.9)
+		Audio.play("Boomer", 0.75, 0.6)
+	end)
+end
+
+local function meteors(place: Place, eye: CFrame, dt: number)
+	if hero > 0 then
+		hero -= dt
+		if hero <= 0 then
+			giant(place, eye)
+			wait = 4
+		end
+		return
+	end
+	wait -= dt
+	if wait > 0 or not Shower.free(if Input.Kind == "Touch" then 3 else 5) then
+		return
+	end
+	if place.Road then
+		wait = 0.5 + math.random() * 0.8
+		local side = if math.random() < 0.5 then -1 else 1
+		Shower.throw(place.Road:point(place.S + math.random(170, 420), side * math.random(52, 130), 0), 0.8, 1.2 + math.random() * 0.5, false, 0.6)
+	else
+		wait = 1.2 + math.random() * 1.5
+		local open = field(eye)
+		local at = open or lawn(eye, 34, 270, -1)
+		if at then
+			Shower.throw(at, 0.8, 1.4 + math.random() * 0.4, open == nil, 0.8)
+		end
+	end
+end
+
+local function thunder(at: Vector3, eye: CFrame)
+	local gap = (at - eye.Position).Magnitude
+	local near = math.clamp(1.25 - gap / 620, 0.4, 1)
+	Audio.play("Snap", 0.9 + math.random() * 0.2, 0.35 * near)
+	after(gap / RUMBLE, function()
+		Audio.play("Thunder", 0.85 + math.random() * 0.25, 0.75 * near)
+		Fx.shake(0.35 * near)
+	end)
+end
+
+local function storm(place: Place, eye: CFrame, dt: number)
+	wait -= dt
+	far -= dt
+	if far <= 0 then
+		far = 12 + math.random() * 8
+		Audio.play("Rumble", 0.9 + math.random() * 0.2, 0.7)
+	end
+	if wait > 0 then
+		return
+	end
+	wait = 4.5 + math.random() * 4
+	local at: Vector3?
+	if place.Road then
+		local side = if math.random() < 0.5 then -1 else 1
+		at = place.Road:point(place.S + math.random(190, 380), side * math.random(62, 150), 0)
+	else
+		at = field(eye) or lawn(eye, 60, 300, 10) or lawn(eye, 60, 300, -1)
+	end
+	if at then
+		Bolts.strike(at)
+		beat(FLASH)
+		thunder(at, eye)
+	end
+end
+
+local function change(kind: number)
+	Weather.Kind = kind
+	local mood = Moods[kind]
+	Sky.mood(mood, 2.6)
+	loop = if mood then mood.Loop else nil
+	wait, far, hero = 2.8, 4, if kind == METEOR then 1.6 else 0
+	if mood and mood.Air then
+		dress(mood.Air)
+	end
+end
+
+local function step(dt: number)
+	local now = Workspace:GetServerTimeNow()
+	local on = Stampede.at(now)
+	local kind = if on then Stampede.kind(now) else 0
+	local place = here()
+	if not Cosmos.On and not Crate.On and me:GetAttribute("Loaded") == 1 and kind ~= Weather.Kind then
+		change(kind)
+	end
+	local live = place ~= nil and Weather.Kind > 0
+	local eye = Workspace.CurrentCamera.CFrame
+	emitter.Enabled = live and Moods[Weather.Kind] ~= nil and Moods[Weather.Kind].Air ~= nil
+	drip.Enabled = live and Weather.Kind == STORM
+	if live and place then
+		local wet = Weather.Kind == STORM
+		local flat = eye.LookVector * Vector3.new(1, 0, 1)
+		local floor = if place.Road then place.Road:point(place.S, 0, 0).Y else 0
+		local lead = if place.Road then 46 else 26
+		cloud.CFrame = CFrame.new(eye.Position + flat * lead + Vector3.new(0, if wet then 26 else 4, 0));
+		(drip.Parent :: Part).CFrame = CFrame.new(eye.Position.X + flat.X * 34, floor + 0.2, eye.Position.Z + flat.Z * 34)
+		if Weather.Kind == METEOR then
+			meteors(place, eye, dt)
+		elseif wet then
+			storm(place, eye, dt)
+		elseif Weather.Kind == HOLE then
+			way = if place.Lobby then HUB else ROAD
+			emitter.Acceleration = way * 15
+		end
+	end
+	local sucking = live and Weather.Kind == HOLE
+	Hole.step(dt, sucking, eye.Position, way)
+	Shower.step(dt, eye.Position)
+	Bolts.step(dt)
+	for index = #late, 1, -1 do
+		local row = late[index]
+		if os.clock() >= row.At then
+			table.remove(late, index)
+			if place then
+				row.Do()
+			end
+		end
+	end
+	volume = Util.approach(volume, if live and loop then 1 else 0, 1.6, dt)
+	for _, name in { "Hum", "Rainfall", "Vortex" } do
+		if loop == name and volume > 0.01 then
+			Audio.loop(name, volume)
+		else
+			Audio.loop(name, 0)
+		end
+	end
+	if lit > 0 or flash.Enabled then
+		lit = math.max(0, lit - dt * 0.42)
+		flash.Brightness = lit
+		flash.Enabled = lit > 0
+	end
+end
+
+local function ready()
+	local list = {}
+	for _, mood in Moods do
+		if mood.Faces then
+			for _, name in mood.Faces do
+				local id = (Assets.Images :: any)[name]
+				if id and not table.find(list, id) then
+					table.insert(list, id)
+				end
+			end
+		end
+	end
+	pcall(function()
+		ContentProvider:PreloadAsync(list :: any)
+	end)
+end
+
+function Weather.clear()
+	Shower.clear()
+	Bolts.clear()
+	table.clear(late)
+end
+
+function Weather.start()
+	build()
+	task.delay(12, ready)
+	RunService.PreRender:Connect(function(dt)
+		Guard.run("Weather", step, math.min(dt, 0.1))
+	end)
+end
+
+return Weather
