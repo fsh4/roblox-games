@@ -375,7 +375,7 @@ Owner: rarity, spawn, train and coin systems feel unbalanced next to other games
 | Faults found by myself | The odds list added up to more than 100% and showed animals that cannot come there (`Herd.shares`); last row under a button; last Index tab off the phone screen; the sign of the portal in front of you sat behind the top bar (`Signs.drop`); text over the edge of the Rebirth card; "To infinity" instead of the 100,000 m goal; egg text could name a zone without an egg; the training bar kept its own list of strengths |
 | Tests | `tools/sim/rift.luau zone / roar / gate / hub`, `tools/sim/riftsafe.luau` (forged calls, passing the gate, locked start, call odds) |
 
-## Version 32
+## Version 32 (place version 58)
 Owner: grip against the new zones, free gifts a bit weaker, how far does somebody get in a full day compared with popular games; a red dot on the Index tab of a zone with a waiting reward; the Rebirth window names the next zone; Rush weaker and only from the rarest mutations; films for the new pets in the style of a reference clip (comet through clouds, water gate, black with a line of light).
 
 ### A day without a break
