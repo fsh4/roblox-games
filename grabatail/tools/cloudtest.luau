@@ -112,7 +112,14 @@ try("sounds and pictures", function()
 	end
 	for index, id in list do
 		task.spawn(function()
-			local ok, info = pcall(Market.GetProductInfoAsync, Market, id)
+			local ok, info
+			for try = 1, 4 do
+				ok, info = pcall(Market.GetProductInfoAsync, Market, id)
+				if ok or not string.find(tostring(info), "requests/minute", 1, true) then
+					break
+				end
+				task.wait(15)
+			end
 			if not ok or not info then
 				table.insert(bad, id .. " " .. tostring(info))
 			end
@@ -122,7 +129,7 @@ try("sounds and pictures", function()
 			task.wait(0.2)
 		end
 	end
-	local limit = os.clock() + 40
+	local limit = os.clock() + 75
 	while n < #list and os.clock() < limit do
 		task.wait(0.1)
 	end

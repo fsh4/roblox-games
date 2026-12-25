@@ -32,11 +32,11 @@ local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Position = UDim2.
 local side = Kit.new("Frame", { Name = "Side", Position = UDim2.new(1, -372, 0, 8), Size = UDim2.new(0, 368, 1, -94), ZIndex = 4, Parent = body })
 local foot = Kit.new("Frame", { Name = "Foot", Position = UDim2.new(0, 6, 1, -68), Size = UDim2.new(1, -8, 0, 64), ZIndex = 4, Parent = body })
 local zone = Album.strip(body, "Zone", UDim2.fromOffset(6, 108), 470)
-local total = Album.strip(foot, "Total", UDim2.fromOffset(0, 0), 420)
+local total = Album.strip(foot, "Total", UDim2.fromOffset(0, 0), 390)
 Kit.button(foot, { W = 150, H = 62, Paint = "Purple", Text = "Odds", TextSize = 42, At = UDim2.new(1, -4, 0, 0), Anchor = Vector2.new(1, 0), Name = "Odds" }, function()
 	Odds.open()
 end)
-local bonus = Kit.text(foot, { Text = "", Size = 52, Color = Theme.Gold, X = Enum.TextXAlignment.Right, Box = UDim2.new(1, -172, 1, 0) })
+local bonus = Kit.text(foot, { Text = "", Size = 44, Color = Theme.Gold, X = Enum.TextXAlignment.Right, Box = UDim2.new(1, -172, 1, 0) })
 
 local function percent(value: number): string
 	return "+" .. string.format("%.4g", value) .. "%"

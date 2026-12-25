@@ -125,9 +125,9 @@ table.clear(profile.Pets)
 for index = 1, 5 do
 	table.insert(profile.Pets, { Id = 900 + index, Name = "Pig", Variant = 1, Size = if index == 2 then 3 else 1, Odds = 10 })
 end
-table.insert(profile.Pets, { Id = 910, Name = "Cow", Variant = 7, Size = 1, Odds = 10 })
-table.insert(profile.Pets, { Id = 911, Name = "Cow", Variant = 7, Size = 1, Odds = 10 })
-table.insert(profile.Pets, { Id = 912, Name = "Cow", Variant = 7, Size = 1, Odds = 10 })
+table.insert(profile.Pets, { Id = 910, Name = "Cow", Variant = 11, Size = 1, Odds = 10 })
+table.insert(profile.Pets, { Id = 911, Name = "Cow", Variant = 11, Size = 1, Odds = 10 })
+table.insert(profile.Pets, { Id = 912, Name = "Cow", Variant = 11, Size = 1, Odds = 10 })
 profile.NextId = 1000
 Pens.changed(p)
 World.run(1.5)

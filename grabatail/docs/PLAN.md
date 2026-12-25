@@ -213,14 +213,14 @@ Pace of a simulated player (`tools/sim/life.py`, skill 0.6): 146 coins/s after 5
 
 ### Compared with Steal an Egg, Escape Tsunami for Brainrots and Snipe for Animals
 They have, we had not, now done: eggs on a timer, a visible next goal, a fuse machine, a big first reward.
-Still missing: a prize for every new entry in the index, a prize for joining the group, a daily bounty from an NPC ("bring me a Golden Cow"), a season event with its own currency.
+Index prizes are done since version 25. Still missing: a prize for joining the group, a daily bounty from an NPC ("bring me a Golden Cow"), a season event with its own currency.
 Better here: the ride itself needs skill, crates have films, trading is safe.
 
 ## Open
 Maturity and Compliance questionnaire (owner only), a play test on a real phone, a real purchase, a real badge award, a Moon badge (free badges are limited to five a day).
 Referral Rewards banner and the notification string in Creator Hub (owner only).
 
-## Version 25 (owner list, Dec 2026)
+## Version 25 (place version 47)
 
 Rules for this version: the first 20 seconds have to show and not tell, every free source has to earn its place, nothing gets published before the whole list is tested.
 
@@ -251,4 +251,11 @@ Rules for this version: the first 20 seconds have to show and not tell, every fr
 
     The older looks became a little rarer, so four more looks do not lift the income by much: the average crate pays 3 to 6 % more at low luck, up to 21 % at 60 times luck. `Catch.Caps` holds the share of each step. Order and rules live in `Animals.Ladder`; saves keep the index, new looks go to the end of `Animals.Variants`. Mixing three pets jumps to the next look that pays at least 1.5 times as much.
     Models: `tools/vox/skins.py` paints all 88 animals, the four late looks are in `B_*.rbxm` and load after everything else. Test: `tools/sim/looks.luau`.
-12. Films: the ones we have stay. New ones need a new opening and ending, and the owner is asked first.
+12. Films: the ones we have stay. New ones need a new opening and ending, and the owner is asked first. The Golden Poodle opens like a normal crate.
+13. Gone: the quiz on the road, every training bubble above 2x, the thumbnails (the owner makes new ones).
+
+Where things live: lessons `src/client/Lessons.luau` + the hand `Coach.luau`; side crates `SideCrates.luau`; event sky `Weather.luau` + `Skies/`; pen sign button `PenButton.luau`; gifts `Shared/Gifts.luau`; mad animal rules `Shared/Buck.luau`.
+
+Room for pets: the pen holds 6 to 22, the barn 60. A new catch goes to the pen, pushes the weakest pet to the barn, and when the barn is full too the weakest pet of all is sold for coins, with a notice. Nothing is ever blocked and nothing disappears without coins. The Pets window shows how full both are.
+
+Away pay: 36 minutes of income for 4 hours away, 6 hours of income for 12 hours away with Night Shift.

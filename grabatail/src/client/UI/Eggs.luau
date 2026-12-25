@@ -146,7 +146,7 @@ local told = ""
 local function ripe()
 	local key = Eggs.due()
 	if key and key ~= told and Store.Profile and Store.Profile.Runs > 0 then
-		Toast.say(if key == "EggDream" then "Your Dream Egg is ready! Go to your pen" else "Your egg is ready! Go to the nest")
+		Toast.say(if key == "EggDream" then "Dream Egg ready! Go to your nest" else "Egg ready! Go to your nest")
 		Audio.play("Quest", 1, 0.6)
 	end
 	told = key or ""

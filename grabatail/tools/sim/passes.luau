@@ -30,7 +30,8 @@ check("VIP and 2x coins stack to 2.4", math.abs(Money.rate(b) / Money.rate(a) - 
 pa.Seen -= 24 * 3600
 pb.Seen -= 24 * 3600
 local x, y = Pens.away(a) / Money.rate(a), Pens.away(b) / Money.rate(b)
-check("away pays an hour, night shift six", math.abs(x - 3600) < 2 and math.abs(y - 6 * 3600) < 2, x .. " " .. y)
+local rest = Suite.shared("Config").Pen
+check("away pays 36 minutes, night shift six hours", math.abs(x - rest.Away * rest.AwayRate) < 2 and math.abs(y - rest.Night * rest.NightRate) < 2 and rest.Away * rest.AwayRate == 2160 and rest.Night * rest.NightRate == 6 * 3600, x .. " " .. y)
 pa.Spare, pb.Spare = 0, 0
 pa.SpareAt -= 25 * 3600
 pb.SpareAt -= 25 * 3600
