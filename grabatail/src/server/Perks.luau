@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Album = require(Shared.Album)
 local Rebirth = require(Shared.Rebirth)
 local Rules = require(Shared.Perks)
 local Data = require(script.Parent.Data)
@@ -31,11 +32,12 @@ end
 
 function Perks.coins(player: Player): number
 	local profile = Data.get(player)
-	return Rules.friends(Perks.pals(player)) * Rebirth.coins(if profile then profile.Rebirths else 0) * (if Perks.boosted(player, "Coins") then Rules.Boost else 1) * (if player:GetAttribute("Vip") then Rules.Vip else 1)
+	return Rules.friends(Perks.pals(player)) * Rebirth.coins(if profile then profile.Rebirths else 0) * Album.coins(if profile then profile.Album else {}) * (if Perks.boosted(player, "Coins") then Rules.Boost else 1) * (if player:GetAttribute("Vip") then Rules.Vip else 1)
 end
 
 function Perks.luck(player: Player): number
-	return (if Perks.boosted(player, "Luck") then Rules.Boost else 1) * lift(all) * lift(own[player])
+	local profile = Data.get(player)
+	return Album.luck(if profile then profile.Album else {}) * (if Perks.boosted(player, "Luck") then Rules.Boost else 1) * lift(all) * lift(own[player])
 end
 
 function Perks.train(player: Player): number

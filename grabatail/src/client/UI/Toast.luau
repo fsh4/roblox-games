@@ -18,7 +18,8 @@ local FAR = 1000000
 
 local box = Kit.group("Toast", Vector2.new(0.5, 0), HIDE, 900, 84, "Hud", Kit.Top)
 box.ZIndex = 40
-local label = Kit.text(box, { Text = "", Size = 62 })
+local back = Kit.card(box, Theme.Ink, 24, 0, { Name = "Back", BackgroundTransparency = 0.3, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Visible = false })
+local label = Kit.text(box, { Text = "", Size = 62, Z = 5 })
 local at = 0
 local shown = false
 local low = false
@@ -43,6 +44,8 @@ function Toast.say(text: string, bad: boolean?)
 	end
 	shown = true
 	label.Text = text
+	back.Visible = low
+	back.Size = UDim2.new(0, #text * 34 + 60, 1, 0)
 	label.TextColor3 = if bad then Theme.Bad else Theme.White
 	Kit.tween(box, 0.25, { Position = place() }, Enum.EasingStyle.Back)
 	task.delay(2.4, function()
@@ -56,6 +59,7 @@ end
 table.insert(Modal.Watch, function(on: boolean)
 	if on and shown and not low then
 		low = true
+		back.Visible = true
 		box.Position = LOW
 		Kit.tween(box, 0.25, { Position = place() }, Enum.EasingStyle.Back)
 	end

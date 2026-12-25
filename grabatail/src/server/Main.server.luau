@@ -1,6 +1,6 @@
 --!strict
 local folder = script.Parent
-local order = { "Data", "Tell", "Faults", "Perks", "Money", "Pens", "News", "Runs", "Naps", "Crew", "Social", "Quests", "Train", "Rebirths", "Codes", "Eggs", "Fuse", "Goals", "Trade", "Shop", "Spares", "Hub", "Boards", "Notify", "Admin", "Characters" }
+local order = { "Data", "Tell", "Faults", "Perks", "Money", "Pens", "News", "Runs", "Naps", "Crew", "Social", "Quests", "Train", "Rebirths", "Codes", "Eggs", "Fuse", "Goals", "Album", "Trade", "Shop", "Spares", "Hub", "Boards", "Notify", "Admin", "Characters" }
 for _, name in order do
 	local module = require(folder:FindFirstChild(name) :: ModuleScript) :: any
 	local start = module.start :: () -> ()

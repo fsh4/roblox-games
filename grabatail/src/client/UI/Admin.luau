@@ -220,9 +220,9 @@ label(event, "Seconds", 8, 0, 200)
 choice(event, { { 30, "30" }, { 60, "60" }, { 120, "120" }, { 300, "300" }, { 600, "600" }, { 1800, "1800" } }, 220, 0, 150, "Blue", function(value)
 	span = value
 end, 120)
-local LOOKS = { "Lime", "Yellow", "Pink", "Purple", "Orange" }
+local LOOKS = { "Lime", "Yellow", "Pink", "Purple", "Orange", "Blue", "Dark" }
 for index, kind in Stampede.Kinds do
-	push(event, string.match(kind.Name, "^%a+") or kind.Name, LOOKS[index], 8 + (index - 1) * 279, 100, 269, function()
+	push(event, string.match(kind.Name, "^%a+") or kind.Name, LOOKS[index], 8 + (index - 1) * 199, 100, 190, function()
 		act("Event", index, span)
 	end, 118)
 end

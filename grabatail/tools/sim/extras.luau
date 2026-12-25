@@ -60,7 +60,7 @@ admin("SetBest", 22, 9000)
 admin("SetRebirths", 22, 2)
 admin("SetBar", 22, 3)
 admin("SetSlots", 22, 20)
-check("values can be set", pm.Trained == 900 and pm.Best == 9000 and pm.Rebirths == 2 and pm.Bar == 3 and pm.Slots == 18, pm.Slots)
+check("values can be set", pm.Trained == 900 and pm.Best == 9000 and pm.Rebirths == 2 and pm.Bar == 3 and pm.Slots == 20, pm.Slots)
 check("best opens the worlds", Runs.Offers[mod][3] ~= nil)
 admin("Luck", 22, 50, 5)
 check("luck reaches one player", mod:GetAttribute("LuckX") == 50 and boss:GetAttribute("LuckX") == 1, mod:GetAttribute("LuckX"))
@@ -191,10 +191,10 @@ check("all quests give luck", kid:GetAttribute("LuckX") == 4 or kid:GetAttribute
 
 act(kid, "Rebirth")
 check("rebirth needs coins and distance", pk.Rebirths == 0)
-pk.Coins, pk.Trained, pk.Best = 50000 + 60, 300, Suite.shared("Worlds").List[Suite.shared("Worlds").Index.Savanna].From
+pk.Coins, pk.Trained, pk.Best = Rebirth.step(0).Coins + 60, 300, Suite.shared("Worlds").List[Rebirth.step(0).World].From
 act(kid, "Rebirth")
-check("rebirth works", pk.Rebirths == 1 and pk.Coins < 100 and pk.Trained == 0 and pk.Best > 0 and lk.Raised and lk.Raised[2] == 1, pk.Coins)
-check("rebirth raises coins", World.server("Perks").coins(kid) == 1.5)
+check("rebirth works", pk.Rebirths == 1 and pk.Coins < 100 and pk.Trained == 150 and pk.Best > 0 and lk.Raised and lk.Raised[2] == 1, pk.Coins)
+check("rebirth raises coins", World.server("Perks").coins(kid) == 1.25)
 act(kid, "Rebirth")
 check("rebirth only once", pk.Rebirths == 1)
 

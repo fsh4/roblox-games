@@ -10,6 +10,7 @@ local Worlds = require(Shared.Worlds)
 local Audio = require(script.Parent.Parent.Sound)
 local Net = require(script.Parent.Parent.Net)
 local Store = require(script.Parent.Parent.Store)
+local Album = require(script.Parent.Album)
 local Cards = require(script.Parent.Cards)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
@@ -27,12 +28,11 @@ local chosen = "Pig"
 local skin = 1
 
 local worn = Kit.new("Frame", { Name = "Worn", Position = UDim2.fromOffset(6, 4), Size = UDim2.new(0, 786, 0, 98), ZIndex = 4, Parent = body })
-local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Position = UDim2.fromOffset(0, 108), Size = UDim2.new(0, 798, 1, -192) })
+local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Position = UDim2.fromOffset(0, 178), Size = UDim2.new(0, 798, 1, -262) })
 local side = Kit.new("Frame", { Name = "Side", Position = UDim2.new(1, -372, 0, 8), Size = UDim2.new(0, 368, 1, -94), ZIndex = 4, Parent = body })
 local foot = Kit.new("Frame", { Name = "Foot", Position = UDim2.new(0, 6, 1, -68), Size = UDim2.new(1, -8, 0, 64), ZIndex = 4, Parent = body })
-local bar = Kit.bar(foot, 640, 54, UDim2.fromOffset(2, 5), Theme.Cash)
-local barText = Kit.text(bar.Root, { Text = "", Size = 44, Z = 5 })
-Kit.icon(bar.Root, "TailTiger", 104, UDim2.new(1, 6, 0.5, 4), nil, 7).Rotation = 24
+local zone = Album.strip(body, "Zone", UDim2.fromOffset(6, 108), 470)
+local total = Album.strip(foot, "Total", UDim2.fromOffset(0, 0), 420)
 Kit.button(foot, { W = 150, H = 62, Paint = "Purple", Text = "Odds", TextSize = 42, At = UDim2.new(1, -4, 0, 0), Anchor = Vector2.new(1, 0), Name = "Odds" }, function()
 	Odds.open()
 end)
@@ -154,9 +154,8 @@ fill = function()
 			end)
 		end
 	end
-	local count = Grip.count(profile.Tails)
-	bar.Set(count / (#Animals.List * #Animals.Variants))
-	barText.Text = count .. " / " .. #Animals.List * #Animals.Variants .. " Tails"
+	zone.Fill(profile, world)
+	total.Fill(profile, "All")
 	bonus.Text = percent((Grip.bonus(profile.Tails) + Grip.worn(profile.Tails, profile.Worn)) * 100) .. " Grip"
 	dressed(profile)
 	detail(profile)
@@ -197,8 +196,9 @@ function Index.open()
 end
 
 function Index.start()
-	Store.watch(function(_, keys)
-		if panel.Shown and (keys.Tails or keys.Worn) then
+	Store.watch(function(profile, keys)
+		Album.watch(profile, keys)
+		if panel.Shown and (keys.Tails or keys.Worn or keys.Album) then
 			fill()
 		end
 	end)

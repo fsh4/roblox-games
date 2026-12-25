@@ -22,7 +22,7 @@ local function today(profile: Data.Profile): { Rules.Row }
 end
 
 local function prize(player: Player): number
-	return math.max(Rules.Coins * Rules.tier((Data.get(player) :: Data.Profile).Best) ^ 2, math.floor(Money.rate(player) * 240))
+	return math.max(Rules.Coins * Rules.tier((Data.get(player) :: Data.Profile).Best) ^ 2, math.floor(Money.rate(player) * Rules.Income))
 end
 
 function Quests.send(player: Player)

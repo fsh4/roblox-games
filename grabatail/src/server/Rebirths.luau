@@ -15,11 +15,11 @@ local Rebirths = {}
 function Rebirths.raise(player: Player, profile: Data.Profile)
 	Money.settle(player)
 	profile.Coins = 0
-	profile.Trained = 0
+	profile.Trained = math.floor(profile.Trained * Rules.keep(profile.Rebirths))
 	profile.Rebirths += 1
 	player:SetAttribute("Rebirths", profile.Rebirths)
 	Runs.stats(player)
-	Pens.changed(player, { Rebirths = profile.Rebirths, Trained = 0, Max = Runs.max(player), Raised = profile.Rebirths })
+	Pens.changed(player, { Rebirths = profile.Rebirths, Trained = profile.Trained, Max = Runs.max(player), Raised = profile.Rebirths })
 	Tell.all("Raised", player.UserId, profile.Rebirths)
 	Track.event(player, "Rebirth", profile.Rebirths)
 end

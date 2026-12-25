@@ -4,6 +4,7 @@ seeds = int(sys.argv[3]) if len(sys.argv) > 3 else 12
 jobs = [subprocess.Popen(['lune', 'run', 'tools/sim/life.luau', skill, hours, str(1 + k * seeds // 4), str((k + 1) * seeds // 4)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for k in range(4)]
 rows = collections.defaultdict(list)
 worlds = collections.defaultdict(list)
+births = collections.defaultdict(list)
 for job in jobs:
     out, _ = job.communicate()
     if job.returncode:
@@ -12,6 +13,9 @@ for job in jobs:
         if line.startswith('W '):
             v = list(map(int, line.split()[1:]))
             worlds[v[0]].append(v[1:])
+        if line.startswith('R '):
+            v = list(map(int, line.split()[1:]))
+            births[v[0]].append(v[1:])
         if line.startswith('M '):
             v = list(map(int, line.split()[1:]))
             rows[v[0]].append(v)
@@ -23,3 +27,5 @@ for t in sorted(rows):
     print(f'{t:4d} {m(1):10.0f} {m(2):8.0f} {m(3):8.0f} {m(4):4.0f} {m(5):6.0f} {m(6):4.0f}  | {seen}  {m(14):8.0f}  runs {m(15):.0f} bar {m(16):.0f}')
 for w in sorted(worlds):
     print('world', w, 'grip', st.median(x[0] for x in worlds[w]), 'min', st.median(x[1] for x in worlds[w]), 'of', len(worlds[w]))
+for b in sorted(births):
+    print('rebirth', b, 'min', st.median(x[0] for x in births[b]), 'grip after', st.median(x[1] for x in births[b]), 'of', len(births[b]))

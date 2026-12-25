@@ -4,7 +4,8 @@ local args = require("@lune/process").args
 local shared = Play.shared
 local Grip, Worlds, Catch, Cart, Config, Layout, Animals = shared("Grip"), shared("Worlds"), shared("Catch"), shared("Cart"), shared("Config"), shared("Pens"), shared("Animals")
 local Stations = shared("Stations")
-local Eggs, Goals, Fuse = shared("Eggs"), shared("Goals"), shared("Fuse")
+local Eggs, Goals, Fuse, Rebirth, Album = shared("Eggs"), shared("Goals"), shared("Fuse"), shared("Rebirth"), shared("Album")
+local born = require("@lune/process").env.NOBIRTH == nil
 local plain = require("@lune/process").env.PLAIN ~= nil
 local gloves = shared("Gloves").List
 local skill, hours, from, to = tonumber(args[1]), tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
@@ -12,7 +13,7 @@ local loud = args[5] == "loud"
 local MARKS = { 5, 10, 20, 30, 45, 60, 90, 120, 180, 240 }
 
 for seed = from, to do
-	local p = { trained = 0, tails = {}, glove = "Bare", coins = 0, best = 0, pets = {}, slots = Layout.Least, bar = 1, world = 1 }
+	local p = { trained = 0, tails = {}, glove = "Bare", coins = 0, best = 0, pets = {}, slots = Layout.Least, bar = 1, world = 1, births = 0, album = {} }
 	local rng = Random.new(seed * 77)
 	local egg, goal, fused, gifts, paid = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, 1, 0, 0, 0
 	local owned = { Bare = true }
@@ -37,11 +38,12 @@ for seed = from, to do
 		local train = if run > 2 then 15 else 0
 		local spent = sim.Clock + 20 + #list * 2 + train
 		total += spent
+		local lift = Rebirth.coins(p.births) * (if plain then 1 else Album.coins(p.album))
 		for s = start, sim.Top, 50 do
-			p.trained += Grip.train(s, s + 50)
+			p.trained += Grip.train(s, s + 50) * Rebirth.train(p.births)
 		end
-		p.trained += train * Config.Train.Gain[p.bar] / Stations.beat(p.bar).Slow * 1.3
-		p.coins += sim.Coins + Catch.total(p.pets) * spent
+		p.trained += train * Config.Train.Gain[p.bar] / Stations.beat(p.bar).Slow * 1.3 * Rebirth.train(p.births)
+		p.coins += (sim.Coins + Catch.total(p.pets) * spent) * lift
 		p.best = math.max(p.best, sim.Top)
 		while p.world < Worlds.at(p.best) do
 			p.world += 1
@@ -55,7 +57,7 @@ for seed = from, to do
 		p.tails = sim.Tails
 		for index, cargo in list do
 			crates += 1
-			local luck = sim:luck() * (if safe then 1 else 0.5) * (if crates % 10 == 0 then 2 else 1)
+			local luck = sim:luck() * (if safe then 1 else 0.5) * (if crates % 10 == 0 then 2 else 1) * Album.luck(p.album)
 			local least = if run >= 3 and index == #list and seen[2] + seen[3] + seen[4] + seen[5] + seen[6] + seen[7] == 0 then 2 else 1
 			local pet = Catch.open(rng, crates, cargo.Name, cargo.Variant, cargo.World, luck, run == 1, least)
 			seen[pet.Variant] += 1
@@ -110,11 +112,11 @@ for seed = from, to do
 		end
 		while not plain and Goals.List[goal] do
 			local item = Goals.List[goal]
-			local view = { Runs = run, Best = p.best, Tails = p.tails, Gloves = owned, Crates = crates, Slots = p.slots, Egg = egg, Bar = p.bar, Pets = p.pets, Fused = fused, Luckiest = record, Rebirths = 9 }
+			local view = { Runs = run, Best = p.best, Tails = p.tails, Gloves = owned, Crates = crates, Slots = p.slots, Egg = egg, Bar = p.bar, Pets = p.pets, Rebirths = p.births, Fused = fused, Luckiest = record, Rebirths = 9 }
 			if Goals.have(view, item.Kind) < item.Need then
 				break
 			end
-			local pay = Goals.pay(item, Catch.total(p.pets))
+			local pay = Goals.pay(item, Catch.total(p.pets) * lift)
 			p.coins += pay
 			paid += pay
 			goal += 1
@@ -125,8 +127,21 @@ for seed = from, to do
 		if loud and (run <= 8 or run % 15 == 0) then
 			print(string.format("run %d %.0f min start %d to %d in %.0fs grip %d coins %d pen %d/s cart %d %s slots %d", run, total / 60, start, sim.Top, sim.Clock, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), p.coins, Catch.total(p.pets), #list, p.glove, p.slots))
 		end
+		local step = if born then Rebirth.step(p.births) else nil
+		if step and p.coins >= step.Coins * 1.2 and p.best >= Worlds.List[step.World].From then
+			p.coins = 0
+			p.trained *= Rebirth.keep(p.births)
+			p.births += 1
+			print(string.format("R %d %d %d", p.births, total / 60, Grip.max(p.trained, p.tails, false, Grip.best(p.tails))))
+		end
+		if not plain then
+			for _, w in Worlds.List do
+				p.album[w.Name] = Album.reach(p.tails, w.Name)
+			end
+			p.album.All = Album.reach(p.tails, "All")
+		end
 		while MARKS[mark] and total >= MARKS[mark] * 60 do
-			print(string.format("M %d %d %d %d %d %d %d %s %d %d", MARKS[mark], Catch.total(p.pets), p.best, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), p.slots, crates, shared("Gloves").Index[p.glove], table.concat(seen, " "), record, run), p.bar)
+			print(string.format("M %d %d %d %d %d %d %d %s %d %d", MARKS[mark], Catch.total(p.pets) * lift, p.best, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), p.slots, crates, shared("Gloves").Index[p.glove], table.concat(seen, " "), record, run), p.bar)
 			mark += 1
 		end
 	end

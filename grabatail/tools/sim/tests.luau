@@ -14,7 +14,7 @@ check("character stands in the hub", a.Character and not a.Character.HumanoidRoo
 check("leaderstats", a.leaderstats.Best.Value == 0 and a.leaderstats["Coins/s"].Value == 0)
 
 local junk = { 0 / 0, -1, 1e300, "x", "", true, {}, { 1, 2 }, { a = 1 }, 2.5, string.rep("z", 5000), 99 }
-for _, name in { "Start", "Grab", "Step", "Over", "End", "Home", "Follow", "Throw", "Buy", "Wear", "Gift", "Set", "Boards", "Slot", "Place", "Best", "Sell", "SellBarn", "Pens", "Train", "Rep", "Bar", "Quest", "Rebirth", "Code", "TradeAsk", "TradeYes", "TradePut", "TradeReady", "TradeStop", "Pop", "AdminDoor", "Nope" } do
+for _, name in { "Start", "Grab", "Step", "Over", "End", "Home", "Follow", "Throw", "Buy", "Wear", "Gift", "Set", "Boards", "Slot", "Place", "Best", "Sell", "SellBarn", "Pens", "Train", "Rep", "Bar", "Quest", "Rebirth", "Album", "Goal", "Code", "TradeAsk", "TradeYes", "TradePut", "TradeReady", "TradeStop", "Pop", "AdminDoor", "Nope" } do
 	for i, value in junk do
 		if name ~= "Gift" and not (name == "Start" and value == 1) then
 			send(a, name, value, junk[(i % #junk) + 1], junk[(i + 3) % #junk + 1])
@@ -135,7 +135,7 @@ act(a, "Gift")
 check("gift once a day", pa.Coins == before + 150, pa.Coins - before)
 Engine.DayShift = 1
 act(a, "Gift")
-check("second day pays more", pa.Coins == before + 450 and pa.Gift.Streak == 2, pa.Coins - before)
+check("second day pays more", pa.Coins == before + 400 and pa.Gift.Streak == 2, pa.Coins - before)
 Engine.DayShift = 4
 act(a, "Gift")
 check("streak resets after a gap", pa.Gift.Streak == 1)

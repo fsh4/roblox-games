@@ -3,8 +3,8 @@ local Worlds = require(script.Parent.Worlds)
 
 export type Step = { Coins: number, World: number }
 
-local Rebirth = { Coins = 0.5, Train = 0.5, Most = 10 }
-local ROWS: { { any } } = { { "Savanna", 50000 }, { "Jungle", 2000000 }, { "Snow", 60000000 }, { "Dino", 1500000000 }, { "Moon", 40000000000 }, { "Myth", 800000000000 } }
+local Rebirth = { First = 0.25, More = 0.5, Keep = 0.5, Most = 11 }
+local ROWS: { { any } } = { { "City", 10000 }, { "Savanna", 150000 }, { "Jungle", 3000000 }, { "Snow", 60000000 }, { "Dino", 1500000000 }, { "Moon", 40000000000 }, { "Myth", 800000000000 } }
 local STEPS: { Step } = {}
 for index, row in ROWS do
 	STEPS[index] = { Coins = row[2], World = Worlds.Index[row[1]] }
@@ -19,11 +19,12 @@ function Rebirth.step(count: number): Step?
 end
 
 function Rebirth.coins(count: number): number
-	return 1 + count * Rebirth.Coins
+	return if count < 1 then 1 else 1 + Rebirth.First + (count - 1) * Rebirth.More
 end
+Rebirth.train = Rebirth.coins
 
-function Rebirth.train(count: number): number
-	return 1 + count * Rebirth.Train
+function Rebirth.keep(count: number): number
+	return if count == 0 then Rebirth.Keep else 0
 end
 
 function Rebirth.ready(count: number, coins: number, best: number): boolean

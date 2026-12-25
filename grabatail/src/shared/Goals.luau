@@ -3,7 +3,7 @@ local Grip = require(script.Parent.Grip)
 
 export type Goal = { Kind: string, Need: number, Text: string, Icon: string, Coins: number, Minutes: number, Luck: number? }
 
-local Goals = {}
+local Goals = { Share = 0.4 }
 
 local function g(kind: string, need: number, text: string, icon: string, coins: number, minutes: number, luck: number?): Goal
 	return { Kind = kind, Need = need, Text = text, Icon = icon, Coins = coins, Minutes = minutes, Luck = luck }
@@ -20,7 +20,7 @@ Goals.List = {
 	g("Best", 6500, "Reach the Savanna", "Road", 2500, 1, 5),
 	g("Hatched", 3, "Hatch 3 eggs", "EggStripe", 4000, 1),
 	g("Bar", 3, "Get a better pull up bar", "PullUp", 5000, 1),
-	g("Shiny", 3, "Own 3 shiny pets", "Spark", 8000, 1),
+	g("Rebirths", 1, "Rebirth once", "Crown", 8000, 1, 5),
 	g("Fused", 1, "Mix 3 of the same pet", "CrateMix", 10000, 1.5),
 	g("Luckiest", 1000, "Catch a 1 in 1,000", "Clover", 12000, 1),
 	g("Best", 11000, "Reach the Jungle", "Road", 20000, 1.5, 5),
@@ -34,7 +34,7 @@ Goals.List = {
 	g("Slots", 12, "Pen for 12 pets", "Barn", 250000, 1.5),
 	g("Best", 23000, "Reach Snow Peaks", "Road", 400000, 1.5, 5),
 	g("Kinds", 28, "Find 28 different tails", "Tails", 500000, 1.5),
-	g("Rebirths", 1, "Rebirth once", "Crown", 600000, 2, 10),
+	g("Shiny", 6, "Own 6 shiny pets", "Spark", 600000, 2, 5),
 	g("Shiny", 10, "Own 10 shiny pets", "Spark", 1000000, 1.5),
 	g("Best", 30500, "Reach Dino Valley", "Road", 2000000, 1.5, 5),
 	g("Luckiest", 100000, "Catch a 1 in 100,000", "Clover", 3000000, 2),
@@ -78,7 +78,7 @@ function Goals.have(profile: any, kind: string): number
 end
 
 function Goals.pay(goal: Goal, income: number): number
-	return math.max(goal.Coins, math.floor(income * goal.Minutes * 60))
+	return math.max(goal.Coins, math.floor(income * goal.Minutes * 60 * Goals.Share))
 end
 
 function Goals.skip(profile: any): number

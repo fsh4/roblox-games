@@ -165,7 +165,7 @@ World.run(1.5)
 local before = Engine.Stores[store].u22.Data
 before.Version, before.Slots, before.Long, before.Best = 2, 10, nil, 7000
 b, lb, pb = Suite.arrive(22, "Ben")
-check("an old save keeps its level and gets the two new places", pb.Slots == 12 and pb.Version == 5, pb.Slots)
+check("an old save keeps its level and gets the two new places", pb.Slots == 12 and pb.Version == 6, pb.Slots)
 check("and an old best keeps its world on the longer road", pb.Best == Suite.shared("Worlds").List[Suite.shared("Worlds").Index.Jungle].From, pb.Best)
 World.leave(b)
 World.run(1.5)

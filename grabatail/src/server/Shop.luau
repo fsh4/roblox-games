@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
+local Gifts = require(Shared.Gifts)
 local Gloves = require(Shared.Gloves)
 local Grip = require(Shared.Grip)
 local Products = require(Shared.Products)
@@ -17,6 +18,7 @@ local Eggs = require(script.Parent.Eggs)
 local Money = require(script.Parent.Money)
 local Passes = require(script.Parent.Passes)
 local Pens = require(script.Parent.Pens)
+local Perks = require(script.Parent.Perks)
 local Quests = require(script.Parent.Quests)
 local Runs = require(script.Parent.Runs)
 local Spares = require(script.Parent.Spares)
@@ -24,9 +26,6 @@ local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
 
 local Shop = {}
-
-local DAILY = { 150, 300, 500, 800, 1200, 1800, 3000 }
-Shop.Daily = DAILY
 
 local function look(player: Player)
 	local profile = Data.get(player)
@@ -41,15 +40,11 @@ local function gift(profile: Data.Profile): (boolean, number)
 	if profile.Gift.Day == day then
 		return false, profile.Gift.Streak
 	end
-	return true, if profile.Gift.Day == day - 1 then profile.Gift.Streak % #DAILY + 1 else 1
-end
-
-local function scale(profile: Data.Profile): number
-	return math.max(1, math.floor(1 + profile.Best / 2500), math.floor(Catch.total(profile.Pets) * 600 / DAILY[#DAILY]))
+	return true, if profile.Gift.Day == day - 1 then profile.Gift.Streak % #Gifts.Days + 1 else 1
 end
 
 local function present(player: Player, profile: Data.Profile): number
-	return scale(profile) * (if Passes.has(player, "Vip") then 2 else 1)
+	return Gifts.scale(profile.Best, Catch.total(profile.Pets)) * (if Passes.has(player, "Vip") then 2 else 1)
 end
 
 local function pack(player: Player, item: Products.Item): number
@@ -70,8 +65,8 @@ function Shop.send(player: Player)
 	Tell.to(player, "Profile", {
 		Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Worn = profile.Worn, Gloves = profile.Gloves, Glove = profile.Glove, Runs = profile.Runs,
 		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away, Crates = profile.Crates, Bar = profile.Bar, Boost = profile.Boost, Rebirths = profile.Rebirths, Invites = profile.Invites, Gated = player:GetAttribute("Gated") == true, Spare = Spares.read(player, profile),
-		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = present(player, profile), Days = DAILY }, Gold = Runs.gold(), Road = Runs.Road,
-		Passes = Passes.all(player), Egg = Eggs.view(player), Goal = profile.Goal, Fused = profile.Fused,
+		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = present(player, profile) }, Gold = Runs.gold(), Road = Runs.Road,
+		Passes = Passes.all(player), Egg = Eggs.view(player), Goal = profile.Goal, Fused = profile.Fused, Album = profile.Album,
 	})
 end
 
@@ -83,7 +78,7 @@ local function pass(player: Player, key: string)
 		return
 	end
 	local open, streak = gift(profile)
-	Tell.to(player, "Patch", { Passes = Passes.all(player), Max = Runs.max(player), Income = Money.rate(player), Spare = Spares.read(player, profile), Gift = { Open = open, Streak = streak, Scale = present(player, profile), Days = DAILY } })
+	Tell.to(player, "Patch", { Passes = Passes.all(player), Max = Runs.max(player), Income = Money.rate(player), Spare = Spares.read(player, profile), Gift = { Open = open, Streak = streak, Scale = present(player, profile) } })
 	Pens.show(player)
 end
 
@@ -209,11 +204,15 @@ function Shop.start()
 		if not open then
 			return
 		end
-		local amount = DAILY[streak] * present(player, profile)
+		local day = Gifts.Days[streak]
+		local amount = day.Coins * present(player, profile)
 		profile.Gift.Day = Runs.day()
 		profile.Gift.Streak = streak
 		Money.add(player, amount, "Gift")
-		Money.tell(player, { Gift = { Open = false, Streak = streak, Scale = present(player, profile), Days = DAILY }, Won = amount })
+		for _, kind in day.Boosts do
+			Perks.give(player, kind, streak)
+		end
+		Money.tell(player, { Gift = { Open = false, Streak = streak, Scale = present(player, profile) }, Won = amount })
 	end)
 	Tell.on("Set", function(player, key: any, value: any)
 		local profile = Data.get(player)

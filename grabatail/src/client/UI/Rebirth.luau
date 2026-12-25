@@ -51,7 +51,7 @@ local function need(icon: string, y: number): (Kit.Bar, TextLabel)
 end
 local coinBar, coinText = need("Coin", 212)
 local farBar, farText = need("Flag", 286)
-Kit.text(panel.Body, { Text = "Coins and trained Grip start again", Size = 40, Color = Theme.Bad, At = UDim2.fromOffset(0, 356), Box = UDim2.new(1, 0, 0, 44) })
+local lose = Kit.text(panel.Body, { Text = "", Size = 40, Color = Theme.Bad, At = UDim2.fromOffset(0, 356), Box = UDim2.new(1, 0, 0, 44) })
 Kit.text(panel.Body, { Text = "You keep pets, gloves, bars and distance", Size = 40, Color = Theme.Cash, At = UDim2.fromOffset(0, 400), Box = UDim2.new(1, 0, 0, 44) })
 
 local sure, grown = 0, 0
@@ -83,6 +83,7 @@ local function fill()
 	local profile = Store.Profile
 	local count = profile.Rebirths or 0
 	local step = Rules.step(count)
+	lose.Text = if Rules.keep(count) > 0 then "Coins start again, half of your trained Grip stays" else "Coins and trained Grip start again"
 	panel.Title(if count > 0 then "Rebirth " .. count else "Rebirth")
 	nowCoins.Text, nowTrain.Text = rates(count)
 	if not step then

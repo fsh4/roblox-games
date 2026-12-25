@@ -56,12 +56,13 @@ export type Profile = {
 	Egg: Eggs.State,
 	Goal: number,
 	Fused: number,
+	Album: { [string]: number },
 	Held: Held?,
 }
 
 local Data = {}
 local LOCK, AUTO, WAIT = 1800, 120, 80
-local VERSION = 5
+local VERSION = 6
 type Marks = { number }
 local FIRST: Marks = { 0, 2500, 7000, 13500, 22000, 33000 }
 local SECOND: Marks = { 0, 3000, 8500, 16500, 27000, 40000 }
@@ -77,7 +78,7 @@ local function fresh(): Profile
 		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true, Show = 1 }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Spare = Config.Spare.First, SpareAt = os.time(), Friends = 0, Joined = os.time(),
 		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0, Crates = 0, Shiny = false, Bar = 1,
 		Boost = {}, Rebirths = 0, Host = 0, Thanked = false, Guests = {}, Invites = 0, Quest = { Day = 0, Rows = {} }, Codes = {}, Rev = 0,
-		Egg = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, Goal = 0, Fused = 0,
+		Egg = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, Goal = 0, Fused = 0, Album = {},
 	}
 end
 
@@ -112,6 +113,9 @@ local function fill(profile: any): Profile
 	if version < 5 then
 		profile.Best = moved(profile.Best or 0, SECOND, THIRD)
 		profile.Bar = Stations.Old[profile.Bar or 1] or 1
+	end
+	if version < 6 and (profile.Rebirths or 0) > 0 then
+		profile.Rebirths += 1
 	end
 	profile.Long = true
 	profile.Version = VERSION
