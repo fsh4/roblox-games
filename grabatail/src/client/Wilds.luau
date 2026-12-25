@@ -61,7 +61,7 @@ function Wilds.learn(mount: Sim.Mount)
 	local trick = mount.Info.Trick
 	local key = trick or mount.Info.Kind
 	local text = if trick then Tricks[trick].Say else KINDS[mount.Info.Kind]
-	if text and (told[key] or 0) < (if trick then 6 else 2) then
+	if text and (told[key] or 0) < (if trick then 2 else 1) then
 		told[key] = (told[key] or 0) + 1
 		Hud.word(text, if trick then "9fe8ff" else "fff0c2", 1, 1.3)
 	end

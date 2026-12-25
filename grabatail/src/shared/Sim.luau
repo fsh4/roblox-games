@@ -114,12 +114,14 @@ function Sim.new(o: Options)
 		Carry = 0,
 		Y = 0,
 		VY = 0,
+		Due = nil :: Mount?,
+		Sure = false,
 		Rope = HANG,
 		Herd = {} :: { Mount },
 		K = 0,
 		Final = nil :: Mount?,
 		LastLane = 0,
-		Flow = mount.Info.Speed,
+		Flow = mount.Info.Speed * Config.Pace.All,
 		Combo = 0,
 		Coins = 0,
 		Count = 0,
@@ -159,6 +161,7 @@ function Sim.new(o: Options)
 		Bonks = 0,
 		Saves = 0,
 		Cart = {} :: { Cart.Cargo },
+		Pack = {} :: { Cart.Cargo },
 		Big = (o.Big == true) :: boolean,
 		Room = Cart.room(o.Start, o.Big),
 		Rush = false,
@@ -217,7 +220,7 @@ end
 
 function Sim.top(self: Sim, info: Animals.Info): number
 	local mean = usual[self.World]
-	return (mean + (info.Speed - mean) * Config.Pace.Kind) * (1 + Config.Pace.Fast * self:far()) * (1 + Config.Power.Fast * self:strong())
+	return Config.Pace.All * (mean + (info.Speed - mean) * Config.Pace.Kind) * (1 + Config.Pace.Fast * self:far()) * (1 + Config.Power.Fast * self:strong())
 end
 
 function Sim.strong(self: Sim): number
@@ -272,7 +275,7 @@ function Sim.fill(self: Sim)
 			edge = self.S + Config.Herd.Sight - rng:NextNumber(0, 20)
 		end
 		self.K += 1
-		if self.K % Config.Wild.Chase == 0 and self.Phase == "Drag" and not self.Luck.First then
+		if self.K % Config.Wild.Chase == 0 and self.Phase == "Drag" and not self.Thief and not self.Luck.First then
 			chaser(self)
 			self.K += 1
 		end
@@ -316,15 +319,26 @@ function Sim.heal(self: Sim, part: number)
 	self.Grip = math.min(self.Max, self.Grip + self.Max * part)
 end
 
+function Sim.swap(self: Sim, part: number, most: number, chance: number): boolean
+	if self.Luck.First then
+		self:heal(part)
+		return false
+	end
+	local gone = self.Max - self.Grip
+	if gone > self.Max * Config.Swap.Mercy and chance > 0 and self.Dice:NextNumber() < chance then
+		self.Grip = self.Max
+		return true
+	end
+	self.Grip += math.min(self.Max * part, gone * most)
+	return false
+end
+
 function Sim.tame(self: Sim, mount: Mount)
 	mount.Tame = true
 	local cargo = Cart.cargo(mount.K, mount.Name, mount.Variant, mount.World, mount.Size)
 	table.insert(self.Cart, cargo)
 	cargo.Sure = if mount.Nap then true else nil
-	local lost
-	if #self.Cart > self.Room then
-		lost = table.remove(self.Cart, Cart.least(self.Cart))
-	end
+	local lost = Cart.stow(self.Cart, self.Pack, self.Room)
 	self:emit("Tame", mount, cargo, lost)
 end
 
@@ -385,6 +399,9 @@ local function buck(self: Sim, mount: Mount, dt: number, steer: number)
 	end
 	if self.Buck == 0 then
 		self.BuckWait -= dt * Buck.pace(mount.Mad)
+		if self.Thief or self.T < 1.4 then
+			self.BuckWait = math.max(self.BuckWait, 1)
+		end
 		if self.BuckWait <= 0 and self.Boost <= 0 then
 			local side = Buck.side(self.Road, mount.S, mount.U, mount.V, self.Clock)
 			if side then
@@ -489,7 +506,7 @@ local function thief(self: Sim, dt: number)
 	local now = self.Thief
 	local mount = self.Mount
 	if not now then
-		if self.S > self.ThiefAt and mount and self.Phase == "Drag" and self.Boost <= 0 and self.Cool == 0 and not self.Luck.First then
+		if self.S > self.ThiefAt and mount and self.Phase == "Drag" and self.Boost <= 0 and self.Cool == 0 and self.Buck == 0 and self.Dust == 0 and not self.Luck.First then
 			local made = Thief.new(self.Dice, mount.S + Thief.Ahead, mount.U)
 			made.V = mount.V
 			self.Thief = made
@@ -587,12 +604,13 @@ function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
 	local need = self:need(mount)
 	local might = Grip.might(self.Max, need) * (if self.Max < Config.Power.Early then Config.Power.Kind else 1)
 	local rest = if self.Luck.First then 1 else math.clamp(self.Held / Config.Power.Rest, Config.Power.Least, 1)
+	local swap, lucky = Config.Swap, false
 	if fresh then
 		self.Tails[mount.Name] = bit32.bor(self.Tails[mount.Name] or 0, bit32.lshift(1, mount.Variant - 1))
 		self.New += 1
-		self:heal((if species or mount.Variant > 1 then (if mount.S < Worlds.List[2].From then 1 else Config.Grip.New) else Config.Grip.Perfect) * might)
+		lucky = self:swap((if species or mount.Variant > 1 then (if mount.S < Worlds.List[2].From then 1 else Config.Grip.New) else Config.Grip.Perfect) * might, swap.New, if perfect then swap.Sweet else swap.Lucky)
 	elseif how == "Land" then
-		self:heal((if perfect then Config.Grip.Perfect elseif hop then Config.Leap.Hop else Config.Grip.Land) * might * rest)
+		lucky = self:swap((if perfect then Config.Grip.Perfect elseif hop then Config.Leap.Hop else Config.Grip.Land) * might * rest, if perfect then swap.Perfect elseif hop then swap.Hop else swap.Land, if hop or rest < 1 then 0 elseif perfect then swap.Sweet else swap.Lucky)
 	else
 		self.Saves += 1
 		self:heal(0.1)
@@ -611,7 +629,7 @@ function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
 	if mount.Nap then
 		self:tame(mount)
 	end
-	self:emit("Grab", mount, how, { Perfect = perfect, New = fresh, Hop = hop, Weak = self.Max < need, Quick = rest < 0.75 })
+	self:emit("Grab", mount, how, { Lucky = lucky, Perfect = perfect, New = fresh, Hop = hop, Weak = self.Max < need, Quick = rest < 0.75 })
 	local rush = Animals.rush(mount.Name, mount.Variant)
 	if rush > 0 then
 		self.Rush = true
@@ -678,7 +696,9 @@ function Sim.tap(self: Sim): boolean
 			end
 		end
 		if found then
-			self:grab(found, "Scramble", best)
+			self.Due = found
+			self:emit("Reach", found)
+			self:catch()
 			return true
 		end
 		self:cool(Config.Tumble.Cool)
@@ -688,7 +708,17 @@ function Sim.tap(self: Sim): boolean
 	return false
 end
 
+function Sim.catch(self: Sim)
+	local due = self.Due
+	if due and due.S - due.Rear - self.S >= Config.Tumble.Clear then
+		self.Due = nil
+		self.Sure = false
+		self:grab(due, "Scramble", 0)
+	end
+end
+
 function Sim.tumble(self: Sim, why: string)
+	self.Due = nil
 	self.Phase = "Tumble"
 	self.T = 0
 	self.Cool = 0
@@ -723,6 +753,7 @@ function Sim.rescue(self: Sim)
 	mount.V = self.VS + 42
 	mount.Rescue = true
 	mount.Lane = mount.U
+	self.Due = nil
 	self.Rescuer = mount
 	table.insert(self.Herd, mount)
 end
@@ -763,6 +794,8 @@ function Sim.revive(self: Sim)
 	self.T = 0
 	self.VS = 34
 	self.VY = 22
+	self.Due = nil
+	self.Sure = true
 	self:rescue()
 	self:emit("Revive")
 end
@@ -886,7 +919,7 @@ function Sim.herd(self: Sim, dt: number)
 	for index = #self.Herd, 1, -1 do
 		local other = self.Herd[index]
 		if other.Rescue then
-			local want = if self.Phase == "Tumble" then self.VS + (if other.S - other.Rear < self.S - 10 then 48 elseif other.S - other.Rear < self.S + 9 then 9 else 40) else self.Flow
+			local want = if self.Phase == "Tumble" then self.VS + (if other == self.Due or (self.Sure and other == self.Rescuer) then Config.Tumble.Rush elseif other.S - other.Rear < self.S - 10 then 48 elseif other.S - other.Rear < self.S + 9 then 9 else 40) else self.Flow
 			other.V = Util.approach(other.V, want, 9, dt)
 			other.Lane = Util.approach(other.Lane, math.clamp(self.U, other.Lane - 8, other.Lane + 8), 1.2, dt)
 		elseif self:still() then
@@ -1129,8 +1162,16 @@ function Sim.step(self: Sim, dt: number, steer: number)
 				self.Lock = other
 			end
 		end
+		local rescuer = self.Rescuer
+		if self.Sure and not self.Due and rescuer and rescuer.S - rescuer.Rear > self.S - 4 then
+			self.Due = rescuer
+		end
+		if self.Due then
+			self.Lock = self.Due
+			self:catch()
+		end
 		local limit = Config.Tumble.Time
-		if self.Phase == "Tumble" and (self.T > limit or self.Grip <= 0 and self.T > 0.5) then
+		if self.Phase == "Tumble" and not self.Due and not self.Sure and (self.T > limit or self.Grip <= 0 and self.T > 0.5) then
 			self:over(if self.Grip <= 0 then "Grip" else "Miss")
 		end
 	elseif phase == "Over" and self.Safe and mount then
@@ -1164,6 +1205,7 @@ function Sim.step(self: Sim, dt: number, steer: number)
 	local room = Cart.room(self.Top, self.Big)
 	if room > self.Room then
 		self.Room = room
+		Cart.lift(self.Cart, self.Pack, room)
 		self:emit("Room", room)
 	end
 	local world = Worlds.at(self.S)

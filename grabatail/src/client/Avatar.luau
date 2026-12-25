@@ -142,8 +142,11 @@ function Avatar.body(character: Model): Body?
 		return nil
 	end
 	local joints = Pose.joints(character)
-	local body: Body = { Joints = joints, Own = Pose.own(joints), Root = root }
-	bodies[character] = body
+	local own = Pose.own(joints)
+	local body: Body = { Joints = joints, Own = own, Root = root }
+	if own then
+		bodies[character] = body
+	end
 	return body
 end
 

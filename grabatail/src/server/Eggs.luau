@@ -63,8 +63,8 @@ end
 function Eggs.give(player: Player, profile: Data.Profile, pet: Catch.Pet, key: string)
 	profile.NextId += 1
 	local new = Runs.own(player, pet.Name, pet.Variant)
-	local how, sold = Pens.add(player, pet)
-	Tell.to(player, "Hatched", { Pet = pet, How = how, Sold = sold, New = new, Pack = key })
+	local how = Pens.add(player, pet)
+	Tell.to(player, "Hatched", { Pet = pet, How = how, New = new, Pack = key })
 	Pens.changed(player)
 	Runs.stats(player)
 	News.catch(player, pet, 8)

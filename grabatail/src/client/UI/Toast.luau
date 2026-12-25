@@ -6,6 +6,7 @@ local Catch = require(Shared.Catch)
 local Audio = require(script.Parent.Parent.Sound)
 local Chat = require(script.Parent.Parent.Chat)
 local Net = require(script.Parent.Parent.Net)
+local Store = require(script.Parent.Parent.Store)
 local Banner = require(script.Parent.Banner)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
@@ -47,7 +48,7 @@ local function later(text: string, bad: boolean?)
 		return
 	end
 	task.spawn(function()
-		while Reveal.shown() do
+		while Reveal.shown() or Store.Running do
 			task.wait(0.2)
 		end
 		task.wait(0.4)
@@ -61,7 +62,7 @@ local function later(text: string, bad: boolean?)
 end
 
 function Toast.say(text: string, bad: boolean?)
-	if Reveal.shown() then
+	if Reveal.shown() or (Store.Running and not bad) then
 		later(text, bad)
 		return
 	end

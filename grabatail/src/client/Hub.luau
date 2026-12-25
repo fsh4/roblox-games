@@ -40,7 +40,9 @@ local Stage = require(script.Parent.Stage)
 local Store = require(script.Parent.Store)
 local Eggs = require(script.Parent.UI.Eggs)
 local Events = require(script.Parent.UI.Events)
+local Full = require(script.Parent.UI.Full)
 local Goal = require(script.Parent.UI.Goal)
+local Haul = require(script.Parent.UI.Haul)
 local Menu = require(script.Parent.UI.Menu)
 local Kit = require(script.Parent.UI.Kit)
 local Modal = require(script.Parent.UI.Modal)
@@ -451,6 +453,7 @@ local function arrive(result: any, world: number, guest: boolean)
 	local list = Crate.sift(result.List)
 	if #list == 0 then
 		rest()
+		Haul.show(result.List, {})
 		Result.show(result, world, false)
 		Run.music()
 		return
@@ -480,6 +483,7 @@ end
 local function late(list: { any })
 	local rows = Crate.sift(list)
 	if #rows == 0 then
+		Toast.say(#list .. (if #list == 1 then " animal" else " animals") .. " came home")
 		return
 	end
 	for _, row in list do
@@ -594,6 +598,7 @@ function Hub.start()
 	Riders.Join = Run.follow
 	Run.Arrive = arrive
 	Run.Busy = Crate.busy
+	Run.Full = Full.stop
 	Run.Late = late
 	Run.Tidy = tidy
 	Run.Held = function()
@@ -622,6 +627,9 @@ function Hub.start()
 		end
 	end)
 	table.insert(Run.Changed, function(state)
+		if state == "Hub" then
+			Full.home()
+		end
 		if state ~= "Hub" then
 			Gym.stop()
 			Guide.hide()

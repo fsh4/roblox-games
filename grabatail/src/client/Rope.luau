@@ -60,7 +60,7 @@ function Rope.draw(self: Rope, from: Vector3, to: Vector3, sag: number, dt: numb
 	self.Wave += dt * 14
 	local gap = to - from
 	local far = gap.Magnitude
-	local long = far / COUNT + 0.3
+	local long = math.sqrt(far * far + 7 * sag * sag) / COUNT + 0.42
 	local knob = tuft or 1
 	if math.abs(long - self.Long) > 0.12 or knob ~= self.Tuft then
 		self.Long, self.Tuft = long, knob

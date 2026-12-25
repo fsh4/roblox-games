@@ -4,7 +4,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
-local Config = require(Shared.Config)
 local Fuse = require(Shared.Fuse)
 local Grip = require(Shared.Grip)
 local Layout = require(Shared.Pens)
@@ -172,7 +171,7 @@ local function move(pet: Catch.Pet)
 				Toast.say(Catch.title(low) .. " went to the barn")
 			end
 		end
-	elseif barn >= Config.Pen.Keep then
+	elseif barn >= Layout.hold(profile.Slots) then
 		Audio.play("No")
 		Toast.say("Your barn is full! Sell some animals", true)
 		return
@@ -275,8 +274,9 @@ fill = function()
 		})
 	end
 	penText.Text = "Pen " .. placed .. "/" .. profile.Slots
-	barnText.Text = "Barn " .. barn .. "/" .. Config.Pen.Keep
-	barnText.TextColor3 = if barn >= Config.Pen.Keep then HOT elseif barn >= Config.Pen.Keep * 0.8 then Theme.Gold else Theme.White
+	local most = Layout.hold(profile.Slots)
+	barnText.Text = "Barn " .. barn .. "/" .. most
+	barnText.TextColor3 = if barn >= most then HOT elseif barn >= most * 0.8 then Theme.Gold else Theme.White
 	rate.Text = Cards.rate(profile.Income)
 	local price = Layout.price(profile.Slots)
 	spotButton.Root.Visible = price ~= nil and not selling

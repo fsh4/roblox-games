@@ -331,3 +331,19 @@ Owner: list the biggest shortcomings seen in the clips and fix them without brea
 | Small things | No "Golden Golden Poodle", grip hint only when the player is too weak, text in an empty admin log, cover sizes itself from its own gui |
 
 Colours that cover more than 1% of the screen: Meadow 22 to 13..18 (depends on what runs past), lobby paw view 25 to 21, plaza 21 to 17. The other zones moved less than the noise between two frames.
+
+## Version 30 (place version NN)
+Owner: player reviews ("way too much happens at once", wasted revive, confusing start, hydra hides the target, tail disconnects) and own wishes (all tamed animals shown, no auto sell, zone and swap balance, lobby speed 21.5, slow motion at a rare swap, text size on some devices).
+
+| Problem | Cause | Change |
+|---|---|---|
+| Tail disconnects | A save in the air grabbed an animal whose tail was still behind the hands (27 of 45 saves in `tools/sim/grip.luau`) | `Sim.Due`: the animal runs past first, then `Sim.catch` grabs. 0 of 51 now. Rope pieces overlap (`Rope.draw`) |
+| Revive wasted | After the revive a second press was needed, without a hint | `Sim.Sure`: the rescuer is grabbed by itself. First falls are slowed (`Run` slow, `FALLS`), hint "Tap / Space / A", pointer on the button |
+| Big animal hides the target | Camera ignored natural height | `Run.lead` rises, `covers` fades the mount to half, target shines through (`Marks`) |
+| Too much at once | Banners, toasts, three name tags, thief, buck and chaser could overlap | News waits until the ride is over, one name tag, one special event at a time, smaller shakes, less confetti, words do not chase each other |
+| Start confusing | Lessons only in the first ride | "Grip is low" hint in the first 6 rides, `UI/Help` (Settings, How to play) |
+| Tamed animals missing | Trailer had fixed room and the weakest were sold | Everything tamed comes home (`Cart.stow`, `Sim.Pack`), `UI/Haul` shows all of them |
+| Auto sell | | `Pens.Keep` storage, at the limit the player chooses (`UI/Full`): sell weak ones, choose, or bigger pen. The ride starts again when there is room. Nothing is sold alone |
+| Text and UI size | Device text size setting made text grow inside fixed boxes | `UI/TextLock` |
+| Balance | | `Config.Swap`: a swap gives back at most 55% of the missing grip (perfect 75%, new animal 72%). Full bar only by luck: 5%, perfect 12%, and only when more than 35% is missing. Zone drain 13 to 20% up, speed 8% lower, slower ramp |
+| Rare leap | | `Dive`: 1.2 s slow motion, camera closer, sound and stars in the colour of the animal. Legendary and up or a very rare variant, at most every 14 s |

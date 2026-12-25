@@ -39,23 +39,51 @@ local function ride(top, how, picks, extra)
 end
 local crates = pa.Crates
 local list, was = ride(1500, "Home", { 1, 2, 3 })
-check("one cart before Savanna", #list == 1 and list[1].Pet.Name == was.Log[1].Name and pa.Crates == crates + 1, #list)
-list, was = ride(8700, "Home", { 1, 3, 4, 2 })
-check("three carts from 8,500 m", #list == 3 and la.Result[1].Safe == true, #list)
-check("the crates go from common to rare", #list == 3 and list[1].Pet.Odds <= list[2].Pet.Odds and list[2].Pet.Odds <= list[3].Pet.Odds and la.Result[1].Catch.Pet.Id == list[3].Pet.Id)
-list, was = ride(8700, "Fall", { 1, 2, 3 })
-local worth = 0
-for k = 1, 3 do
-	worth = math.max(worth, Cart.worth(was.Log[k].Name, was.Log[k].Variant))
+local function lucky(rows)
+	local count = 0
+	for _, item in rows do
+		count += if item.Count then 1 else 0
+	end
+	return count
 end
-check("a fall keeps only the best", #list == 1 and Cart.worth(list[1].Pet.Name, 1) * 1 <= worth and Animals.ByName[list[1].Pet.Name].Income * 1 > 0, #list)
+check("everything tamed comes home, one as a crate", #list == 3 and lucky(list) == 1 and pa.Crates == crates + 1, #list)
+list, was = ride(8700, "Home", { 1, 3, 4, 2 })
+check("three crates from 8,500 m, the rest as they are", #list == 4 and lucky(list) == 3 and la.Result[1].Safe == true, #list)
+check("the crates go from common to rare", list[1].Pet.Odds <= list[2].Pet.Odds and list[3].Pet.Odds <= list[4].Pet.Odds and la.Result[1].Catch.Pet.Id == list[4].Pet.Id)
+list, was = ride(8700, "Fall", { 1, 2, 3 })
+check("a fall brings all of them, one as a crate", #list == 3 and lucky(list) == 1, #list)
 list, was = ride(8700, "Home", { 9, 9, "x", 1, 1, 3500 })
-check("animals never held are refused", #list == 1 and list[1].Pet.Name == was.Held.Name, #list)
+check("animals never held are refused", #list == 1 and list[1].Pet.Name == was.Log[1].Name, #list)
 list, was = ride(1500, "Fall", {}, 0)
 check("nothing tamed gives the animal in hand", #list == 1 and list[1].Pet.Name == was.Held.Name)
 check("a look is certain by the third run", pa.Shiny == true)
+local before = #pa.Pets
+pa.Slots = 6
+for k = 1, 70 do
+	table.insert(pa.Pets, { Id = 5000 + k, Name = "Pig", Variant = 1, Size = 1, Odds = 8, Barn = true })
+end
+local coins, owned = pa.Coins, #pa.Pets
+local barn = 0
+for _, pet in pa.Pets do
+	barn += if pet.Barn then 1 else 0
+end
+if barn < 75 then
+	list = ride(1500, "Home", { 1, 2 })
+	check("a full barn never sells or loses", #pa.Pets == owned + 2 and #list == 2, #pa.Pets - owned)
+end
+for k = 1, 10 do
+	table.insert(pa.Pets, { Id = 5100 + k, Name = "Pig", Variant = 1, Size = 1, Odds = 8, Barn = true })
+end
+act(a, "Start", 1)
+check("no ride while the barn overflows", Runs.Live[a] == nil)
+for index = #pa.Pets, 1, -1 do
+	if pa.Pets[index].Id > 5000 then
+		table.remove(pa.Pets, index)
+	end
+end
 pa.Crates = 9
 list = ride(1500, "Home", { 1 })
+list = { list[#list] }
 check("every tenth crate has double luck", list[1].Count.Tenth == true and math.abs(Catch.luck(list[1].Count) - list[1].Luck) < 1e-6 and pa.Crates == 10)
 
 local trained = pa.Trained

@@ -9,6 +9,7 @@ local Net = require(script.Parent.Net)
 local Signs = require(script.Parent.Signs)
 local Icons = require(script.Parent.UI.Icons)
 local Kit = require(script.Parent.UI.Kit)
+local TextLock = require(script.Parent.UI.TextLock)
 local Theme = require(script.Parent.UI.Theme)
 
 local Board = {}
@@ -34,6 +35,7 @@ local kinds = {
 local function label(parent: Instance, text: string, size: number, color: Color3, at: UDim2, box: UDim2, x: Enum.TextXAlignment): TextLabel
 	local item = Kit.new("TextLabel", { Text = text, FontFace = Theme.Title, TextSize = size * 1.12, TextColor3 = color, TextXAlignment = x, TextTruncate = Enum.TextTruncate.AtEnd, Position = at, Size = box, ZIndex = 3, Parent = parent })
 	Kit.new("UIStroke", { Color = Theme.Ink, Thickness = size * 0.12, LineJoinMode = Enum.LineJoinMode.Bevel, Parent = item })
+	TextLock.keep(item)
 	return item
 end
 

@@ -15,7 +15,7 @@ local Track = require(script.Parent.Track)
 local Pens = {}
 local owners: { [number]: Player } = {}
 local COOL = 0.12
-local MANY = 120
+local MANY = 220
 local acted: { [Player]: number } = {}
 
 local function view(player: Player): { any }?
@@ -97,14 +97,13 @@ local function quick(player: Player): boolean
 	return true
 end
 
-function Pens.add(player: Player, pet: Catch.Pet): (string, number)
+function Pens.add(player: Player, pet: Catch.Pet): string
 	local profile = Data.get(player)
 	if not profile then
-		return "None", 0
+		return "None"
 	end
 	Money.settle(player)
-	local barn = #profile.Pets - placed(profile)
-	local how, sold = "Pen", 0
+	local how = "Pen"
 	if placed(profile) >= profile.Slots then
 		local low = weakest(profile, false)
 		if low and Catch.income(low) < Catch.income(pet) then
@@ -114,25 +113,11 @@ function Pens.add(player: Player, pet: Catch.Pet): (string, number)
 			pet.Barn = true
 			how = "Barn"
 		end
-		if barn >= Config.Pen.Keep then
-			local worst = weakest(profile, true)
-			if worst and (not pet.Barn or Catch.income(worst) < Catch.income(pet)) then
-				local _, index = find(profile, worst.Id)
-				table.remove(profile.Pets, index)
-				sold = Catch.price(worst)
-			elseif pet.Barn then
-				sold = Catch.price(pet)
-				how = "Sold"
-			end
-			profile.Coins += sold
-		end
 	end
-	if how ~= "Sold" then
-		table.insert(profile.Pets, pet)
-	end
+	table.insert(profile.Pets, pet)
 	profile.Caught += 1
 	profile.Luckiest = math.max(profile.Luckiest, pet.Odds)
-	return how, sold
+	return how
 end
 
 function Pens.away(player: Player): number
@@ -212,7 +197,7 @@ function Pens.start()
 		end
 		local pet = find(profile, id)
 		local inside = placed(profile)
-		if not pet or (pet.Barn == true) == barn or (barn and #profile.Pets - inside >= Config.Pen.Keep) then
+		if not pet or (pet.Barn == true) == barn or (barn and #profile.Pets - inside >= Layout.hold(profile.Slots)) then
 			changed(player)
 			return
 		end

@@ -394,6 +394,8 @@ local function color(c)
 	return { c.R, c.G, c.B }
 end
 
+local LARGE = require("@lune/process").env.LARGE_TEXT ~= nil
+local NOLOCK = require("@lune/process").env.NOLOCK ~= nil
 local function dumpGui(item)
 	local class = item.ClassName
 	if class == "BillboardGui" then
@@ -423,6 +425,16 @@ local function dumpGui(item)
 	if class == "TextLabel" or class == "TextButton" or class == "TextBox" then
 		out.x = if class == "TextBox" and item.Text == "" then item.PlaceholderText else item.Text
 		out.f = item.TextSize
+		if LARGE and not item.TextScaled then
+			local k, up = 1, item
+			while up and up:IsA("GuiObject") do
+				local own = up:FindFirstChildOfClass("UIScale")
+				k *= if own then own.Scale else 1
+				up = up.Parent
+			end
+			local limit = item:FindFirstChildOfClass("UITextSizeConstraint")
+			out.f = math.min(item.TextSize * k + 13, if limit and not NOLOCK then limit.MaxTextSize else 1000) / k
+		end
 		out.tc = color(item.TextColor3)
 		out.tt = item.TextTransparency
 		out.xa = item.TextXAlignment.Name
@@ -564,6 +576,15 @@ function World.snapshot(name, player, options)
 	local function mine(item)
 		local owner = Engine.data(item).owner
 		return owner == nil or player == nil or owner == player
+	end
+	if LARGE and player then
+		local home = player:FindFirstChildOfClass("PlayerGui")
+		for _, row in table.clone(Engine.signal(home, "DescendantAdded").list) do
+			for _, item in home:GetDescendants() do
+				Engine.in_(World.Clients[player], row.fn, item)
+			end
+		end
+		World.run(1 / 30)
 	end
 	if player and options.cf then
 		camera.CFrame = options.cf

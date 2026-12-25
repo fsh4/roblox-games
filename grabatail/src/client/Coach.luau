@@ -9,7 +9,7 @@ local Hud = require(script.Parent.UI.Hud)
 local Pointer = require(script.Parent.UI.Pointer)
 
 local Coach = {}
-local AIMS, STUCK = 3, 2.6
+local AIMS, FALLS, STUCK = 3, 12, 2.6
 local STEERED, STEER_MOST, HOME_MOST = 0.7, 4.5, 8
 local TAP, THUMB, KEYS = UDim2.fromScale(0.61, 0.7), UDim2.fromScale(0.2, 0.76), UDim2.fromScale(0.5, 0.74)
 
@@ -43,6 +43,9 @@ function Coach.step(self: Sim.Sim, lesson: number, runs: number, dt: number)
 		else
 			Pointer.set({ At = TAP, Beat = math.abs(self.Swing) < Swing.Perfect }, "Aim")
 		end
+		return
+	elseif self.Phase == "Tumble" and self.Lock and not self.Due and runs < FALLS then
+		Pointer.set(leap(), "Catch")
 		return
 	elseif runs > 1 or self.Phase == "Over" or self.Phase == "Tumble" then
 		Pointer.set(nil)

@@ -16,8 +16,11 @@ local list: { Slot } = {}
 local PINK, WAIT = Color3.fromHex("ff6fb5"), Color3.fromHex("5d6078")
 local BASE = #Config.Cart.Slots
 local COUNT = BASE + 1
+local more: TextLabel
+local packed = 0
 
 function Slots.build(parent: Instance, y: number)
+	more = Kit.text(parent, { Text = "", Size = 44, Color = Theme.Cash, X = Enum.TextXAlignment.Right, At = UDim2.new(0, 0, 0, y + SIZE + 10), Box = UDim2.new(1, -8, 0, 46), Z = 4, Name = "More" })
 	for index = 1, COUNT do
 		local card = Kit.card(parent, WAIT, 18, 5, { Name = "Slot" .. index, Size = UDim2.fromOffset(SIZE, SIZE), AnchorPoint = Vector2.new(1, 0), ZIndex = 3 })
 		card.Position = UDim2.new(1, -(BASE - index) * (SIZE + GAP) - 4, 0, y)
@@ -58,7 +61,20 @@ function Slots.reset()
 	end
 end
 
+local function rest(count: number)
+	if count == packed then
+		return
+	end
+	local grew = count > packed
+	packed = count
+	more.Text = if count > 0 then "+" .. count .. " coming home" else ""
+	if grew then
+		Kit.pop(more, 1.25, 0.25)
+	end
+end
+
 function Slots.live(sim: any)
+	rest(#sim.Pack)
 	local more = if sim.Big then 1 else 0
 	if list[COUNT].Root.Visible ~= sim.Big then
 		for index, slot in list do

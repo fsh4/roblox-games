@@ -24,6 +24,7 @@ local Weather = require(folder.Weather)
 local Menu = require(folder.UI.Menu)
 local Modal = require(folder.UI.Modal)
 local Result = require(folder.UI.Result)
+require(folder.UI.TextLock)
 local Toast = require(folder.UI.Toast)
 
 Report.start()

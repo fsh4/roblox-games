@@ -13,7 +13,7 @@ local Cards = require(script.Parent.UI.Cards)
 local Icons = require(script.Parent.UI.Icons)
 local Theme = require(script.Parent.UI.Theme)
 
-local Marks = { Tags = 3 }
+local Marks = { Tags = 1 }
 local away = CFrame.new(0, -4000, 0)
 local LIME, CREAM, GOLD, RED = Util.hex("a6f24a"), Util.hex("ffffff"), Util.hex("ffb02e"), Util.hex("ff5a4a")
 local clock = 0
@@ -93,7 +93,7 @@ local function dim()
 	end
 end
 
-function Marks.target(beast: any, ok: boolean, sweet: boolean, power: number?, max: number?, dt: number, plain: boolean?)
+function Marks.target(beast: any, ok: boolean, sweet: boolean, power: number?, max: number?, dt: number, plain: boolean?, behind: boolean?)
 	if not beast then
 		dim()
 		arrow.Enabled = false
@@ -110,6 +110,10 @@ function Marks.target(beast: any, ok: boolean, sweet: boolean, power: number?, m
 		glow.Enabled = true
 	end
 	flash = math.max(0, flash - dt * 5)
+	local depth = if behind then Enum.HighlightDepthMode.AlwaysOnTop else Enum.HighlightDepthMode.Occluded
+	if glow.DepthMode ~= depth then
+		glow.DepthMode = depth
+	end
 	local color = if not ok then CREAM elseif sweet then LIME else GOLD
 	glow.FillColor, glow.OutlineColor = color, color
 	glow.FillTransparency = (if ok then 0.66 + math.sin(clock * 8) * 0.08 else 0.85) - flash * 0.4

@@ -29,13 +29,23 @@ for seed = from, to do
 		p.treat = if run == 4 then 6 else nil
 		local sim = Play.run(run * 37 + seed * 1013, skill, p, start, run == 1)
 		local safe = rng:NextNumber() < 0.45 and sim.Top - start > Config.Home.Metres
-		local list = sim.Cart
+		local list, plains = sim.Cart, sim.Pack
 		if #list == 0 then
 			list = { Cart.cargo(0, sim.Last.Name, sim.Last.Variant, sim.Last.World) }
 		elseif not safe then
-			list = { list[Cart.best(list)] }
+			local top = Cart.best(list)
+			for index, cargo in list do
+				if index ~= top then
+					table.insert(plains, cargo)
+				end
+			end
+			list = { list[top] }
 		end
 		local train = if run > 2 then 15 else 0
+		for index, cargo in plains do
+			local pet = { Id = 200000 + run * 20 + index, Name = cargo.Name, Variant = cargo.Variant, Size = cargo.Size, Odds = Catch.odds(cargo.Name, cargo.Variant, cargo.Size, cargo.World) }
+			table.insert(p.pets, pet)
+		end
 		local spent = sim.Clock + 20 + #list * 2 + train
 		total += spent
 		local lift = Rebirth.coins(p.births) * (if plain then 1 else Album.coins(p.album))

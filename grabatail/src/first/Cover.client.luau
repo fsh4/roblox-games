@@ -35,6 +35,7 @@ make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = fill })
 local label = make("TextLabel", { Name = "Status", BackgroundTransparency = 1, FontFace = FONT, TextColor3 = WHITE, Text = "Loading", AnchorPoint = Vector2.new(0.5, 0), Parent = stage })
 local skip = make("TextButton", { Name = "Skip", Visible = false, AutoButtonColor = true, BorderSizePixel = 0, BackgroundColor3 = INK, BackgroundTransparency = 0.55, FontFace = FONT, TextColor3 = WHITE, Text = "Skip", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -28, 1, -24), Parent = stage })
 make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = skip })
+local labelCap, skipCap = make("UITextSizeConstraint", { Parent = label }), make("UITextSizeConstraint", { Parent = skip })
 gui.Parent = player:WaitForChild("PlayerGui")
 ReplicatedFirst:RemoveDefaultLoadingScreen()
 task.spawn(function()
@@ -87,11 +88,13 @@ local running = RunService.PreRender:Connect(function(dt)
 	local bar, tall = math.min(w * 0.4, h * 0.85), math.max(10, h * 0.022)
 	track.Size = UDim2.fromOffset(bar, tall)
 	fill.Size = UDim2.new(0, math.max(tall, bar * shown), 1, 0)
-	label.TextSize = math.max(16, h * 0.034)
+	label.TextSize = math.floor(math.max(16, h * 0.034))
+	labelCap.MaxTextSize = label.TextSize
 	label.Size = UDim2.fromOffset(bar, label.TextSize * 1.2)
 	label.Position = UDim2.new(0.5, 0, 0.76, tall * 1.3)
 	label.Text = "Loading " .. math.floor(shown * 100 + 0.5) .. "%"
-	skip.TextSize = math.max(16, h * 0.032)
+	skip.TextSize = math.floor(math.max(16, h * 0.032))
+	skipCap.MaxTextSize = skip.TextSize
 	skip.Size = UDim2.fromOffset(math.max(88, skip.TextSize * 4), math.max(44, skip.TextSize * 1.9))
 	skip.Visible = asked ~= nil and value < 1 and os.clock() - asked > SKIP
 	local slide = (t * DRIFT) % TILE

@@ -39,6 +39,24 @@ function Cart.least(list: { Cargo }): number
 	return at
 end
 
+function Cart.stow(cart: { Cargo }, pack: { Cargo }, room: number): Cargo?
+	if #cart <= room then
+		return nil
+	end
+	local out = table.remove(cart, Cart.least(cart)) :: Cargo
+	table.insert(pack, out)
+	if #cart + #pack > Config.Cart.Most then
+		return table.remove(pack, Cart.least(pack))
+	end
+	return nil
+end
+
+function Cart.lift(cart: { Cargo }, pack: { Cargo }, room: number)
+	while #cart < room and #pack > 0 do
+		table.insert(cart, table.remove(pack, Cart.best(pack)) :: Cargo)
+	end
+end
+
 function Cart.best(list: { Cargo }): number
 	local at = 1
 	for index, cargo in list do

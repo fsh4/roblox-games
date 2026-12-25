@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
+local Layout = require(Shared.Pens)
 local Data = require(script.Parent.Data)
 local Ledger = require(script.Parent.Ledger)
 local Money = require(script.Parent.Money)
@@ -93,7 +94,7 @@ end
 
 local function room(side: Side, gain: number): boolean
 	local profile = Data.get(side.Player)
-	return profile ~= nil and #profile.Pets - #side.Ids + gain <= profile.Slots + Config.Pen.Keep
+	return profile ~= nil and #profile.Pets - #side.Ids + gain <= profile.Slots + Layout.hold(profile.Slots)
 end
 
 local function pull(profile: Data.Profile, ids: { number })

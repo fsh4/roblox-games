@@ -15,11 +15,11 @@ local Modal = require(script.Parent.Modal)
 local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
 
-export type Row = { Line: string, Title: string, Icon: string, Color: string, Tag: string?, Foot: string?, Pet: Catch.Pet?, Sound: string?, Rank: number? }
+export type Row = { At: number?, Line: string, Title: string, Icon: string, Color: string, Tag: string?, Foot: string?, Pet: Catch.Pet?, Sound: string?, Rank: number? }
 
 local Banner = { Under = false, Moved = nil :: (() -> ())? }
 local WIDE, HIGH, ART = 700, 124, 176
-local PATIENCE, MOST = 20, 3
+local PATIENCE, MOST, OLD = 20, 3, 75
 local HIDE = UDim2.new(0.5, 0, 0, -250)
 local NIGHT = Color3.new(0, 0, 0)
 
@@ -90,10 +90,16 @@ local function run()
 	busy = true
 	while #queue > 0 do
 		local since = os.clock()
-		while Modal.Current and os.clock() - since < PATIENCE do
+		while Store.Running or (Modal.Current and os.clock() - since < PATIENCE) do
+			if Store.Running then
+				since = os.clock()
+			end
 			task.wait(0.25)
 		end
 		local row = table.remove(queue, 1) :: Row
+		if os.clock() - (row.At or 0) > OLD then
+			continue
+		end
 		fill(row)
 		Audio.play(row.Sound or "Lucky", 1, 0.6)
 		move(true)
@@ -126,6 +132,7 @@ function Banner.show(row: Row)
 		end
 		table.remove(queue, spot)
 	end
+	row.At = os.clock()
 	table.insert(queue, row)
 	task.spawn(run)
 end

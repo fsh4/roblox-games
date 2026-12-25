@@ -344,7 +344,7 @@ end
 
 function Hud.word(text: string, color: string, rank: number?, time: number?)
 	local weight, now = rank or 1, os.clock()
-	if now < word.Till and weight < word.Rank then
+	if now < word.Till and weight < word.Rank or weight < 3 and now < word.Till + 0.6 then
 		return
 	end
 	word.At += 1
@@ -364,6 +364,15 @@ function Hud.word(text: string, color: string, rank: number?, time: number?)
 end
 
 local hintAt = 0
+local hinted = ""
+
+function Hud.hinting(name: string): boolean
+	return hintBox.Visible and hinted == name
+end
+
+function Hud.named(name: string)
+	hinted = name
+end
 
 function Hud.hint(text: string, time: number, high: boolean?)
 	hintAt += 1

@@ -43,6 +43,18 @@ function Pens.grow(slots: number): number
 	return slots + 2 - slots % 2
 end
 
+function Pens.hold(slots: number): number
+	return Config.Pen.Keep + (Pens.level(slots) - 1) * Config.Pen.More
+end
+
+function Pens.stored(pets: { Catch.Pet }): number
+	local count = 0
+	for _, pet in pets do
+		count += if pet.Barn then 1 else 0
+	end
+	return count
+end
+
 function Pens.price(slots: number): number?
 	local price = Config.Pen.Levels[Pens.level(slots) + 1]
 	return if price and slots % 2 == 1 then math.floor(price / 2) else price

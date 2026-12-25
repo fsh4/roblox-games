@@ -12,6 +12,7 @@ local Curio = require(Shared.Curio)
 local Gloves = require(Shared.Gloves)
 local Grip = require(Shared.Grip)
 local Herd = require(Shared.Herd)
+local Layout = require(Shared.Pens)
 local Road = require(Shared.Road)
 local Season = require(Shared.Season)
 local Stampede = require(Shared.Stampede)
@@ -53,6 +54,8 @@ export type Run = {
 	Held: Held,
 	Log: { [number]: Held },
 	Cart: { Cart.Cargo },
+	Pack: { Cart.Cargo },
+	Bare: boolean,
 	Big: boolean,
 	Perfects: number,
 	Safe: boolean,
@@ -138,7 +141,7 @@ local function begin(player: Player, world: number, lead: Player?): Run?
 	local run: Run = {
 		Seed = o.Seed, World = world, Start = o.Start, Luck = o.Luck, At = os.clock(), S = o.Start, Top = o.Start, Coins = 0, Grabs = 0, Hitch = 0, New = {}, Seen = {}, LastGrab = 0,
 		Lead = lead, Joined = 0, Chance = false, Over = false, Pulls = 0, PullAt = 0, Pay = multiplier(player, profile),
-		Held = held, Log = { [0] = held }, Cart = {}, Perfects = 0, Safe = false, First = profile.Runs == 0, Big = player:GetAttribute("Trailer") == true, Crew = 0, Seat = 1, Extra = {}, Cubes = {},
+		Held = held, Log = { [0] = held }, Cart = {}, Pack = {}, Bare = true, Perfects = 0, Safe = false, First = profile.Runs == 0, Big = player:GetAttribute("Trailer") == true, Crew = 0, Seat = 1, Extra = {}, Cubes = {},
 	}
 	live[player] = run
 	for _, fn in Runs.Began do
@@ -197,40 +200,51 @@ end
 
 local function load(run: Run, list: any, now: number)
 	run.Held.Till = now
-	local room = Cart.room(run.Top, run.Big)
+	local most = Config.Cart.Most
 	local cart: { Cart.Cargo } = {}
 	local used: { [number]: boolean } = {}
+	local sure = 0
+	local function put(k: number, log: any)
+		used[k] = true
+		table.insert(cart, Cart.cargo(k, log.Name, log.Variant, log.World, log.Size))
+	end
 	for k, log in run.Log do
 		if log.Sure then
-			used[k] = true
-			local cargo = Cart.cargo(k, log.Name, log.Variant, log.World, log.Size)
-			cargo.Sure = true
-			table.insert(cart, cargo)
+			put(k, log)
+			cart[#cart].Sure = true
+			sure += 1
 		end
 	end
 	if type(list) == "table" then
-		for index = 1, math.min(#list, #Config.Cart.Slots + (if run.Big then 1 else 0)) do
+		for index = 1, math.min(#list, most) do
 			local k = list[index]
 			local log = if type(k) == "number" then run.Log[k] else nil
-			if log and not used[k] and #cart < room and ((log.Till or now) - log.At >= Cart.hold(log.Name, log.Skin or log.Variant) * 0.8 - 0.4 or (run.Safe and log == run.Held)) then
-				used[k] = true
-				table.insert(cart, Cart.cargo(k, log.Name, log.Variant, log.World, log.Size))
+			if log and not used[k] and #cart < most and ((log.Till or now) - log.At >= Cart.hold(log.Name, log.Skin or log.Variant) * 0.8 - 0.4 or (run.Safe and log == run.Held)) then
+				put(k, log)
+			end
+		end
+	else
+		for k, log in run.Log do
+			if not used[k] and (log.Till or now) - log.At >= Cart.hold(log.Name, log.Skin or log.Variant) then
+				put(k, log)
 			end
 		end
 	end
-	if #cart == 0 then
-		local held = run.Held
-		cart[1] = Cart.cargo(held.K, held.Name, held.Variant, held.World, held.Size)
-	elseif not run.Safe and #cart > 1 then
-		local sure = {}
-		for _, cargo in cart do
-			if cargo.Sure then
-				table.insert(sure, cargo)
-			end
-		end
-		cart = if #sure > 0 then sure else { cart[Cart.best(cart)] }
+	run.Bare = #cart == 0
+	if run.Bare then
+		put(run.Held.K, run.Held)
 	end
-	run.Cart = cart
+	table.sort(cart, function(a: Cart.Cargo, b: Cart.Cargo)
+		if (a.Sure == true) ~= (b.Sure == true) then
+			return a.Sure == true
+		end
+		return if a.Worth == b.Worth then a.K < b.K else a.Worth > b.Worth
+	end)
+	local room = math.max(if run.Safe then Cart.room(run.Top, run.Big) else 1, sure)
+	run.Cart, run.Pack = {}, {}
+	for index = 1, math.min(#cart, most) do
+		table.insert(if index <= room then run.Cart else run.Pack, cart[index])
+	end
 end
 
 local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
@@ -239,15 +253,24 @@ local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 	purse.Left = math.min(HOARD, purse.Left + (now - purse.At) / REFILL)
 	purse.At = now
 	caught[player] = purse
-	if purse.Left < 1 then
-		Tell.to(player, "Toast", "Ride a bit longer for a crate!")
-		return nil
-	end
-	purse.Left -= 1
 	if #run.Cart == 0 then
 		load(run, nil, now)
 	end
+	if purse.Left >= 1 then
+		purse.Left -= 1
+	elseif run.Bare then
+		Tell.to(player, "Toast", "Ride a bit longer for a crate!")
+		return nil
+	else
+		table.move(run.Cart, 1, #run.Cart, #run.Pack + 1, run.Pack)
+		run.Cart = {}
+	end
 	local rows: { any } = {}
+	for _, cargo in run.Pack do
+		local pet: Catch.Pet = { Id = profile.NextId, Name = cargo.Name, Variant = cargo.Variant, Size = cargo.Size, Odds = Catch.odds(cargo.Name, cargo.Variant, cargo.Size, cargo.World) }
+		profile.NextId += 1
+		table.insert(rows, { Pet = pet, Luck = 1, How = Pens.add(player, pet), Income = Catch.income(pet) })
+	end
 	local base = Runs.count(player, math.max(run.Top - run.Start, 0), math.min(run.Perfects, run.Grabs), run.Luck.Stampede == true, not run.Safe)
 	table.sort(run.Cart, function(a: Cart.Cargo, b: Cart.Cargo)
 		return a.Worth < b.Worth
@@ -263,13 +286,13 @@ local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 		if pet.Variant > 1 and not run.First then
 			profile.Shiny = true
 		end
-		local how, sold = Pens.add(player, pet)
+		local how = Pens.add(player, pet)
 		if pet.Variant ~= cargo.Variant then
 			learn(player, profile, run, pet.Name, pet.Variant)
 			profile.Grabs -= 1
 		end
 		Track.event(player, "Catch", Animals.ByName[pet.Name].Rarity)
-		table.insert(rows, { Pet = pet, Luck = luck, Count = count, How = how, Sold = sold, Income = Catch.income(pet) })
+		table.insert(rows, { Pet = pet, Luck = luck, Count = count, How = how, Income = Catch.income(pet) })
 	end
 	table.sort(rows, function(a: any, b: any)
 		return a.Pet.Odds < b.Pet.Odds
@@ -427,7 +450,7 @@ end
 function Runs.start()
 	Tell.on("Start", function(player, world: any, seed: any)
 		local profile = Data.get(player)
-		if live[player] or not profile or type(world) ~= "number" or not Worlds.List[world] or (world > 1 and profile.Best < Worlds.List[world].From) then
+		if live[player] or not profile or Layout.stored(profile.Pets) >= Layout.hold(profile.Slots) + Config.Pen.Slack or type(world) ~= "number" or not Worlds.List[world] or (world > 1 and profile.Best < Worlds.List[world].From) then
 			return
 		end
 		local past = older[player]
