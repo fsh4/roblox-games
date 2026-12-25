@@ -11,6 +11,7 @@ local Road = require(Shared.Road)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local World = require(Shared.Data.World)
+local Worlds = require(Shared.Worlds)
 local Assets = require(script.Parent.Assets)
 local Audio = require(script.Parent.Sound)
 local Cosmos = require(script.Parent.Cosmos)
@@ -20,23 +21,28 @@ local Guard = require(script.Parent.Guard)
 local Input = require(script.Parent.Input)
 local Run = require(script.Parent.Run)
 local Sky = require(script.Parent.Sky)
+local Airs = require(script.Parent.Skies.Airs)
 local Bolts = require(script.Parent.Skies.Bolts)
 local Hole = require(script.Parent.Skies.Hole)
+local Lights = require(script.Parent.Skies.Lights)
 local Moods = require(script.Parent.Skies.Moods)
 local Shower = require(script.Parent.Skies.Shower)
 
-type Place = { Lobby: boolean, Road: Road.Road?, S: number }
+type Place = { Lobby: boolean, Road: Road.Road?, S: number, V: number, Zone: string? }
 
+local LOOPS = { "Hum", "Rainfall", "Vortex" }
 local METEOR, STORM, HOLE = 4, 6, 7
 local FLASH, RUMBLE = 0.15, 520
 local Weather = { Kind = 0 }
 local me = Players.LocalPlayer
 local cloud: Part = nil :: any
-local emitter: ParticleEmitter = nil :: any
+local layers: { ParticleEmitter } = {}
 local drip: ParticleEmitter = nil :: any
 local flash: ColorCorrectionEffect = nil :: any
 local loop: string?
-local volume, lit, wait, far, hero = 0, 0, 0, 0, 0
+local lit, wait, far, hero, call = 0, 0, 0, 0, 0
+local levels: { [string]: number } = {}
+local worn = ""
 local HUB, ROAD = Vector3.new(0.34, 0.31, 1).Unit, Vector3.new(-0.56, 0.22, -1).Unit
 local way = HUB
 local late: { { At: number, Do: () -> () } } = {}
@@ -62,9 +68,16 @@ local function build()
 	cloud.CanCollide, cloud.CanTouch, cloud.CanQuery, cloud.CastShadow = false, false, false, false
 	cloud.Transparency = 1
 	cloud.Size = Vector3.new(90, 1, 90)
-	emitter = spray("Air")
-	emitter.EmissionDirection = Enum.NormalId.Bottom
-	emitter.Parent = cloud
+	for index = 1, 2 do
+		local layer = spray("Air" .. index)
+		layer.Parent = cloud
+		layers[index] = layer
+	end
+	for _, zone in Airs do
+		if zone.Loop then
+			table.insert(LOOPS, zone.Loop)
+		end
+	end
 	local floor = cloud:Clone()
 	floor:ClearAllChildren()
 	floor.Name = "Floor"
@@ -88,7 +101,7 @@ local function build()
 	flash.Parent = Lighting
 end
 
-local function dress(air: Moods.Air)
+local function dress(emitter: ParticleEmitter, air: Moods.Air)
 	local half = if Input.Kind == "Touch" then 0.5 else 1
 	local list = {}
 	for index, tone in air.Colors do
@@ -114,9 +127,19 @@ local function dress(air: Moods.Air)
 		NumberSequenceKeypoint.new(0.8, if air.Image == "Drop" then 0.3 else 0.35),
 		NumberSequenceKeypoint.new(1, 1),
 	})
-	drip.Enabled = air.Image == "Drop"
-	drip.Rate = 120 * half
-	cloud.Size = if air.Image == "Drop" then Vector3.new(66, 1, 66) else Vector3.new(130, 36, 130)
+end
+
+local function suit(list: { Moods.Air })
+	local wet = list[1] ~= nil and list[1].Image == "Drop"
+	cloud.Size = if wet then Vector3.new(66, 1, 66) else Vector3.new(100, 30, 170)
+	drip.Rate = if Input.Kind == "Touch" then 60 else 120
+	for index, layer in layers do
+		if list[index] then
+			dress(layer, list[index])
+		else
+			layer.Rate = 0
+		end
+	end
 end
 
 local function here(): Place?
@@ -125,9 +148,9 @@ local function here(): Place?
 	end
 	local sim = Run.now()
 	if Run.State == "Hub" then
-		return { Lobby = true, S = 0 }
+		return { Lobby = true, S = 0, V = 0 }
 	elseif sim and (Run.State == "Run" or Run.State == "Follow") then
-		return { Lobby = false, Road = Run.road(), S = sim.S }
+		return { Lobby = false, Road = Run.road(), S = sim.S, V = sim.VS, Zone = Worlds.List[Worlds.at(math.max(sim.S, 0))].Name }
 	end
 	return nil
 end
@@ -244,8 +267,41 @@ local function change(kind: number)
 	Sky.mood(mood, 2.6)
 	loop = if mood then mood.Loop else nil
 	wait, far, hero = 2.8, 4, if kind == METEOR then 1.6 else 0
-	if mood and mood.Air then
-		dress(mood.Air)
+end
+
+local function wear(place: Place?)
+	local mood = Moods[Weather.Kind]
+	local zone = if place and place.Zone then place.Zone else ""
+	local name = if mood then "mood" .. Weather.Kind else zone
+	if worn ~= name then
+		worn = name
+		suit(if mood and mood.Air then { mood.Air } elseif Airs[zone] then Airs[zone].Air else {})
+	end
+end
+
+local function chat(place: Place, dt: number)
+	local zone = Airs[place.Zone or ""]
+	if not zone or not place.Road then
+		return
+	end
+	call -= dt
+	if call <= 0 then
+		call = zone.Every[1] + math.random() * (zone.Every[2] - zone.Every[1])
+		local side = if math.random() < 0.5 then -1 else 1
+		local at = place.Road:point(place.S + 30 + place.V * 1.2 + math.random(0, 60), side * math.random(60, 110), 8)
+		Audio.at(zone.Calls[math.random(#zone.Calls)], at, 260, zone.Loud, 0.92 + math.random() * 0.16)
+	end
+end
+
+local function loops(name: string?, dt: number)
+	for _, key in LOOPS do
+		local goal = if key == name then 1 else 0
+		local level = levels[key] or 0
+		if level > 0 or goal > 0 then
+			level = Util.approach(level, goal, 1.6, dt)
+			levels[key] = if level < 0.01 and goal == 0 then 0 else level
+			Audio.loop(key, levels[key])
+		end
 	end
 end
 
@@ -257,15 +313,18 @@ local function step(dt: number)
 	if not Cosmos.On and not Crate.On and me:GetAttribute("Loaded") == 1 and kind ~= Weather.Kind then
 		change(kind)
 	end
+	wear(place)
 	local live = place ~= nil and Weather.Kind > 0
 	local eye = Workspace.CurrentCamera.CFrame
-	emitter.Enabled = live and Moods[Weather.Kind] ~= nil and Moods[Weather.Kind].Air ~= nil
+	for _, layer in layers do
+		layer.Enabled = place ~= nil and layer.Rate > 0 and worn ~= ""
+	end
 	drip.Enabled = live and Weather.Kind == STORM
-	if live and place then
+	if place then
 		local wet = Weather.Kind == STORM
 		local flat = eye.LookVector * Vector3.new(1, 0, 1)
 		local floor = if place.Road then place.Road:point(place.S, 0, 0).Y else 0
-		local lead = if place.Road then 46 else 26
+		local lead = if place.Road then if wet then 40 + place.V * 0.6 else 84 + place.V * 0.4 else 26
 		cloud.CFrame = CFrame.new(eye.Position + flat * lead + Vector3.new(0, if wet then 26 else 4, 0));
 		(drip.Parent :: Part).CFrame = CFrame.new(eye.Position.X + flat.X * 34, floor + 0.2, eye.Position.Z + flat.Z * 34)
 		if Weather.Kind == METEOR then
@@ -274,7 +333,10 @@ local function step(dt: number)
 			storm(place, eye, dt)
 		elseif Weather.Kind == HOLE then
 			way = if place.Lobby then HUB else ROAD
-			emitter.Acceleration = way * 15
+			layers[1].Acceleration = way * 15
+		end
+		if not live then
+			chat(place, dt)
 		end
 	end
 	local sucking = live and Weather.Kind == HOLE
@@ -290,14 +352,9 @@ local function step(dt: number)
 			end
 		end
 	end
-	volume = Util.approach(volume, if live and loop then 1 else 0, 1.6, dt)
-	for _, name in { "Hum", "Rainfall", "Vortex" } do
-		if loop == name and volume > 0.01 then
-			Audio.loop(name, volume)
-		else
-			Audio.loop(name, 0)
-		end
-	end
+	local zone = if place and place.Zone then Airs[place.Zone] else nil
+	Lights.step(dt, if zone and not live then zone.Glow else nil, if place then place.Road else nil, if place then place.S else 0, eye)
+	loops(if live and loop then loop elseif zone then zone.Loop else nil, dt)
 	if lit > 0 or flash.Enabled then
 		lit = math.max(0, lit - dt * 0.42)
 		flash.Brightness = lit

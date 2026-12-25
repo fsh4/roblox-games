@@ -307,11 +307,20 @@ end
 World.Trails = {}
 World.Watch = false
 World.Past = {}
+World.Boxes = {}
 function World.run(seconds, rate, each)
 	local dt = 1 / (rate or 30)
 	local stop = Engine.Time + seconds
 	while Engine.Time < stop - 1e-6 do
 		Engine.step(dt)
+		for _, item in World.Boxes do
+			local list = World.Past[item] or {}
+			World.Past[item] = list
+			table.insert(list, { Engine.Time, item.CFrame })
+			if #list > 150 then
+				table.remove(list, 1)
+			end
+		end
 		for _, item in if World.Watch then (if World.Watch == true then game:GetService("Workspace") else World.Watch):GetDescendants() else {} do
 			if (item.Name == "Air" or item.Name == "Low") and item.CFrame.Position.Y > -500 then
 				local list = World.Past[item] or {}
@@ -684,7 +693,7 @@ function World.snapshot(name, player, options)
 	for _, air in airs do
 		local item, home, box = air[1], air[2], air[3]
 		local mean = (item.Lifetime.Min + item.Lifetime.Max) / 2
-		local count = math.min(math.floor(item.Rate * mean + 0.5), 220)
+		local count = math.min(math.floor(item.Rate * mean + 0.5), 700)
 		local face = if item.EmissionDirection.Name == "Bottom" then Vector3.new(0, -1, 0) else Vector3.new(0, 1, 0)
 		for index = 1, count do
 			local frame = home

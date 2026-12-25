@@ -1,40 +1,42 @@
+local process = require("@lune/process")
 local World = require("./world")
-local roblox = require("@lune/roblox")
-local Engine = World.Engine
-World.load("build/game.rbxl", { 1024, 768 }, true)
+local Bot = require("./bot")
+local phone = process.args[2] == "phone"
+local index = tonumber(process.args[1]) or 1
+World.load("build/game.rbxl", if phone then { 844, 390 } else { 1280, 720 }, phone)
 World.boot()
 World.run(0.3)
-local p1 = World.join(1, "Farx")
-World.run(2.5)
-local c1 = World.client(p1)
-local Store, Modal = World.module(c1, "Store"), World.module(c1, "UI.Modal")
-Store.patch({ Runs = 12, Coins = 900 })
-local bad = 0
-local function check(name, ok)
-	print(if ok then "ok  " else "FAIL", name)
-	bad += if ok then 0 else 1
-end
-local function go(x, z, time)
-	local humanoid = p1.Character:FindFirstChildOfClass("Humanoid")
-	Engine.data(humanoid).goal = roblox.Vector3.new(x, 3, z)
-	World.run(time)
-end
+local p = World.join(1, "Farx")
+World.run(5)
+local ctx = World.client(p)
+local bot = Bot.new(ctx, 0.9)
+local Run = bot.Run
+local profile = World.server("Data").get(p)
+profile.Runs, profile.Best, profile.Trained = 9, 70000, 9000000
+World.server("Runs").offer(p)
+local workspace = World.game:GetService("Workspace")
+workspace:SetAttribute("WildKind", 0)
+workspace:SetAttribute("WildTill", workspace:GetServerTimeNow() + 1000)
 World.run(1)
-World.snapshot("z_hub", p1)
-check("nothing open at the start", Modal.Current == nil)
-go(-56, 50, 6)
-check("shop opens by itself", Modal.Current ~= nil)
-World.snapshot("z_shop", p1)
-World.within(c1, Modal.shut)
-World.run(1)
-check("stays shut while standing there", Modal.Current == nil)
-go(-20, 62, 3)
-go(-56, 50, 4)
-check("opens again after leaving", Modal.Current ~= nil)
-World.within(c1, Modal.shut)
-World.run(0.5)
-go(56, 50, 8)
-check("trader opens by itself", Modal.Current ~= nil)
-World.snapshot("z_sell", p1)
-print("failed", bad, "problems", World.problems())
-World.write("build/zones.json")
+World.within(ctx, function()
+	World.module(ctx, "Store").Profile.Runs = 9
+	Run.begin(index)
+end)
+World.run(1.5)
+table.insert(World.Boxes, workspace:FindFirstChild("Weather"))
+World.Watch = workspace:FindFirstChild("Lights") or false
+local t = 0
+World.run(7, 30, function()
+	t += 1 / 30
+	Bot.step(bot, 1 / 30)
+	local sim = Run.now()
+	if sim then
+		sim.Grip = sim.Max
+	end
+	if t > 6.9 then
+		World.snapshot("z" .. index, p)
+		return false
+	end
+end)
+World.write(if phone then "build/mzones" .. index .. ".json" else "build/zones" .. index .. ".json")
+print(index, Run.State, "problems", World.problems())
