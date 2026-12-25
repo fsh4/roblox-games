@@ -70,7 +70,7 @@ local home = {}
 for _, pet in pa.Pets do
 	home[pet.Name] = true
 end
-check("the held animals come home", result.Catch and home[result.Catch.Pet.Name] and #pa.Pets == #result.List and #pa.Pets >= 1 and #pa.Pets <= Config.Cart.Most, #pa.Pets .. " held " .. held.Name)
+check("the held animals come home", result.Catch and home[result.Catch.Pet.Name] and #pa.Pets == #result.List and #pa.Pets >= 1 and #pa.Pets <= Config.Cart.Room, #pa.Pets .. " held " .. held.Name)
 check("a fall never counts as home", result.Safe == false and result.Catch.Count.Fell == true)
 check("the luck shown is the luck rolled", math.abs(Catch.luck(result.Catch.Count) - result.Catch.Luck) < 1e-6)
 send(a, "End", 5000, 5000)

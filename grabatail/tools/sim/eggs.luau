@@ -46,7 +46,7 @@ end
 check("first goal", profile.Goal == 1, profile.Goal)
 send("Goal")
 check("no pay before it is done", profile.Goal == 1 and profile.Coins == 0, profile.Coins)
-profile.Runs = 1
+profile.Runs = 3
 World.server("Shop").send(p)
 World.run(2.5)
 check("goal paid itself", profile.Goal == 2 and profile.Coins > 0, profile.Goal .. " " .. profile.Coins)
@@ -92,7 +92,7 @@ World.snapshot("egg_home", p)
 check("tail learned", profile.Tails.GoldenPoodle ~= nil)
 check("next egg", Store.Profile.Egg.Key == "EggSpotty", Store.Profile.Egg.Key)
 World.run(3)
-check("hatch goal paid", profile.Goal == 3, profile.Goal)
+check("egg goal waits for the crates", profile.Goal == 2, profile.Goal)
 
 send("Hatch", true)
 check("dream sleeps", profile.Egg.Hatched == 1)

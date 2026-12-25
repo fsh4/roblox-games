@@ -3,7 +3,7 @@ local Play = require("./play")
 local args = require("@lune/process").args
 local shared = Play.shared
 local Grip, Worlds, Catch, Cart, Config, Layout, Animals = shared("Grip"), shared("Worlds"), shared("Catch"), shared("Cart"), shared("Config"), shared("Pens"), shared("Animals")
-local Stations = shared("Stations")
+local Stations, Intro = shared("Stations"), shared("Intro")
 local Eggs, Goals, Fuse, Rebirth, Album = shared("Eggs"), shared("Goals"), shared("Fuse"), shared("Rebirth"), shared("Album")
 local born = require("@lune/process").env.NOBIRTH == nil
 local plain = require("@lune/process").env.PLAIN ~= nil
@@ -29,7 +29,7 @@ for seed = from, to do
 		p.treat = if run == 4 then 6 else nil
 		local sim = Play.run(run * 37 + seed * 1013, skill, p, start, run == 1)
 		local safe = rng:NextNumber() < 0.45 and sim.Top - start > Config.Home.Metres
-		local list, plains = sim.Cart, sim.Pack
+		local list, plains = sim.Cart, {}
 		if #list == 0 then
 			list = { Cart.cargo(0, sim.Last.Name, sim.Last.Variant, sim.Last.World) }
 		elseif not safe then
@@ -94,13 +94,16 @@ for seed = from, to do
 			p.coins -= cost
 			p.slots = Layout.grow(p.slots)
 		end
-		while not plain and Eggs.now(egg) and total >= Eggs.now(egg).At do
+		while not plain and run >= Intro.from("Nest") and Eggs.now(egg) and total - (egg.Late or 0) >= Eggs.now(egg).At do
 			local item = Eggs.now(egg)
 			local name, world = Eggs.pick(rng, item, p.best)
 			local pet = Catch.open(rng, 100000 + egg.Hatched, name, 1, world, item.Luck, false, item.Skin)
 			egg.Hatched += 1
 			if egg.First then
 				egg.Step += 1
+			end
+			if not egg.First then
+				egg.Late = total
 			end
 			egg.First = true
 			p.tails[name] = bit32.bor(p.tails[name] or 0, bit32.lshift(1, pet.Variant - 1))

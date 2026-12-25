@@ -9,7 +9,7 @@ Quests.Kinds = {
 	{ Key = "Grabs", Text = "Grab %s tails", Icon = "Hand", Goals = { 20, 35, 60, 90 } },
 	{ Key = "Perfects", Text = "Land %s perfect leaps", Icon = "Target", Goals = { 4, 8, 14, 20 } },
 	{ Key = "Reps", Text = "Do %s pull ups", Icon = "Dumbbell", Goals = { 60, 90, 130, 180 } },
-	{ Key = "Catches", Text = "Bring home %s animals", Icon = "PawHeart", Goals = { 6, 12, 20, 30 } },
+	{ Key = "Catches", Text = "Bring home %s animals", Icon = "PawHeart", Goals = { 3, 6, 10, 16 } },
 	{ Key = "Bubbles", Text = "Pop %s grip bubbles", Icon = "StarGold", Goals = { 3, 5, 7, 9 } },
 } :: { Kind }
 

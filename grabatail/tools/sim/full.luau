@@ -60,7 +60,7 @@ World.within(c1, Run.tap)
 World.run(2.5)
 local sim = Run.now()
 for k, name in { "Lion", "Cow", "Pig", "Zebra" } do
-	table.insert(if k == 1 then sim.Cart else sim.Pack, { K = 900 + k, Name = name, Variant = 1, World = 1, Worth = 50 - k, Size = 1 })
+	table.insert(sim.Cart, { K = 900 + k, Name = name, Variant = 1, World = 1, Worth = 50 - k, Size = 1 })
 end
 World.run(0.6)
 World.snapshot("packed", p1)

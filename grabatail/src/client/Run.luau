@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Cart = require(Shared.Cart)
+local Intro = require(Shared.Intro)
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Rules = require(Shared.Crew)
@@ -52,6 +53,7 @@ local Rifts = require(script.Parent.Rifts)
 local Spare = require(script.Parent.Spare)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.UI.Hud)
+local Keep = require(script.Parent.UI.Keep)
 local Modal = require(script.Parent.UI.Modal)
 local Powers = require(script.Parent.UI.Powers)
 local Result = require(script.Parent.UI.Result)
@@ -89,7 +91,7 @@ local hoof = 0
 local call = 0
 local moan = 0
 local best = 0
-local told = false
+local taught = false
 local broke = false
 local rung: { [Sim.Mount]: boolean } = {}
 local HEAT = { "a6f24a", "ffd23c", "ff5fa2" }
@@ -177,11 +179,9 @@ local function release()
 end
 
 local function aboard(self: Sim.Sim, k: number): boolean
-	for _, list in { self.Cart, self.Pack } do
-		for _, cargo in list do
-			if cargo.K == k then
-				return true
-			end
+	for _, cargo in self.Cart do
+		if cargo.K == k then
+			return true
 		end
 	end
 	return false
@@ -213,8 +213,7 @@ local WORDS: { [string]: { Touch: string, Pad: string, Keys: string, Time: numbe
 	Fall = { Touch = "<y>Tap</y> to grab a <g>tail</g>!", Pad = "Press <y>A</y> to grab a <g>tail</g>!", Keys = "Press <y>Space</y> to grab a <g>tail</g>!", Time = 6 },
 	Low = { Touch = "Grip is low! <y>Tap</y> to swap <g>tails</g>", Pad = "Grip is low! Press <y>A</y> to swap <g>tails</g>", Keys = "Grip is low! Press <y>Space</y> to swap <g>tails</g>", Time = 2.4 },
 	Back = { Touch = "You're back! Hold on to the <g>tail</g>", Pad = "You're back! Hold on to the <g>tail</g>", Keys = "You're back! Hold on to the <g>tail</g>", Time = 2 },
-	Tame = { Touch = "Tamed! It <g>rides</g> in your trailer", Pad = "Tamed! It <g>rides</g> in your trailer", Keys = "Tamed! It <g>rides</g> in your trailer", Time = 3.5 },
-	Home = { Touch = "Tap <y>Home</y> to <g>keep</g> them all", Pad = "Press <y>Y</y> to <g>keep</g> them all", Keys = "Press <y>H</y> to <g>keep</g> them all", Time = 6 },
+	Home = { Touch = "Tap <y>Home</y> to bring them to your <g>pen</g>!", Pad = "Press <y>Y</y> to bring them to your <g>pen</g>!", Keys = "Press <y>H</y> to bring them to your <g>pen</g>!", Time = 6 },
 }
 
 local function hint(kind: string)
@@ -279,7 +278,6 @@ local function handle(self: Sim.Sim, event: { any })
 			Hud.combo(self:multiplier(), self.Combo)
 		end
 		if self.Luck.First then
-			hint("Steer")
 			lesson = 1
 		end
 	elseif kind == "Leap" then
@@ -479,20 +477,16 @@ local function handle(self: Sim.Sim, event: { any })
 	elseif kind == "Tame" then
 		local beast = herd[a]
 		local at = if beast then beast.Core.Position + Vector3.new(0, beast.Tall * 0.5 + 1, 0) else here
-		Audio.play("Tame", 1 + math.min(#self.Cart + #self.Pack, 8) * 0.05)
-		Fx.burst("Heart", at, 6)
-		Fx.burst("Glow", at, 8, "8dff3a")
-		if lesson >= 4 and not told and self.Luck.First then
-			told = true
-			hint("Tame")
-		elseif c and full ~= self then
-			full = self
-			Hud.hint("Trailer full! The <y>" .. Config.Cart.Most .. " best</y> come <g>home</g>", 2.6)
+		if not c or c.K ~= b.K then
+			Audio.play("Tame", 1 + #self.Cart * 0.08)
+			Fx.burst("Heart", at, 6)
+			Fx.burst("Glow", at, 8, "8dff3a")
+			Keep.won(self)
 		end
-	elseif kind == "Room" then
-		Audio.play("Room")
-		Fx.burst("Star", here + Vector3.new(0, 3, 0), 16, "8dff3a")
-		Hud.word("+1 trailer!", "8dff3a", 3, 1.1)
+		if c and full ~= self and Store.Profile.Runs < NEW then
+			full = self
+			Hud.hint("Full! Your <y>" .. self.Room .. " best</y> animals come <g>home</g>", 2.6)
+		end
 	elseif kind == "Rush" then
 		local color = if a.Variant > 1 then Animals.Variants[a.Variant].Color else Rarity.List[a.Info.Rarity].Top
 		Audio.play("Rush")
@@ -627,10 +621,8 @@ local function finish()
 	Curios.clear()
 	local self = sim :: Sim.Sim
 	local keys = {}
-	for _, list in { self.Cart, self.Pack } do
-		for _, cargo in list do
-			table.insert(keys, cargo.K)
-		end
+	for _, cargo in self.Cart do
+		table.insert(keys, cargo.K)
 	end
 	Net.send("End", self.Top, self.Coins, if self.Safe then "Home" else "Fall", keys)
 end
@@ -748,7 +740,14 @@ local function step(dt: number)
 			Guard.run("Event", handle, self, event)
 		end
 	end
-	if lesson == 1 and self.Phase == "Drag" and self.T > 1.4 and self.Lock and math.abs(self.Lock.U - self.U) < 6 then
+	Keep.step(self, Store.Profile.Runs, dt, Hud.under())
+	if lesson == 1 and Keep.On then
+		taught = false
+	elseif lesson == 1 and not taught and self.Phase == "Drag" then
+		taught = true
+		hint("Steer")
+	end
+	if lesson == 1 and not Keep.On and self.Phase == "Drag" and self.T > 1.4 and self.Lock and math.abs(self.Lock.U - self.U) < (if self.T > 6 then 10 else 6) then
 		lesson = 2
 		want = 0.08
 		Audio.muffle(0.6, 0.25)
@@ -1035,7 +1034,8 @@ function Run.begin(index: number, quick: boolean?): boolean
 		falls = if profile.Runs > 12 then FALLS else 0
 		Dive.stop()
 		Coach.reset()
-		best, told, broke = profile.Best, false, false
+		best, taught, broke = profile.Best, false, false
+		Keep.reset()
 		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Big = me:GetAttribute("Trailer") == true, Count = count(profile, offer), Gate = Rebirth.gate(offer.Start, profile.Rebirths or 0, profile.Best) } :: any)
 		sim = s
 		Rifts.reset(r, s.Gate)
@@ -1094,7 +1094,7 @@ function Run.follow(id: number)
 end
 
 function Run.music()
-	Audio.song(if Stampede.at(Workspace:GetServerTimeNow()) then "Stampede" else "Fair")
+	Audio.song(if Intro.on(Store.Profile, "Calm") and Stampede.at(Workspace:GetServerTimeNow()) then "Stampede" else "Fair")
 end
 
 local function arrive()

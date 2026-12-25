@@ -39,7 +39,7 @@ return {
 	Pace = { All = 0.92, Ramp = 3000, Fast = 0.18, Gap = 0.5, Kind = 0.5, Keep = 0.95, Ease = 20, Slack = 0.11 },
 	Luck = { Metre = 1 / 1000, Perfect = 0.05, Friend = 0.1 },
 	Home = { Metres = 300, Wait = 1.5 },
-	Cart = { Hold = { 2.2, 2.7, 3.6, 4.5, 5.2, 6.3, 7.5, 9 }, Most = 10, Skin = { 0, 0.4, 0.9, 1.4, 0.5, 1.1, 2, 1, 1.6, 1.8, 2.4 }, Slots = { 0, 3000, 8500 }, Tenth = 10, Code = 32 },
+	Cart = { Hold = { 2.2, 2.7, 3.6, 4.5, 5.2, 6.3, 7.5, 9 }, Room = 2, Skin = { 0, 0.4, 0.9, 1.4, 0.5, 1.1, 2, 1, 1.6, 1.8, 2.4 }, Tenth = 10, Code = 32 },
 	Train = { Rest = 900, Gain = Stations.Gain, Price = Stations.Price },
 	Rush = { Time = 2, Long = 3, Fast = 0.22, Coins = 1.5 },
 	Powers = { Magnet = 8, Purse = 10, Double = 2, Balloon = 5, Reach = 24 },

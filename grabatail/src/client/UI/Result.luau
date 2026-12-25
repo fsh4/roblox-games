@@ -45,14 +45,14 @@ local function leave(fn: (() -> ())?)
 		end
 	end
 end
-local again = Kit.button(card, { W = 368, H = 168, Paint = "Lime", Text = "Go again", TextSize = 72, At = UDim2.new(1, -30, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Again", Radius = 24, Lip = 12, Line = 6, Shine = 3 }, function()
+local again = Kit.button(card, { W = 368, H = 168, Paint = "Lime", Text = "Go again", TextSize = 72, At = UDim2.new(1, -208, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Again", Radius = 24, Lip = 12, Line = 6, Shine = 3 }, function()
 	leave(function()
 		if Result.Again then
 			Result.Again(world)
 		end
 	end)
 end)
-Kit.button(card, { W = 158, H = 168, Paint = "Blue", Text = "Pen", TextSize = 52, TextAt = UDim2.new(0, 0, 1, -60), TextBox = UDim2.new(1, 0, 0, 54), Icon = "Barn", IconSize = 134, IconAt = UDim2.fromScale(0.5, 0.36), At = UDim2.new(1, -418, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Home", Radius = 24, Lip = 12, Line = 6 }, function()
+Kit.button(card, { W = 158, H = 168, Paint = "Blue", Text = "", Icon = "Home", IconSize = 126, IconAt = UDim2.fromScale(0.5, 0.47), At = UDim2.new(1, -30, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Home", Radius = 24, Lip = 12, Line = 6 }, function()
 	leave(Result.Home)
 end)
 

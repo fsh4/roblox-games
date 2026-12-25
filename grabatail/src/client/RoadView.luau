@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Data = require(Shared.Data.World) :: any
+local Intro = require(Shared.Intro)
 local Road = require(Shared.Road)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
@@ -225,6 +226,9 @@ local function make(road: Road.Road, item: Road.Item): Thing?
 	elseif item.Kind == "Hitch" then
 		return { Item = item, Name = "Hitch", Buddy = Buddy.new(item.Who :: number, extras), Base = base * CFrame.Angles(0, math.pi, 0), Spin = item.S }
 	elseif item.Kind == "Cube" then
+		if not Intro.on(Store.Profile, "Calm") then
+			return nil
+		end
 		local name = item.Name :: string
 		return { Item = item, Name = name, Part = Models.take(name, extras), Base = base * CFrame.new(0, 1.5, 0), Spin = item.S * 0.05 }
 	elseif item.Kind == "Chest" then

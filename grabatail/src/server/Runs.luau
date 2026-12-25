@@ -9,6 +9,7 @@ local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Crew = require(Shared.Crew)
 local Curio = require(Shared.Curio)
+local Intro = require(Shared.Intro)
 local Gloves = require(Shared.Gloves)
 local Grip = require(Shared.Grip)
 local Herd = require(Shared.Herd)
@@ -104,8 +105,9 @@ local function offer(player: Player)
 		return
 	end
 	local list = {}
-	local wild = Stampede.at(workspace:GetServerTimeNow())
-	local luck: Herd.Luck = { Boost = (if player:GetAttribute("Luck") then 2 else 1) * Perks.luck(player), Gold = Runs.gold(), First = profile.Runs == 0, Stampede = wild, Wild = if wild then Stampede.kind(workspace:GetServerTimeNow()) else nil, Treat = if profile.Runs == 3 then 6 else nil, Guest = Season.now(os.time()) }
+	local calm = not Intro.on(profile, "Calm")
+	local wild = not calm and Stampede.at(workspace:GetServerTimeNow())
+	local luck: Herd.Luck = { Boost = (if player:GetAttribute("Luck") then 2 else 1) * Perks.luck(player), Gold = Runs.gold(), First = profile.Runs == 0, Calm = calm, Stampede = wild, Wild = if wild then Stampede.kind(workspace:GetServerTimeNow()) else nil, Treat = if profile.Runs == 3 then 6 else nil, Guest = Season.now(os.time()) }
 	local now = workspace:GetServerTimeNow()
 	if wild and luck.Wild == 4 and showers[player] ~= Stampede.round(now) then
 		luck.Meteor = math.random(16, 30)
@@ -207,7 +209,7 @@ end
 
 local function load(run: Run, list: any, now: number)
 	run.Held.Till = now
-	local most = Config.Cart.Most
+	local most = Cart.room(run.Big)
 	local cart: { Cart.Cargo } = {}
 	local used: { [number]: boolean } = {}
 	local sure = 0
@@ -223,7 +225,7 @@ local function load(run: Run, list: any, now: number)
 		end
 	end
 	if type(list) == "table" then
-		for index = 1, math.min(#list, most) do
+		for index = 1, math.min(#list, 12) do
 			local k = list[index]
 			local log = if type(k) == "number" then run.Log[k] else nil
 			if log and not used[k] and #cart < most and ((log.Till or now) - log.At >= Cart.hold(log.Name, log.Skin or log.Variant) * 0.8 - 0.4 or (run.Safe and log == run.Held)) then
@@ -247,9 +249,9 @@ local function load(run: Run, list: any, now: number)
 		end
 		return if a.Worth == b.Worth then a.K < b.K else a.Worth > b.Worth
 	end)
-	local room = math.max(if run.Safe then Cart.room(run.Top, run.Big) else 1, sure)
+	local room = math.max(if run.Safe then most else 1, sure)
 	run.Cart, run.Pack = {}, {}
-	for index = 1, math.min(#cart, most) do
+	for index = 1, math.min(#cart, math.max(most, sure)) do
 		table.insert(if index <= room then run.Cart else run.Pack, cart[index])
 	end
 end

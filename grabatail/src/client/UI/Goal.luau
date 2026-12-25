@@ -2,8 +2,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Intro = require(Shared.Intro)
+local Rebirth = require(Shared.Rebirth)
 local Rules = require(Shared.Goals)
 local Util = require(Shared.Util)
+local Worlds = require(Shared.Worlds)
 local Audio = require(script.Parent.Parent.Sound)
 local Net = require(script.Parent.Parent.Net)
 local Store = require(script.Parent.Parent.Store)
@@ -38,11 +41,25 @@ press.Activated:Connect(function()
 	end
 end)
 
-local shown, open = 0, false
+local shown, open, line = 0, false, ""
 local wait, busy, asked = 0, 0, 0
 
 local function short(value: number): string
 	return if value >= 10000 then Util.short(value) else Util.comma(value)
+end
+
+local function face(profile: any, goal: Rules.Goal): (string, number, number)
+	local step = if goal.Kind == "Rebirths" then Rebirth.step(profile.Rebirths) else nil
+	if not step or profile.Rebirths >= goal.Need then
+		return goal.Text, math.min(profile.Have or 0, goal.Need), goal.Need
+	end
+	local world, coins = Worlds.List[step.World], Store.coins()
+	if profile.Best < world.From then
+		return "Reach " .. world.Show, math.floor(profile.Best), world.From
+	elseif coins < step.Coins then
+		return "Save " .. Util.short(step.Coins) .. " coins", math.floor(coins), step.Coins
+	end
+	return "You can Rebirth now!", 1, 1
 end
 
 local function draw(profile: any)
@@ -50,21 +67,21 @@ local function draw(profile: any)
 	if not goal then
 		return
 	end
-	local have = math.min(profile.Have or 0, goal.Need)
-	if shown ~= profile.Goal then
-		shown = profile.Goal
+	local text, have, need = face(profile, goal)
+	if shown ~= profile.Goal or line ~= text then
+		shown, line = profile.Goal, text
 		Icons.set(art, goal.Icon)
-		title.Text = goal.Text
+		title.Text = text
 		title.TextColor3 = Theme.White
-		bar.Set(have / goal.Need)
+		bar.Set(have / need)
 		if root.Visible then
 			Kit.pop(root, 0.6)
 		end
 	else
 		bar.Fill.Visible = have > 0
-		Kit.tween(bar.Fill, 0.4, { Size = UDim2.fromScale(math.max(have / goal.Need, 0.02), 1) })
+		Kit.tween(bar.Fill, 0.4, { Size = UDim2.fromScale(math.max(have / need, 0.02), 1) })
 	end
-	count.Text = short(have) .. " / " .. short(goal.Need)
+	count.Text = if need == 1 and goal.Kind == "Rebirths" then "Ready" else short(have) .. " / " .. short(need)
 	prize.Text = "+" .. Util.short(Rules.pay(goal, profile.Income or 0))
 end
 
@@ -84,15 +101,24 @@ end
 
 function Goal.show(on: boolean)
 	local goal = Rules.List[(Store.Profile and Store.Profile.Goal) or 0]
-	open = on and goal ~= nil and Store.Profile.Runs > 0
+	open = on and goal ~= nil and Intro.on(Store.Profile, "Goal") and (goal.Kind ~= "Hatched" or Intro.on(Store.Profile, "Nest"))
 	root.Visible = open
 	wait = REST
 end
 
+local beat = 0
 function Goal.step(dt: number)
 	local profile = Store.Profile
 	if not open or not profile then
 		return
+	end
+	beat += dt
+	if beat > 1 and busy <= 0 then
+		beat = 0
+		local now = Rules.List[profile.Goal or 0]
+		if now and now.Kind == "Rebirths" then
+			draw(profile)
+		end
 	end
 	if busy > 0 then
 		busy -= dt

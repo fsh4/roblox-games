@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
+local Intro = require(Shared.Intro)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Audio = require(script.Parent.Parent.Sound)
@@ -117,7 +118,7 @@ local function run()
 end
 
 function Banner.show(row: Row)
-	if Store.Profile and Store.Profile.Runs == 0 then
+	if Store.Profile and not Intro.on(Store.Profile, "Calm") then
 		return
 	end
 	if #queue >= MOST then

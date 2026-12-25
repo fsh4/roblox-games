@@ -408,3 +408,25 @@ After 24 hours: about 110K m and rebirth 8 of 11. Before: 124K to 141K m.
 | Film screen | Goal, event and news boxes leave the screen while a crate opens or a film plays and come back after it (`Kit.park`) |
 | Fault found | Rift animals had a tail that hung loose under the body when shown as a giant (`Colossus.whole`) |
 | Tests | `tools/sim/zonedots.luau`, `life.luau` runs up to 1440 minutes |
+
+## Version 33 (place version 60)
+Owner: new players say too much happens, they do not know what to do or where pets come from. The nest must not be in the first tutorial, extras come after 1 or 2 rides. The game asked for a Rebirth that was not open yet. The road needs a very clear note: hold the tail, the animal follows, how many fit. Maybe 2 instead of 3 for free players.
+
+Rival check: Escape Tsunami for Brainrots starts with 1 carried item and sells more. Roblox onboarding guide: teach only what the next minute needs, the rest later.
+
+| Part | Change |
+|---|---|
+| Stages (`shared/Intro.luau`, counted in rides) | 0: only the ride. 1: Pen, Road, Shop, Pets. 2: Train and glove lessons, goal chip. 3: nest with the first egg ready, Index, Gift, bigger pen, and from here storms, stampedes, bucking, dust, thief, sleeping animals and Curiosity Blocks. 4: Sell, Quests, better bar, event icons. 5: Trade. Server refuses an egg before ride 3 |
+| Egg ladder | Starts again at the first hatch, so three eggs do not open in a row |
+| First leap | The 4th to 6th animal of the first ride are golden, so the first leap lands on a golden one |
+| Pet lesson | "Your Pig lives in your pen and earns coins!" with the name of the animal just caught |
+| Hold card (`UI/Keep.luau`) | Animal, "Hold its tail to keep it!", a bar that counts the seconds, then "It follows you home!" and "1 of 2 animals" / "That's the max!". Twice in the first ride, once in the second. The leap lesson waits for it |
+| Animals per ride | 2 from the first metre, 3 with Big Trailer. Before: up to 10 came home behind 1 to 3 visible slots, that filled the pen. `Cart.room(big)`, no hidden pack |
+| Rebirth goal (`UI/Goal.luau`) | "Reach City", then "Save 10K coins", and only when it works "You can Rebirth now!". The Rebirth button shows from the City on. The distance bar says "Needs Rebirth N" |
+| Goal order | Crates, glove, egg (was egg first) |
+| Quest | "Bring home" 3, 6, 10, 16 (was 6, 12, 20, 30) |
+| Loading (`Preload.luau`) | The cover waited for 857 meshes (every prop of all zones, every animal of the first zone). Now only for what stands in the lobby, nearest first, 6 lanes instead of 3. Opens 9 s after the save arrives at the latest (was 45), one slow file holds it for 1.2 s at most. Skip after 5 s (was 12). The first zone loads right after. New event `LoadSeconds`: seconds from joining until the lobby opens |
+| Card after a ride | Go again and the way home swapped places, home is only the back arrow |
+| Tests | `tools/sim/start.luau` walks through all stages, `tools/sim/loading.luau` counts what the cover waits for |
+
+Balance, `life.luau`: 2 instead of 10 animals a ride moves the rebirth times by a few minutes at most (first at 6 to 8 min, sixth at 270 to 359 min). First egg at 3.6 min.

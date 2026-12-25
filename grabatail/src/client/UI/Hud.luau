@@ -232,7 +232,7 @@ local function distance(s: number)
 	end
 	if after then
 		track.Set((meters - here.From) / (after.From - here.From))
-		nextText.Text = (if gate == after.From then "Rebirth " .. (after.Rebirth :: number) else after.Show) .. " " .. Util.comma(after.From - meters) .. " m"
+		nextText.Text = (if gate == after.From then "Needs Rebirth " .. (after.Rebirth :: number) else after.Show) .. " " .. Util.comma(after.From - meters) .. " m"
 	elseif here.Long and meters < here.From + here.Long then
 		track.Set((meters - here.From) / here.Long)
 		nextText.Text = "Rift heart " .. Util.comma(here.From + here.Long - meters) .. " m"
@@ -341,6 +341,10 @@ local word = { At = 0, Rank = 0, Till = 0 }
 local pushed = 0
 local function under(rows: number): UDim2
 	return UDim2.new(0.5, 0, 0, 6 + (WORD_AT + pushed + rows * 64) * Kit.size("Hud"))
+end
+
+function Hud.under(): number
+	return under(1).Y.Offset
 end
 
 function Hud.push(down: number)

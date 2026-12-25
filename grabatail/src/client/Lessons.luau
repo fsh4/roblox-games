@@ -2,9 +2,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
 local Config = require(Shared.Config)
 local Data = require(Shared.Data.World) :: any
 local Gloves = require(Shared.Gloves)
+local Intro = require(Shared.Intro)
 local Layout = require(Shared.Pens)
 local Gym = require(script.Parent.Gym)
 local Nest = require(script.Parent.Nest)
@@ -26,6 +28,8 @@ local Lessons = { Reps = 5 }
 local ROAD = Vector3.new(0, 0, 32)
 local CLOSE, FAR = 11, 46
 local RIDES, FRESH, LATE, SOON, PETS = 3, 14, 60, 16, 4
+
+local GATES: { [string]: string } = { Glove = "Shop", Album = "Quests" }
 
 local function place(name: string): Vector3
 	local spot = Data.Hub.spots[name]
@@ -76,7 +80,7 @@ local function wanted(profile: any): (Gloves.Glove?, number)
 end
 
 local function new(profile: any, key: string): boolean
-	return profile.Learn[key] ~= true and profile.Runs > 0 and profile.Runs <= FRESH
+	return profile.Learn[key] ~= true and Intro.on(profile, GATES[key] or key) and profile.Runs <= FRESH
 end
 
 local list: { Lesson } = {
@@ -95,12 +99,13 @@ local list: { Lesson } = {
 	},
 	{
 		Key = "Pet",
-		Long = 4.5,
+		Long = 6,
 		Due = function(profile: any): boolean
 			return profile.Runs == 1 and profile.Income > 0
 		end,
-		Aim = function(): Say
-			return { Text = "Your pet earns <y>coins</y> all the time!", Point = { Item = Menu.find("Coins"), Side = true } }
+		Aim = function(profile: any): Say
+			local pet = profile.Pets[#profile.Pets]
+			return { Text = "Your <p>" .. (if pet then Animals.ByName[pet.Name].Show else "pet") .. "</p> lives in your pen and earns <y>coins</y>!", Point = { Item = Menu.find("Coins"), Side = true } }
 		end,
 	},
 	{
@@ -108,14 +113,14 @@ local list: { Lesson } = {
 		Long = 40,
 		Due = function(profile: any): boolean
 			local left = Eggs.left()
-			return profile.Runs > 0 and not Gym.On and left ~= nil and left < SOON and not profile.Egg.First and Nest.goal() ~= nil
+			return Intro.on(profile, "Nest") and not Gym.On and left ~= nil and left < SOON and not profile.Egg.First and Nest.goal() ~= nil
 		end,
 		Aim = function(_: any, at: Vector3): Say
 			local goal = Nest.goal() :: Vector3
 			if gap(at, goal) < CLOSE then
-				return { Text = "Your first <y>egg</y> is about to <p>hatch</p>!", Point = if Eggs.due() then item("Ask") else nil }
+				return { Text = "Your first <y>egg</y>! A <p>new pet</p> is inside", Point = if Eggs.due() then item("Ask") else nil }
 			end
-			return { Text = "Something moves in your <y>nest</y>!", Goal = goal, Point = if gap(at, goal) > FAR then item("PEN") else nil }
+			return { Text = "A <y>nest</y> with an <p>egg</p> is in your pen!", Goal = goal, Point = if gap(at, goal) > FAR then item("PEN") else nil }
 		end,
 	},
 	{
@@ -248,9 +253,9 @@ local list: { Lesson } = {
 		end,
 		Aim = function(_: any, at: Vector3): Say
 			if string.find(Menu.asks(), "Grab", 1, true) then
-				return { Text = "Go farther to catch <g>rarer pets</g>!", Point = item("Ask") }
+				return { Text = "Ride again! Farther away live <g>rarer pets</g>", Point = item("Ask") }
 			end
-			return { Text = "Go farther to catch <g>rarer pets</g>!", Goal = ROAD, Point = if gap(at, ROAD) > FAR then item("ROAD") else nil }
+			return { Text = "Ride again! Farther away live <g>rarer pets</g>", Goal = ROAD, Point = if gap(at, ROAD) > FAR then item("ROAD") else nil }
 		end,
 	},
 }

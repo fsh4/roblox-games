@@ -8,6 +8,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Road = require(Shared.Road)
+local Intro = require(Shared.Intro)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local World = require(Shared.Data.World)
@@ -27,6 +28,7 @@ local Hole = require(script.Parent.Skies.Hole)
 local Lights = require(script.Parent.Skies.Lights)
 local Moods = require(script.Parent.Skies.Moods)
 local Shower = require(script.Parent.Skies.Shower)
+local Store = require(script.Parent.Store)
 
 type Place = { Lobby: boolean, Road: Road.Road?, S: number, V: number, Zone: string? }
 
@@ -312,7 +314,7 @@ end
 
 local function step(dt: number)
 	local now = Workspace:GetServerTimeNow()
-	local on = Stampede.at(now)
+	local on = Intro.on(Store.Profile, "Calm") and Stampede.at(now)
 	local kind = if on then Stampede.kind(now) else 0
 	local place = here()
 	if not Cosmos.On and not Crate.On and me:GetAttribute("Loaded") == 1 and kind ~= Weather.Kind then

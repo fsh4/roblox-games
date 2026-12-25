@@ -2,20 +2,23 @@
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Worlds = require(Shared.Worlds)
 local Assets = require(script.Parent.Assets)
 local Guard = require(script.Parent.Guard)
+local Net = require(script.Parent.Net)
 local Audio = require(script.Parent.Sound)
 local Vfx = require(script.Parent.Scenes.Vfx) :: any
 local Store = require(script.Parent.Store)
 local Icons = require(script.Parent.UI.Icons)
 
 local Preload = {}
-local LIMIT = 45
-local LANES, LOT = 3, 8
+local LIMIT, LATE = 9, 1.2
+local LANES, LOT, CALM = 6, 6, 3
+local SIGHT = 900
 local BATCH, REST, LOOK, LOOKS = 12, 0.25, 4, 8
 local ART = { "Icons", "Gear", "More", "Extra", "Event", "Gloss", "Gloss2", "Toy", "Stud", "Puff", "Glow", "Shade", "Ring", "Star", "AnimalsN1" }
 local FIRST = { "Click", "Hover", "Open", "Close", "Grab", "Latch", "Swing", "Snore", "Perfect", "Chain", "Yank", "Boost", "Swoosh", "Leap", "Land", "Gallop", "Wind", "Slide", "Coin", "Pig1", "Pig2", "Pig3" }
@@ -61,6 +64,31 @@ local function arts(): ({ any }, { any })
 		end
 	end
 	return first, rest
+end
+
+local function seen(): { any }
+	local camera = Workspace.CurrentCamera
+	local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local eye = if root then root.CFrame.Position elseif camera then camera.CFrame.Position else Vector3.zero
+	local list: { any }, far: { [any]: number } = {}, {}
+	local known: { [string]: any } = {}
+	for _, item in Workspace:GetDescendants() do
+		if item:IsA("MeshPart") and item.MeshId ~= "" then
+			local gap = (item.CFrame.Position - eye).Magnitude
+			local before = known[item.MeshId]
+			if gap < SIGHT and not before then
+				known[item.MeshId] = item
+				far[item] = gap
+				table.insert(list, item)
+			elseif before and gap < far[before] then
+				far[before] = gap
+			end
+		end
+	end
+	table.sort(list, function(a, b)
+		return far[a] < far[b]
+	end)
+	return list
 end
 
 local function mine(): ({ any }, { any })
@@ -146,21 +174,26 @@ local function calm(list: { any })
 	end
 end
 
-local function rush(list: { any })
-	local at, done, busy = 1, 0, LANES
-	for _ = 1, LANES do
+local function rush(list: { any }, show: boolean)
+	local lanes, lot = if show then LANES else CALM, if show then LOT else 1
+	local at, done, busy = 1, 0, lanes
+	local ended: number?
+	for _ = 1, lanes do
 		task.spawn(function()
 			while at <= #list do
 				local from = at
-				at += LOT
-				load(table.move(list, from, math.min(from + LOT - 1, #list), 1, {}))
-				done = math.min(#list, done + LOT)
-				part(0.2 + 0.75 * done / #list)
+				at += lot
+				load(table.move(list, from, math.min(from + lot - 1, #list), 1, {}))
+				done = math.min(#list, done + lot)
+				if show then
+					part(0.2 + 0.75 * done / #list)
+				end
 			end
+			ended = ended or os.clock()
 			busy -= 1
 		end)
 	end
-	while busy > 0 do
+	while busy > 0 and not (ended and os.clock() - ended > LATE) do
 		task.wait()
 	end
 end
@@ -171,33 +204,32 @@ function Preload.start()
 		if not open then
 			open = true
 			part(1)
+			Net.send("Loaded")
 		end
 	end
 	local me = Players.LocalPlayer
 	me:GetAttributeChangedSignal("Skip"):Connect(ready)
-	task.delay(LIMIT, function()
-		while not Store.Profile do
-			task.wait(0.1)
-		end
-		ready()
-	end)
 	task.spawn(function()
 		part(0.1)
 		while not Store.Profile do
 			task.wait(0.05)
 		end
 		part(0.2)
+		task.delay(LIMIT, ready)
+		task.wait(0.2)
 		local first, rest = arts()
 		local pets, looks = mine()
-		for _, list in { props(), world(1), pets } do
-			table.move(list, 1, #list, #first + 1, first)
-		end
+		local near = seen()
+		table.move(near, 1, #near, #first + 1, first)
 		task.spawn(function()
 			load(Audio.warm(FIRST))
 			load(Audio.songs("Fair"))
 		end)
-		rush(first)
+		rush(first, true)
 		ready()
+		for _, list in { pets, world(1), props() } do
+			rush(list, false)
+		end
 		load(Audio.songs("Meadow"))
 		calm(looks)
 		calm(rest)

@@ -41,7 +41,7 @@ pa.Pets, pb.Pets = {}, {}
 act(a, "Gift")
 act(b, "Gift")
 check("VIP daily gift is double", lb.Patch_Won == la.Patch_Won * 2, tostring(la.Patch_Won) .. " " .. tostring(lb.Patch_Won))
-check("trailer room", Cart.room(0) == 1 and Cart.room(0, true) == 2 and Cart.room(9000, true) == 4)
+check("trailer room", Cart.room() == 2 and Cart.room(true) == 3)
 local function ride(player, log)
 	act(player, "Start", 1)
 	World.run(9)
@@ -52,8 +52,9 @@ local function ride(player, log)
 		World.run(0.4)
 	end
 	run.Log[1] = { K = 1, Name = "Cow", Variant = 1, World = 1, At = run.At - 60, Till = run.At - 20 }
+	run.Log[2] = { K = 2, Name = "Horse", Variant = 1, World = 1, At = run.At - 60, Till = run.At - 20 }
 	run.Log[0].At = run.At - 80
-	send(player, "End", 500, 0, "Home", { 0, 1, 1, 0, 1 })
+	send(player, "End", 500, 0, "Home", { 0, 1, 1, 2, 1 })
 	World.run(0.5)
 	local list = log.Result[1].List
 	local crates = 0
@@ -63,9 +64,9 @@ local function ride(player, log)
 	return crates, #list
 end
 local crates, all = ride(a, la)
-check("one crate without the pass, both animals come", crates == 1 and all == 2, crates .. " " .. all)
+check("two animals without the pass", crates == 2 and all == 2, crates .. " " .. all)
 crates, all = ride(b, lb)
-check("two crates with the pass", crates == 2 and all == 2, crates .. " " .. all)
+check("three with the pass", crates == 3 and all == 3, crates .. " " .. all)
 act(a, "Home")
 act(b, "Home")
 local Market = World.game:GetService("MarketplaceService")
@@ -95,13 +96,13 @@ end)
 World.run(4)
 local held = b:FindFirstChildOfClass("PlayerGui"):FindFirstChild("Slot1", true).Parent
 local seen, edge = 0, {}
-for index = 1, 4 do
+for index = 1, 3 do
 	local slot = held["Slot" .. index]
 	if slot.Visible then
 		seen += 1
 		table.insert(edge, slot.Position.X.Offset)
 	end
 end
-check("four trailer slots with the pass", seen == 4 and edge[4] == -4 and edge[1] == -340, table.concat(edge, " "))
+check("three trailer slots with the pass", seen == 3 and edge[3] == -4 and edge[1] == -228, table.concat(edge, " "))
 check("the first two are open", held.Slot2:FindFirstChildWhichIsA("ImageLabel").ImageTransparency ~= nil)
 Suite.finish()

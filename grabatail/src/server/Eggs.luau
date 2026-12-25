@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Rules = require(Shared.Eggs)
+local Intro = require(Shared.Intro)
 local Data = require(script.Parent.Data)
 local News = require(script.Parent.News)
 local Pens = require(script.Parent.Pens)
@@ -73,7 +74,7 @@ end
 local function hatch(player: Player, dream: any)
 	local profile = Data.get(player)
 	local clock = os.clock()
-	if not profile or clock - (acted[player] or -COOL) < COOL or not Eggs.free(player, profile) then
+	if not profile or not Intro.on(profile, "Nest") or clock - (acted[player] or -COOL) < COOL or not Eggs.free(player, profile) then
 		return
 	end
 	acted[player] = clock
@@ -95,6 +96,7 @@ local function hatch(player: Player, dream: any)
 			state.Step += 1
 		else
 			state.First = true
+			state.Play = 0
 			state.Dream = now() + Rules.Sleep
 			Track.step(player, "FirstEgg")
 		end

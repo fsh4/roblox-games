@@ -26,7 +26,7 @@ World.within(c1, Run.tap)
 World.run(3)
 local sim = Run.now()
 local road = sim.Road
-sim.Luck.First = false
+sim.Luck.First, sim.Luck.Calm = false, false
 local Curio = Suite.shared("Curio")
 local real = Curio.roll
 local force = nil

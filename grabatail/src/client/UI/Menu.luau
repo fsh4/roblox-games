@@ -8,8 +8,11 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Config = require(Shared.Config)
 local Gloves = require(Shared.Gloves)
+local Intro = require(Shared.Intro)
 local Layout = require(Shared.Pens)
+local Rises = require(Shared.Rebirth)
 local Util = require(Shared.Util)
+local Worlds = require(Shared.Worlds)
 local Audio = require(script.Parent.Parent.Sound)
 local Input = require(script.Parent.Parent.Input)
 local Store = require(script.Parent.Parent.Store)
@@ -90,9 +93,10 @@ local function flagged(item: Kit.Button): (boolean) -> ()
 	end
 end
 Album.Changed = flagged(bookTile)
-Quests.Changed = flagged(tile("Quests", "Target", "Lime", 1, 0, function()
+local questTile = tile("Quests", "Target", "Lime", 1, 0, function()
 	Quests.open()
-end))
+end)
+Quests.Changed = flagged(questTile)
 local swapTile = tile("Trade", "Swap", "Blue", 1, 1, function()
 	Trade.open()
 end)
@@ -103,7 +107,7 @@ local function gate(loud: boolean)
 	lock.Visible = not on
 	swapTile.Paint(if on then "Blue" else "Grey");
 	(swapTile.Icon :: ImageLabel).ImageTransparency = if on then 0 else 0.35
-	if loud and on and before and Store.Profile and Store.Profile.Runs > 0 then
+	if loud and on and before and Intro.on(Store.Profile, "Trade") then
 		Kit.pop(swapTile.Root, 0.6, 0.4)
 		Audio.play("Room")
 		Toast.say("Trading is open!")
@@ -193,6 +197,19 @@ end
 local hub = false
 local rode = false
 local want: { [Frame]: boolean } = {}
+local function stage(profile: any)
+	bookTile.Root.Visible = Intro.on(profile, "Book")
+	giftTile.Root.Visible = Intro.on(profile, "Gift")
+	questTile.Root.Visible = Intro.on(profile, "Quests")
+	swapTile.Root.Visible = Intro.on(profile, "Trade")
+	local step = Rises.step(0) :: Rises.Step
+	riseTile.Root.Visible = profile.Rebirths > 0 or (Intro.on(profile, "Pen") and profile.Best >= Worlds.List[step.World].From)
+	local sell = Intro.on(profile, "Sell")
+	tabs.SELL.Button.Root.Visible, tabs.SELL.Tail.Visible = sell, sell
+	local scale = top:FindFirstChildOfClass("UIScale")
+	top.Position = UDim2.new(0.5, if sell then 0 else (TAB_W + TAB_GAP) / 2 * (if scale then scale.Scale else 1), 0, 0)
+end
+
 local function show()
 	local on = hub and Modal.Current == nil
 	local fresh = not rode and Store.Profile ~= nil and Store.Profile.Runs == 0
@@ -201,7 +218,7 @@ local function show()
 	for item, open in want do
 		item.Visible = open
 	end
-	Events.show(if on and not fresh then "Hub" elseif hub then "" else Events.Place)
+	Events.show(if on and Intro.on(Store.Profile, "Events") then "Hub" elseif hub then "" else Events.Place)
 	if not on then
 		Menu.ask(nil)
 	end
@@ -355,7 +372,7 @@ function Menu.start()
 		tailText.Text = tostring(count)
 		rateText.Text = if profile.Income > 0 then "+" .. Util.short(profile.Income) .. "/s" else ""
 		giftDot.Visible = profile.Gift.Open
-		swapTile.Root.Visible, riseTile.Root.Visible = profile.Runs >= 3, profile.Runs >= 3
+		stage(profile)
 		if keys.All or keys.Runs then
 			show()
 		end

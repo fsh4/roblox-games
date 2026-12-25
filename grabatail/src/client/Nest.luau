@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Layout = require(Shared.Pens)
+local Intro = require(Shared.Intro)
 local Eggs = require(script.Parent.UI.Eggs)
 local Theme = require(script.Parent.UI.Theme)
 local Fx = require(script.Parent.Fx)
@@ -63,7 +64,7 @@ local function want(order: number): (string, number?)
 	end
 	if order == 1 then
 		local left = Eggs.left()
-		return if left and profile.Runs > 0 then profile.Egg.Key else "", left
+		return if left then profile.Egg.Key else "", left
 	end
 	local left = Eggs.dream()
 	return if left then "EggDream" else "", left
@@ -95,7 +96,7 @@ end
 
 function Nest.step(at: Vector3?, dt: number)
 	local mine = Pen.mine()
-	if mine and mine ~= index then
+	if mine and mine ~= index and Intro.on(Store.Profile, "Nest") then
 		build(mine)
 	end
 	local spot = home

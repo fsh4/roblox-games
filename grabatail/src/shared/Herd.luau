@@ -7,7 +7,7 @@ local Worlds = require(script.Parent.Worlds)
 local Herd = {}
 
 export type Entry = { Name: string, Weight: number, Rank: number }
-export type Luck = { Boost: number, Gold: string?, First: boolean?, Stampede: boolean?, Wild: number?, Treat: number?, Guest: string?, Meteor: number? }
+export type Luck = { Boost: number, Gold: string?, First: boolean?, Calm: boolean?, Stampede: boolean?, Wild: number?, Treat: number?, Guest: string?, Meteor: number? }
 
 local HARD = 0.1
 local BEFORE, AFTER, SECRET, OWN, GUEST, SERPENT = 0.22, 0.05, 1 / 1500, 2.6, 1 / 90, 1 / 900
@@ -113,8 +113,10 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 	local name = draw(if k <= PLAIN then calm[world] else pools[world], rng:NextNumber(), luck.Boost)
 	local rare = rng:NextNumber()
 	local roll = rng:NextNumber()
-	if k <= PLAIN then
-		return name, if luck.First and k == 4 then 2 else 1
+	if luck.First and (k >= 4 and k <= 6 or k == 9 or k == 12) then
+		return name, 2
+	elseif k <= PLAIN then
+		return name, 1
 	end
 	local own = Worlds.List[world].Own
 	if not own then

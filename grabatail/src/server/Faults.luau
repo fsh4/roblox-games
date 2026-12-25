@@ -3,6 +3,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 
 local Tell = require(script.Parent.Tell)
+local Track = require(script.Parent.Track)
 
 local Faults = { List = {} :: { [string]: number } }
 local KEEP, EACH, REST = 40, 8, 60
@@ -46,6 +47,24 @@ function Faults.save()
 end
 
 function Faults.start()
+	local came: { [Player]: number } = {}
+	local function join(player: Player)
+		came[player] = os.clock()
+	end
+	Players.PlayerAdded:Connect(join)
+	for _, player in Players:GetPlayers() do
+		join(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		came[player] = nil
+	end)
+	Tell.on("Loaded", function(player)
+		local since = came[player]
+		if since then
+			came[player] = nil
+			Track.event(player, "LoadSeconds", math.floor((os.clock() - since) * 10 + 0.5) / 10)
+		end
+	end)
 	Tell.on("Fault", function(player, text: any)
 		local used = spent[player] or 0
 		if type(text) == "string" and #text <= 300 and utf8.len(text) and used < EACH then

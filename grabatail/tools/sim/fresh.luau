@@ -67,6 +67,11 @@ World.run(1)
 pb.Best, pb.Runs = 25000, 5
 Data.get(c).Best, Data.get(c).Runs = 25000, 5
 World.within(World.serverContext, function()
+	Runs.offer(b)
+	Runs.offer(c)
+end)
+World.run(0.3)
+World.within(World.serverContext, function()
 	Naps.now()
 end)
 World.run(0.5)

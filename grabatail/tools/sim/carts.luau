@@ -46,12 +46,12 @@ local function lucky(rows)
 	end
 	return count
 end
-check("everything tamed comes home, one as a crate", #list == 3 and lucky(list) == 1 and pa.Crates == crates + 1, #list)
+check("two tamed animals come home as crates", #list == 2 and lucky(list) == 2 and pa.Crates == crates + 2, #list)
 list, was = ride(8700, "Home", { 1, 3, 4, 2 })
-check("three crates from 8,500 m, the rest as they are", #list == 4 and lucky(list) == 3 and la.Result[1].Safe == true, #list)
-check("the crates go from common to rare", list[1].Pet.Odds <= list[2].Pet.Odds and list[3].Pet.Odds <= list[4].Pet.Odds and la.Result[1].Catch.Pet.Id == list[4].Pet.Id)
+check("far away it is still two", #list == 2 and lucky(list) == 2 and la.Result[1].Safe == true, #list)
+check("the crates go from common to rare", list[1].Pet.Odds <= list[2].Pet.Odds and la.Result[1].Catch.Pet.Id == list[2].Pet.Id)
 list, was = ride(8700, "Fall", { 1, 2, 3 })
-check("a fall brings all of them, one as a crate", #list == 3 and lucky(list) == 1, #list)
+check("a fall brings both, one as a crate", #list == 2 and lucky(list) == 1, #list)
 list, was = ride(8700, "Home", { 9, 9, "x", 1, 1, 3500 })
 check("animals never held are refused", #list == 1 and list[1].Pet.Name == was.Log[1].Name, #list)
 list, was = ride(1500, "Fall", {}, 0)

@@ -36,14 +36,22 @@ World.run(4, 60, function()
 end)
 World.run(0.6)
 check("steering is shown", Pointer.on() == "Steer")
+local Keep = World.module(c1, "UI.Keep")
+check("hold the tail is shown", Keep.On)
 World.snapshot("steer", p1)
+World.run(4, 60, function()
+	return #Run.now().Cart == 0
+end)
+World.run(0.3)
+check("the first animal follows", #Run.now().Cart == 1 and Keep.On)
+World.snapshot("follow", p1)
 local waited = 0
 World.run(9, 60, function()
 	waited += 1 / 60
 	return Pointer.on() ~= "Leap"
 end)
 World.run(0.3)
-check("the leap is shown", Pointer.on() == "Leap", string.format("%.1f", waited))
+check("the leap is shown", Pointer.on() == "Leap", string.format("%.1f at animal %d", waited, Run.now().Lock and Run.now().Lock.K or -1))
 World.snapshot("leap", p1)
 World.within(c1, Input.press)
 local gold

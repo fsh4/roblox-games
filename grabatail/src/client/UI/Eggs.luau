@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Intro = require(Shared.Intro)
 local Rarity = require(Shared.Rarity)
 local Rules = require(Shared.Eggs)
 local Util = require(Shared.Util)
@@ -145,7 +146,7 @@ end
 local told = ""
 local function ripe()
 	local key = Eggs.due()
-	if key and key ~= told and Store.Profile and Store.Profile.Runs > 0 then
+	if key and key ~= told and Intro.on(Store.Profile, "Nest") then
 		Toast.say(if key == "EggDream" then "Dream Egg ready! Go to your nest" else "Egg ready! Go to your nest")
 		Audio.play("Quest", 1, 0.6)
 	end

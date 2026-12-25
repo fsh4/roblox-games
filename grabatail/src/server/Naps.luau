@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Config = require(Shared.Config)
+local Intro = require(Shared.Intro)
 local Sim = require(Shared.Sim)
 local Worlds = require(Shared.Worlds)
 local Data = require(script.Parent.Data)
@@ -53,7 +54,7 @@ local function zone(): number?
 	local list: { number } = {}
 	for _, player in Players:GetPlayers() do
 		local profile = Data.get(player)
-		if profile and profile.Runs > 0 then
+		if profile and Intro.on(profile, "Calm") then
 			table.insert(list, Worlds.at(profile.Best))
 		end
 	end
@@ -90,7 +91,7 @@ function Naps.now(): boolean
 	}
 	nap = it
 	for _, run in Runs.Live do
-		if not run.Lead and not run.First then
+		if not run.Lead and not run.Luck.Calm then
 			give(run, it)
 		end
 	end
@@ -109,7 +110,7 @@ function Naps.start()
 	end
 	table.insert(Runs.Began, function(player)
 		local run, it = Runs.Live[player], nap
-		if it and run and not run.Lead and not run.First then
+		if it and run and not run.Lead and not run.Luck.Calm then
 			give(run, it)
 		end
 	end)

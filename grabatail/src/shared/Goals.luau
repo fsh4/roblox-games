@@ -11,9 +11,9 @@ end
 
 Goals.List = {
 	g("Runs", 1, "Grab a tail", "Hand", 100, 0.5),
-	g("Hatched", 1, "Hatch your egg", "EggLucky", 250, 0.5),
+	g("Crates", 3, "Open 3 crates", "Crate", 250, 0.5),
 	g("Gloves", 2, "Buy a new glove", "GloveGarden", 300, 0.5),
-	g("Crates", 3, "Open 3 crates", "Crate", 400, 0.5),
+	g("Hatched", 1, "Hatch your egg", "EggLucky", 400, 0.5),
 	g("Best", 3000, "Reach the City", "Road", 500, 1, 3),
 	g("Slots", 8, "Make your pen bigger", "Barn", 1000, 1),
 	g("Kinds", 7, "Find 7 different tails", "Tails", 1500, 1),

@@ -16,7 +16,7 @@ local STEPS: { Row } = {
 	{ Icon = "Hand", Paint = "Blue", Title = "1. Grab", Say = "%s when the glove is on green" },
 	{ Icon = "Leap", Paint = "Lime", Title = "2. Leap", Say = "%s to swap tails before grip runs out" },
 	{ Icon = "Chance", Paint = "Orange", Title = "3. Fell off?", Say = "%s fast to grab a tail and get back on" },
-	{ Icon = "Home", Paint = "Purple", Title = "4. Go home", Say = "After " .. Config.Home.Metres .. " m, press Home. You keep every animal" },
+	{ Icon = "Home", Paint = "Purple", Title = "4. Go home", Say = "After " .. Config.Home.Metres .. " m, press Home. Your " .. Config.Cart.Room .. " best animals come to your pen" },
 }
 local lines: { TextLabel } = {}
 for index, step in STEPS do

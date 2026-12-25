@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
 local Grip = require(Shared.Grip)
+local Intro = require(Shared.Intro)
 local Data = require(Shared.Data.World) :: any
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
@@ -591,7 +592,7 @@ function Hub.start()
 	Board.start()
 	Menu.Go = go
 	Menu.Ripe = function()
-		return Eggs.due() ~= nil and Store.Profile.Runs > 0
+		return Eggs.due() ~= nil and Intro.on(Store.Profile, "Nest")
 	end
 	Nest.start(folder)
 	Eggs.start()
@@ -649,7 +650,7 @@ function Hub.start()
 		Menu.show(state == "Hub" and ready)
 		Goal.show(state == "Hub" and ready)
 		if state ~= "Hub" then
-			Events.show(if state == "Run" and Store.Profile and Store.Profile.Runs > 0 then "Ride" else "")
+			Events.show(if state == "Run" and Intro.on(Store.Profile, "Events") then "Ride" else "")
 		end
 		Lobby.sound(state == "Hub" or state == "Result")
 		refresh()

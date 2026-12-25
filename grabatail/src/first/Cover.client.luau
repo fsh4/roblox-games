@@ -12,8 +12,8 @@ local INK, WHITE = Color3.fromHex("14202e"), Color3.new(1, 1, 1)
 local TOP, LOW = Color3.fromHex("45b5ff"), Color3.fromHex("2a78e4")
 local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 local TILE, DRIFT = 150, 14
-local SKIP, LAST = 12, 90
-local SETTLE, FRAMES, FADE = 0.4, 12, 0.35
+local SKIP, LAST = 5, 90
+local SETTLE, FRAMES, FADE = 0.15, 6, 0.3
 
 local function make(class: string, props: { [string]: any }): any
 	local item = Instance.new(class)
