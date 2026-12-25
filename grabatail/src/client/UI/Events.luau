@@ -122,8 +122,8 @@ Events.add("Stampede", "EvLucky", function(now)
 	local on, left = Stampede.at(now)
 	local kind = Stampede.Kinds[Stampede.kind(now)]
 	local card: Banner.Row = {
-		Line = if on then "Happening now!" else "Starts in " .. Events.clock(left), Title = kind.Name, Icon = kind.Icon, Color = kind.Color,
-		Tag = kind.Line, Sound = if on then "Bell" else "Click", Rank = 1e12,
+		Line = "Happening now!", Title = kind.Name, Icon = kind.Icon, Color = kind.Color,
+		Tag = kind.Line, Sound = "Bell", Rank = 1e12,
 	}
 	local round = Stampede.round(now)
 	if on and told ~= round and Events.Place ~= "" then
@@ -134,7 +134,10 @@ Events.add("Stampede", "EvLucky", function(now)
 	elseif not on and told == -1 then
 		told = -2
 	end
-	return { On = on, Left = left, Color = kind.Color, Icon = kind.Icon, Card = card }
+	if not on then
+		return nil
+	end
+	return { On = true, Left = left, Color = kind.Color, Icon = kind.Icon, Card = card }
 end)
 
 Events.add("Season", "Reindeer:N", function(now)
@@ -143,7 +146,7 @@ Events.add("Season", "Reindeer:N", function(now)
 		return nil
 	end
 	local left = season.Till - now
-	return { On = false, Left = left, Card = { Line = "Only for " .. Events.clock(left), Title = Animals.title(season.Animal, 1), Icon = Icons.animal(season.Animal, 1), Color = "3aa8ff", Tag = "Limited pet", Rank = 1e12 } }
+	return { On = true, Calm = true, Left = left, Color = "ffffff", Card = { Line = "Only for " .. Events.clock(left), Title = Animals.title(season.Animal, 1), Icon = Icons.animal(season.Animal, 1), Color = "3aa8ff", Tag = "Limited pet", Rank = 1e12 } }
 end)
 
 return Events

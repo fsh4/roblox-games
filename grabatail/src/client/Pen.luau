@@ -25,9 +25,9 @@ type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: Bi
 type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Pets: TextLabel, Count: TextLabel, Levels: TextLabel, Costs: TextLabel, Plate: BillboardGui, Face: ImageLabel, Names: TextLabel, Rates: TextLabel, Call: PenButton.Button?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
 
 local Pen = {}
-local SIGN = Vector3.new(-Layout.Board.x, 9.4, 0)
+local SIGN = CFrame.new(-Layout.Board.x, Layout.Board.y, Layout.Board.z - 0.12)
 Pen.Hide = {} :: { [number]: boolean }
-Pen.Quiet, Pen.Shown = false, true
+Pen.Quiet = false
 Pen.Raise = nil :: (() -> ())?
 local me = Players.LocalPlayer
 local folder = Instance.new("Folder")
@@ -159,14 +159,13 @@ local function name(yard: Yard)
 	end
 	local price = if player == me then Layout.price(yard.Slots) else nil
 	if price then
-		yard.Costs.Text = "Next: " .. Layout.grow(yard.Slots) .. " pets"
-		local call = PenButton.new(Layout.at(yard.Index) * SIGN, yard.Folder, function()
+		yard.Levels.Text, yard.Costs.Text = "", ""
+		local call = PenButton.new(Layout.at(yard.Index) * SIGN, Layout.Board.w, Layout.Board.h, yard.Folder, function()
 			if Pen.Raise then
 				Pen.Raise()
 			end
 		end)
-		call:say("$" .. Util.short(price))
-		call:show(not Pen.Quiet)
+		call:say(Layout.level(yard.Slots), price)
 		yard.Call = call
 	end
 end
@@ -302,7 +301,7 @@ function Pen.sign(): Vector3?
 	local mine = Pen.mine()
 	for _, yard in yards do
 		if yard.Index == mine and yard.Call then
-			return Layout.at(yard.Index) * SIGN
+			return (Layout.at(yard.Index) * SIGN).Position
 		end
 	end
 	return nil
@@ -516,9 +515,6 @@ function Pen.step(dt: number)
 				call(yard, eye)
 			end
 		end
-		if yard.Call then
-			yard.Call:step(os.clock())
-		end
 	end
 end
 
@@ -527,10 +523,7 @@ function Pen.next(coins: number)
 	local yard = if index then yards[index] else nil
 	local price = if yard then Layout.price(yard.Slots) else nil
 	if yard and yard.Call and price then
-		local rich = coins >= price
-		yard.Costs.TextColor3 = if rich then Theme.Cash else Theme.Gold
-		yard.Call:rich(rich)
-		yard.Call:show(Pen.Shown and not Pen.Quiet)
+		yard.Call:rich(coins >= price)
 	end
 end
 

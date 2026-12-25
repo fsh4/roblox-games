@@ -262,6 +262,20 @@ def drop(n=128):
     return Image.fromarray(np.dstack([np.full((n, n, 3), 255), a * 255]).astype(np.uint8), "RGBA")
 
 
+def rain(n=256, count=20):
+    """many falling drops in one picture, so the rain stays dense where the engine cuts particles"""
+    rng = np.random.default_rng(7)
+    y, x = np.mgrid[0:n, 0:n].astype(float)
+    a = np.zeros((n, n))
+    for k in range(count):
+        cx, long = 14 + (k + rng.uniform(.1, .9)) * (n - 28) / count, rng.uniform(44, 104)
+        cy = rng.uniform(long / 2 + 4, n - long / 2 - 4)
+        t = (y - cy) / long + .5
+        body = np.clip(t, 0, 1) ** .8 * (t < 1) * np.clip((1 - t) / .06, 0, 1)
+        a = np.maximum(a, body * np.clip(1.5 - np.abs(x - cx) / rng.uniform(.8, 1.3), 0, 1) * rng.uniform(.5, 1))
+    return Image.fromarray(np.dstack([np.full((n, n, 3), 255), a * 255]).astype(np.uint8), "RGBA")
+
+
 def seam(side, top):
     """one colour along the edge where the sides meet the top, so the corner of the box does not show"""
     v, u = np.mgrid[0:N, 0:N]
@@ -284,12 +298,12 @@ def make(name):
                 img = img.resize((512, 512), Image.LANCZOS)
             img.quantize(200, dither=1).save(f"{OUT}/Sky{name}{'Up' if up else ''}.png", optimize=True)
     else:
-        img = dict(LavaFloor=lava, Moonface=moon, Claws=claws, Bow=bow, Blocks=blocks, Drop=drop)[name]()
+        img = dict(LavaFloor=lava, Moonface=moon, Claws=claws, Bow=bow, Blocks=blocks, Drop=drop, Rain=rain)[name]()
         img.save(f"{OUT}/{name}.png", optimize=True)
     return name
 
 
 if __name__ == "__main__":
-    todo = sys.argv[1:] or [*SKIES, "LavaFloor", "Moonface", "Claws", "Bow", "Blocks", "Drop"]
+    todo = sys.argv[1:] or [*SKIES, "LavaFloor", "Moonface", "Claws", "Bow", "Blocks", "Drop", "Rain"]
     with Pool(3) as p:
         print(p.map(make, todo, 1))

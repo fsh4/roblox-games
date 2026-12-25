@@ -57,7 +57,7 @@ local Moods: { [number]: Mood } = {
 	},
 	{
 		Mix = 0.9, Faces = faces("SkyRain"), Light = light("6c7c94", "7d90aa", 0.6, 0.02), Fog = fog("6d86a4", "3f5670", 0.28), Grade = grade("e6f0ff", 0.05),
-		Air = { Image = "Drop", Rate = 460, Life = { 0.42, 0.6 }, Speed = 100, Size = { 5.6, 5.6 }, Fall = Vector3.new(-16, -50, 0), Colors = { "f0f8ff", "c4e0ff" }, Glow = 0.4, Spin = 0, Spread = 4 },
+		Air = { Image = "Rain", Rate = 230, Life = { 0.42, 0.5 }, Speed = 95, Size = { 15, 15 }, Fall = Vector3.new(0, -30, 0), Colors = { "e6f3ff", "b4d6ff" }, Glow = 0.35, Spin = 0, Spread = 0 },
 		Loop = "Rainfall",
 	},
 	{

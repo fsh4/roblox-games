@@ -101,8 +101,9 @@ local function deal(streak: Streak, z: number)
 end
 
 local windy = false
+Flair.Still = false
 function Flair.wind(speed: number, dt: number)
-	local level = math.clamp((speed - 62) / 60, 0, 1)
+	local level = if Flair.Still then 0 else math.clamp((speed - 62) / 60, 0, 1)
 	if level <= 0 then
 		if windy then
 			windy = false

@@ -386,6 +386,16 @@ local function step(dt: number)
 	Guard.run("RoadSync", RoadView.sync, Run.road(), 0, {})
 end
 
+local function door(): CFrame
+	local best = if Store.Profile then Store.Profile.Best else 0
+	for index = #gates, 2, -1 do
+		if best >= Worlds.List[index].From then
+			return gates[index].Mouth * CFrame.new(0, 3.2, -24) * CFrame.Angles(0, math.pi, 0)
+		end
+	end
+	return ROAD
+end
+
 local jumped = 0
 local function go(name: string)
 	local part = root()
@@ -395,7 +405,7 @@ local function go(name: string)
 	jumped = os.clock()
 	Gym.stop()
 	local mine = Pen.mine()
-	local goal = ROAD
+	local goal = door()
 	if name == "PEN" and mine then
 		goal = Layout.stand(mine)
 	elseif name == "SHOP" or name == "SELL" then
@@ -662,7 +672,6 @@ function Hub.start()
 			Guard.run("Whole", whole)
 			Guard.run("Zones", watch)
 			Guard.run("Choose", choose)
-			Pen.Shown = Run.State == "Hub"
 			Pen.next(Store.coins())
 			if Run.State == "Hub" then
 				Run.music()

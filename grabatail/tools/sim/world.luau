@@ -580,7 +580,7 @@ function World.snapshot(name, player, options)
 	end
 	if player then
 		for _, item in player.PlayerGui:GetChildren() do
-			if item.ClassName == "BillboardGui" then
+			if item.ClassName == "BillboardGui" or item.ClassName == "SurfaceGui" then
 				table.insert(everything, item)
 			end
 		end
@@ -615,10 +615,10 @@ function World.snapshot(name, player, options)
 			end
 			table.insert(boards, { at = { at.X, at.Y, at.Z }, w = item.Size.X.Scale, h = item.Size.Y.Scale, k2 = kids, far = item.MaxDistance })
 		elseif item.ClassName == "SurfaceGui" then
-			if (item.Parent.CFrame.Position - cf.Position).Magnitude > item.MaxDistance then
+			local host = item.Adornee or item.Parent
+			if (host.CFrame.Position - cf.Position).Magnitude > item.MaxDistance then
 				continue
 			end
-			local host = item.Parent
 			local x, y, z = host.Size.X / 2, host.Size.Y / 2, host.Size.Z / 2
 			local only = item:GetChildren()[1]
 			if item.Name == "Panel" and only then
@@ -673,7 +673,7 @@ function World.snapshot(name, player, options)
 	local screens = {}
 	if player and not options.bare then
 		for _, item in player:FindFirstChildOfClass("PlayerGui"):GetChildren() do
-			local dumped = if item.ClassName == "ScreenGui" and not item.Enabled then nil else dumpGui(item)
+			local dumped = if item.ClassName == "SurfaceGui" or (item.ClassName == "ScreenGui" and not item.Enabled) then nil else dumpGui(item)
 			if dumped then
 				table.insert(screens, dumped)
 			end
@@ -705,7 +705,7 @@ function World.snapshot(name, player, options)
 			local speed = item.Speed.Min + (item.Speed.Max - item.Speed.Min) * rng:NextNumber()
 			local start = Vector3.new(rng:NextNumber() - 0.5, rng:NextNumber() - 0.5, rng:NextNumber() - 0.5) * box
 			local past = World.Past[item.Parent]
-			if past then
+			if past and not item.LockedToPart then
 				for k = #past, 1, -1 do
 					if past[k][1] <= Engine.Time - age then
 						frame = past[k][2]

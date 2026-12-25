@@ -114,6 +114,7 @@ return {
 		Nebula = "rbxassetid://86528718433856",
 		Point = "rbxassetid://100532913785335",
 		Puff = "rbxassetid://140701953121070",
+		Rain = "rbxassetid://92444723927707",
 		Rays = "rbxassetid://75054584363712",
 		Ring = "rbxassetid://84705390334848",
 		Shade = "rbxassetid://109519220493791",

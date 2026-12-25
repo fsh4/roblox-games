@@ -16,6 +16,7 @@ local Assets = require(script.Parent.Assets)
 local Audio = require(script.Parent.Sound)
 local Cosmos = require(script.Parent.Cosmos)
 local Crate = require(script.Parent.Crate)
+local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Guard = require(script.Parent.Guard)
 local Input = require(script.Parent.Input)
@@ -32,7 +33,7 @@ type Place = { Lobby: boolean, Road: Road.Road?, S: number, V: number, Zone: str
 
 local LOOPS = { "Hum", "Rainfall", "Vortex" }
 local METEOR, STORM, HOLE = 4, 6, 7
-local FLASH, RUMBLE = 0.15, 520
+local FLASH, SHEET, RUMBLE = 0.26, 0.1, 520
 local Weather = { Kind = 0 }
 local me = Players.LocalPlayer
 local cloud: Part = nil :: any
@@ -102,7 +103,7 @@ local function build()
 end
 
 local function dress(emitter: ParticleEmitter, air: Moods.Air)
-	local half = if Input.Kind == "Touch" then 0.5 else 1
+	local half = if Input.Kind ~= "Touch" then 1 elseif air.Image == "Rain" then 0.8 else 0.5
 	local list = {}
 	for index, tone in air.Colors do
 		local t = if #air.Colors == 1 then 0 else (index - 1) / (#air.Colors - 1)
@@ -120,18 +121,19 @@ local function dress(emitter: ParticleEmitter, air: Moods.Air)
 	emitter.Rotation = NumberRange.new(0, if air.Spin > 0 then 360 else 0)
 	emitter.SpreadAngle = Vector2.new(air.Spread, air.Spread)
 	emitter.EmissionDirection = if air.Rise then Enum.NormalId.Top else Enum.NormalId.Bottom
-	emitter.Orientation = if air.Image == "Drop" then Enum.ParticleOrientation.VelocityParallel else Enum.ParticleOrientation.FacingCamera
+	emitter.Orientation = if air.Image == "Rain" then Enum.ParticleOrientation.VelocityParallel else Enum.ParticleOrientation.FacingCamera
 	emitter.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.15, if air.Image == "Drop" then 0.25 else 0.2),
-		NumberSequenceKeypoint.new(0.8, if air.Image == "Drop" then 0.3 else 0.35),
+		NumberSequenceKeypoint.new(0.15, if air.Image == "Rain" then 0.25 else 0.2),
+		NumberSequenceKeypoint.new(0.8, if air.Image == "Rain" then 0.3 else 0.35),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 end
 
 local function suit(list: { Moods.Air })
-	local wet = list[1] ~= nil and list[1].Image == "Drop"
+	local wet = list[1] ~= nil and list[1].Image == "Rain"
 	cloud.Size = if wet then Vector3.new(66, 1, 66) else Vector3.new(100, 30, 170)
+	layers[1].LockedToPart = wet
 	drip.Rate = if Input.Kind == "Touch" then 60 else 120
 	for index, layer in layers do
 		if list[index] then
@@ -240,23 +242,28 @@ local function storm(place: Place, eye: CFrame, dt: number)
 	wait -= dt
 	far -= dt
 	if far <= 0 then
-		far = 12 + math.random() * 8
+		far = 9 + math.random() * 6
+		beat(SHEET)
 		Audio.play("Rumble", 0.9 + math.random() * 0.2, 0.7)
 	end
 	if wait > 0 then
 		return
 	end
-	wait = 4.5 + math.random() * 4
+	wait = 2.4 + math.random() * 2.2
 	local at: Vector3?
 	if place.Road then
 		local side = if math.random() < 0.5 then -1 else 1
-		at = place.Road:point(place.S + math.random(190, 380), side * math.random(62, 150), 0)
+		at = place.Road:point(place.S + math.random(190, 340), side * math.random(48, 110), 0)
 	else
-		at = field(eye) or lawn(eye, 60, 300, 10) or lawn(eye, 60, 300, -1)
+		local flat = CFrame.lookAlong(eye.Position * Vector3.new(1, 0, 1), eye.LookVector * Vector3.new(1, 0, 1) + Vector3.new(0, 0, -1e-4))
+		at = (flat * CFrame.Angles(0, math.rad(math.random(-32, 32)), 0) * CFrame.new(0, 0, -math.random(170, 300))).Position
 	end
 	if at then
 		Bolts.strike(at)
 		beat(FLASH)
+		after(0.16, function()
+			beat(FLASH * 0.7)
+		end)
 		thunder(at, eye)
 	end
 end
@@ -320,11 +327,12 @@ local function step(dt: number)
 		layer.Enabled = place ~= nil and layer.Rate > 0 and worn ~= ""
 	end
 	drip.Enabled = live and Weather.Kind == STORM
+	Flair.Still = drip.Enabled
 	if place then
 		local wet = Weather.Kind == STORM
 		local flat = eye.LookVector * Vector3.new(1, 0, 1)
 		local floor = if place.Road then place.Road:point(place.S, 0, 0).Y else 0
-		local lead = if place.Road then if wet then 40 + place.V * 0.6 else 84 + place.V * 0.4 else 26
+		local lead = if place.Road then if wet then 40 else 84 + place.V * 0.4 elseif wet then 40 else 26
 		cloud.CFrame = CFrame.new(eye.Position + flat * lead + Vector3.new(0, if wet then 26 else 4, 0));
 		(drip.Parent :: Part).CFrame = CFrame.new(eye.Position.X + flat.X * 34, floor + 0.2, eye.Position.Z + flat.Z * 34)
 		if Weather.Kind == METEOR then

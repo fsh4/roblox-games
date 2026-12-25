@@ -259,3 +259,15 @@ Where things live: lessons `src/client/Lessons.luau` + the hand `Coach.luau`; si
 Room for pets: the pen holds 6 to 22, the barn 60. A new catch goes to the pen, pushes the weakest pet to the barn, and when the barn is full too the weakest pet of all is sold for coins, with a notice. Nothing is ever blocked and nothing disappears without coins. The Pets window shows how full both are.
 
 Away pay: 36 minutes of income for 4 hours away, 6 hours of income for 12 hours away with Night Shift.
+
+## Version 26 (place version 49)
+
+Owner feedback after a test on a real phone.
+
+1. Pen sign: the right sign is the button now. `PenButton.luau` is a SurfaceGui on the board (in PlayerGui, `Adornee` = the board) with "Upgrade Pen", "Level 8 > Level 9" and the price, green when the coins are there and grey when not. Nothing floats above it. At level 9 the board says "Max Level".
+2. Road tab: goes to the portal of the strongest zone that is open (`door()` in `Hub.luau`), a new player goes to the start line.
+3. Thunder Storm: rain picture with 20 drops per particle (`tools/themes.py Rain`), so it stays dense when a phone cuts particles. Bolts are thicker, land in front of the player every 2.4 to 4.6 s and flash twice. No speed lines during the storm (`Flair.Still`).
+4. "Pull left/right": one arrow.
+5. Events: nothing is shown before an event starts, no icon and no countdown.
+
+Test: `tools/sim/door.luau [phone]` (portals, sign button, no icon before the event).

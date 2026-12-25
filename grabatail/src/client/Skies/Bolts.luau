@@ -9,7 +9,7 @@ local Mover = require(script.Parent.Parent.Mover)
 type Bolt = { Parts: { Part }, T: number }
 
 local Bolts = {}
-local JOINTS, HIGH, LIFE = 8, 250, 0.42
+local JOINTS, HIGH, LIFE = 8, 250, 0.6
 local away = CFrame.new(0, -4000, 0)
 local bolts: { Bolt } = {}
 local folder = Instance.new("Folder")
@@ -63,16 +63,16 @@ function Bolts.strike(at: Vector3)
 		local k = index / JOINTS
 		local jag = if index == JOINTS then Vector3.zero else Vector3.new(math.random(-17, 17), math.random(-6, 6), math.random(-17, 17))
 		local spot = from:Lerp(at, k) + jag
-		lay(live.Parts[index * 2 - 1], last, spot, 2.2 - k * 0.8)
-		lay(live.Parts[index * 2], last, spot, 5.4 - k * 1.6)
+		lay(live.Parts[index * 2 - 1], last, spot, 3.4 - k * 1.2)
+		lay(live.Parts[index * 2], last, spot, 8.4 - k * 2.6)
 		if index == fork then
 			local tip = spot
 			local way = Vector3.new(math.random(-30, 30), -22, math.random(-30, 30))
 			for arm = 1, 3 do
 				local slot = JOINTS + arm
 				local goal = tip + way * (1 - arm * 0.18) + Vector3.new(math.random(-9, 9), 0, math.random(-9, 9))
-				lay(live.Parts[slot * 2 - 1], tip, goal, 1.5 - arm * 0.3)
-				lay(live.Parts[slot * 2], tip, goal, 3.6 - arm * 0.7)
+				lay(live.Parts[slot * 2 - 1], tip, goal, 2.2 - arm * 0.4)
+				lay(live.Parts[slot * 2], tip, goal, 5.4 - arm)
 				tip = goal
 			end
 		end
