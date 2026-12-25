@@ -48,6 +48,13 @@ def animals():
     return check.zoo()
 
 
+def save(name, groups):
+    """the first looks stay in A_<name>, the later ones go to B_<name> so old files never change"""
+    late = [g for g in groups if g["name"][-2:] in skins.LATE]
+    vox.write_glb(f"{TMP}/A_{name}.glb", [g for g in groups if g["name"][-2:] not in skins.LATE])
+    vox.write_glb(f"{TMP}/B_{name}.glb", late)
+
+
 def build_animal(args):
     name, module = args
     m = importlib.import_module(module).ALL[name]()
@@ -65,8 +72,7 @@ def build_animal(args):
         for g in m.mesh():
             if not g["name"].startswith("Eyes"):
                 groups.append(dict(g, name=f"{g['name']}_{tag}"))
-    path = f"{TMP}/A_{name}.glb"
-    vox.write_glb(path, groups)
+    save(name, groups)
     return "A_" + name, rig
 
 
@@ -132,10 +138,10 @@ def upload(filt=None):
     ids = json.load(open(IDS)) if os.path.exists(IDS) else {}
     todo = []
     for f in sorted(os.listdir(TMP)):
-        if not f.endswith(".glb") or f[:2] not in ("A_", "W_", "P_", "H_"):
+        if not f.endswith(".glb") or f[:2] not in ("A_", "B_", "W_", "P_", "H_"):
             continue
         n = f[:-4]
-        if filt and filt not in n:
+        if filt and not n.startswith(filt):
             continue
         h = digest(f"{TMP}/{f}")
         if ids.get(n, {}).get("hash") != h:

@@ -17,7 +17,7 @@ for seed = from, to do
 	local rng = Random.new(seed * 77)
 	local egg, goal, fused, gifts, paid = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, 1, 0, 0, 0
 	local owned = { Bare = true }
-	local total, mark, crates, seen, run, record = 0, 1, 0, { 0, 0, 0, 0, 0, 0, 0 }, 0, 0
+	local total, mark, crates, seen, run, record = 0, 1, 0, table.create(#shared("Animals").Variants, 0), 0, 0
 	while total < hours * 3600 do
 		run += 1
 		local start = 0
@@ -58,7 +58,7 @@ for seed = from, to do
 		for index, cargo in list do
 			crates += 1
 			local luck = sim:luck() * (if safe then 1 else 0.5) * (if crates % 10 == 0 then 2 else 1) * Album.luck(p.album)
-			local least = if run >= 3 and index == #list and seen[2] + seen[3] + seen[4] + seen[5] + seen[6] + seen[7] == 0 then 2 else 1
+			local least = if run >= 3 and index == #list and crates - 1 - seen[1] == 0 then 2 else 1
 			local pet = Catch.open(rng, crates, cargo.Name, cargo.Variant, cargo.World, luck, run == 1, least)
 			seen[pet.Variant] += 1
 			record = math.max(record, pet.Odds)

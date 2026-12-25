@@ -177,13 +177,17 @@ end
 Animals.Variants = {
 	{ Id = "N", Suffix = "", Name = "", Power = 1, Coins = 1, Pay = 1, Odds = 0, Color = "ffffff" },
 	{ Id = "G", Suffix = "_G", Name = "Golden", Power = 2, Coins = 5, Pay = 3, Odds = 1 / 25, Color = "ffcf2e" },
-	{ Id = "D", Suffix = "_D", Name = "Diamond", Power = 4, Coins = 15, Pay = 8, Odds = 1 / 120, Color = "6fdcff" },
-	{ Id = "R", Suffix = "_R", Name = "Rainbow", Power = 8, Coins = 50, Pay = 25, Odds = 1 / 600, Color = "ff7fe0" },
-	{ Id = "C", Suffix = "_C", Name = "Candy", Power = 3, Coins = 8, Pay = 5, Odds = 1 / 60, Color = "ff8fc6" },
-	{ Id = "L", Suffix = "_L", Name = "Lava", Power = 6, Coins = 25, Pay = 14, Odds = 1 / 300, Color = "ff6a1f" },
-	{ Id = "X", Suffix = "_X", Name = "Galaxy", Power = 14, Coins = 120, Pay = 100, Odds = 1 / 6000, Color = "9a6bff" },
+	{ Id = "D", Suffix = "_D", Name = "Diamond", Power = 4, Coins = 15, Pay = 8, Odds = 1 / 150, Color = "6fdcff" },
+	{ Id = "R", Suffix = "_R", Name = "Rainbow", Power = 8, Coins = 50, Pay = 25, Odds = 1 / 800, Color = "ff7fe0" },
+	{ Id = "C", Suffix = "_C", Name = "Candy", Power = 3, Coins = 8, Pay = 5, Odds = 1 / 70, Color = "ff8fc6" },
+	{ Id = "L", Suffix = "_L", Name = "Lava", Power = 6, Coins = 25, Pay = 14, Odds = 1 / 400, Color = "ff6a1f" },
+	{ Id = "X", Suffix = "_X", Name = "Galaxy", Power = 14, Coins = 120, Pay = 100, Odds = 1 / 8000, Color = "9a6bff" },
+	{ Id = "T", Suffix = "_T", Name = "Toxic", Power = 5, Coins = 20, Pay = 11, Odds = 1 / 250, Color = "7dff2a" },
+	{ Id = "S", Suffix = "_S", Name = "Shocked", Power = 10, Coins = 65, Pay = 35, Odds = 1 / 1500, Color = "ffd21f" },
+	{ Id = "Y", Suffix = "_Y", Name = "Yin Yang", Power = 12, Coins = 85, Pay = 55, Odds = 1 / 4000, Color = "dfe4f2" },
+	{ Id = "V", Suffix = "_V", Name = "Void", Power = 20, Coins = 200, Pay = 180, Odds = 1 / 25000, Color = "c04bff" },
 }
-Animals.Ladder = { 1, 2, 5, 3, 6, 4, 7 }
+Animals.Ladder = { 1, 2, 5, 3, 8, 6, 4, 9, 10, 7, 11 }
 Animals.Step = {} :: { [number]: number }
 for step, variant in Animals.Ladder do
 	Animals.Step[variant] = step

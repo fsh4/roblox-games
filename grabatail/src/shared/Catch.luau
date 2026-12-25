@@ -2,6 +2,7 @@
 local Animals = require(script.Parent.Animals)
 local Config = require(script.Parent.Config)
 local Herd = require(script.Parent.Herd)
+local Stampede = require(script.Parent.Stampede)
 
 export type Pet = { Id: number, Name: string, Variant: number, Size: number, Odds: number, Barn: boolean?, Tag: string? }
 export type Count = { Metres: number, Perfects: number, Glove: number, Friends: number, Pass: boolean, Stampede: boolean, Fell: boolean, Tenth: boolean?, Giant: boolean?, Times: number? }
@@ -15,7 +16,7 @@ Catch.Sizes = {
 	{ Name = "Massive", Pay = 15, Odds = 1 / 160, Scale = 2.4, Color = "ff5fa2" },
 	{ Name = "Titanic", Pay = 50, Odds = 1 / 1500, Scale = 3.1, Color = "b06bff" },
 }
-Catch.Caps = { 0, 0.6, 0.35, 0.3, 0.2, 0.15, 0.08 }
+Catch.Caps = { 0, 0.6, 0.35, 0.28, 0.2, 0.15, 0.1, 0.07, 0.05, 0.05, 0.03 }
 local ALL = { 1, 2, 3, 4, 5 }
 
 function Catch.luck(c: Count): number
@@ -27,10 +28,10 @@ function Catch.share(odds: number, step: number, luck: number): number
 	return math.min(odds * luck, Catch.Caps[step])
 end
 
-local function roll(rng: Random, rows: { any }, order: { number }, luck: number): number
+local function roll(rng: Random, rows: { any }, order: { number }, luck: number, hot: number?): number
 	local dice, edge = rng:NextNumber(), 0
 	for step = #order, 2, -1 do
-		edge += Catch.share(rows[order[step]].Odds, step, luck)
+		edge += Catch.share(rows[order[step]].Odds, step, luck * (if order[step] == hot then Stampede.Times else 1))
 		if dice < edge then
 			return order[step]
 		end
@@ -64,9 +65,9 @@ function Catch.odds(name: string, variant: number, size: number, world: number):
 	return math.max(2, math.floor(value / step + 0.5) * step)
 end
 
-function Catch.open(rng: Random, id: number, name: string, variant: number, world: number, luck: number, first: boolean?, least: number?, giant: boolean?): Pet
+function Catch.open(rng: Random, id: number, name: string, variant: number, world: number, luck: number, first: boolean?, least: number?, giant: boolean?, hot: number?): Pet
 	local size = roll(rng, Catch.Sizes, ALL, luck * (if giant then 3 else 1))
-	local skin = Animals.better(Animals.better(variant, roll(rng, Animals.Variants, Animals.Ladder, luck)), least or 1)
+	local skin = Animals.better(Animals.better(variant, roll(rng, Animals.Variants, Animals.Ladder, luck, hot)), least or 1)
 	if first then
 		size = math.max(size, 2)
 	end

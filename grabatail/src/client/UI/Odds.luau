@@ -18,7 +18,7 @@ local Odds = {}
 local panel = Modal.new("Odds", "Odds", "Dice", 1240, 760)
 local body = panel.Body
 local mine = false
-local WIDE, GAP, ROW = 382, 19, 68
+local WIDE, GAP, ROW, SLIM = 382, 19, 68, 46
 type Cell = { Value: TextLabel, Head: TextLabel? }
 
 local function percent(value: number): string
@@ -33,20 +33,21 @@ local function column(index: number, title: string, look: string): (Frame, TextL
 	return card, Kit.text(card, { Text = title, Size = 46, At = UDim2.fromOffset(0, 6), Box = UDim2.new(1, 0, 0, 52) })
 end
 
-local function line(card: Frame, index: number, name: string, color: string, pay: string?): TextLabel
-	local row = Kit.card(card, Util.hex(color), 12, 4, { Size = UDim2.new(1, -24, 0, ROW - 8), Position = UDim2.fromOffset(12, 60 + (index - 1) * ROW) })
-	Kit.text(row, { Text = name, Size = 34, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(12, 0), Box = UDim2.new(0, 210, 1, 0) })
+local function line(card: Frame, index: number, name: string, color: string, pay: string?, slim: boolean?): TextLabel
+	local tall, size = if slim then SLIM else ROW, if slim then 28 else 34
+	local row = Kit.card(card, Util.hex(color), 12, 4, { Size = UDim2.new(1, -24, 0, tall - (if slim then 5 else 8)), Position = UDim2.fromOffset(12, 60 + (index - 1) * tall) })
+	Kit.text(row, { Text = name, Size = size, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(12, 0), Box = UDim2.new(0, 210, 1, 0) })
 	if pay then
 		Kit.text(row, { Text = pay, Size = 26, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(170, 0), Box = UDim2.new(0, 80, 1, 0) })
 	end
-	return Kit.text(row, { Text = "", Size = 34, X = Enum.TextXAlignment.Right, Box = UDim2.new(1, -12, 1, 0) })
+	return Kit.text(row, { Text = "", Size = size, X = Enum.TextXAlignment.Right, Box = UDim2.new(1, -12, 1, 0) })
 end
 
 local looks, sizes, ranks = {}, {}, {}
 local lookCard = column(1, "Look", "Purple")
 for step, variant in Animals.Ladder do
 	local kind = Animals.Variants[variant]
-	looks[step] = line(lookCard, step, if variant == 1 then "Normal" else kind.Name, if variant == 1 then "aab2c4" else kind.Color, "x" .. kind.Pay)
+	looks[step] = line(lookCard, step, if variant == 1 then "Normal" else kind.Name, if variant == 1 then "aab2c4" else kind.Color, "x" .. kind.Pay, true)
 end
 local sizeCard = column(2, "Size", "Orange")
 for index, size in Catch.Sizes do

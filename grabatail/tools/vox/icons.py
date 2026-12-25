@@ -550,15 +550,16 @@ def swish():
 
 def animals():
     scenes = json.load(open(HERE + "/../../build/cards.json"))
-    first = int(os.environ.get("ONLY_FROM", 0))
-    scenes = [s for s in scenes if int(s["name"].split("_")[3]) >= first]
+    first, looks = int(os.environ.get("ONLY_FROM", 0)), os.environ.get("LOOKS")
+    scenes = [s for s in scenes if int(s["name"].split("_")[3]) >= first and (not looks or s["name"].split("_")[2] in looks)]
     for s in scenes:
         lo, hi = np.array(s.pop("lo")), np.array(s.pop("hi"))
         mid = [float(v) for v in (lo + hi) / 2]
         d = np.array((-1.0, .36, -.72))
         k = float(np.linalg.norm(hi - lo)) * 2.1 / np.linalg.norm(d)
         s.update(w=512, h=512, clear=True, parts=[], cam=dict(p=[mid[i] + float(d[i]) * k for i in range(3)], t=mid, fov=30), shadow=float(np.linalg.norm(hi - lo)), sunDir=[-.6, .9, -.55], sunPower=2.0, amb=2.1, ambTop="#ffffff", ambBottom="#cbb7d8")
-    shoot(scenes, TMP)
+    for at in range(0, len(scenes), 22):
+        shoot(scenes[at:at + 22], TMP)
     sheets = {}
     for s in scenes:
         v, i = s["name"].split("_")[2:]

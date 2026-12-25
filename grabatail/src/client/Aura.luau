@@ -14,17 +14,19 @@ local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Spray = require(script.Parent.Spray)
 
-type Air = { Image: string, Rate: number, Life: { number }, Speed: { number }, Size: { number }, Clear: { number }, Colors: { string }, Fall: number?, Glow: number?, Spin: number?, Drag: number?, Low: boolean?, Soft: boolean? }
+type Air = { Image: string, Rate: number, Life: { number }, Speed: { number }, Size: { number }, Clear: { number }, Colors: { string }, Fall: number?, Glow: number?, Spin: number?, Drag: number?, Low: boolean?, Soft: boolean?, Suck: boolean? }
 type Star = { Model: string, Size: number, Lean: number?, Tail: string? }
-type Look = { Air: { Air }, Stars: { Star }, Rate: number, Wide: number, Tilt: number, Wave: number, Tumble: number, Disc: { Image: string, Color: string, Clear: number, Size: number, Spin: number }?, Ribbons: { string }? }
+type Look = { Air: { Air }, Stars: { Star }, Rate: number, Wide: number, Tilt: number, Wave: number, Tumble: number, Disc: { Image: string, Color: string, Clear: number, Size: number, Spin: number }?, Ribbons: { string }?, Arcs: number? }
+type Arc = { Bars: { Part }, Due: number, Till: number }
 type Orb = { Part: MeshPart, Lean: CFrame, Size: Vector3, Tail: Trail? }
-export type Aura = { Variant: number, Box: Part, Air: { ParticleEmitter }, Low: Part, Orbs: { Orb }, Disc: Part?, Rails: { Trail }, Sides: { Attachment }, Seen: number, Level: number, Clock: number, At: Vector3, Wide: number, High: number, Long: number, Scale: number, Free: boolean, Fast: boolean, Plain: boolean }
+export type Aura = { Variant: number, Box: Part, Air: { ParticleEmitter }, Low: Part, Orbs: { Orb }, Disc: Part?, Rails: { Trail }, Sides: { Attachment }, Arcs: { Arc }, Seen: number, Level: number, Clock: number, At: Vector3, Wide: number, High: number, Long: number, Scale: number, Free: boolean, Fast: boolean, Plain: boolean }
 
 local Aura = {}
 local AWAY = CFrame.new(0, -4000, 0)
 local RAINBOW = { "ff5a5a", "ffa63d", "ffe14a", "62e06a", "4ab8ff", "b07bff" }
 local TWINKLE = "rbxassetid://17062452122"
 local STALE = 0.5
+local JOINTS = 4
 
 local looks: { [number]: Look } = {
 	[2] = {
@@ -82,6 +84,47 @@ local looks: { [number]: Look } = {
 		Stars = { { Model = "Saturn", Size = 0.82, Lean = 0.42, Tail = "ffcf8a" }, { Model = "Earth", Size = 0.5, Lean = 0.3, Tail = "6fdcff" }, { Model = "Moon", Size = 0.36, Lean = 0, Tail = "d6c8ff" } },
 		Disc = { Image = "Galaxy", Color = "ffffff", Clear = 0.12, Size = 1.4, Spin = 0.6 },
 	},
+	[8] = {
+		Rate = 0.7, Wide = 0.66, Tilt = 0.12, Wave = 1.2, Tumble = 1.1,
+		Air = {
+			{ Image = "Ball", Rate = 9, Life = { 0.8, 1.5 }, Speed = { 0.4, 1.4 }, Size = { 0.3, 1.1, 1.4 }, Clear = { 0.05, 0.3 }, Colors = { "d8ff5a", "7dff2a" }, Fall = 5, Glow = 0.4, Spin = 20 },
+			{ Image = "Drop", Rate = 10, Life = { 0.5, 0.8 }, Speed = { 0, 0.6 }, Size = { 0.5, 0.9, 0.7 }, Clear = { 0, 0 }, Colors = { "8dff3a", "4fd02a" }, Fall = -16, Glow = 0.3 },
+			{ Image = "Puff", Rate = 3.6, Life = { 1.1, 1.8 }, Speed = { 0.4, 1.2 }, Size = { 0.8, 2, 3 }, Clear = { 0.6, 1 }, Colors = { "b8ff5a", "5fbf3a" }, Fall = 1, Spin = 26, Low = true },
+		},
+		Stars = { { Model = "Flask", Size = 0.66, Lean = 0.3 }, { Model = "Goo", Size = 0.42 }, { Model = "Goo", Size = 0.32 } },
+		Disc = { Image = "DiscGoo", Color = "ffffff", Clear = 0, Size = 1.35, Spin = 0.08 },
+	},
+	[9] = {
+		Rate = 1.6, Wide = 0.64, Tilt = 0.24, Wave = 0.9, Tumble = 3.2,
+		Air = {
+			{ Image = TWINKLE, Rate = 13, Life = { 0.15, 0.4 }, Speed = { 0, 0.6 }, Size = { 0.1, 2.2, 0.1 }, Clear = { 0, 0 }, Colors = { "fffbd0", "ffd21f" }, Glow = 1, Spin = 90 },
+			{ Image = "Bit", Rate = 14, Life = { 0.3, 0.7 }, Speed = { 4, 9 }, Size = { 0.34, 0.3, 0.05 }, Clear = { 0, 0 }, Colors = { "ffffff", "ffe04a", "7fb8ff" }, Fall = -14, Glow = 1, Spin = 400, Drag = 2 },
+		},
+		Stars = { { Model = "Bolt", Size = 0.68, Lean = 0.15 }, { Model = "Bolt", Size = 0.5, Lean = -0.2 }, { Model = "Bolt", Size = 0.58, Lean = 0.1 } },
+		Disc = { Image = "DiscZap", Color = "ffffff", Clear = 0, Size = 1.4, Spin = 2.2 },
+		Arcs = 2,
+	},
+	[10] = {
+		Rate = 1.2, Wide = 0.68, Tilt = 0.3, Wave = 0, Tumble = 0.9,
+		Air = {
+			{ Image = "Glow", Rate = 9, Life = { 0.8, 1.4 }, Speed = { 0.4, 1 }, Size = { 0.2, 0.9, 0.1 }, Clear = { 0, 0.1 }, Colors = { "ffffff", "eef2ff" }, Fall = 3, Glow = 0.8 },
+			{ Image = "Glow", Rate = 9, Life = { 0.8, 1.4 }, Speed = { 0.4, 1 }, Size = { 0.2, 1, 0.1 }, Clear = { 0, 0.1 }, Colors = { "191b2b", "3a3f5c" }, Fall = -3 },
+		},
+		Stars = { { Model = "PearlW", Size = 0.52, Tail = "ffffff" }, { Model = "PearlB", Size = 0.52, Tail = "2a2d44" } },
+		Disc = { Image = "DiscYin", Color = "ffffff", Clear = 0, Size = 1.15, Spin = 0.9 },
+		Ribbons = { "ffffff", "ffffff", "191b2b", "191b2b", "ffffff", "ffffff" },
+	},
+	[11] = {
+		Rate = 0.85, Wide = 0.8, Tilt = 0.3, Wave = 0.7, Tumble = 1.5,
+		Air = {
+			{ Image = "Glow", Rate = 22, Life = { 0.5, 0.9 }, Speed = { 5, 8 }, Size = { 0.9, 0.7, 0.05 }, Clear = { 0, 0 }, Colors = { "ff7ae8", "9a3bff", "4a14b0" }, Glow = 1, Suck = true },
+			{ Image = "Nebula", Rate = 7, Life = { 1, 1.7 }, Speed = { 0.2, 0.7 }, Size = { 1.4, 2.8, 3.4 }, Clear = { 0.35, 1 }, Colors = { "1a0838", "3a1070" }, Spin = 40 },
+			{ Image = TWINKLE, Rate = 6, Life = { 0.3, 0.8 }, Speed = { 0, 0.4 }, Size = { 0.1, 1.8, 0.1 }, Clear = { 0, 0 }, Colors = { "ffffff", "ff9cf0" }, Glow = 1, Spin = 60 },
+		},
+		Stars = { { Model = "Hole", Size = 0.86, Lean = 0.4, Tail = "b04bff" }, { Model = "Shard", Size = 0.5, Lean = 0.3, Tail = "ff5ce0" }, { Model = "Shard", Size = 0.4, Lean = -0.4, Tail = "7a22dc" } },
+		Disc = { Image = "DiscVoid", Color = "ffffff", Clear = 0, Size = 1.55, Spin = -1.6 },
+		Ribbons = { "160826", "7a22dc", "ff5ce0", "ff5ce0", "7a22dc", "160826" },
+	},
 }
 
 local folder = Instance.new("Folder")
@@ -129,6 +172,10 @@ local function breath(spec: Air, box: Part): ParticleEmitter
 	item.SpreadAngle = Vector2.new(180, 180)
 	item.Acceleration = Vector3.new(0, spec.Fall or 0, 0)
 	item.Drag = spec.Drag or 1
+	if spec.Suck then
+		item.Shape, item.ShapeStyle, item.ShapeInOut = Enum.ParticleEmitterShape.Sphere, Enum.ParticleEmitterShapeStyle.Surface, Enum.ParticleEmitterShapeInOut.Inward
+		item.SpreadAngle, item.Drag = Vector2.zero, 0
+	end
 	item.Rotation = NumberRange.new(-180, 180)
 	item.RotSpeed = NumberRange.new(-(spec.Spin or 0), spec.Spin or 0)
 	item.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, spec.Clear[1]), NumberSequenceKeypoint.new(0.7, spec.Clear[1] + (spec.Clear[2] - spec.Clear[1]) * 0.5), NumberSequenceKeypoint.new(1, 1) })
@@ -189,10 +236,54 @@ local function orb(star: Star): Orb
 	return { Part = part, Lean = CFrame.Angles(0, 0, star.Lean or 0), Size = size, Tail = tail }
 end
 
+local function arc(): Arc
+	local bars = {}
+	for index = 1, JOINTS do
+		local part = ghost("Arc", 0)
+		part.Material = Enum.Material.Neon
+		part.Color = Util.hex(if index % 2 == 0 then "fff6b0" else "ffd21f")
+		bars[index] = part
+	end
+	return { Bars = bars, Due = 0, Till = 0 }
+end
+
+local function part(self: Arc)
+	self.Till = 0
+	for _, bar in self.Bars do
+		Mover.put(bar, AWAY)
+	end
+end
+
+local function spark(self: Arc, t: number, from: Vector3, to: Vector3, scale: number)
+	if self.Till > 0 and t > self.Till then
+		part(self)
+	end
+	if t < self.Due then
+		return
+	end
+	local on = math.random() < 0.7
+	self.Due = t + (if on then 0.07 else 0.12 + math.random() * 0.5)
+	if not on then
+		part(self)
+		return
+	end
+	self.Till = t + 0.1
+	local last = from
+	for index, bar in self.Bars do
+		local share = index / #self.Bars
+		local shake = if index == #self.Bars then 0 else 0.55 * scale
+		local at = from:Lerp(to, share) + Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * shake
+		local wide = 0.13 * scale ^ 0.7
+		bar.Size = Vector3.new(wide, wide, (at - last).Magnitude + wide * 0.5)
+		Mover.put(bar, CFrame.lookAt((last + at) / 2, at + Vector3.new(0, 0.001, 0)))
+		last = at
+	end
+end
+
 local function build(variant: number): Aura
 	local look = looks[variant]
 	local box, low = ghost("Air", 1), ghost("Low", 1)
-	local airs, orbs, rails, sides = {}, {}, {}, {}
+	local airs, orbs, rails, sides, arcs = {}, {}, {}, {}, {}
 	for _, spec in look.Air do
 		table.insert(airs, breath(spec, if spec.Low then low else box))
 	end
@@ -210,9 +301,12 @@ local function build(variant: number): Aura
 			table.insert(rails, ribbon(sides[from], sides[from + 1], color, 0.42, low))
 		end
 	end
+	for _ = 1, look.Arcs or 0 do
+		table.insert(arcs, arc())
+	end
 	local disc = look.Disc
 	return {
-		Variant = variant, Box = box, Air = airs, Low = low, Orbs = orbs, Rails = rails, Sides = sides,
+		Variant = variant, Box = box, Air = airs, Low = low, Orbs = orbs, Rails = rails, Sides = sides, Arcs = arcs,
 		Disc = if disc then plate("Disc", disc.Image, disc.Color, disc.Clear) else nil,
 		Seen = 0, Level = 0, Clock = math.random() * 6, At = Vector3.zero, Wide = 1, High = 1, Long = 1, Scale = 1, Free = false, Fast = false, Plain = false,
 	}
@@ -243,6 +337,9 @@ local function hush(self: Aura)
 	rates(self)
 	for _, item in self.Orbs do
 		Mover.put(item.Part, AWAY)
+	end
+	for _, item in self.Arcs do
+		part(item)
 	end
 	for _, part in { self.Box, self.Low, self.Disc :: any } do
 		Mover.put(part, AWAY)
@@ -328,6 +425,11 @@ function Aura.step(self: Aura, base: CFrame, core: CFrame, speed: number, dt: nu
 		local lift = math.sin(t * 1.7 + index * 2.1) * look.Wave * 0.5 * self.Scale
 		local at = middle * tilt * CFrame.new(math.cos(angle) * far, lift + self.High * 0.08, math.sin(angle) * far)
 		Mover.put(item.Part, at * item.Lean * CFrame.Angles(0, t * look.Tumble + index, 0))
+		local flash = self.Arcs[index]
+		if flash then
+			local skin = middle * CFrame.new((math.random() - 0.5) * self.Wide * 0.8, (math.random() - 0.2) * self.High * 0.6, (math.random() - 0.5) * self.Long * 0.7)
+			spark(flash, t, at.Position, skin.Position, self.Scale)
+		end
 	end
 end
 
@@ -378,6 +480,9 @@ local function sort(dt: number)
 					for _, star in item.Orbs do
 						Mover.put(star.Part, AWAY)
 					end
+					for _, flash in item.Arcs do
+						part(flash)
+					end
 				end
 				item.Level = level
 				rates(item)
@@ -388,9 +493,11 @@ end
 
 RunService.Heartbeat:Connect(sort)
 
+local ZAPS = { "Zap1", "Zap2", "Zap3" }
 local BLOCKS: { [number]: { string } } = {
 	[2] = { "ffcf2e", "ffe27a", "ffb01f", "fff3b0" }, [3] = { "6fdcff", "dff7ff", "a7b8ff", "ffffff" }, [4] = RAINBOW,
 	[5] = { "ff6fb5", "ffffff", "7be3ff", "ffe14a", "9df0a0" }, [6] = { "ff6a1f", "3a2226", "ffb03a", "ff3a14" }, [7] = { "9a6bff", "3a2a8c", "ff7fd0", "6fdcff", "ffffff" },
+	[8] = { "7dff2a", "2fbf3a", "d8ff5a", "7a35c9" }, [9] = { "ffd21f", "fff27a", "2a3f9e", "7fb8ff" }, [10] = { "ffffff", "191b2b", "dfe4f2", "3a3f5c" }, [11] = { "160826", "7a22dc", "ff5ce0", "35107a" },
 }
 
 function Aura.burst(variant: number, at: Vector3, floor: number, scale: number?)
@@ -434,6 +541,39 @@ function Aura.burst(variant: number, at: Vector3, floor: number, scale: number?)
 		Fx.burst("Ember", at, 26, "ffb03a")
 		Fx.burst("Ember", at, 14, "ff4a14")
 		Fx.burst("Dust", low, 10, "5a3a38")
+		Fx.shake(0.4)
+	elseif variant == 8 then
+		Audio.play("Goo", 1, 1.1)
+		Audio.play("Splat", 1.1, 0.8)
+		Fx.burst("Bubbles", low, 26, "c8ff4a")
+		Fx.burst("Swirl", low, 2, "7dff2a")
+		Fx.burst("Mist", at, 12, "8dff3a")
+		Flair.wave(CFrame.new(low), "7dff2a", 40 * big, 0.55)
+	elseif variant == 9 then
+		Audio.play(ZAPS[math.random(#ZAPS)], 1, 1.1)
+		task.delay(0.14, Audio.play, ZAPS[math.random(#ZAPS)], 1.15, 0.8)
+		Fx.burst("Flare", at, 1, "fff6b0")
+		Fx.burst("Shock", low, 2, "ffd21f")
+		Fx.burst("Spark", at, 34, "ffe04a")
+		Fx.burst("Twinkle", at, 12, "9fd0ff")
+		Fx.shake(0.3)
+	elseif variant == 10 then
+		Audio.play("Gong", 1, 1)
+		Fx.burst("Crescent", low, 1, "ffffff")
+		Fx.burst("Swirl", low, 1, "3a3f5c")
+		Fx.burst("Star", at, 16, "ffffff")
+		Fx.burst("Dust", low, 12, "3a3f5c")
+		Flair.wave(CFrame.new(low), "ffffff", 46 * big, 0.7)
+		task.delay(0.16, Flair.wave, CFrame.new(low + Vector3.new(0, 0.05, 0)), "191b2b", 46 * big, 0.7)
+	elseif variant == 11 then
+		Audio.play("Suck", 1, 1.1)
+		task.delay(0.3, Audio.play, "Hiss", 0.8, 0.9)
+		Fx.burst("Swirl", low, 3, "7a22dc")
+		Fx.burst("Swirl", at, 2, "ff5ce0")
+		Fx.burst("Gust", at, 8, "35107a")
+		Fx.burst("Twinkle", at, 16, "ff9cf0")
+		Flair.wave(CFrame.new(low), "160826", 34 * big, 0.45)
+		task.delay(0.3, Flair.wave, CFrame.new(low), "b04bff", 60 * big, 0.6)
 		Fx.shake(0.4)
 	else
 		Audio.play("Glory", 1.1, 0.9)

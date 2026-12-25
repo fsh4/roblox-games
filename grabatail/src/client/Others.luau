@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
+local Config = require(Shared.Config)
 local Road = require(Shared.Road)
 local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
@@ -214,9 +215,10 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 			local carts = {}
 			for _, index in { 13, 14, 15, 17 } do
 				local code = y[index] or 0
-				local load = Animals.List[code // 10]
-				if near and load and Animals.Variants[code % 10] then
-					table.insert(carts, { K = code, Name = load.Name, Variant = code % 10 })
+				local skin = code % Config.Cart.Code
+				local load = Animals.List[code // Config.Cart.Code]
+				if near and load and Animals.Variants[skin] then
+					table.insert(carts, { K = code, Name = load.Name, Variant = skin })
 				end
 			end
 			local view: Rider.View = { S = s, U = mix(2) + shift, Y = mix(3), VS = speed, VU = 0, Phase = phase, T = 1, LeapT = if x[11] <= y[11] then mix(11) else y[11], Mount = mount, Hitch = hitch, Cart = carts, Share = (y[16] or 0) / 100 }

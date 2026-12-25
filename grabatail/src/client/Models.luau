@@ -62,13 +62,17 @@ function Models.hinge(name: string, scale: number, angle: number): CFrame
 	return CFrame.new(info.pivot * scale) * CFrame.Angles(angle, 0, 0) * CFrame.new(info.centre * scale)
 end
 
-function Models.folder(name: string): Instance
-	return library:WaitForChild(name)
+function Models.late(name: string): Instance?
+	return if string.sub(name, 1, 2) == "A_" then library:FindFirstChild("B_" .. string.sub(name, 3)) else nil
 end
 
 function Models.children(name: string): { [string]: MeshPart }
 	local map = {}
 	for _, item in library:WaitForChild(name):GetChildren() do
+		map[item.Name] = item :: MeshPart
+	end
+	local late = Models.late(name)
+	for _, item in if late then late:GetChildren() else {} do
 		map[item.Name] = item :: MeshPart
 	end
 	return map

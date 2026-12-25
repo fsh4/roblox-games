@@ -235,4 +235,20 @@ Rules for this version: the first 20 seconds have to show and not tell, every fr
 9. Weather events: Thunder Storm, Meteor Shower and Black Hole, about every half hour, seen and heard in the lobby and on the road.
 10. Zones: own music, own air, own small effects.
 11. Mutations: Toxic, Shocked, Yin Yang, Void. Storm raises Shocked, Black Hole raises Void.
+
+    | Look | Chance at base luck | Income | Tail power |
+    |---|---|---|---|
+    | Golden | 1 in 25 | 3x | |
+    | Candy | 1 in 70 | 5x | |
+    | Diamond | 1 in 150 | 8x | |
+    | Toxic (new) | 1 in 250 | 11x | 5 |
+    | Lava | 1 in 400 | 14x | |
+    | Rainbow | 1 in 800 | 25x | |
+    | Shocked (new) | 1 in 1,500 | 35x | 10 |
+    | Yin Yang (new) | 1 in 4,000 | 55x | 12 |
+    | Galaxy | 1 in 8,000 | 100x | |
+    | Void (new) | 1 in 25,000 | 180x | 20 |
+
+    The older looks became a little rarer, so four more looks do not lift the income by much: the average crate pays 3 to 6 % more at low luck, up to 21 % at 60 times luck. `Catch.Caps` holds the share of each step. Order and rules live in `Animals.Ladder`; saves keep the index, new looks go to the end of `Animals.Variants`. Mixing three pets jumps to the next look that pays at least 1.5 times as much.
+    Models: `tools/vox/skins.py` paints all 88 animals, the four late looks are in `B_*.rbxm` and load after everything else. Test: `tools/sim/looks.luau`.
 12. Films: the ones we have stay. New ones need a new opening and ending, and the owner is asked first.

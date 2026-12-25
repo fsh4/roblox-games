@@ -50,6 +50,7 @@ local specs: { [string]: Spec } = {
 	Ember = { Image = "Glow", Size = { 3.4, 0.4 }, Life = { 0.7, 1.6 }, Speed = { 30, 120 }, Spread = 180, Fall = -30, Drag = 1.2, Light = 1, Color = "ff8a2a" },
 	Leaves = { Image = "Leaf", Size = { 5, 3.4 }, Life = { 0.8, 1.8 }, Speed = { 30, 110 }, Spread = 180, Fall = -40, Drag = 1.6, Spin = 300, Color = "4fb03a" },
 	Hearts = { Light = 0.15, Image = "Heart", Size = { 7, 2 }, Life = { 0.8, 1.5 }, Speed = { 20, 70 }, Spread = 180, Fall = 10, Drag = 1.8, Spin = 40, Color = "ff8fc6" },
+	Bubbles = { Image = "Ball", Size = { 0.8, 2.6 }, Life = { 0.6, 1.3 }, Speed = { 10, 26 }, Spread = 60, Fall = 6, Drag = 2.4, Spin = 20, Light = 0.3, Color = "c8ff4a" },
 	Glow = { Image = "Star", Size = { 0.9, 0.1 }, Life = { 0.6, 1.1 }, Speed = { 1, 4 }, Spread = 180, Fall = 2, Spin = 120, Light = 0.7, Color = "ffffff" },
 }
 

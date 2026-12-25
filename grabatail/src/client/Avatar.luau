@@ -103,8 +103,8 @@ local function dress(player: Player, character: Model)
 		local rig = Rigs[name]
 		local kind = Animals.Variants[variant]
 		if rig and kind then
-			local source = Models.folder("A_" .. name)
-			local mesh = (source:FindFirstChild("Tail" .. kind.Suffix) or source:FindFirstChild("Tail")) :: MeshPart?
+			local source = Models.children("A_" .. name)
+			local mesh = source["Tail" .. kind.Suffix] or source.Tail
 			if mesh then
 				local spec = rig.parts.Tail
 				local size = spec.size

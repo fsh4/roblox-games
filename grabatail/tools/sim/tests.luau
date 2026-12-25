@@ -117,7 +117,7 @@ check("a worn tail adds its own power", math.abs(World.server("Runs").max(a) - b
 check("doubles and unowned tails add nothing", Hold.worn({ Pig = 1 }, { "Pig:1", "Pig:1", "Dragon:4", "x", "Pig:99" }) == Hold.power("Pig", 1))
 check("wear a tail", pa.Worn[1] == "Pig:1" and a:GetAttribute("Worn") == "Pig:1")
 for _, info in Suite.shared("Animals").List do
-	pa.Tails[info.Name] = 127
+	pa.Tails[info.Name] = 2 ^ #Suite.shared("Animals").Variants - 1
 end
 for _, info in Suite.shared("Animals").List do
 	send(a, "Wear", info.Name .. ":4")

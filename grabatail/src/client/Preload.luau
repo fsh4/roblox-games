@@ -39,10 +39,12 @@ local function load(list: { any })
 	end
 end
 
-local function images(): { any }
+local function images(looks: boolean): { any }
 	local list = {}
-	for _, id in Assets.Images do
-		table.insert(list, id)
+	for name, id in Assets.Images do
+		if (string.match(name, "^Animals[^N]%d") ~= nil) == looks then
+			table.insert(list, id)
+		end
 	end
 	return list
 end
@@ -82,6 +84,17 @@ local function world(index: number): { any }
 	return list
 end
 
+local function lates(index: number): { any }
+	local name = Worlds.List[index].Name
+	local list = {}
+	for _, info in Animals.List do
+		if info.World == name or (index == 1 and info.World == "Any") then
+			table.insert(list, library:FindFirstChild("B_" .. info.Name))
+		end
+	end
+	return list
+end
+
 local reached = 0
 local function part(value: number)
 	if value > reached then
@@ -106,7 +119,7 @@ function Preload.start()
 	end)
 	task.spawn(function()
 		part(0.25)
-		local first: { any } = images()
+		local first: { any } = images(false)
 		for _, list in { Audio.warm(FIRST), Audio.songs("Fair") } do
 			table.move(list, 1, #list, #first + 1, first)
 		end
@@ -127,6 +140,8 @@ function Preload.start()
 			task.wait(REST)
 		end
 		load(Audio.songs("Stampede"))
+		load(images(true))
+		load(lates(1))
 		local got = { [1] = true }
 		while true do
 			local best = Worlds.at(Store.Profile.Best)
@@ -135,6 +150,8 @@ function Preload.start()
 					got[index] = true
 					load(Audio.songs(Worlds.List[index].Name))
 					load(world(index))
+					task.wait(REST)
+					load(lates(index))
 					task.wait(REST)
 				end
 			end

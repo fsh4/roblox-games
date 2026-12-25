@@ -59,6 +59,10 @@ local DYES: { [number]: { string } } = {
 	[5] = { "ffffff", "ff9fd2", "ffffff", "8fe3ff" },
 	[6] = { "ffe66b", "ff9a2e", "ff3d1f" },
 	[7] = { "8fe8ff", "a57bff", "ff7fd8" },
+	[8] = { "e8ff7a", "7dff2a", "2fbf3a" },
+	[9] = { "fffbd0", "ffd21f", "7fb8ff", "ffd21f" },
+	[10] = { "ffffff", "ffffff", "7c86a8", "7c86a8" },
+	[11] = { "ff9cf0", "b04bff", "6a2bff" },
 }
 
 function Cards.dye(label: TextLabel, pet: Catch.Pet)
@@ -72,7 +76,7 @@ function Cards.dye(label: TextLabel, pet: Catch.Pet)
 		for index, hex in dye do
 			keys[index] = ColorSequenceKeypoint.new((index - 1) / (#dye - 1), Color3.fromHex(hex))
 		end
-		Kit.new("UIGradient", { Color = ColorSequence.new(keys), Rotation = if pet.Variant == 6 then 90 else 0, Parent = label })
+		Kit.new("UIGradient", { Color = ColorSequence.new(keys), Rotation = if pet.Variant == 6 or pet.Variant == 8 then 90 else 0, Parent = label })
 	elseif pet.Variant > 1 then
 		Kit.fade(label, Theme.White, Util.hex(Animals.Variants[pet.Variant].Color))
 	else

@@ -2,10 +2,16 @@
 local Animals = require(script.Parent.Animals)
 local Catch = require(script.Parent.Catch)
 
-local Fuse = { Need = 3 }
+local Fuse = { Need = 3, Worth = 1.5 }
 
 function Fuse.next(variant: number): number?
-	return Animals.Ladder[Animals.Step[variant] + 1]
+	for step = Animals.Step[variant] + 1, #Animals.Ladder do
+		local index = Animals.Ladder[step]
+		if Animals.Variants[index].Pay >= Animals.Variants[variant].Pay * Fuse.Worth then
+			return index
+		end
+	end
+	return nil
 end
 
 function Fuse.mates(pets: { Catch.Pet }, pet: Catch.Pet): { Catch.Pet }

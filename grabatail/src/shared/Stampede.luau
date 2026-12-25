@@ -16,6 +16,8 @@ Stampede.Kinds = {
 local skies = { [3] = 6, [7] = 4, [11] = 7 }
 Stampede.Luck = { true, false, false, false, true, false, false } :: { boolean }
 Stampede.Coins = { false, true, false, false, true, false, false } :: { boolean }
+Stampede.Look = { [6] = 9, [7] = 11 } :: { [number]: number }
+Stampede.Times = 5
 Stampede.Giant = { false, false, true, false, true, false, false } :: { boolean }
 
 local function called(now: number): (number?, number)

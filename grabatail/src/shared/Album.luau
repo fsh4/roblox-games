@@ -6,7 +6,7 @@ export type Taken = { [string]: number }
 type Tails = { [string]: number }
 
 local Album = { All = "All", Minutes = 3, Coins = 0.03, Luck = 0.02 }
-Album.Totals = { 12, 30, 55, 90, 140, 200, 280, 380, 500, 640 }
+Album.Totals = { 12, 30, 55, 90, 140, 200, 280, 380, 500, 640, 820 }
 
 local sizes: { [string]: number } = {}
 for _, info in Animals.List do

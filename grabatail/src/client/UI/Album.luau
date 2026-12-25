@@ -34,7 +34,7 @@ end
 function Album.strip(parent: Instance, name: string, at: UDim2, wide: number): Strip
 	local root = Kit.new("Frame", { Name = name, Position = at, Size = UDim2.fromOffset(wide + 330, 64), ZIndex = 4, Parent = parent })
 	local bar = Kit.bar(root, wide, 48, UDim2.fromOffset(2, 8), Theme.Cash)
-	local text = Kit.text(bar.Root, { Text = "", Size = 38, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(16, 0), Box = UDim2.new(0.5, -40, 1, 0), Z = 7 })
+	local text = Kit.text(bar.Root, { Text = "", Size = 38, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(16, 0), Box = UDim2.new(1, -90, 1, 0), Z = 7 })
 	local marks: { ImageLabel } = {}
 	for index = 1, 2 do
 		marks[index] = Kit.icon(bar.Root, "Gifts", 78, UDim2.new(index / 2, if index == 2 then 10 else 0, 0.5, 0), nil, 6)

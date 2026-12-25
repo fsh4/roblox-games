@@ -37,7 +37,7 @@ if mode == "check" then
 		local list = {}
 		World.within(ctx, function()
 			for index = 1, 42 do
-				table.insert(list, Beast.new("Zebra", index % 6 + 2, p.Character.Parent, 1))
+				table.insert(list, Beast.new("Zebra", index % 10 + 2, p.Character.Parent, 1))
 			end
 		end)
 		World.run(1.5, 30, function()
@@ -65,7 +65,7 @@ if mode == "line" then
 	local list = {}
 	local root = p.Character.HumanoidRootPart.CFrame.Position + Vector3.new(0, 60, 0)
 	World.within(ctx, function()
-		for v = 2, 7 do
+		for v = tonumber(process.args[4] or "2"), tonumber(process.args[5] or "7") do
 			table.insert(list, Beast.new(name, v, p.Character.Parent, 1))
 		end
 	end)
@@ -73,12 +73,12 @@ if mode == "line" then
 		World.run(0.8, 30, function()
 			World.within(ctx, function()
 				for index, beast in list do
-					beast:pose(CFrame.new(root + Vector3.new((index - 3.5) * 14, 0, 0)) * CFrame.Angles(0, math.pi + 0.5, 0), 0, 0, 0, 1 / 30)
+					beast:pose(CFrame.new(root + Vector3.new((index - (#list + 1) / 2) * 14, 0, 0)) * CFrame.Angles(0, math.pi + 0.5, 0), 0, 0, 0, 1 / 30)
 				end
 				Mover.flush()
 			end)
 		end)
-		World.snapshot("aura_" .. name .. n, p, { cf = CFrame.lookAt(root + Vector3.new(0, 16, 62), root + Vector3.new(0, 4, 0)), bare = true })
+		World.snapshot("aura_" .. name .. n, p, { cf = CFrame.lookAt(root + Vector3.new(0, 5 + #list * 1.8, 6 + #list * 9), root + Vector3.new(0, 2.6, 0)), bare = true })
 	end
 else
 	for v = tonumber(process.args[4] or "2"), tonumber(process.args[5] or "7") do

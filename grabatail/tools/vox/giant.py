@@ -184,6 +184,6 @@ if __name__ == "__main__":
     import os
     os.makedirs(build.TMP, exist_ok=True)
     out, rig = groups()
-    vox.write_glb(f"{build.TMP}/A_GiantWhale.glb", out)
+    build.save("GiantWhale", out)
     build.write_rigs("GiantRigs", {"StarWhale": rig})
     print({k: v["tris"] for k, v in rig["parts"].items()}, max(len(g["I"]) // 3 for g in out), sum(len(g["I"]) // 3 for g in out))

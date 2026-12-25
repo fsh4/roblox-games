@@ -19,12 +19,12 @@ for job in jobs:
         if line.startswith('M '):
             v = list(map(int, line.split()[1:]))
             rows[v[0]].append(v)
-print('min   income/s     best    grip slots crates glove | seen G D R C L X %            1 in N')
+print('min   income/s     best    grip slots crates glove | seen G D R C L X T S Y V %            1 in N')
 for t in sorted(rows):
     r = rows[t]
     m = lambda k: st.median(x[k] for x in r)
-    seen = [round(100 * sum(x[7 + v] > 0 for x in r) / len(r)) for v in range(1, 7)]
-    print(f'{t:4d} {m(1):10.0f} {m(2):8.0f} {m(3):8.0f} {m(4):4.0f} {m(5):6.0f} {m(6):4.0f}  | {seen}  {m(14):8.0f}  runs {m(15):.0f} bar {m(16):.0f}')
+    seen = [round(100 * sum(x[7 + v] > 0 for x in r) / len(r)) for v in range(1, 11)]
+    print(f'{t:4d} {m(1):10.0f} {m(2):8.0f} {m(3):8.0f} {m(4):4.0f} {m(5):6.0f} {m(6):4.0f}  | {seen}  {m(18):8.0f}  runs {m(19):.0f} bar {m(20):.0f}')
 for w in sorted(worlds):
     print('world', w, 'grip', st.median(x[0] for x in worlds[w]), 'min', st.median(x[1] for x in worlds[w]), 'of', len(worlds[w]))
 for b in sorted(births):

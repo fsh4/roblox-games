@@ -254,7 +254,7 @@ local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 		count.Tenth = profile.Crates % Config.Cart.Tenth == 0
 		local luck = Catch.luck(count)
 		local least = if index == #run.Cart and (run.First or (not profile.Shiny and profile.Runs >= 3)) then 2 else 1
-		local pet = Catch.open(dice, profile.NextId, cargo.Name, cargo.Variant, cargo.World, luck, run.First, least, run.Luck.Stampede and Stampede.Giant[run.Luck.Wild or 1])
+		local pet = Catch.open(dice, profile.NextId, cargo.Name, cargo.Variant, cargo.World, luck, run.First, least, run.Luck.Stampede and Stampede.Giant[run.Luck.Wild or 1], if run.Luck.Stampede then Stampede.Look[run.Luck.Wild or 1] else nil)
 		profile.NextId += 1
 		if pet.Variant > 1 and not run.First then
 			profile.Shiny = true

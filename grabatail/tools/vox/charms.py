@@ -118,9 +118,88 @@ def star(face, edge):
     return make
 
 
+def flask(p):
+    """a round bottle of green goo with a cork"""
+    y = p.Y + 2.4
+    r = np.sqrt(p.X ** 2 + y ** 2 + p.Z ** 2)
+    p.put(r < 6.4, "2fbf3a")
+    p.paint((r < 6.6) & (y > 1.2), "d9fff0")
+    p.paint((r < 6.6) & (y > .2) & (y < 1.3), "eaff8a", True)
+    p.paint((y < .3), "7dff2a", True)
+    for x, a, z, k in ((-2.6, -2.2, -5, 1.5), (2.4, -3.4, -4.4, 1.2), (.4, -.8, -6, 1)):
+        p.paint(np.sqrt((p.X - x) ** 2 + (y - a) ** 2 + (p.Z - z) ** 2) < k, "e4ff7a", True)
+    neck = np.hypot(p.X, p.Z)
+    p.put((neck < 2.4) & (p.Y > 2) & (p.Y < 6.6), "d9fff0")
+    p.put((neck < 3.2) & (p.Y > 5.6) & (p.Y < 7), "a9e6d8")
+    p.put((neck < 2.2) & (p.Y > 6.8) & (p.Y < 9.4), "b0703a")
+
+
+def goo(p):
+    p.put(ball(p, 4.6), "6fe02a")
+    for x, y, z, r in ((2.8, 2.4, -1.4, 2.6), (-3, 1.2, 1.4, 2.4), (.4, -3.2, -1.6, 2.8), (-1, 3.4, -1, 1.8)):
+        p.put(np.sqrt((p.X - x) ** 2 + (p.Y - y) ** 2 + (p.Z - z) ** 2) < r, "8dff3a")
+    p.paint(lumps(p, 3.4, 3) > .62, "d8ff5a", True)
+    p.paint(lumps(p, 3.4, 9) > .7, "3aa02a")
+
+
+def bolt(p):
+    """a chunky lightning sign"""
+    pts = ((-1.5, 10.4), (-7.6, -1.6), (-1.6, -1.6), (-4.4, -10.4), (8, 3), (2.4, 3), (6.6, 10.4))
+    inside = np.zeros(p.v.shape, bool)
+    for k in range(len(pts)):
+        (x0, y0), (x1, y1) = pts[k], pts[k - 1]
+        cross = (y0 > p.Y) != (y1 > p.Y)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            at = (x1 - x0) * (p.Y - y0) / (y1 - y0 if y1 != y0 else 1e-9) + x0
+        inside ^= cross & (p.X < at)
+    p.put(inside & (np.abs(p.Z) < 3), "ffd21f", True)
+    p.paint(inside & (np.abs(p.Z) > 2), "fff27a", True)
+    p.paint(inside & (np.roll(inside, 1, 0) & np.roll(inside, -1, 0) & np.roll(inside, 1, 1) & np.roll(inside, -1, 1) == False), "ff9d14")
+
+
+def yang(p):
+    """the round sign, cut as a thick disc"""
+    flat = np.hypot(p.X, p.Y)
+    up, low = np.hypot(p.X, p.Y - 3.9), np.hypot(p.X, p.Y + 3.9)
+    dark = ((p.X > 0) & (low > 3.9)) | (up < 3.9)
+    dark = np.where(up < 1.5, False, np.where(low < 1.5, True, dark))
+    p.put((flat < 7.8) & (np.abs(p.Z) < 2), "ffffff")
+    p.paint(dark, "16182a")
+    p.put((flat < 9.2) & (flat >= 7.8) & (np.abs(p.Z) < 3), "e8b93a")
+
+
+def pearl(low, high):
+    def make(p):
+        p.put(ball(p, 6), low)
+        p.paint(np.sqrt((p.X + 2) ** 2 + (p.Y - 3) ** 2 + (p.Z + 3) ** 2) < 3.4, high, True)
+        ring = np.abs(p.Y + p.X * .3)
+        p.paint((ring < .8), "e8b93a")
+    return make
+
+
+def hole(p):
+    """a small black hole: dark core, flat bright ring"""
+    flat = np.hypot(p.X, p.Z)
+    turn = np.arctan2(p.Z, p.X) + flat * .3
+    ring = (flat > 5.6) & (flat < 10.4) & (np.abs(p.Y) < 1)
+    p.put(ring, "7a22dc", True)
+    p.paint(ring & (flat < 7.4), "ff5ce0", True)
+    p.paint(ring & (np.floor(turn / math.pi * 3) % 3 == 0), "ffd0f6", True)
+    p.put(ball(p, 4.7), "05030c")
+    p.paint((ball(p, 4.7) < 0) & (np.abs(p.Y) < 1), "2a0d5a")
+
+
+def shard(p):
+    side = p.A * .9 + np.abs(p.Z) * .9
+    p.put((side < 4.6 - np.maximum(0, np.abs(p.Y + 1) - 2) * .62), "1a0b38")
+    p.paint((p.X > 0) ^ (p.Z > 0), "35107a")
+    p.paint((p.A < 1) | (np.abs(p.Z) < 1), "b04bff", True)
+
+
 PIECES = dict(
     Saturn=saturn, Earth=earth, Moon=moon, Coin=coin, Gem=gem, Candy=candy, Lolly=lolly, Rock=rock,
     StarR=star("ff8a90", "ff4a55"), StarY=star("fff0a0", "ffc91f"), StarB=star("a9e2ff", "3fa9ff"),
+    Flask=flask, Goo=goo, Bolt=bolt, Yang=yang, PearlW=pearl("eef0fa", "ffffff"), PearlB=pearl("1b1d2c", "565c80"), Hole=hole, Shard=shard,
 )
 
 
@@ -145,7 +224,7 @@ def sheet(out):
         its = [dict(glb=path, node=n, cf=cf(0, 1.6, 0, .5))]
         scenes.append(dict(name=f"_c_{n}", w=320, h=320, items=its, parts=[GROUND], cam=dict(p=[0, 2.6, -4.6], t=[0, 1.5, 0], fov=36), shadow=6, sky="#a9e2ff"))
     shoot(scenes, TMP)
-    S = Image.new("RGB", (6 * 320, 2 * 320))
+    S = Image.new("RGB", (6 * 320, -(-len(PIECES) // 6) * 320))
     for i, s in enumerate(scenes):
         S.paste(Image.open(f"{TMP}/{s['name']}.png").convert("RGB"), (i % 6 * 320, i // 6 * 320))
     S.save(out)

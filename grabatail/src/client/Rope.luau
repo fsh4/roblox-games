@@ -31,7 +31,7 @@ end
 
 export type Rope = typeof(Rope.new(workspace))
 
-local TINTS: { [number]: { string } } = { [2] = { "ffd23c", "f0a51e" }, [3] = { "8fe8ff", "4fb6ee" }, [5] = { "ff8fc6", "fff6fb" }, [6] = { "3a2630", "ff7a1f" }, [7] = { "4b2fa8", "c08bff" } }
+local TINTS: { [number]: { string } } = { [2] = { "ffd23c", "f0a51e" }, [3] = { "8fe8ff", "4fb6ee" }, [5] = { "ff8fc6", "fff6fb" }, [6] = { "3a2630", "ff7a1f" }, [7] = { "4b2fa8", "c08bff" }, [8] = { "7dff2a", "7a35c9" }, [9] = { "ffd21f", "2a3f9e" }, [10] = { "ffffff", "1c1e2e" }, [11] = { "160826", "a63dff" } }
 
 function Rope.tint(name: string, variant: number): (Color3, Color3)
 	local pair = TINTS[variant]

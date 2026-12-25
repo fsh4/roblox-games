@@ -352,8 +352,8 @@ def one(name):
     out, rig = groups(name)
     wing = lambda g: g["name"][:4] in ("Wing", "TipR", "TipL")
     if name == "Dragon":
-        vox.write_glb(f"{build.TMP}/A_Titan{name}Wing.glb", [g for g in out if wing(g)])
-    vox.write_glb(f"{build.TMP}/A_Titan{name}.glb", [g for g in out if name != "Dragon" or not wing(g)])
+        build.save(f"Titan{name}Wing", [g for g in out if wing(g)])
+    build.save(f"Titan{name}", [g for g in out if name != "Dragon" or not wing(g)])
     print(name, "parts", len(rig["parts"]), "base", sum(v["tris"] for v in rig["parts"].values()), "worst", max((len(g["I"]) // 3, g["name"]) for g in out), flush=True)
     return name, rig
 

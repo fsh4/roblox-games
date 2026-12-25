@@ -51,7 +51,7 @@ local function number(text: string): number?
 	return if value then value * (MARKS[mark or ""] or 1) else nil
 end
 
-local function choice(parent: Instance, list: { { any } }, x: number, y: number, w: number, look: string, pick: (any) -> (), first: any): (any) -> ()
+local function choice(parent: Instance, list: { { any } }, x: number, y: number, w: number, look: string, pick: (any) -> (), first: any, line: number?, tall: number?): (any) -> ()
 	local buttons: { [any]: Kit.Button } = {}
 	local function set(value: any)
 		for key, button in buttons do
@@ -60,9 +60,10 @@ local function choice(parent: Instance, list: { { any } }, x: number, y: number,
 		pick(value)
 	end
 	for index, row in list do
-		buttons[row[1]] = push(parent, row[2], "Dark", x + (index - 1) * (w + 10), y, w, function()
+		local many, high = line or #list, tall or 70
+		buttons[row[1]] = push(parent, row[2], "Dark", x + (index - 1) % many * (w + 10), y + (index - 1) // many * (high + 6), w, function()
 			set(row[1])
-		end, 70)
+		end, high)
 	end
 	set(first)
 	return set
@@ -186,17 +187,17 @@ local skins = {}
 for index, variant in Animals.Variants do
 	skins[index] = { index, if index == 1 then "Plain" else variant.Name }
 end
-choice(spawns, skins, 6, 456, 120, "Purple", function(value)
+choice(spawns, skins, 6, 450, 138, "Purple", function(value)
 	skin = value
 	face()
-end, 1)
+end, 1, 6, 56)
 local bigs = {}
 for index, kind in Catch.Sizes do
 	bigs[index] = { index, if index == 1 then "Normal" else kind.Name }
 end
-choice(spawns, bigs, 6, 540, 170, "Pink", function(value)
+choice(spawns, bigs, 6, 578, 167, "Pink", function(value)
 	size = value
-end, 1)
+end, 1, 5, 56)
 push(spawns, "Give pet", "Lime", 930, 330, 460, function()
 	act("Pet", animal, skin, size)
 end)

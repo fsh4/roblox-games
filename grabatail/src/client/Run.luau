@@ -842,7 +842,7 @@ local function step(dt: number)
 		local last = self.Last
 		local codes = { 0, 0, 0, 0 }
 		for index, cargo in loads do
-			codes[index] = Animals.Index[cargo.Name] * 10 + cargo.Variant
+			codes[index] = Animals.Index[cargo.Name] * Config.Cart.Code + cargo.Variant
 		end
 		packet = {
 			math.round(self.S * 100) / 100, math.round(self.U * 100) / 100, math.round(self.Y * 100) / 100, table.find(Others.Phases, shown) or 2, Animals.Index[last.Name], last.Variant,
