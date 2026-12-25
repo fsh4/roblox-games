@@ -70,6 +70,7 @@ local rate, want = 1, 1
 local slow, falls = false, 0
 local FALLS, NEW, LOW = 4, 6, 0.4
 local warned = 0
+local full: Sim.Sim? = nil
 local stop = 0
 local sent = 0
 local clock = 0
@@ -480,6 +481,9 @@ local function handle(self: Sim.Sim, event: { any })
 		if lesson >= 4 and not told and self.Luck.First then
 			told = true
 			hint("Tame")
+		elseif c and full ~= self then
+			full = self
+			Hud.hint("Trailer full! The <y>" .. Config.Cart.Most .. " best</y> come <g>home</g>", 2.6)
 		end
 	elseif kind == "Room" then
 		Audio.play("Room")

@@ -55,10 +55,17 @@ local function ride(player, log)
 	run.Log[0].At = run.At - 80
 	send(player, "End", 500, 0, "Home", { 0, 1, 1, 0, 1 })
 	World.run(0.5)
-	return #log.Result[1].List
+	local list = log.Result[1].List
+	local crates = 0
+	for _, item in list do
+		crates += if item.Count then 1 else 0
+	end
+	return crates, #list
 end
-check("one animal without the pass", ride(a, la) == 1)
-check("two animals with the pass", ride(b, lb) == 2)
+local crates, all = ride(a, la)
+check("one crate without the pass, both animals come", crates == 1 and all == 2, crates .. " " .. all)
+crates, all = ride(b, lb)
+check("two crates with the pass", crates == 2 and all == 2, crates .. " " .. all)
 act(a, "Home")
 act(b, "Home")
 local Market = World.game:GetService("MarketplaceService")

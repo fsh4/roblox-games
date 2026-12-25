@@ -332,7 +332,7 @@ Owner: list the biggest shortcomings seen in the clips and fix them without brea
 
 Colours that cover more than 1% of the screen: Meadow 22 to 13..18 (depends on what runs past), lobby paw view 25 to 21, plaza 21 to 17. The other zones moved less than the noise between two frames.
 
-## Version 30 (place version NN)
+## Version 30 (place version 55)
 Owner: player reviews ("way too much happens at once", wasted revive, confusing start, hydra hides the target, tail disconnects) and own wishes (all tamed animals shown, no auto sell, zone and swap balance, lobby speed 21.5, slow motion at a rare swap, text size on some devices).
 
 | Problem | Cause | Change |
@@ -342,7 +342,7 @@ Owner: player reviews ("way too much happens at once", wasted revive, confusing 
 | Big animal hides the target | Camera ignored natural height | `Run.lead` rises, `covers` fades the mount to half, target shines through (`Marks`) |
 | Too much at once | Banners, toasts, three name tags, thief, buck and chaser could overlap | News waits until the ride is over, one name tag, one special event at a time, smaller shakes, less confetti, words do not chase each other |
 | Start confusing | Lessons only in the first ride | "Grip is low" hint in the first 6 rides, `UI/Help` (Settings, How to play) |
-| Tamed animals missing | Trailer had fixed room and the weakest were sold | Everything tamed comes home (`Cart.stow`, `Sim.Pack`), `UI/Haul` shows all of them |
+| Tamed animals missing | Trailer had fixed room and the weakest were sold | Up to 10 animals a ride come home (the weakest leaves when an 11th is tamed, with a note on screen) (`Cart.stow`, `Sim.Pack`), `UI/Haul` shows all of them |
 | Auto sell | | `Pens.Keep` storage, at the limit the player chooses (`UI/Full`): sell weak ones, choose, or bigger pen. The ride starts again when there is room. Nothing is sold alone |
 | Text and UI size | Device text size setting made text grow inside fixed boxes | `UI/TextLock` |
 | Balance | | `Config.Swap`: a swap gives back at most 55% of the missing grip (perfect 75%, new animal 72%). Full bar only by luck: 5%, perfect 12%, and only when more than 35% is missing. Zone drain 13 to 20% up, speed 8% lower, slower ramp |

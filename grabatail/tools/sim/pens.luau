@@ -109,14 +109,16 @@ had = pa.Coins
 act(a, "Sell", ids)
 check("sell many at once, each once", #pa.Pets == 8 and #ids > 7 and pa.Coins - had >= worth and pa.Coins - had < worth + 200, pa.Coins - had - worth)
 had = #pa.Pets
-act(a, "Sell", table.create(200, pa.Pets[1].Id))
+act(a, "Sell", table.create(400, pa.Pets[1].Id))
 act(a, "Sell", pa.Pets[1].Id)
 check("an endless list is ignored", #pa.Pets == had)
 
-for index = 1, 70 do
+had = #pa.Pets
+local rich = pa.Coins
+for index = 1, 100 do
 	give(a, "Sheep", 1, 1)
 end
-check("the barn has a limit", #pa.Pets <= pa.Slots + Config.Pen.Keep, #pa.Pets)
+check("a full barn never sells or loses an animal", #pa.Pets == had + 100 and pa.Coins - rich < 5000, #pa.Pets)
 local home
 for _, pet in pa.Pets do
 	home = if pet.Barn then home else pet

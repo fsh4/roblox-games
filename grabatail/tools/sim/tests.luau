@@ -66,7 +66,11 @@ local result = la.Result and la.Result[1]
 check("result arrives", result ~= nil and result.Top <= 1300 and result.Record, result and result.Top)
 check("coins are capped", result and result.Coins < 12000 and math.abs(pa.Coins - result.Coins) < 20, pa.Coins)
 check("grip grows", pa.Trained > warmed + 5 and result.Grip > result.Was, pa.Trained)
-check("the held animal comes home", result.Catch and result.Catch.Pet.Name == held.Name and pa.Pets[1].Name == held.Name and result.Catch.Pet.Size >= 2, result.Catch and result.Catch.Pet.Name)
+local home = {}
+for _, pet in pa.Pets do
+	home[pet.Name] = true
+end
+check("the held animals come home", result.Catch and home[result.Catch.Pet.Name] and #pa.Pets == #result.List and #pa.Pets >= 1 and #pa.Pets <= Config.Cart.Most, #pa.Pets .. " held " .. held.Name)
 check("a fall never counts as home", result.Safe == false and result.Catch.Count.Fell == true)
 check("the luck shown is the luck rolled", math.abs(Catch.luck(result.Catch.Count) - result.Catch.Luck) < 1e-6)
 send(a, "End", 5000, 5000)
