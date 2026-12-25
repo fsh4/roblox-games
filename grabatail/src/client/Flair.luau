@@ -9,7 +9,6 @@ local Mover = require(script.Parent.Mover)
 
 local Flair = {}
 local AWAY = CFrame.new(0, -4000, 0)
-local LINES = 16
 local WHITE = Color3.new(1, 1, 1)
 
 local folder = Instance.new("Folder")
@@ -90,52 +89,6 @@ function Flair.pillar(index: number, at: Vector3?, color: Color3?, key: string?)
 	Mover.put(pillar.Part, CFrame.new(at))
 end
 
-type Streak = { Part: Part, X: number, Y: number, Z: number, Speed: number }
-local streaks: { Streak } = {}
-local rng = Random.new()
-
-local function deal(streak: Streak, z: number)
-	local angle, far = rng:NextNumber(0, math.pi * 2), rng:NextNumber(13, 26)
-	streak.X, streak.Y, streak.Z = math.cos(angle) * far, math.sin(angle) * far * 0.6, z
-	streak.Speed = rng:NextNumber(1.1, 1.7)
-end
-
-local windy = false
-Flair.Still = false
-function Flair.wind(speed: number, dt: number)
-	local level = if Flair.Still then 0 else math.clamp((speed - 62) / 60, 0, 1)
-	if level <= 0 then
-		if windy then
-			windy = false
-			for _, streak in streaks do
-				Mover.put(streak.Part, AWAY)
-			end
-		end
-		return
-	end
-	windy = true
-	if #streaks == 0 then
-		for index = 1, LINES do
-			local part = ghost(Vector3.new(0.09, 0.09, 11))
-			part.Material = Enum.Material.Neon
-			part.Color = WHITE
-			streaks[index] = { Part = part, X = 0, Y = 0, Z = 0, Speed = 1 }
-			deal(streaks[index], -rng:NextNumber(10, 130))
-		end
-	end
-	local view = (Workspace.CurrentCamera :: Camera).CFrame
-	local flat = CFrame.lookAlong(view.Position, view.LookVector * Vector3.new(1, 0, 1) + Vector3.new(0, 0, -1e-4))
-	for index, streak in streaks do
-		streak.Z += speed * streak.Speed * dt
-		if streak.Z > 8 then
-			deal(streak, -rng:NextNumber(90, 130))
-		end
-		local on = index <= math.ceil(LINES * level)
-		streak.Part.Transparency = if on then 0.9 - 0.38 * math.min(1, (streak.Z + 130) / 60) else 1
-		Mover.put(streak.Part, if on then flat * CFrame.new(streak.X, streak.Y, streak.Z) else AWAY)
-	end
-end
-
 local tailPart: Part?
 local tailTrail: Trail?
 function Flair.trail(at: CFrame?, color: Color3?)
@@ -193,7 +146,6 @@ function Flair.hide()
 		Flair.pillar(index)
 	end
 	Flair.trail()
-	Flair.wind(0, 0)
 end
 
 return Flair

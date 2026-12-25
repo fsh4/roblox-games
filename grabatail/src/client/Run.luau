@@ -832,7 +832,6 @@ local function step(dt: number)
 	else
 		Flair.trail(if self.Phase == "Leap" then ride.Root else nil, if self.Lock then GOOD else CREAM)
 	end
-	Flair.wind(if self.Phase == "Over" then 0 elseif self.Boost > 0 then self.VS + 45 else self.VS, moving)
 	Mover.flush()
 	camera(dt, after - before)
 	Guard.run("Hud.live", Hud.live, self, dt)

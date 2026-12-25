@@ -16,7 +16,6 @@ local Assets = require(script.Parent.Assets)
 local Audio = require(script.Parent.Sound)
 local Cosmos = require(script.Parent.Cosmos)
 local Crate = require(script.Parent.Crate)
-local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Guard = require(script.Parent.Guard)
 local Input = require(script.Parent.Input)
@@ -103,7 +102,7 @@ local function build()
 end
 
 local function dress(emitter: ParticleEmitter, air: Moods.Air)
-	local half = if Input.Kind ~= "Touch" then 1 elseif air.Image == "Rain" then 0.8 else 0.5
+	local half = if Input.Kind ~= "Touch" then 1 elseif air.Image == "Rain" then 0.7 else 0.5
 	local list = {}
 	for index, tone in air.Colors do
 		local t = if #air.Colors == 1 then 0 else (index - 1) / (#air.Colors - 1)
@@ -121,11 +120,10 @@ local function dress(emitter: ParticleEmitter, air: Moods.Air)
 	emitter.Rotation = NumberRange.new(0, if air.Spin > 0 then 360 else 0)
 	emitter.SpreadAngle = Vector2.new(air.Spread, air.Spread)
 	emitter.EmissionDirection = if air.Rise then Enum.NormalId.Top else Enum.NormalId.Bottom
-	emitter.Orientation = if air.Image == "Rain" then Enum.ParticleOrientation.VelocityParallel else Enum.ParticleOrientation.FacingCamera
 	emitter.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.15, if air.Image == "Rain" then 0.25 else 0.2),
-		NumberSequenceKeypoint.new(0.8, if air.Image == "Rain" then 0.3 else 0.35),
+		NumberSequenceKeypoint.new(0.15, if air.Image == "Rain" then 0.62 else 0.2),
+		NumberSequenceKeypoint.new(0.8, if air.Image == "Rain" then 0.66 else 0.35),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 end
@@ -327,7 +325,6 @@ local function step(dt: number)
 		layer.Enabled = place ~= nil and layer.Rate > 0 and worn ~= ""
 	end
 	drip.Enabled = live and Weather.Kind == STORM
-	Flair.Still = drip.Enabled
 	if place then
 		local wet = Weather.Kind == STORM
 		local flat = eye.LookVector * Vector3.new(1, 0, 1)
