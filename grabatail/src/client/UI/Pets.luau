@@ -178,7 +178,7 @@ local function move(pet: Catch.Pet)
 		return
 	end
 	moving[pet.Id] = now + 0.6
-	Audio.play("Swap")
+	Audio.play("Trade")
 	Net.send("Place", pet.Id, pet.Barn ~= true)
 end
 

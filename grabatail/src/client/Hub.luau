@@ -448,7 +448,7 @@ local function arrive(result: any, world: number, guest: boolean)
 	Crate.play(list, function()
 		Result.show(result, world, false)
 		Run.music()
-	end)
+	end, Crate.rest(result.List, list))
 end
 
 local function present(row: any)
@@ -472,14 +472,14 @@ local function late(list: { any })
 	if #rows == 0 then
 		return
 	end
-	for _, row in rows do
+	for _, row in list do
 		Pen.Hide[row.Pet.Id] = true
 	end
 	local on = Run.stage(function()
-		Crate.play(rows, Run.home)
+		Crate.play(rows, Run.home, Crate.rest(list, rows))
 	end)
 	if not on then
-		for _, row in rows do
+		for _, row in list do
 			Pen.Hide[row.Pet.Id] = nil
 		end
 	end

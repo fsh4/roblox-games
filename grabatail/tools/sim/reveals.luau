@@ -18,10 +18,13 @@ local shows = {
 	b = { list = { pet(2, "Sheep", 2, 2, 700) }, at = { 1.05, 1.8, 2.3, 3.8 } },
 	c = { list = { pet(3, "Lion", 3, 3, 84000) }, at = { 1.5, 2.3, 3.1, 3.9, 4.8, 6.6 } },
 	d = { list = { pet(4, "TRex", 7, 5, 940000000) }, at = { 2.5, 3.3, 4.1, 5, 5.9, 6.8, 7.4, 9.5 } },
-	e = { list = { pet(5, "Duck", 1, 1, 8), pet(6, "Cow", 1, 2, 60), pet(7, "Goat", 2, 1, 260), pet(8, "Elephant", 6, 2, 27000) }, at = { 0.8, 2.4, 6.2, 12 } },
+	e = { list = { pet(5, "Duck", 1, 1, 8), pet(6, "Cow", 1, 2, 60), pet(7, "Goat", 2, 1, 260), pet(8, "Lion", 2, 2, 2700) }, at = { 0.3, 0.72, 0.95, 1.4, 2.3, 4.4 } },
+	g = { list = { pet(11, "Pigeon", 1, 1, 8), pet(12, "GoldenPoodle", 1, 1, 90) }, at = { 1.3, 2.6 } },
 	f = { list = { pet(9, "Unicorn", 4, 4, 9000000) }, gold = true, at = { 0.7, 2.2, 8.5 } },
 }
-if process.args[2] == "skins" then
+if process.args[2] and #process.args[2] == 1 then
+	shows = { [process.args[2]] = shows[process.args[2]] }
+elseif process.args[2] == "skins" then
 	shows = {}
 	for v = tonumber(process.args[3] or "2"), tonumber(process.args[4] or "7") do
 		shows["v" .. v] = { list = { pet(10 + v, "Lion", v, 2, 3000) }, at = { 3.15, 3.3, 3.6, 5 } }
