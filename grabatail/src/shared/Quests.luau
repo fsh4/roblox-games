@@ -2,7 +2,7 @@
 export type Kind = { Key: string, Text: string, Icon: string, Goals: { number } }
 export type Row = { Key: string, Goal: number, Have: number, Done: boolean }
 
-local Quests = { Count = 3, Coins = 400, Income = 90, Luck = 10 }
+local Quests = { Count = 3, Coins = 400, Income = 70, Luck = 10 }
 
 Quests.Kinds = {
 	{ Key = "Metres", Text = "Ride %s metres", Icon = "Road", Goals = { 1500, 4000, 10000, 20000 } },

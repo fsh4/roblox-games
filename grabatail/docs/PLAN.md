@@ -37,7 +37,7 @@ The owner approved the research list and left every open answer to us ("answer t
 | C5 looks | Candy 1/60 x5, Lava 1/300 x14, Galaxy 1/6,000 x100, plus size Titanic 1/1,500 x50 | gaps in the ladder Golden 1/25 x3, Diamond 1/120 x8, Rainbow 1/600 x25 |
 | A4 prices | pen levels and gloves x4 (checked with `tools/sim`) | three carts triple the income |
 | B1 bell | rare skins ring from their side, light pillar in the colour of the skin | |
-| B2 Rush | grabbing a Diamond or better: slow motion, 3-5 s fast, no grip loss, obstacles break, coins x2 | |
+| B2 Rush | grabbing a Rainbow, Shocked, Yin Yang, Galaxy or Void (since v32): slow motion, 2-3 s fast, no grip loss, obstacles break, coins x1.5 | |
 | D1 D2 | lucky chest every 900 m; magnet, golden horseshoe, helmet, balloon | |
 | D3 | one rolling thing per world with a warning circle | |
 | D4 | sign every 500 m, flag at the own record | |
@@ -374,3 +374,37 @@ Owner: rarity, spawn, train and coin systems feel unbalanced next to other games
 | Animation | Knees, blinks, squash on landing, sleep with folded legs, roar (`Beast`) |
 | Faults found by myself | The odds list added up to more than 100% and showed animals that cannot come there (`Herd.shares`); last row under a button; last Index tab off the phone screen; the sign of the portal in front of you sat behind the top bar (`Signs.drop`); text over the edge of the Rebirth card; "To infinity" instead of the 100,000 m goal; egg text could name a zone without an egg; the training bar kept its own list of strengths |
 | Tests | `tools/sim/rift.luau zone / roar / gate / hub`, `tools/sim/riftsafe.luau` (forged calls, passing the gate, locked start, call odds) |
+
+## Version 32
+Owner: grip against the new zones, free gifts a bit weaker, how far does somebody get in a full day compared with popular games; a red dot on the Index tab of a zone with a waiting reward; the Rebirth window names the next zone; Rush weaker and only from the rarest mutations; films for the new pets in the style of a reference clip (comet through clouds, water gate, black with a line of light).
+
+### A day without a break
+`tools/sim/life.luau`, four seeds, bot skill 0.4 to 0.8. Minutes until the zone is reached. A real player is slower than the bot.
+
+| Zone | Before | Now |
+|---|---|---|
+| City | 3 to 6 | 3 to 8 |
+| Savanna | 9 to 13 | 9 to 12 |
+| Jungle | 24 to 31 | 29 to 34 |
+| Reef | 38 to 53 | 37 to 51 |
+| Snow | 54 to 64 | 62 to 75 |
+| Dino | 92 to 111 | 118 to 132 |
+| Toy | 117 to 147 | 146 to 166 |
+| Moon | 152 to 198 | 207 to 259 |
+| Myth | 220 to 256 | 279 to 324 |
+| Rift | 412 to 454 | 544 to 595 |
+
+After 24 hours: about 110K m and rebirth 8 of 11. Before: 124K to 141K m.
+
+### Changes
+| Part | Change |
+|---|---|
+| Zone strength (`Worlds.Drain`) | Snow 320, Dino 2000, Toy 8000, Moon 34000, Myth 330000, Rift 4.2M, inside the Rift x2.1 a step. The early zones stay |
+| Free gifts | Eggs promise one rarity less and 1.5x luck (the last one 2x), the later ones hatch later (18, 30, 45, 70 min). Daily gift and quest coins about a third and a fifth less |
+| Rush | Only Rainbow, Shocked, Yin Yang (2 s) and Galaxy, Void (3 s). No species, no Diamond. Coins x1.5 instead of x2, speed +22% instead of +35%. The purse keeps x2 (`Config.Powers.Double`) |
+| Index | `Tabs.Dot`: a badge on every zone with a prize to take |
+| Rebirth | `Rebirth.opens`: a card in the colour of the zone, "This rebirth opens The Moon!" or "The Moon opens at Rebirth 3" |
+| Films | `Scenes/Comet.luau`: water gate with a ring of crystals, night, two coloured cloud tunnels with a lens ring, white, black line. `Scenes/RiftActs.luau`: Opal Panther vanishes and stands in front of you, Aurora Ray flies under northern lights, Amber Raptor breaks out of gold crystals and bites, Star Stag draws a constellation. Night skies for the stag and the ray |
+| Film screen | Goal, event and news boxes leave the screen while a crate opens or a film plays and come back after it (`Kit.park`) |
+| Fault found | Rift animals had a tail that hung loose under the body when shown as a giant (`Colossus.whole`) |
+| Tests | `tools/sim/zonedots.luau`, `life.luau` runs up to 1440 minutes |

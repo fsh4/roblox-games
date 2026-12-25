@@ -15,12 +15,12 @@ local Eggs = { Last = LAST, Sleep = 8 * 3600, Again = 20 * 3600 }
 Eggs.First = { Key = "EggLucky", Show = "Lucky Egg", At = 36, Least = 5, Ahead = 0, Skin = 1, Luck = 0, Name = "GoldenPoodle" } :: Egg
 Eggs.List = {
 	{ Key = "EggSpotty", Show = "Spotty Egg", At = 120, Least = 2, Ahead = 0, Skin = 1, Luck = 1.5 },
-	{ Key = "EggStripe", Show = "Stripe Egg", At = 300, Least = 3, Ahead = 0, Skin = 1, Luck = 2 },
-	{ Key = "EggCandy", Show = "Candy Egg", At = 600, Least = 3, Ahead = 0, Skin = 5, Luck = 2 },
-	{ Key = "EggGolden", Show = "Golden Egg", At = 900, Least = 4, Ahead = 0, Skin = 2, Luck = 2 },
-	{ Key = "EggCrystal", Show = "Crystal Egg", At = 1500, Least = 4, Ahead = 0, Skin = 3, Luck = 2 },
-	{ Key = "EggCosmic", Show = "Cosmic Egg", At = 2400, Least = 5, Ahead = 0, Skin = 1, Luck = 3 },
-	{ Key = "EggRainbow", Show = "Rainbow Egg", At = 3600, Least = 5, Ahead = 0, Skin = 2, Luck = 3 },
+	{ Key = "EggStripe", Show = "Stripe Egg", At = 300, Least = 2, Ahead = 0, Skin = 1, Luck = 1.5 },
+	{ Key = "EggCandy", Show = "Candy Egg", At = 600, Least = 2, Ahead = 0, Skin = 5, Luck = 1.5 },
+	{ Key = "EggGolden", Show = "Golden Egg", At = 1080, Least = 3, Ahead = 0, Skin = 2, Luck = 1.5 },
+	{ Key = "EggCrystal", Show = "Crystal Egg", At = 1800, Least = 3, Ahead = 0, Skin = 3, Luck = 1.5 },
+	{ Key = "EggCosmic", Show = "Cosmic Egg", At = 2700, Least = 4, Ahead = 0, Skin = 1, Luck = 1.5 },
+	{ Key = "EggRainbow", Show = "Rainbow Egg", At = 4200, Least = 4, Ahead = 0, Skin = 2, Luck = 2 },
 } :: { Egg }
 Eggs.Dream = { Key = "EggDream", Show = "Dream Egg", At = 0, Least = 4, Ahead = 1, Skin = 2, Luck = 3 } :: Egg
 

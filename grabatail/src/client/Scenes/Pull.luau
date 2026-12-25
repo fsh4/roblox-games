@@ -19,15 +19,16 @@ local Kits = require(script.Parent.Kits)
 local Moves = require(script.Parent.Moves)
 local Track = require(script.Parent.Track)
 
+export type Trip = { Pool: string, Dark: string, Ash: string, First: string, Drift: { string }?, Calm: number? }
 export type Hero = {
 	Name: string, Theme: string, Kit: string, Size: number, Tone: string, Colors: { string }, Enter: string, Voice: string, Call: string, Pitch: number?,
-	Room: number?, Aim: number?, Low: number?, Scatter: { D.Scatter }?, Props: { D.Prop }?, 
+	Room: number?, Aim: number?, Trip: Trip?, Low: number?, Scatter: { D.Scatter }?, Props: { D.Prop }?, 
 }
 
 local V = Vector3.new
 local at = Track.at
-local Pull = {}
-local DIVE, STAR, LINE, DARK, BURST, SLAM, POSE, LONG = 0.7, 3.3, 3.95, 4.4, 5.5, 6.05, 7.7, 9.3
+local Pull = { Line = 3.95 }
+local DIVE, STAR, LINE, DARK, BURST, SLAM, POSE, LONG = 0.7, 3.3, Pull.Line, 4.4, 5.5, 6.05, 7.7, 9.3
 local TOP, RADIUS, WALLS = 1500, 36, 12
 local STAIRS = { { "5fc0ff", 0.7 }, { "b06bff", 1.55 }, { "ffcf2e", 2.45 } }
 local STAIRS_UP = { { "5fc0ff", 0.7 }, { "b06bff", 1.3 }, { "ffcf2e", 1.95 }, { "", 2.6 } }
@@ -62,7 +63,7 @@ local function cam(t: number, s: any): (Vector3, Vector3, number, number)
 	return V(math.sin(turn) * far, at(HIGH, t) + low + shake, math.cos(turn) * far) * r + V(0, 6.4, 0), V(0, at(LOOK, t) + aim, 0) * r, at(FOV, t) - s.Kick * 8, math.sin(t * 0.9) * 0.03 + shake
 end
 
-local function stairs(s: any): { { any } }
+function Pull.stairs(s: any): { { any } }
 	local rank = Rarity.List[Animals.ByName[s.Name].Rarity].Name
 	if not LAST[rank] and s.Variant == 1 then
 		return STAIRS
@@ -78,7 +79,7 @@ local function setup(s: any)
 	Cosmos.floor(nil)
 	D.veil(nil)
 	s.Kit = Kits[hero.Kit]
-	s.Stairs = stairs(s)
+	s.Stairs = Pull.stairs(s)
 	s.Hue, s.Kick, s.Rumble, s.Rung = "ffffff", 0, 0, 0
 	s.Mask = D.solid(s, V(2040, 2040, 1), "000000", Enum.Material.SmoothPlastic)
 	s.Mask.CFrame = CFrame.new(0, -4000, 0)
@@ -175,20 +176,21 @@ local function line(s: any, t: number)
 end
 
 local function backdrop(s: any, t: number)
-	local r, kit = s.R, s.Kit
+	local r, kit, row = s.R, s.Kit, s.Hero
 	local u = t - BURST
 	local eye = s.At:PointToObjectSpace((Workspace.CurrentCamera :: Camera).CFrame.Position)
 	local away = (V(-eye.X, 0, -eye.Z)).Unit
 	local heart = V(0, 0.56 * r + (s.Hero.Aim or 0) * r, 0)
 	local shown = if u < 0 then D.span(t, DARK + 0.1, BURST) else 1
 	local pop = 1 + D.hump(u / 0.5) * 0.35
+	local calm = if row.Trip then row.Trip.Calm or 0.55 else 1
 	local soft = if u < 0 then 0.62 else 0.48 + D.span(u, 2, 3.4) * 0.17
-	Glow.quad("Back", s.At * (heart + away * 0.7 * r), r * 3.1 * pop, r * 3.1 * pop, 0, { Image = "Glow", Color = s.Tone, Clear = 1 - (1 - soft) * shown, Bright = 1.2 })
-	Glow.quad("Sigil", s.At * (heart + away * 0.65 * r), r * kit.Wide * pop, r * kit.Wide * pop, t * kit.Spin, { Image = kit.Back, Color = kit.Color or s.Tone, Clear = 1 - (if u < 0 then 0.55 else 0.8) * shown, Bright = 1.8 })
+	Glow.quad("Back", s.At * (heart + away * 0.7 * r), r * 3.1 * pop, r * 3.1 * pop, 0, { Image = "Glow", Color = s.Tone, Clear = 1 - (1 - soft) * shown * (if u < 0 then 1 else calm), Bright = 1.2 })
+	Glow.quad("Sigil", s.At * (heart + away * 0.65 * r), r * kit.Wide * pop, r * kit.Wide * pop, t * kit.Spin, { Image = kit.Back, Color = kit.Color or s.Tone, Clear = 1 - (if u < 0 then 0.55 else 0.8 * calm) * shown, Bright = 1.8 })
 	if u < 0 then
 		return
 	end
-	Glow.quad("Rays", s.At * (heart + away * 0.8 * r), r * 5, r * 5, t * 0.5, { Image = "Rays", Color = s.Tone, Clear = 0.35 + D.span(u, 0.4, 2) * 0.35, Bright = 1.5 })
+	Glow.quad("Rays", s.At * (heart + away * 0.8 * r), r * 5, r * 5, t * 0.5, { Image = "Rays", Color = s.Tone, Clear = 1 - (0.65 - D.span(u, 0.4, 2) * 0.35) * calm, Bright = 1.5 })
 	local burst = D.out(u / 0.55)
 	if burst < 1 then
 		Glow.quad("Crown", s.At * heart, r * 5 * burst, r * 5 * burst, 0, { Image = "Crown", Color = "ffffff", Clear = burst, Bright = 3 })
@@ -199,7 +201,7 @@ local function backdrop(s: any, t: number)
 		local a = (index - 5) * 0.34 + math.atan2(away.X, away.Z)
 		local foot = V(math.sin(a), 0, math.cos(a)) * r * (1.15 + index % 2 * 0.22)
 		local high = r * rise * (1.1 + (index * 7 % 5) * 0.16) * (1 + math.sin(t * 5 + index * 2) * 0.06)
-		local clear = 0.25 + D.span(u, 2, 3.6) * 0.25
+		local clear = 1 - (0.75 - D.span(u, 2, 3.6) * 0.25) * calm
 		if kit.Flicker and (math.floor(t * 13) + index * 3) % 5 > 1 then
 			clear = 1
 		end
@@ -281,7 +283,7 @@ local function hero(s: any, t: number, dt: number)
 	if t > DARK and t < DARK + 0.1 then
 		D.wake(s, nil)
 	end
-	D.lines(D.hump(u / 0.9) * 0.9 + s.Voice * 0.7)
+	D.lines(if row.Trip then 0 else D.hump(u / 0.9) * 0.9 + s.Voice * 0.7)
 	D.tint(if u < 0 then nil else Color3.new(1, 1, 1):Lerp(Util.hex(s.Tone), 0.12), 0.12, if u < 0 then 0.1 else 0.14, 0)
 	D.wash("ffffff", math.max(0, 0.95 - u / 0.3) * (if u >= 0 then 1 else 0))
 end

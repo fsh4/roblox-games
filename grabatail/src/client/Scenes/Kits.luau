@@ -13,6 +13,10 @@ local Kits: { [string]: Kit } = {
 	Venom = { Back = "Vortex", Wall = "Silk", Wide = 2.7, Thick = 0.5, Spin = -1.2, Speed = 0.8, Puff = "Steam", Mote = "Glow", Dust = "a8e0b8", Hit = "Geyser" },
 	Space = { Back = "Galaxy", Wall = "Core", Wide = 3.2, Thick = 0.35, Spin = 0.35, Speed = 1.4, Puff = "Comet", Mote = "Twinkle", Dust = "cfe6ff", Hit = "Boomer", Color = "ffffff" },
 	Toy = { Back = "Star", Wall = "Rain", Wide = 3.4, Thick = 0.5, Spin = 0.5, Speed = 1.2, Puff = "Confetti", Mote = "Confetti", Dust = "ffd8ea", Hit = "Arcade1" },
+	Opal = { Back = "Prism", Wall = "Aurora", Wide = 2.9, Thick = 0.5, Spin = 0.4, Speed = 0.7, Puff = "Star", Mote = "Twinkle", Dust = "d8fff8", Hit = "IceBreak", Second = "ff9be0" },
+	Polar = { Back = "Halo", Wall = "Silk", Wide = 2.6, Thick = 0.5, Spin = 0.3, Speed = 0.4, Puff = "Mist", Mote = "Twinkle", Dust = "d8c8ff", Hit = "Boomer", Second = "8ff7e8" },
+	Amber = { Back = "Gold", Wall = "Fire", Wide = 2.8, Thick = 0.45, Spin = -0.6, Speed = 1.3, Puff = "Flame", Mote = "Ember", Dust = "ffd8a0", Hit = "Quake", Color = "ffb02e", Second = "ffe27a" },
+	Astral = { Back = "Seal", Wall = "Rain", Wide = 2.6, Thick = 0.4, Spin = 0.25, Speed = 0.8, Puff = "Star", Mote = "Twinkle", Dust = "fff3c4", Hit = "Boomer", Second = "8a9cff" },
 }
 
 return Kits

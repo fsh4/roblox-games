@@ -207,9 +207,9 @@ function Animals.better(a: number, b: number): number
 	return if Animals.Step[a] >= Animals.Step[b] then a else b
 end
 
-function Animals.rush(name: string, variant: number): number
+function Animals.rush(variant: number): number
 	local step = Animals.Step[variant]
-	return if step >= Animals.Step[4] then 2 elseif step >= Animals.Step[3] or Animals.ByName[name].Rarity >= 6 then 1 else 0
+	return if step >= Animals.Step[7] then 2 elseif step >= Animals.Step[4] then 1 else 0
 end
 
 function Animals.title(name: string, variant: number): string

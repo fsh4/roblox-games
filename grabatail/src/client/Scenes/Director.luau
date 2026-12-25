@@ -50,7 +50,8 @@ folder.Name = "Film"
 folder.Parent = Workspace
 
 local panels: { [string]: Cosmos.Panel } = {}
-local trails: { { Part: Part, Trail: Trail } } = {}
+type Streak = { Part: Part, Trail: Trail, A: Attachment, B: Attachment, Wide: number }
+local trails: { Streak } = {}
 local bolts: { Part } = {}
 local cloud: Part, drops: ParticleEmitter = nil :: any, nil :: any
 local paces: { [string]: { number } } = {}
@@ -69,7 +70,7 @@ function Director.part(shape: Enum.PartType, material: Enum.Material, color: str
 	return part
 end
 
-local function streak(): { Part: Part, Trail: Trail }
+local function streak(): Streak
 	local part = Director.part(Enum.PartType.Block, Enum.Material.SmoothPlastic, "ffffff")
 	part.Transparency = 1
 	part.Size = Vector3.one
@@ -86,7 +87,7 @@ local function streak(): { Part: Part, Trail: Trail }
 	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) })
 	trail.Enabled = false
 	trail.Parent = part
-	return { Part = part, Trail = trail }
+	return { Part = part, Trail = trail, A = a, B = b, Wide = 1.2 }
 end
 
 local function none(_: any?) end
@@ -240,9 +241,13 @@ function Director.hang(s: any, along: Vector3, t: number, shift: Vector3?): Vect
 	return hand
 end
 
-function Director.wake(s: any, spots: { Vector3 }?, colors: { string }?)
+function Director.wake(s: any, spots: { Vector3 }?, colors: { string }?, wide: number?)
 	for index, item in trails do
 		local spot = spots and spots[index]
+		if spot and item.Wide ~= (wide or 1.2) then
+			item.Wide = wide or 1.2
+			item.A.CFrame, item.B.CFrame = CFrame.new(0, -item.Wide / 2, 0), CFrame.new(0, item.Wide / 2, 0)
+		end
 		if spot then
 			item.Trail.Color = ColorSequence.new(Util.hex((colors :: { string })[(index - 1) % #(colors :: { string }) + 1]))
 			item.Part.CFrame = CFrame.new(spot)

@@ -40,6 +40,17 @@ function Rebirth.lock(world: number, count: number, best: number): number?
 	return need
 end
 
+function Rebirth.opens(count: number, best: number): (Worlds.World?, number)
+	local found: Worlds.World?, least = nil, math.huge
+	for index, world in Worlds.List do
+		local need = Rebirth.lock(index, count, best)
+		if need and need < least then
+			found, least = world, need
+		end
+	end
+	return found, least
+end
+
 function Rebirth.gate(start: number, count: number, best: number): number?
 	for index = Worlds.at(math.max(start, 0)) + 1, #Worlds.List do
 		if Rebirth.lock(index, count, best) then

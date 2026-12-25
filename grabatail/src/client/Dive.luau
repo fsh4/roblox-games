@@ -18,7 +18,7 @@ local left, rest, beat = 0, 0, 0
 
 local function special(mount: Sim.Mount): boolean
 	if mount.Variant > 1 then
-		return Animals.rush(mount.Name, mount.Variant) > 0
+		return Animals.rush(mount.Variant) > 0
 	end
 	return mount.Info.Rarity >= LEAST
 end

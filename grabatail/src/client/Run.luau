@@ -666,7 +666,7 @@ local function bell(self: Sim.Sim)
 		local beast = herd[mount]
 		if beast and not rung[mount] and not mount.Free and mount.S > self.S + 20 and mount.S < self.S + 190 then
 			rung[mount] = true
-			local rush = Animals.rush(mount.Name, mount.Variant) > 0
+			local rush = Animals.rush(mount.Variant) > 0
 			if rush or mount.Info.Rarity >= 5 then
 				Audio.at("Bell", beast.Core.Position, 320, if rush then 1 else 0.7, if rush then 1.12 else 1)
 				if rush then

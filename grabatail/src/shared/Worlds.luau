@@ -41,27 +41,27 @@ local list: { World } = {
 		Sky = { Clock = 12, Expo = 0.08, Ambient = "64889e", Outdoor = "66b4c8", Bright = 1.25, Haze = "1f9fd0", Density = 0.34, Tint = "eafcff", Sat = 0.14 },
 	},
 	{
-		Name = "Snow", Show = "Snow Peaks", From = 23000, Drain = 260, Coin = 8, Rocks = 1.2, Gravity = 1, Obstacles = { "ObSnow", "ObIce", "ObIce" }, Color = "4fc4ff", Dust = "ffffff",
+		Name = "Snow", Show = "Snow Peaks", From = 23000, Drain = 320, Coin = 8, Rocks = 1.2, Gravity = 1, Obstacles = { "ObSnow", "ObIce", "ObIce" }, Color = "4fc4ff", Dust = "ffffff",
 		Sky = { Clock = 10, Expo = -0.04, Ambient = "848b9b", Outdoor = "8fa7c2", Bright = 1.15, Haze = "8ccaff", Density = 0.2, Tint = "f8fbff", Sat = 0.10 },
 	},
 	{
-		Name = "Dino", Show = "Dino Valley", From = 30500, Drain = 1800, Coin = 15, Rocks = 1.25, Gravity = 1, Obstacles = { "ObBone", "ObLava", "ObLava" }, Color = "a45ae6", Dust = "b99aa0",
+		Name = "Dino", Show = "Dino Valley", From = 30500, Drain = 2000, Coin = 15, Rocks = 1.25, Gravity = 1, Obstacles = { "ObBone", "ObLava", "ObLava" }, Color = "a45ae6", Dust = "b99aa0",
 		Sky = { Clock = 16.2, Expo = 0.16, Ambient = "7f7797", Outdoor = "ad90cc", Bright = 1.35, Haze = "a45ae6", Density = 0.22, Tint = "fdf6ff", Sat = 0.12 },
 	},
 	{
-		Name = "Toy", Show = "Toy Box", From = 39000, Drain = 5600, Coin = 21, Rocks = 1.15, Gravity = 1, Obstacles = { "ObBlock", "ObDomino", "ObJack" }, Color = "ff5fa2", Dust = "ffd9b0",
+		Name = "Toy", Show = "Toy Box", From = 39000, Drain = 8000, Coin = 21, Rocks = 1.15, Gravity = 1, Obstacles = { "ObBlock", "ObDomino", "ObJack" }, Color = "ff5fa2", Dust = "ffd9b0",
 		Sky = { Clock = 13.4, Expo = 0.08, Ambient = "8c7f86", Outdoor = "c2a594", Bright = 1.3, Haze = "ffb08a", Density = 0.2, Tint = "fffaf6", Sat = 0.14 },
 	},
 	{
-		Name = "Moon", Show = "The Moon", From = 48500, Drain = 14000, Coin = 30, Rocks = 1.1, Gravity = 0.55, Obstacles = { "ObMoon", "ObAlien", "ObMoon" }, Color = "7a86ff", Dust = "d5daea", Lucky = true, Rebirth = 3,
+		Name = "Moon", Show = "The Moon", From = 48500, Drain = 34000, Coin = 30, Rocks = 1.1, Gravity = 0.55, Obstacles = { "ObMoon", "ObAlien", "ObMoon" }, Color = "7a86ff", Dust = "d5daea", Lucky = true, Rebirth = 3,
 		Sky = { Clock = 9.6, Expo = 0.13, Ambient = "787ea5", Outdoor = "949bd6", Bright = 1.35, Haze = "352c86", Density = 0.12, Tint = "f8f8ff", Sat = 0.12 },
 	},
 	{
-		Name = "Myth", Show = "Myth Temple", From = 59000, Drain = 130000, Coin = 60, Rocks = 1.2, Gravity = 0.8, Obstacles = { "ObUrn", "ObPillar", "ObIdol" }, Color = "ffb02a", Dust = "ffe3b0", Any = true, Lucky = true, Rebirth = 5,
+		Name = "Myth", Show = "Myth Temple", From = 59000, Drain = 330000, Coin = 60, Rocks = 1.2, Gravity = 0.8, Obstacles = { "ObUrn", "ObPillar", "ObIdol" }, Color = "ffb02a", Dust = "ffe3b0", Any = true, Lucky = true, Rebirth = 5,
 		Sky = { Clock = 16.4, Expo = 0.1, Ambient = "8f7c78", Outdoor = "c99a86", Bright = 1.35, Haze = "ff8a5a", Density = 0.2, Tint = "fff8f0", Sat = 0.14 },
 	},
 	{
-		Name = "Rift", Show = "Crystal Rift", From = 75000, Drain = 1400000, Coin = 110, Rocks = 1.3, Gravity = 0.85, Obstacles = { "ObShard", "ObGeode", "ObSpire" }, Color = "35e8d0", Dust = "c9f6ff", Rebirth = 6, Long = 25000, Own = true, Grow = 1.75,
+		Name = "Rift", Show = "Crystal Rift", From = 75000, Drain = 4200000, Coin = 110, Rocks = 1.3, Gravity = 0.85, Obstacles = { "ObShard", "ObGeode", "ObSpire" }, Color = "35e8d0", Dust = "c9f6ff", Rebirth = 6, Long = 25000, Own = true, Grow = 2.1,
 		Sky = { Clock = 14.6, Expo = 0.1, Ambient = "7c7cae", Outdoor = "8fc8d6", Bright = 1.35, Haze = "4a5cc8", Density = 0.2, Tint = "f6f8ff", Sat = 0.14 },
 	},
 }

@@ -11,6 +11,7 @@ local Fx = require(script.Parent.Parent.Fx)
 local Net = require(script.Parent.Parent.Net)
 local Audio = require(script.Parent.Parent.Sound)
 local Store = require(script.Parent.Parent.Store)
+local Faces = require(script.Parent.Faces)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
 local Raise = require(script.Parent.Raise)
@@ -20,7 +21,7 @@ local Toast = require(script.Parent.Toast)
 
 local Rebirth = { Ready = false }
 Rebirth.Changed = nil :: ((boolean) -> ())?
-local panel = Modal.new("Rebirth", "Rebirth", "Crown", 960, 660)
+local panel = Modal.new("Rebirth", "Rebirth", "Crown", 960, 742)
 
 local function side(name: string, look: string, x: number): (TextLabel, TextLabel)
 	local paint = Theme.Paint[look]
@@ -51,8 +52,37 @@ local function need(icon: string, y: number): (Kit.Bar, TextLabel)
 end
 local coinBar, coinText = need("Coin", 212)
 local farBar, farText = need("Flag", 286)
-local lose = Kit.text(panel.Body, { Text = "", Size = 40, Color = Theme.Bad, At = UDim2.fromOffset(0, 356), Box = UDim2.new(1, 0, 0, 44) })
-Kit.text(panel.Body, { Text = "You keep pets, gloves, bars and distance", Size = 40, Color = Theme.Cash, At = UDim2.fromOffset(0, 400), Box = UDim2.new(1, 0, 0, 44) })
+local gate = Kit.card(panel.Body, Theme.White, 18, 5, { Name = "Gate", Size = UDim2.fromOffset(848, 76), Position = UDim2.fromOffset(28, 360) })
+local gateFace = Kit.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(104, 104), Position = UDim2.fromOffset(8, -20), ZIndex = 4, Parent = gate })
+local gateText = Kit.text(gate, { Text = "", Size = 42, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(122, 0), Box = UDim2.new(1, -140, 1, 0), Z = 5 })
+local gateShown = ""
+Shine.wag(gateFace, function()
+	return gate:GetAttribute("Soon") == true
+end, 0)
+
+local function door(count: number, best: number)
+	local world, need = Rules.opens(count, best)
+	local soon = need == count + 1
+	local key = if world then world.Name .. tostring(soon) else "Done"
+	if key == gateShown then
+		return
+	end
+	gateShown = key
+	Kit.clear(gateFace)
+	gate:SetAttribute("Soon", soon)
+	if world then
+		local tone = Util.hex(world.Color)
+		gate.BackgroundColor3 = tone:Lerp(Theme.Ink, if soon then 0.1 else 0.45)
+		Kit.icon(gateFace, Faces[world.Name].Pet .. ":N", 104, UDim2.fromScale(0.5, 0.5), nil, 6)
+		gateText.Text = if soon then "This rebirth opens " .. world.Show .. "!" else world.Show .. " opens at Rebirth " .. need
+	else
+		gate.BackgroundColor3 = Theme.Cash:Lerp(Theme.Ink, 0.35)
+		Kit.icon(gateFace, "Flag", 84, UDim2.fromScale(0.5, 0.5), nil, 6)
+		gateText.Text = "Every zone is open"
+	end
+end
+local lose = Kit.text(panel.Body, { Text = "", Size = 40, Color = Theme.Bad, At = UDim2.fromOffset(0, 442), Box = UDim2.new(1, 0, 0, 44) })
+Kit.text(panel.Body, { Text = "You keep pets, gloves, bars and distance", Size = 40, Color = Theme.Cash, At = UDim2.fromOffset(0, 484), Box = UDim2.new(1, 0, 0, 44) })
 
 local sure, grown = 0, 0
 local go: Kit.Button
@@ -86,6 +116,7 @@ local function fill()
 	lose.Text = if Rules.keep(count) > 0 then "Coins start again, half of your trained Grip stays" else "Coins and trained Grip start again"
 	panel.Title(if count > 0 then "Rebirth " .. count else "Rebirth")
 	nowCoins.Text, nowTrain.Text = rates(count)
+	door(count, profile.Best)
 	if not step then
 		nextCoins.Text, nextTrain.Text = "Max!", "Max!"
 		coinText.Text, farText.Text = "Done", "Done"

@@ -2,7 +2,7 @@
 export type Day = { Coins: number, Boosts: { string } }
 
 local BOTH = { "Luck", "Coins" }
-local Gifts = { Income = 150, Metres = 2500 }
+local Gifts = { Income = 100, Metres = 2500 }
 
 Gifts.Days = {
 	{ Coins = 150, Boosts = { "Coins" } },

@@ -673,7 +673,7 @@ function World.snapshot(name, player, options)
 			for _, key in item.Transparency.Keypoints do
 				table.insert(clear, { key.Time, 1 - key.Value })
 			end
-			table.insert(beams, { a = { a.X, a.Y, a.Z }, b = { b.X, b.Y, b.Z }, w = { item.Width0, item.Width1 }, k = color(item.Color.Keypoints[1].Value), t = clear, img = if item.Texture and item.Texture ~= "" and item.LightInfluence == 0 and item.Segments == 1 then string.gsub(item.Texture, "rbxassetid://", "pack/") else nil, tile = if item.TextureMode and item.TextureMode.Name == "Wrap" then item.TextureLength else nil, gain = item.Brightness, soft = item.LightEmission < 0.5 })
+			table.insert(beams, { a = { a.X, a.Y, a.Z }, b = { b.X, b.Y, b.Z }, w = { item.Width0, item.Width1 }, k = color(item.Color.Keypoints[1].Value), t = clear, img = if item.Texture and item.Texture ~= "" and item.LightInfluence == 0 and item.Segments == 1 then string.gsub(item.Texture, "rbxassetid://", "pack/") else nil, tile = if item.TextureMode and item.TextureMode.Name == "Wrap" then item.TextureLength else nil, gain = item.Brightness, soft = item.LightEmission < 0.5, front = item.ZOffset })
 		elseif item.ClassName == "Decal" and item.Parent:IsA("BasePart") and string.sub(item.Texture, 1, 5) == "file:" and item.Parent.CFrame.Position.Y > -500 then
 			local host = item.Parent
 			table.insert(decals, { cf = { host.CFrame:GetComponents() }, s = { host.Size.X, host.Size.Z }, img = item.Texture, k = color(item.Color3), a = item.Transparency })

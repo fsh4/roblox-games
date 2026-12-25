@@ -15,6 +15,7 @@ local Reveal = {}
 Reveal.Skip = nil :: (() -> ())?
 
 local TENTH = Config.Cart.Tenth
+local ASIDE = { "Goal", "Events", "News" }
 local cover = Kit.new("TextButton", { Name = "SkipArea", Text = "", AutoButtonColor = false, Selectable = false, Size = UDim2.fromScale(1.2, 1.2), Position = UDim2.fromScale(-0.1, -0.1), ZIndex = 1, Visible = false, Parent = Kit.Gui })
 cover.Activated:Connect(function()
 	local fn = Reveal.Skip
@@ -83,14 +84,18 @@ local function undye()
 end
 
 function Reveal.open()
+	Kit.unpark()
+	Kit.park(ASIDE)
 	cover.Visible = true
 end
 
 function Reveal.film(fn: (() -> ())?)
 	leave = fn
 	filmBox.Visible = fn ~= nil
+	Kit.unpark()
 	filmFill.Size = UDim2.new(0, 0, 0, 8)
 	if fn then
+		Kit.park(ASIDE)
 		cover.Visible = false
 		skipBox.Visible = false
 		Kit.pop(filmBox, 0.6, 0.3)

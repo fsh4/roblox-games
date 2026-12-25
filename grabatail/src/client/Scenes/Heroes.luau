@@ -1,4 +1,5 @@
 --!strict
+local Comet = require(script.Parent.Comet)
 local D = require(script.Parent.Director)
 local Pull = require(script.Parent.Pull)
 
@@ -42,11 +43,23 @@ local rows: { Pull.Hero } = {
 		Scatter = { ring({ "GiantTree", "JungleTree", "FernTree" }, 26, 340, 620, 2, 3.4, 31, 150) } },
 	{ Name = "WorldSerpent", Theme = "Fjord", Kit = "Storm", Size = 4, Tone = "4ae0d0", Colors = { "4ae0d0", "ffd84a", "ffffff", "2a8ab0" }, Enter = "Rise", Voice = "BigRoar", Call = "Plunge", Pitch = 0.75,
 		Scatter = { ring({ "SnowRock", "IceSpike", "SeaRock" }, 20, 460, 660, 6, 12, 9) } },
+	{ Name = "OpalPanther", Theme = "Opal", Kit = "Opal", Size = 5, Tone = "8ff7e8", Colors = { "8ff7e8", "ff9be0", "ffffff", "ffe9a8", "b79bff" }, Enter = "Jump", Voice = "TigerRoar", Call = "Growl", Pitch = 0.9,
+		Trip = { Pool = "35e8d0", Dark = "12182c", Ash = "4a6a80", First = "ff9be0", Drift = { "RiftTeal", "RiftViolet", "RiftTeal", "RiftViolet", "RiftTeal", "RiftViolet" } },
+		Scatter = { ring({ "RiftTeal", "RiftViolet", "RiftSpire", "RiftFern" }, 26, 300, 580, 3, 6, 41, 120) } },
+	{ Name = "AuroraRay", Theme = "Echo", Kit = "Polar", Size = 5, Tone = "a98bff", Colors = { "8ff7e8", "b79bff", "ffffff", "6ff0c8" }, Enter = "Fly", Voice = "Whalesong", Call = "Shine", Pitch = 1.1,
+		Trip = { Pool = "7a6cff", Dark = "14122e", Ash = "56508c", First = "5ad4ff" },
+		Scatter = { ring({ "RiftViolet", "RiftSpire", "RiftShroom" }, 24, 320, 600, 3, 6, 43, 130) } },
+	{ Name = "AmberRaptor", Theme = "Amber", Kit = "Amber", Size = 4.6, Tone = "ffb02e", Colors = { "ffb02e", "ffffff", "ffe27a", "8a4ac8" }, Enter = "Jump", Voice = "BigRoar", Call = "Stomp", Pitch = 1.1,
+		Trip = { Pool = "ffa83a", Dark = "1c1222", Ash = "6a4c60", First = "b06bff", Drift = { "RiftGold", "RiftRock", "RiftGold", "RiftRock", "RiftGold", "RiftRock" } },
+		Scatter = { ring({ "RiftGold", "RiftRock", "RiftFern", "RiftArch" }, 26, 310, 600, 3, 6, 47, 130) } },
+	{ Name = "StarStag", Theme = "Heart", Kit = "Astral", Size = 4.6, Tone = "ffe9a8", Colors = { "ffe9a8", "ffffff", "8a9cff", "c79bff" }, Enter = "Jump", Voice = "Harp", Call = "Hoof", Pitch = 0.8,
+		Trip = { Calm = 0.14, Pool = "8a9cff", Dark = "0e1028", Ash = "4a4e84", First = "b79bff" },
+		Scatter = { ring({ "RiftSpire", "RiftTeal", "RiftViolet", "RiftGold" }, 26, 330, 620, 3, 6, 53, 130) } },
 }
 
 local Heroes: { [string]: D.Film } = {}
 for _, row in rows do
-	Heroes[row.Name] = Pull.film(row)
+	Heroes[row.Name] = if row.Trip then Comet.film(row) else Pull.film(row)
 end
 
 return Heroes

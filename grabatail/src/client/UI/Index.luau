@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Rules = require(Shared.Album)
 local Animals = require(Shared.Animals)
 local Config = require(Shared.Config)
 local Grip = require(Shared.Grip)
@@ -15,6 +16,7 @@ local Cards = require(script.Parent.Cards)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
 local Odds = require(script.Parent.Odds)
+local Faces = require(script.Parent.Faces)
 local Tabs = require(script.Parent.Tabs)
 local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
@@ -123,6 +125,9 @@ local function detail(profile: any)
 	end)
 end
 
+local zones: { Tabs.Row } = {}
+local tabs: Tabs.Tabs
+
 fill = function()
 	local profile = Store.Profile
 	Kit.clear(list)
@@ -156,20 +161,21 @@ fill = function()
 	end
 	zone.Fill(profile, world)
 	total.Fill(profile, "All")
+	for _, row in zones do
+		tabs.Dot(row.Key, Rules.ripe(profile.Tails, profile.Album, row.Key))
+	end
 	bonus.Text = percent((Grip.bonus(profile.Tails) + Grip.worn(profile.Tails, profile.Worn)) * 100) .. " Grip"
 	dressed(profile)
 	detail(profile)
 end
 
-local rows: { Tabs.Row } = {}
-local faces: { [string]: { string } } = { Meadow = { "Pig", "Lime" }, Savanna = { "Lion", "Orange" }, Jungle = { "Tiger", "Teal" }, Snow = { "Penguin", "Blue" }, Dino = { "TRex", "Purple" }, City = { "SkaterDog", "Grey" }, Reef = { "Clownfish", "Teal" }, Toy = { "YoYo", "Pink" }, Moon = { "StarWhale", "Dark" }, Myth = { "Phoenix", "Red" }, Rift = { "PrismFox", "Teal" } }
 for _, info in Worlds.List do
-	local face = faces[info.Name]
+	local face = Faces[info.Name]
 	if face then
-		table.insert(rows, { Key = info.Name, Text = info.Name, Icon = face[1] .. ":N", Paint = face[2] })
+		table.insert(zones, { Key = info.Name, Text = info.Name, Icon = face.Pet .. ":N", Paint = face.Paint })
 	end
 end
-table.insert(rows, { Key = "Any", Text = "Secret", Icon = "Clover", Paint = "Yellow" })
+table.insert(zones, { Key = "Any", Text = "Secret", Icon = "Clover", Paint = "Yellow" })
 Kit.new("UIGridLayout", { CellSize = UDim2.fromOffset(176, 206), CellPadding = UDim2.fromOffset(16, 17), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 Kit.pad(list, 7, 8, 16, 14)
 
@@ -181,7 +187,7 @@ local function first(name: string)
 		end
 	end
 end
-local tabs = Tabs.new(panel.Root, rows, function(key)
+tabs = Tabs.new(panel.Root, zones, function(key)
 	world = key
 	first(key)
 	list.CanvasPosition = Vector2.zero

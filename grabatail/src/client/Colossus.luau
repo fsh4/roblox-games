@@ -3,13 +3,44 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
-local Rigs = require(Shared.Data.TitanRigs) :: { [string]: any }
+local Titans = require(Shared.Data.TitanRigs) :: { [string]: any }
+local Plain = require(Shared.Data.AnimalRigs) :: { [string]: any }
 local Aura = require(script.Parent.Aura)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 
 export type Shape = { [string]: Vector3 }
 type Bone = { Name: string, Parent: string?, Part: MeshPart, Skin: string, Pivot: Vector3, Gap: CFrame, Centre: CFrame, Eyes: boolean }
+
+local grown: { [string]: any } = {}
+
+local function whole(name: string): any
+	local plain = Plain[name]
+	if not plain or grown[name] then
+		return grown[name]
+	end
+	local parts = table.clone(plain.parts)
+	local hold = plain.marks and plain.marks.TailPivot
+	if parts.Tail and hold then
+		local tail = table.clone(parts.Tail)
+		tail.pivot = hold
+		parts.Tail = tail
+	end
+	local rig = table.clone(plain)
+	rig.parts = parts
+	grown[name] = rig
+	return rig
+end
+
+local Rigs: { [string]: any } = setmetatable({}, {
+	__index = function(_: any, name: string): any
+		return Titans[name] or whole(name)
+	end,
+}) :: any
+
+local function meshes(name: string): { [string]: MeshPart }
+	return Models.children((if Titans[name] then "A_Titan" else "A_") .. name)
+end
 
 local Colossus = {}
 Colossus.__index = Colossus
@@ -39,7 +70,7 @@ local function far(spec: any): Vector3
 end
 
 function Colossus.has(name: string): boolean
-	return Rigs[name] ~= nil
+	return Titans[name] ~= nil
 end
 
 local function branch(rig: any, stem: string): any
@@ -57,7 +88,7 @@ end
 
 function Colossus.new(name: string, variant: number, parent: Instance, scale: number, stem: string?)
 	local rig = if stem then branch(Rigs[name].parts, stem) else Rigs[name].parts
-	local source = Models.children("A_Titan" .. name)
+	local source = meshes(name)
 	if name == "Dragon" then
 		for key, part in Models.children("A_TitanDragonWing") do
 			source[key] = part
@@ -140,7 +171,7 @@ end
 export type Colossus = typeof(Colossus.new("TRex", 1, workspace, 1))
 
 function Colossus.piece(name: string, key: string, variant: number, scale: number, parent: Instance): MeshPart
-	local source = Models.children("A_Titan" .. name)
+	local source = meshes(name)
 	local part = (source[key .. Animals.Variants[variant].Suffix] or source[key]):Clone()
 	part.Size = Rigs[name].parts[key].size * scale
 	part.CFrame = away

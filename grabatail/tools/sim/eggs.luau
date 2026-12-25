@@ -97,7 +97,7 @@ check("hatch goal paid", profile.Goal == 3, profile.Goal)
 send("Hatch", true)
 check("dream sleeps", profile.Egg.Hatched == 1)
 profile.Best = 7000
-profile.Egg.Play = 4000
+profile.Egg.Play = 4300
 local names = {}
 for step = 1, 7 do
 	World.run(1)

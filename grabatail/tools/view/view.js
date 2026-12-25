@@ -134,7 +134,9 @@ window.render = async (i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(d.s[0], d.s[1]).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, .3, 0), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 1 - d.a, depthWrite: false }));
     m.matrixAutoUpdate = false; m.matrix.copy(matrix(d.cf)); scene.add(m);
   }
-  for (const b of asList(s.beams)) {
+  const lens = s.cam.cf ? new THREE.Vector3(...s.cam.cf.slice(0, 3)) : new THREE.Vector3();
+  const depth = b => Math.hypot((b.a[0] + b.b[0]) / 2 - lens.x, (b.a[1] + b.b[1]) / 2 - lens.y, (b.a[2] + b.b[2]) / 2 - lens.z) - (b.front || 0);
+  for (const b of asList(s.beams).map((b, i) => [depth(b), i, b]).sort((p, q) => q[0] - p[0] || p[1] - q[1]).map(p => p[2])) {
     const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
     const down = g.createLinearGradient(0, 256, 0, 0); for (const [x, y] of b.t) down.addColorStop(x, `rgba(255,255,255,${y})`);
     g.fillStyle = down; g.fillRect(0, 0, 64, 256);

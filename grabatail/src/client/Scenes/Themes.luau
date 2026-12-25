@@ -162,6 +162,30 @@ local Themes: { [string]: Theme } = {
 		Tile = { Image = "WaveFloor", Count = 7, Color = "8fd8f0", Clear = 0.1 },
 		Weather = { Image = "Glow", Rate = 60, Life = 2.6, Speed = 12, Size = { 0.9, 0.6 }, Fall = Vector3.new(-10, -5, 0), Color = "ffffff", Glow = 0.5, Spread = 40 },
 	},
+	Opal = {
+		Light = light("9690d4", "a8a2e8", 2, 0.08), Air = air("4ab8c0", "2a3a8c", 0.1), Tone = tone("f2fffd", 0.14), Floor = "2c2a66", Shine = 0.05,
+		Faces = { SkyboxLf = "SkyRift", SkyboxRt = "SkyRift", SkyboxBk = "SkyRift", SkyboxFt = "SkyRiftSun", SkyboxUp = "SkyRiftUp", SkyboxDn = "SkyRiftDn" },
+		Tile = { Image = "Blocks", Count = 8, Color = "4ad8d0", Clear = 0.35 },
+		Weather = { Image = "Star", Rate = 50, Life = 2.6, Speed = 5, Size = { 1.3, 0.1 }, Fall = Vector3.new(0, 3, 0), Color = "c9fff6", Glow = 1, Spin = 90, Spread = 180 },
+	},
+	Echo = {
+		Light = light("9690d4", "a8a2e8", 2, 0.08), Air = air("6a5ad8", "3a2a9c", 0.1), Tone = tone("f4f0ff", 0.14), Floor = "2a2470", Shine = 0.05,
+		Faces = { SkyboxLf = "SkyNight", SkyboxRt = "SkyNight", SkyboxBk = "SkyNight", SkyboxFt = "SkyNight", SkyboxUp = "SkyNightUp", SkyboxDn = "SkyNight" },
+		Tile = { Image = "Blocks", Count = 8, Color = "8f7cff", Clear = 0.35 },
+		Weather = { Image = "Glow", Rate = 60, Life = 2.8, Speed = 8, Size = { 1, 0.6 }, Fall = Vector3.new(-5, -3, 0), Color = "d8c8ff", Glow = 0.8, Spread = 60 },
+	},
+	Amber = {
+		Light = light("9690d4", "a8a2e8", 2, 0.08), Air = air("c8862a", "6a2a5c", 0.1), Tone = tone("fff6e6", 0.14), Floor = "4a2a4c", Shine = 0.05,
+		Faces = { SkyboxLf = "SkyRift", SkyboxRt = "SkyRift", SkyboxBk = "SkyRift", SkyboxFt = "SkyRiftSun", SkyboxUp = "SkyRiftUp", SkyboxDn = "SkyRiftDn" },
+		Tile = { Image = "Blocks", Count = 8, Color = "ffb02e", Clear = 0.35 },
+		Weather = { Image = "Glow", Rate = 70, Life = 2.2, Speed = 22, Size = { 1.5, 0.2 }, Fall = Vector3.new(6, 12, 0), Color = "ffc04a", Glow = 1, Rise = true, Spread = 40 },
+	},
+	Heart = {
+		Light = light("9690d4", "a8a2e8", 2, 0.08), Air = air("3a4ab8", "1a1c5c", 0.1), Tone = tone("f6f4ff", 0.14), Floor = "1c1e54", Shine = 0.05,
+		Faces = { SkyboxLf = "SkyStar", SkyboxRt = "SkyStar", SkyboxBk = "SkyStar", SkyboxFt = "SkyStar", SkyboxUp = "SkyStarUp", SkyboxDn = "SkyStarDn" },
+		Tile = { Image = "Blocks", Count = 8, Color = "ffe9a8", Clear = 0.35 },
+		Weather = { Image = "Star", Rate = 70, Life = 3, Speed = 4, Size = { 1.3, 0.1 }, Fall = Vector3.new(0, -3, 0), Color = "ffe9a8", Glow = 1, Spin = 60, Spread = 180 },
+	},
 }
 
 return Themes

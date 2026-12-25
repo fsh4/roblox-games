@@ -10,7 +10,7 @@ local plain = require("@lune/process").env.PLAIN ~= nil
 local gloves = shared("Gloves").List
 local skill, hours, from, to = tonumber(args[1]), tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
 local loud = args[5] == "loud"
-local MARKS = { 5, 10, 20, 30, 45, 60, 90, 120, 180, 240 }
+local MARKS = { 5, 10, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 960, 1200, 1440 }
 
 for seed = from, to do
 	local p = { trained = 0, tails = {}, glove = "Bare", coins = 0, best = 0, pets = {}, slots = Layout.Least, bar = 1, world = 1, births = 0, album = {} }
@@ -55,6 +55,10 @@ for seed = from, to do
 		p.trained += train * Config.Train.Gain[p.bar] / Stations.beat(p.bar).Slow * 1.3 * Rebirth.train(p.births)
 		p.coins += (sim.Coins + Catch.total(p.pets) * spent) * lift
 		p.best = math.max(p.best, sim.Top)
+		if p.best >= 100000 and not p.heart then
+			p.heart = true
+			print(string.format("H %d", total / 60))
+		end
 		while p.world < Worlds.at(p.best) do
 			p.world += 1
 			print(string.format("W %d %d %d %d %d", p.world, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), total / 60, p.trained, p.bar))

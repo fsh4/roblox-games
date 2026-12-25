@@ -316,7 +316,9 @@ end
 
 function Sim.pay(self: Sim, amount: number, why: string)
 	local gain = amount * self:multiplier() * (1 + 0.1 * #self.Hitch) * Worlds.List[self.World].Coin
-	if self.Rush or self.Purse > 0 then
+	if self.Purse > 0 then
+		gain *= Config.Powers.Double
+	elseif self.Rush then
 		gain *= Config.Rush.Coins
 	end
 	gain *= self.Extra
@@ -702,7 +704,7 @@ function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
 		self:tame(mount)
 	end
 	self:emit("Grab", mount, how, { Lucky = lucky, Perfect = perfect, New = fresh, Hop = hop, Weak = self.Max < need, Quick = rest < 0.75 })
-	local rush = Animals.rush(mount.Name, mount.Variant)
+	local rush = Animals.rush(mount.Variant)
 	if rush > 0 then
 		self.Rush = true
 		self.Power = Config.Rush.Fast
