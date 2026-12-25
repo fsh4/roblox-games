@@ -8,6 +8,7 @@ from props2 import arch, g_basic, glove, roadbridge
 from props3 import portal
 from props5 import B, bands, column
 from props5 import base as plinth
+import trees
 from vox import Model, hash3, mix, mul, pack
 
 WHITE, INK = "fbf7ee", "2a2438"
@@ -698,21 +699,6 @@ def torii():
     return m
 
 
-def maple(name, cols, seed):
-    def f():
-        m, p = one(name, .9, (-13, 0, -13), (13, 32, 13))
-        base(p, 6, ("d9803a", "f0a04a"), 5, seed)
-        trunk(p, 16, 2, 1.3, ("6a3f38", "5a342f", "7d4c42"), seed, 2)
-        p.put(p.chain([(1.4, 11, 0), (6, 16, 2)], (1, .7)), "6a3f38")
-        p.put(p.chain([(1.2, 12, 0), (-4, 17, -2)], (1, .7)), "6a3f38")
-        clump(p, (1.6, 22, 0), (8, 5, 8), cols, seed)
-        clump(p, (7, 18, 3), (5, 3.6, 5), cols, seed + 1)
-        clump(p, (-5.4, 19, -3), (5.6, 4, 5.4), cols, seed + 2)
-        clump(p, (0, 27, 1), (5, 3.4, 5), cols, seed + 3)
-        return m
-    return f
-
-
 def lantern():
     m, p = one("StoneLantern", .7, (-6, 0, -6), (6, 18, 6))
     c, d = "b9bccb", "a3a6b8"
@@ -1088,7 +1074,7 @@ ALL = dict(
     ObCoral=obcoral, ObClam=clam, ObAnchor=anchor, RollReef=beachball,
     Pencil=pencil, CrayonRed=crayon("CrayonRed", "e8433a", "ff6a60"), CrayonGreen=crayon("CrayonGreen", "2fa84a", "4fcf6a"), ToyBlocks=blocks, ToyBlock=small, Dice=dice, StackRings=rings, Marbles=marbles, ToyCastle=castle, ToyDuck=duck, Domino=domino,
     ObBlock=obblock, ObDomino=obdomino, ObJack=objack, RollToy=toyball,
-    Shrine=shrine, Torii=torii, MapleRed=maple("MapleRed", AUT, 4), MapleGold=maple("MapleGold", AUG, 9), StoneLantern=lantern, MythPillar=pillar, LionStatue=guardian, Urn=urn,
+    Shrine=shrine, Torii=torii, MapleRed=trees.ALL["MapleRed"], MapleGold=trees.ALL["MapleGold"], StoneLantern=lantern, MythPillar=pillar, LionStatue=guardian, Urn=urn,
     GymRope=rope("GymRope", ("e0b06a", "c8944c"), "e8433a", ("ff8a3c", "f0752a"), "fff2d6", r_bell), GymWall=gymwall, GymSpin=gymspin("GymSpin", ("ff7ab8", "ffffff"), "ffd23c", ("ffd6e8", "ffc0dc"), s_cat), GymTail=arm("GymTail", ("ff9a3c", "8a4a1f"), tip_pom, None),
     GymGold=rope("GymGold", ("ffd23c", "e8a31c"), "e0402f", ("c23224", "a82a1e"), GOLD, r_gold), GymFire=gymspin("GymFire", ("c23224", "ffc93a"), GOLD, ("7a3a34", "8f463e"), s_cat), GymDragon=arm("GymDragon", ("2fae6a", "1f8f58"), tip_fire, "ffd23c"),
     ObUrn=oburn, ObPillar=obpillar, ObIdol=obidol, RollMyth=gong,

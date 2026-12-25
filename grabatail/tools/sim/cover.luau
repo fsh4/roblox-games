@@ -14,13 +14,24 @@ World.Clients[p] = context
 Engine.in_(context, function()
 	Engine.run(copy.Cover)
 end)
-World.run(1.1)
+World.run(0.6)
 World.snapshot("cover", p)
 World.client(p)
-World.run(0.55)
-World.snapshot("cover2", p)
-World.run(0.35)
+local gui, seen = p.PlayerGui.Cover, false
+local late = 0
+for _ = 1, 200 do
+	World.run(0.1)
+	if gui.Parent == nil then
+		break
+	end
+	late += 0.1
+	if p:GetAttribute("Loaded") ~= 1 and late > 0.25 and not seen then
+		seen = true
+		World.snapshot("cover2", p)
+	end
+	assert(p:GetAttribute("Loaded") == 1 or gui.Stage.BackgroundTransparency == 0, "the cover fades before the world is there")
+end
+World.run(0.5)
 World.snapshot("cover3", p)
-World.run(2)
 World.write(if phone then "build/mcover.json" else "build/cover.json")
-print("gone", p.PlayerGui:FindFirstChild("Cover") == nil, "preloads", #Engine.Preloads, "problems", World.problems())
+print("gone", gui.Parent == nil, "after", late, "loaded", p:GetAttribute("Loaded"), "problems", World.problems())

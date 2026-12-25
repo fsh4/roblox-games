@@ -45,7 +45,7 @@ def main(kinds):
             json.dump(state, open(STATE, "w"), indent=1, sort_keys=True)
     with open(ROOT + "/src/client/Assets.luau", "w") as f:
         f.write("--!strict\nreturn {\n\tImages = " + table(state, "images") + ",\n\tSounds = " + table(state, "sounds") + ",\n}\n")
-    early = {n: v for n, v in state["images"].items() if n.startswith("Cover") or n in ("Logo", "Puff", "Gloss", "Gloss2")}
+    early = {n: v for n, v in state["images"].items() if n in ("CoverTile", "Logo")}
     with open(ROOT + "/src/first/Pictures.luau", "w") as f:
         f.write("--!strict\nreturn {\n" + "".join(f'\t{n} = "rbxassetid://{v["id"]}",\n' for n, v in sorted(early.items())) + "}\n")
 

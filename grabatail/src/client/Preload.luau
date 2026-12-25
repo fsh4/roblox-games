@@ -11,10 +11,13 @@ local Guard = require(script.Parent.Guard)
 local Audio = require(script.Parent.Sound)
 local Vfx = require(script.Parent.Scenes.Vfx) :: any
 local Store = require(script.Parent.Store)
+local Icons = require(script.Parent.UI.Icons)
 
 local Preload = {}
-local LIMIT = 6
-local BATCH, REST, LOOK = 24, 0.4, 4
+local LIMIT = 45
+local LANES, LOT = 3, 8
+local BATCH, REST, LOOK, LOOKS = 12, 0.25, 4, 8
+local ART = { "Icons", "Gear", "More", "Extra", "Event", "Gloss", "Gloss2", "Toy", "Stud", "Puff", "Glow", "Shade", "Ring", "Star", "AnimalsN1" }
 local FIRST = { "Click", "Hover", "Open", "Close", "Grab", "Latch", "Swing", "Snore", "Perfect", "Chain", "Yank", "Boost", "Swoosh", "Leap", "Land", "Gallop", "Wind", "Slide", "Coin", "Pig1", "Pig2", "Pig3" }
 local PACK = { 12402863039, 14322954718, 87962185594365, 107202748597502, 17062452122 }
 local library = ReplicatedStorage:WaitForChild("Models")
@@ -39,14 +42,40 @@ local function load(list: { any })
 	end
 end
 
-local function images(looks: boolean): { any }
+local function sky(world: string): { any }
 	local list = {}
-	for name, id in Assets.Images do
-		if (string.match(name, "^Animals[^N]%d") ~= nil) == looks then
-			table.insert(list, id)
-		end
+	for _, tail in { "", "Up", "Dn", "Sun" } do
+		table.insert(list, (Assets.Images :: any)["Sky" .. world .. tail])
 	end
 	return list
+end
+
+local function arts(): ({ any }, { any })
+	local first, rest = sky(Worlds.List[1].Name), {}
+	for _, name in ART do
+		table.insert(first, (Assets.Images :: any)[name])
+	end
+	for name, id in Assets.Images do
+		if not string.match(name, "^Animals[^N]%d") and not table.find(first, id) then
+			table.insert(rest, id)
+		end
+	end
+	return first, rest
+end
+
+local function mine(): ({ any }, { any })
+	local models, looks = {}, {}
+	for _, pet in Store.Profile.Pets do
+		local look = Icons.page(pet.Name, pet.Variant)
+		if look and #looks < LOOKS and not table.find(looks, look) then
+			table.insert(looks, look)
+		end
+		local model = library:FindFirstChild("A_" .. pet.Name)
+		if model and not pet.Barn and not table.find(models, model) then
+			table.insert(models, model)
+		end
+	end
+	return models, looks
 end
 
 local function effects(): { any }
@@ -70,27 +99,34 @@ local function props(): { any }
 	return list
 end
 
-local function world(index: number): { any }
+local function herd(index: number, start: string): { any }
 	local name = Worlds.List[index].Name
-	local list: { any } = { library:FindFirstChild("W_" .. name) }
+	local list = {}
 	for _, info in Animals.List do
 		if info.World == name or (index == 1 and info.World == "Any") then
-			table.insert(list, library:FindFirstChild("A_" .. info.Name))
-			for _, big in { if info.Name == "StarWhale" then "A_GiantWhale" else "A_Titan" .. info.Name, "A_Titan" .. info.Name .. "Wing" } do
-				table.insert(list, library:FindFirstChild(big))
-			end
+			table.insert(list, library:FindFirstChild(start .. info.Name))
 		end
 	end
 	return list
 end
 
+local function world(index: number): { any }
+	local list = herd(index, "A_")
+	table.insert(list, library:FindFirstChild("W_" .. Worlds.List[index].Name))
+	return list
+end
+
 local function lates(index: number): { any }
-	local name = Worlds.List[index].Name
-	local list = {}
+	local list = herd(index, "B_")
+	table.move(herd(index, "A_Titan"), 1, #Animals.List, #list + 1, list)
 	for _, info in Animals.List do
-		if info.World == name or (index == 1 and info.World == "Any") then
-			table.insert(list, library:FindFirstChild("B_" .. info.Name))
+		local wing = if info.World == Worlds.List[index].Name then library:FindFirstChild("A_Titan" .. info.Name .. "Wing") else nil
+		if wing then
+			table.insert(list, wing)
 		end
+	end
+	if index == 1 then
+		table.insert(list, library:FindFirstChild("A_GiantWhale"))
 	end
 	return list
 end
@@ -103,6 +139,32 @@ local function part(value: number)
 	end
 end
 
+local function calm(list: { any })
+	for from = 1, #list, BATCH do
+		load(table.move(list, from, math.min(from + BATCH - 1, #list), 1, {}))
+		task.wait(REST)
+	end
+end
+
+local function rush(list: { any })
+	local at, done, busy = 1, 0, LANES
+	for _ = 1, LANES do
+		task.spawn(function()
+			while at <= #list do
+				local from = at
+				at += LOT
+				load(table.move(list, from, math.min(from + LOT - 1, #list), 1, {}))
+				done = math.min(#list, done + LOT)
+				part(0.2 + 0.75 * done / #list)
+			end
+			busy -= 1
+		end)
+	end
+	while busy > 0 do
+		task.wait()
+	end
+end
+
 function Preload.start()
 	local open = false
 	local function ready()
@@ -111,6 +173,8 @@ function Preload.start()
 			part(1)
 		end
 	end
+	local me = Players.LocalPlayer
+	me:GetAttributeChangedSignal("Skip"):Connect(ready)
 	task.delay(LIMIT, function()
 		while not Store.Profile do
 			task.wait(0.1)
@@ -118,41 +182,38 @@ function Preload.start()
 		ready()
 	end)
 	task.spawn(function()
-		part(0.25)
-		local first: { any } = images(false)
-		for _, list in { Audio.warm(FIRST), Audio.songs("Fair") } do
-			table.move(list, 1, #list, #first + 1, first)
-		end
-		load(first)
-		part(0.5)
-		load(world(1))
-		part(0.75)
-		load(props())
+		part(0.1)
 		while not Store.Profile do
 			task.wait(0.05)
 		end
+		part(0.2)
+		local first, rest = arts()
+		local pets, looks = mine()
+		for _, list in { props(), world(1), pets } do
+			table.move(list, 1, #list, #first + 1, first)
+		end
+		task.spawn(function()
+			load(Audio.warm(FIRST))
+			load(Audio.songs("Fair"))
+		end)
+		rush(first)
 		ready()
 		load(Audio.songs("Meadow"))
-		load(effects())
-		local sounds = Audio.everything()
-		for from = 1, #sounds, BATCH do
-			load(table.move(sounds, from, math.min(from + BATCH - 1, #sounds), 1, {}))
-			task.wait(REST)
-		end
+		calm(looks)
+		calm(rest)
+		calm(effects())
+		calm(Audio.everything())
+		calm(lates(1))
 		load(Audio.songs("Stampede"))
-		load(images(true))
-		load(lates(1))
 		local got = { [1] = true }
 		while true do
 			local best = Worlds.at(Store.Profile.Best)
-			for index = math.min(best + 1, #Worlds.List), 2, -1 do
+			for index = 2, math.min(best + 1, #Worlds.List) do
 				if not got[index] then
 					got[index] = true
 					load(Audio.songs(Worlds.List[index].Name))
-					load(world(index))
-					task.wait(REST)
-					load(lates(index))
-					task.wait(REST)
+					calm(world(index))
+					calm(lates(index))
 				end
 			end
 			task.wait(LOOK)

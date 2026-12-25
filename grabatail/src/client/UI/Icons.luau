@@ -64,6 +64,12 @@ function Icons.whole(image: ImageLabel, name: string)
 	image.Image = Assets.Images[name] or ""
 end
 
+function Icons.page(name: string, variant: number): string?
+	local look = Animals.Variants[variant]
+	local spot = look and spots[name .. ":" .. look.Id]
+	return if spot then (Assets.Images :: any)[spot.Sheet] else nil
+end
+
 function Icons.animal(name: string, variant: number): string
 	return name .. ":" .. Animals.Variants[variant].Id
 end

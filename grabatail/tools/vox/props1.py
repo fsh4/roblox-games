@@ -3,6 +3,7 @@ import math
 
 import numpy as np
 
+import trees
 from vox import Model, hash3, mix, mul, pack, rgb, smin
 
 BARK, BARK2 = "8a5a38", "6f4529"
@@ -60,51 +61,6 @@ def trunk(p, h, r0, r1, cols, seed=1, lean=0):
     v = hash3(np.floor(an * 2.4 + row * .5), row, 0, seed)
     p.paint(k & (row % 2 == 0), cols[1])
     p.paint(k & (v > .8), cols[2])
-
-
-def tree(name, cols, seed=1, h=11, spread=1.0):
-    cols = cols if len(cols) == 4 else (mul(cols[0], .78),) + tuple(cols)
-
-    def f():
-        m, p = one(name, .85, (-16, 0, -16), (16, 38, 16))
-        base(p, 7.4, seed=seed)
-        r = np.random.RandomState(seed)
-        s = spread
-        trunk(p, h + 5, 2.5, 1.7, (BARK, BARK2, "9a6842"), seed, .6)
-        turn = r.uniform(0, 6.28)
-        for i in range(5):
-            a = turn + i * 2 * math.pi / 5 + r.uniform(-.16, .16)
-            q = r.uniform(4.8, 5.9)
-            y = h + (5.6 if i % 2 else 3.8) + r.uniform(-.4, .4)
-            if i % 2 == 0:
-                p.put(p.cap((0, h - 2.4, 0), (math.cos(a) * 5 * s, y - 1, math.sin(a) * 5 * s), 1.05, .9), BARK2)
-            clump(p, (math.cos(a) * 7.4 * s, y, math.sin(a) * 7.4 * s), (q, q * .84, q), cols, seed + i)
-        clump(p, (0, h + 9.4, 0), (7.6 * s, 6.4, 7.6 * s), cols, seed + 7)
-        clump(p, (r.uniform(-2, 2), h + 15.4, r.uniform(-2, 2)), (5.0 * s, 4.4, 5.0 * s), cols, seed + 9)
-        return m
-    return f
-
-
-def pine(name, cols, snow=None):
-    def f():
-        m, p = one(name, .9, (-11, 0, -11), (11, 40, 11))
-        base(p, 5.6, ("dbe8f5", "f6fbff") if snow else ("4f9c46", "66b451"), 0 if snow else 5, 3)
-        trunk(p, 30, 1.7, .8, (BARK, BARK2, "9a6842"), 2)
-        q = np.sqrt(p.X ** 2 + p.Z ** 2)
-        an = np.arctan2(p.Z, p.X)
-        dark = mul(cols[0], .74)
-        for i, (y, r, h) in enumerate(((6, 9, 7), (12, 7.6, 7), (18, 6, 7), (24, 4.4, 6), (29.5, 2.8, 6))):
-            t = (p.Y - y) / h
-            edge = r * (1 - np.clip(t, 0, 1) ** .8 * .86) + np.where(np.sin(an * 9 + i * 1.7) > 0, .7, -.5) * (1 - t)
-            k = (t > 0) & (t < 1) & (q < edge) & ((t > .16) | (q > r * .34))
-            p.put(k, cols[1])
-            p.paint(k & (t < .3), cols[0])
-            p.paint(k & (t < .16), dark)
-            if snow:
-                p.paint(k & (t > .3) & (q > edge - 1.8), snow)
-                p.paint(k & (t > .72), snow)
-        return m
-    return f
 
 
 def rock(name, cols, w=6, h=6, seed=1, brick=.8, cap=None, flat=False):
@@ -497,12 +453,12 @@ def flag():
 
 MEADOW = ("5cc443", "74d452", "93e268")
 ALL = dict(
-    Oak=tree("Oak", ("26a01c", "3fc42a", "68de45"), 1), Cherry=tree("Cherry", ("ee5fa0", "ff82bb", "ffb3d8"), 4), Autumn=tree("Autumn", ("e85a12", "ff8420", "ffb238"), 7, 8, .92),
-    Pine=pine("Pine", ("168a44", "1f9f50")), Bush=bush("Bush", ("26a01c", "3fc42a", "68de45"), "ff4b5c"), Rock=rock("Rock", ("8593b8", "98a6c9", "b2bedb"), 6, 6, 1, .8, "4fd824"),
+    Oak=trees.ALL["Oak"], Cherry=trees.ALL["Cherry"], Autumn=trees.ALL["Autumn"],
+    Pine=trees.ALL["Pine"], Bush=bush("Bush", ("26a01c", "3fc42a", "68de45"), "ff4b5c"), Rock=rock("Rock", ("8593b8", "98a6c9", "b2bedb"), 6, 6, 1, .8, "4fd824"),
     Flowers=flowers("Flowers", ("ff8fc0", "ffffff", "ffd84a", "ff6a5e")), Fence=fence, Hay=hay, Barn=barn, Windmill=windmill, Mushroom=mushroom,
     Acacia=acacia, Baobab=baobab, Termite=termite, Hut=hut, DryGrass=drygrass, Cactus=cactus, RedRock=rock("RedRock", ("b54822", "c9552a", "d9673a"), 6, 7, 5, .9),
     Palm=palm, JungleTree=jungle_tree, Fern=fern(), Temple=temple, BigFlower=bigflower, MossRock=rock("MossRock", ("5f7a78", "6f8c88", "83a29c"), 6, 6, 9, .9, "20b946"),
-    SnowPine=pine("SnowPine", ("1f8a8c", "2a9d9e"), "f2f9ff"), IceSpike=icespike, Igloo=igloo, Snowman=snowman, SnowRock=rock("SnowRock", ("4b93e4", "5aa2f0", "82bdf8"), 6, 6, 3, .8, "ffffff"),
+    SnowPine=trees.ALL["SnowPine"], IceSpike=icespike, Igloo=igloo, Snowman=snowman, SnowRock=rock("SnowRock", ("4b93e4", "5aa2f0", "82bdf8"), 6, 6, 3, .8, "ffffff"),
     FernTree=ferntree, Ribs=ribs, Crystal=crystal(), Nest=nest, DarkFern=fern("DarkFern", ("35997b", "4fd0a4")), DarkRock=rock("DarkRock", ("3f2468", "4a2c78", "5a3990"), 6, 8, 6, .9),
     Rocket=rocket, Ufo=ufo, Flag=flag, MoonRock=rock("MoonRock", ("727db9", "7f8ac6", "96a1d8"), 6, 5, 8, .9), MoonCrystal=crystal("MoonCrystal", ("52d6e8", "8bebf5", "e0fcff")),
 )

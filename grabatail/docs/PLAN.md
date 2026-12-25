@@ -298,3 +298,22 @@ A raccoon with a sack runs in front and drops coins. Ride into it and the sack b
 Road bridges are 0.1 higher, sand no longer flickers through the planks.
 
 Test: `tools/sim/cubes.luau` (server rules and odds), `tools/sim/curio.luau pc|phone size|skin|thief`.
+
+## Version 28 (place version 53)
+Owner: a black screen after the loading screen on the phone, loading takes very long, delete the loading screen and make a simple one. A friend: is the core loop good, optimise for phones, animals and map look generic.
+
+### Loading
+| | v27 | v28 |
+|---|---|---|
+| Place file that reaches the player | 17.8 MB | 1.5 MB |
+| Animal look sheets loaded for everybody | 72 | only the ones the player owns, 8 at most |
+| Cover leaves | after 25 s at the latest, ready or not | when the lobby is loaded and the character and camera stand in it |
+
+- 16.3 MB of the place was collision data of meshes that never collide. `tools/slim.py` empties it after every build (`build.sh` runs it). Walls and floors are plain boxes made in code, so nothing changes for the player.
+- `Preload.luau`: first what the lobby shows (menu pictures, first sky, props, first zone, the animals in the own pen) in three lanes, then everything else in small calm batches, next zones first.
+- `Cover.client.luau`: blue, drifting paws, logo, one bar, percent. A Skip button after 12 s. Fades in 0.35 s.
+
+### Trees (`tools/vox/trees.py`)
+Trees were 69 to 83% of all triangles. Oak, Cherry, Autumn, Pine, SnowPine and both maples are new: big clean clumps with a dark foot and a bright cap. 1,180 to 1,550 triangles instead of 3,200 to 4,240. Lobby view 996k to 555k triangles, first zone about 913k to 612k.
+
+Test: `tools/sim/cover.luau [phone]`.

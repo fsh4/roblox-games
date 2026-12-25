@@ -304,29 +304,9 @@
    "hash": "f2e9cd9319bdbff5",
    "id": 78317358580878
   },
-  "CoverMan": {
-   "hash": "0f136a0e1bb2c2f1",
-   "id": 112017620260436
-  },
-  "CoverPig": {
-   "hash": "8cc03f90276f37c0",
-   "id": 122517273211959
-  },
-  "CoverRoad": {
-   "hash": "413ee9220a7c8c14",
-   "id": 78359405730786
-  },
-  "CoverSet": {
-   "hash": "f71ee7205eca548e",
-   "id": 86849809699804
-  },
-  "CoverTRex": {
-   "hash": "7ee71f271ae7accf",
-   "id": 97726147031549
-  },
-  "CoverZebra": {
-   "hash": "330549bd0cd5b1eb",
-   "id": 134161609649608
+  "CoverTile": {
+   "hash": "cc1aece229e7735d",
+   "id": 125599512852890
   },
   "Dash": {
    "hash": "1d88ca5f10e1652e",
