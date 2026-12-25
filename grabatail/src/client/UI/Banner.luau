@@ -7,6 +7,7 @@ local Catch = require(Shared.Catch)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Audio = require(script.Parent.Parent.Sound)
+local Store = require(script.Parent.Parent.Store)
 local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
@@ -110,6 +111,9 @@ local function run()
 end
 
 function Banner.show(row: Row)
+	if Store.Profile and Store.Profile.Runs == 0 then
+		return
+	end
 	if #queue >= MOST then
 		local low, spot = row.Rank or 0, nil :: number?
 		for index, other in queue do

@@ -81,5 +81,6 @@ function GymBar.rep(gain: number, quick: boolean, color: Color3?)
 end
 
 GymBar.Root = box
+GymBar.Offer = offer.Root
 
 return GymBar

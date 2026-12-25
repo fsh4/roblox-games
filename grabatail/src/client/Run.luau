@@ -21,6 +21,7 @@ local Worlds = require(Shared.Worlds)
 local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Camera = require(script.Parent.Camera)
+local Coach = require(script.Parent.Coach)
 local Crew = require(script.Parent.Crew)
 local Cutscene = require(script.Parent.Cutscene)
 local Films = require(script.Parent.Scenes.Films)
@@ -703,6 +704,7 @@ local function step(dt: number)
 		lesson = 5
 		hint("Home")
 	end
+	Guard.run("Coach", Coach.step, self, lesson, Store.Profile.Runs, dt)
 	local moving = dt * pace
 	local shown = if self.Safe and self.Phase == "Over" then "Drag" else self.Phase
 	local after = r:point(self.S, self.U)
@@ -950,6 +952,7 @@ function Run.begin(index: number, quick: boolean?): boolean
 		release()
 		ended, asked = false, false
 		rate, want, stop, lesson = 1, 1, 0, 0
+		Coach.reset()
 		best, told, broke = profile.Best, false, false
 		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Big = me:GetAttribute("Trailer") == true, Count = count(profile, offer) } :: any)
 		sim = s

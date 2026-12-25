@@ -31,7 +31,8 @@ Kit.Bar.IgnoreGuiInset = false
 Kit.Bar.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 Kit.Wide = screen("TailsWide", 4)
 Kit.Shade = screen("TailsShade", 11)
-for _, gui in { Kit.Wide, Kit.Shade } do
+Kit.Hand = screen("TailsHand", 14)
+for _, gui in { Kit.Wide, Kit.Shade, Kit.Hand } do
 	gui.ScreenInsets = Enum.ScreenInsets.None
 	gui.ClipToDeviceSafeArea = false
 end

@@ -97,9 +97,9 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 		variant = Animals.better(variant, 4)
 	end
 	if luck.First then
-		if k == 5 then
+		if k == 4 then
 			variant = 2
-		elseif k < 5 then
+		elseif k < 4 then
 			variant = 1
 		end
 	end

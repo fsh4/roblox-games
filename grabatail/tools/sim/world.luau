@@ -23,6 +23,7 @@ function World.load(path, view, touch)
 	camera.CFrame = CFrame.new(0, 12, 74)
 	camera.FieldOfView = 70
 	camera.ViewportSize = roblox.Vector2.new(view and view[1] or 1280, view and view[2] or 720)
+	Engine.Wide, Engine.High = view and view[1] or 1280, view and view[2] or 720
 	game.JobId, game.PlaceId = "job-1", 17581720949
 	local input = game:GetService("UserInputService")
 	input.TouchEnabled, input.KeyboardEnabled, input.MouseEnabled, input.GamepadEnabled = touch == true, not touch, not touch, false
@@ -579,6 +580,13 @@ function World.snapshot(name, player, options)
 	if player and camera.CameraType.Name ~= "Scriptable" and player.Character and not options.keep then
 		local at = player.Character.HumanoidRootPart.CFrame.Position + Vector3.new(0, 1.5, 0)
 		orbit = CFrame.lookAt(at + (options.orbit or Vector3.new(0, 4.4, 12)), at)
+	end
+	if orbit and options.settle then
+		camera.CFrame = orbit
+		World.run(0.8, 60, function()
+			camera.CFrame = orbit
+			return true
+		end)
 	end
 	local cf = options.cf or orbit or camera.CFrame
 	local boards, plates, decals, beams, flats, panels = {}, {}, {}, {}, {}, {}

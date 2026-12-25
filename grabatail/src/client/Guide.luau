@@ -3,34 +3,29 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local Data = require(Shared.Data.World) :: any
-local Gloves = require(Shared.Gloves)
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
 local Assets = require(script.Parent.Assets)
+local Gym = require(script.Parent.Gym)
+local Lessons = require(script.Parent.Lessons)
 local Mover = require(script.Parent.Mover)
-local Nest = require(script.Parent.Nest)
+local Net = require(script.Parent.Net)
 local Pen = require(script.Parent.Pen)
+local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
-local Eggs = require(script.Parent.UI.Eggs)
+local Banner = require(script.Parent.UI.Banner)
 local Kit = require(script.Parent.UI.Kit)
 local Menu = require(script.Parent.UI.Menu)
+local Modal = require(script.Parent.UI.Modal)
+local Pointer = require(script.Parent.UI.Pointer)
 local Theme = require(script.Parent.UI.Theme)
 local Toast = require(script.Parent.UI.Toast)
 
 local Guide = { Step = "" }
 
-type Row = { Text: string, Near: string?, Goal: Vector3?, Tab: string? }
-local ROAD = Vector3.new(0, 0, 32)
-local ROWS: { [string]: Row } = {
-	Grab = { Text = "Walk to the <p>sleeping animal</p>!", Near = "Grab its <y>tail</y>!", Goal = ROAD },
-	Pet = { Text = "Your new pet earns <y>coins</y> all the time!" },
-	Egg = { Text = "Something moves in your <y>nest</y>!", Near = "Your first <y>egg</y> is about to <p>hatch</p>!" },
-	Glove = { Text = "Buy stronger <y>gloves</y> in the <p>Shop</p>!", Goal = Vector3.new(Data.Hub.spots.Gloves.x, 0, Data.Hub.spots.Gloves.z), Tab = "SHOP" },
-	Ride = { Text = "Go farther to catch <g>rarer pets</g>!", Near = "", Goal = ROAD, Tab = "ROAD" },
-}
-local RIDES, LAST, TELL, SOON = 3, 8, 6, 16
-local COUNT, GAP, SPEED, FROM, SHORT, CLOSE = 9, 6, 8, 4, 6, 11
+local PRAISE, REST, ANEW = 1.3, 0.35, 9
+local WORDS: { [string]: string } = { Glove = "Strong gloves!", Train = "You got stronger! Walk away to stop", Bar = "Double pulls!", Pen = "More room!", Sell = "Nice trade!", Album = "Gift claimed!", Rebirth = "Welcome back!" }
+local COUNT, GAP, SPEED, FROM, SHORT = 9, 6, 8, 4, 6
 local GOLD = Util.hex("ffe03a")
 local away = CFrame.new(0, -4000, 0)
 
@@ -57,34 +52,12 @@ for index = 1, COUNT do
 	marks[index] = { Part = part, Look = look }
 end
 
-local clock, told, laid = 0, 0, false
-
-local function pick(profile: any): string
-	if profile.Runs == 0 then
-		return "Grab"
-	elseif profile.Runs > LAST then
-		return ""
-	elseif profile.Runs == 1 and told < TELL then
-		return "Pet"
-	end
-	local left = Eggs.left()
-	if left and left < SOON and not profile.Egg.First then
-		return "Egg"
-	end
-	local cheap = math.huge
-	local owned = 0
-	for _, glove in Gloves.List do
-		if profile.Gloves[glove.Id] then
-			owned += 1
-		else
-			cheap = math.min(cheap, glove.Price)
-		end
-	end
-	if owned < 2 and Store.coins() >= cheap then
-		return "Glove"
-	end
-	return if profile.Runs < RIDES then "Ride" else ""
-end
+local clock, laid = 0, false
+local spent: { [string]: number } = {}
+local runs = -1
+local now: Lessons.Lesson? = nil
+local cheer, calm, shutting = 0, 0, 0
+local asked: { [string]: number } = {}
 
 local function door(at: Vector3): Vector3?
 	local mine = Pen.mine()
@@ -135,13 +108,23 @@ local function lay(from: Vector3, goal: Vector3)
 	end
 end
 
+local function height(): UDim2
+	if Gym.On then
+		return UDim2.new(0.5, 0, 1, -50 - 222 * Kit.size("Hud"))
+	end
+	return UDim2.new(0.5, 0, 0.205, if Banner.Under then 156 * Kit.size("Hud") else 0)
+end
+
 local function say(text: string)
+	box.Position = height()
 	if text == "" then
 		box.Visible = false
 	elseif label:GetAttribute("Raw") ~= text or not box.Visible then
 		label.Text = Theme.tint(text)
+		if not box.Visible then
+			Kit.pop(box, 0.7)
+		end
 		box.Visible = true
-		Kit.pop(box, 0.7)
 	end
 	label:SetAttribute("Raw", text)
 end
@@ -149,33 +132,103 @@ end
 function Guide.hide()
 	say("")
 	clear()
-	Menu.point(nil)
+	Pointer.set(nil)
 	Guide.Step = ""
+end
+
+local function due(lesson: Lessons.Lesson, profile: any): boolean
+	return (spent[lesson.Key] or 0) < lesson.Long and lesson.Due(profile)
+end
+
+local function finish(lesson: Lessons.Lesson, profile: any)
+	if lesson.Won and profile.Learn[lesson.Key] ~= true and os.clock() - (asked[lesson.Key] or -99) > 2 then
+		asked[lesson.Key] = os.clock()
+		Net.send("Learn", lesson.Key)
+	end
+end
+
+local function won(lesson: Lessons.Lesson)
+	local word = WORDS[lesson.Key]
+	calm = REST
+	if not word then
+		return
+	end
+	cheer = if lesson.Key == "Train" then PRAISE * 2.2 else PRAISE
+	clear()
+	Pointer.set(nil)
+	say("<g>" .. word .. "</g>")
+	Kit.pop(box, 1.3, 0.35)
+	Audio.play("Quest", 1.1, 0.55)
+	if lesson.Key == "Glove" then
+		shutting = ANEW
+	end
+end
+
+local function pick(profile: any): Lessons.Lesson?
+	for _, lesson in Lessons.List do
+		if due(lesson, profile) then
+			return lesson
+		end
+	end
+	return nil
 end
 
 function Guide.step(at: Vector3?, dt: number)
 	local profile = Store.Profile
-	if not at or not profile or not Menu.free() then
+	local open = Modal.Current
+	if not at or not profile or not profile.Learn or (not open and not Menu.free()) then
 		Guide.hide()
 		return
 	end
 	clock += dt
-	local step = pick(profile)
-	Guide.Step = step
-	if step == "Pet" then
-		told += dt
+	shutting = math.max(0, shutting - dt)
+	if profile.Runs ~= runs then
+		runs = profile.Runs
+		spent = { Pet = spent.Pet or 0 }
 	end
-	local row = ROWS[step]
-	if not row then
+	local last = now
+	if last and last.Won and last.Won(profile) then
+		now = nil
+		finish(last, profile)
+		won(last)
+	end
+	if open then
+		say("")
+		clear()
+		local lesson = if now and due(now, profile) then now else pick(profile)
+		local aim = if lesson and lesson.Panel then lesson.Panel(profile, open.Root) else nil
+		if aim then
+			now = lesson
+		elseif shutting > 0 then
+			aim = Lessons.shut()
+		end
+		Pointer.set(aim, if aim and aim.Item then "Panel" .. (aim.Item :: GuiObject).Name else "")
+		return
+	end
+	shutting = 0
+	if cheer > 0 then
+		cheer -= dt
+		return
+	end
+	calm -= dt
+	if calm > 0 then
+		say("")
+		return
+	end
+	local lesson = pick(profile)
+	now = lesson
+	if not lesson then
 		Guide.hide()
 		return
 	end
-	local goal = if step == "Egg" then Nest.goal() else row.Goal
-	local close = goal ~= nil and ((at - goal) * Vector3.new(1, 0, 1)).Magnitude < CLOSE
-	say(if Toast.up() then "" elseif close and row.Near then row.Near else row.Text)
-	Menu.point(if close then nil else row.Tab)
-	if goal and not close then
-		lay(at, goal)
+	Guide.Step = lesson.Key
+	spent[lesson.Key] = (spent[lesson.Key] or 0) + dt
+	local row = lesson.Aim(profile, at)
+	say(if Toast.up() then "" else row.Text)
+	local point = row.Point
+	Pointer.set(point, lesson.Key .. (if point and point.Item then (point.Item :: GuiObject).Name else "World"))
+	if row.Goal then
+		lay(at, row.Goal)
 	else
 		clear()
 	end

@@ -25,6 +25,7 @@ type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: Bi
 type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Pets: TextLabel, Count: TextLabel, Levels: TextLabel, Costs: TextLabel, Plate: BillboardGui, Face: ImageLabel, Names: TextLabel, Rates: TextLabel, Call: PenButton.Button?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
 
 local Pen = {}
+local SIGN = Vector3.new(-Layout.Board.x, 9.4, 0)
 Pen.Hide = {} :: { [number]: boolean }
 Pen.Quiet, Pen.Shown = false, true
 Pen.Raise = nil :: (() -> ())?
@@ -159,7 +160,7 @@ local function name(yard: Yard)
 	local price = if player == me then Layout.price(yard.Slots) else nil
 	if price then
 		yard.Costs.Text = "Next: " .. Layout.grow(yard.Slots) .. " pets"
-		local call = PenButton.new(Layout.at(yard.Index) * Vector3.new(-Layout.Board.x, 9.4, 0), yard.Folder, function()
+		local call = PenButton.new(Layout.at(yard.Index) * SIGN, yard.Folder, function()
 			if Pen.Raise then
 				Pen.Raise()
 			end
@@ -295,6 +296,16 @@ end
 function Pen.mine(): number?
 	local index = me:GetAttribute("Pen")
 	return if type(index) == "number" then index else nil
+end
+
+function Pen.sign(): Vector3?
+	local mine = Pen.mine()
+	for _, yard in yards do
+		if yard.Index == mine and yard.Call then
+			return Layout.at(yard.Index) * SIGN
+		end
+	end
+	return nil
 end
 
 function Pen.refresh()

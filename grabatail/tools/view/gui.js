@@ -156,7 +156,7 @@ export function drawGui(root, screens, W, H) {
     if (g) window.guiScale = kid(g, 'UIScale')?.scale || 1;
     else if (find(s)) window.guiScale = find(s);
     const d = document.createElement('div');
-    d.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;`;
+    d.style.cssText = `position:absolute;isolation:isolate;left:0;top:0;width:${W}px;height:${H}px;`;
     root.appendChild(d);
     layout(d, s, W, H);
   }

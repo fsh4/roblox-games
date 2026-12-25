@@ -1,0 +1,82 @@
+local process = require("@lune/process")
+local World = require("./world")
+local roblox = require("@lune/roblox")
+local Engine = World.Engine
+local phone = process.args[1] == "phone"
+World.load("build/game.rbxl", if phone then { 844, 390 } else nil, phone)
+World.boot()
+World.run(0.3)
+local p1 = World.join(1, "Farx")
+World.run(2.5)
+local c1 = World.client(p1)
+local Run, Pointer, Input = World.module(c1, "Run"), World.module(c1, "UI.Pointer"), World.module(c1, "Input")
+local bad = 0
+local start = Engine.Time
+local function check(name, ok, more)
+	print(if ok then "ok  " else "FAIL", name, string.format("%.1f s", Engine.Time - start), Pointer.on(), more or "")
+	bad += if ok then 0 else 1
+end
+if phone then
+	Input.Kind = "Touch"
+end
+Engine.data(p1.Character:FindFirstChildOfClass("Humanoid")).goal = roblox.Vector3.new(0, 3, 38)
+World.run(12, 30, function()
+	return Run.State ~= "Run"
+end)
+check("a player who only stands there still starts", Run.State == "Run")
+World.run(4, 60, function()
+	local sim = Run.now()
+	return not (sim.Phase == "Aim" and sim.T > 1 and math.abs(sim.Swing) < 0.2)
+end)
+check("the hand taps on green", Pointer.on() == "Aim")
+World.snapshot("aim", p1)
+World.within(c1, Input.press)
+World.run(4, 60, function()
+	return Run.now().Phase ~= "Drag"
+end)
+World.run(0.6)
+check("steering is shown", Pointer.on() == "Steer")
+World.snapshot("steer", p1)
+local waited = 0
+World.run(9, 60, function()
+	waited += 1 / 60
+	return Pointer.on() ~= "Leap"
+end)
+World.run(0.3)
+check("the leap is shown", Pointer.on() == "Leap", string.format("%.1f", waited))
+World.snapshot("leap", p1)
+World.within(c1, Input.press)
+local gold
+World.run(16, 60, function()
+	local sim = Run.now()
+	if not sim or sim.Phase == "Over" then
+		return false
+	end
+	if sim.Mount and sim.Mount.Variant > 1 and not gold then
+		gold = Engine.Time - start
+	end
+	if sim.Phase == "Drag" and sim.Lock and math.abs(sim.Lock.U - sim.U) < 5 and sim.T > 1 and sim.Cool == 0 then
+		sim:tap()
+	end
+	return Pointer.on() ~= "Home"
+end)
+World.run(0.4)
+check("home is shown", Pointer.on() == "Home", "gold at " .. tostring(gold))
+World.snapshot("home", p1)
+World.run(14, 60, function()
+	local sim = Run.now()
+	if not sim or sim.Phase == "Over" then
+		return false
+	end
+	if sim.Mount and sim.Mount.Variant > 1 and not gold then
+		gold = Engine.Time - start
+	end
+	if sim.Phase == "Drag" and sim.Lock and math.abs(sim.Lock.U - sim.U) < 5 and sim.T > 1 and sim.Cool == 0 then
+		sim:tap()
+	end
+	return gold == nil
+end)
+check("a golden animal comes early", gold ~= nil, "gold at " .. tostring(gold))
+World.snapshot("gold", p1)
+print("failed", bad, "problems", World.problems())
+World.write(if phone then "build/mcoach.json" else "build/coach.json")

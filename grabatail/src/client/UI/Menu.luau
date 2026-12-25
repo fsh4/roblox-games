@@ -61,20 +61,6 @@ for index, row in TABS do
 	tabs[row[1]] = { Button = button, Tail = tail, Badge = Kit.badge(button.Root, "!", 44, UDim2.new(1, -8, 1, -10)), On = false, Shift = index * 1.7 }
 end
 
-local arrow = Kit.new("ImageLabel", { Name = "Arrow", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(92, 92), Rotation = 180, ImageColor3 = Theme.Cash, ZIndex = 9, Visible = false, Parent = top })
-Icons.whole(arrow, "Point")
-local aimed: number? = nil
-
-function Menu.point(name: string?)
-	aimed = nil
-	for index, row in TABS do
-		if row[1] == name then
-			aimed = (index - 1) * (TAB_W + TAB_GAP) + TAB_W / 2
-		end
-	end
-	arrow.Visible = aimed ~= nil
-end
-
 local side = Kit.group("Side", Vector2.new(0, 0.5), UDim2.new(0, 22, if touch then 0.46 else 0.5, 0), STEP + TILE, STEP * 2 + TILE)
 local function tile(name: string, icon: string, look: string, column: number, row: number, press: () -> ()): Kit.Button
 	return Kit.tile(side, name, icon, look, UDim2.fromOffset(column * STEP, row * STEP), TILE, press)
@@ -139,6 +125,7 @@ local gripText = stat("Grip", 0, 60, 56, Theme.Hand)
 local tailText = stat("Tails", 64, 60, 56, Theme.Tail)
 local coinText, coinIcon = stat("Coin", 130, 70, 74, Theme.Gold)
 local rateText = Kit.text(coinText, { Text = "", Size = 42, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.new(1, 14, 0, 6), Box = UDim2.fromScale(1, 1) })
+local purse = Kit.new("Frame", { Name = "Purse", BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 128), Size = UDim2.fromOffset(300, 74), Parent = stats })
 coinText.Size, coinText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticSize.X
 rateText.Size, rateText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticSize.X
 
@@ -186,6 +173,21 @@ function Menu.press()
 		Audio.play("Click")
 		fire()
 	end
+end
+
+function Menu.find(name: string): GuiObject?
+	if name == "Ask" then
+		return if ask.Visible then askButton.Root else nil
+	elseif name == "Coins" then
+		return purse
+	elseif tabs[name] then
+		return tabs[name].Button.Root
+	end
+	return side:FindFirstChild(name) :: GuiObject?
+end
+
+function Menu.asks(): string
+	return if ask.Visible then askShown else ""
 end
 
 local hub = false
@@ -240,7 +242,7 @@ function Menu.wrong(due: boolean): string?
 end
 
 function Menu.mend()
-	for _, gui in { Kit.Gui, Kit.Bar, Kit.Top, Kit.Wide, Kit.Shade } do
+	for _, gui in { Kit.Gui, Kit.Bar, Kit.Top, Kit.Wide, Kit.Shade, Kit.Hand } do
 		gui.Enabled = true
 	end
 	Kit.check(true)
@@ -293,9 +295,6 @@ local function tick(dt: number)
 	for _, tab in tabs do
 		local t = clock + tab.Shift
 		tab.Tail.Rotation = if tab.On and t % 2.4 < 1.2 then math.sin(t * 19) * 16 else math.sin(t * 2.1) * 9
-	end
-	if aimed then
-		arrow.Position = UDim2.fromOffset(aimed, TAB_H + 14 + math.abs(math.sin(clock * 5)) * 18)
 	end
 	local coins = math.floor(Store.coins())
 	local text = Util.short(coins)

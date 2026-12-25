@@ -208,8 +208,18 @@ local function method(class, name, fn)
 	roblox.implementMethod(class, name, fn)
 end
 
+method("Camera", "WorldToScreenPoint", function(inst, at)
+	local wide, high = Engine.Wide or 1280, Engine.High or 720
+	local spot = inst.CFrame:PointToObjectSpace(at)
+	local tall = math.tan(math.rad(inst.FieldOfView) / 2)
+	local x, y = spot.X / -spot.Z / tall / (wide / high), spot.Y / -spot.Z / tall
+	return Vector3.new((x + 1) / 2 * wide, (1 - y) / 2 * high, -spot.Z), spot.Z < 0 and math.abs(x) < 1 and math.abs(y) < 1
+end)
+
 local function rect(item)
-	if not item or not item:IsA("GuiObject") then
+	if item and item.Name == "TailsBar" then
+		return 116, 12, (Engine.Wide or 1280) - 116, 46, 1
+	elseif not item or not item:IsA("GuiObject") then
 		return 0, 0, Engine.Wide or 1280, Engine.High or 720, 1
 	end
 	local x, y, w, h, k = rect(item.Parent)
@@ -217,6 +227,24 @@ local function rect(item)
 	local size, at, anchor = item.Size, item.Position, item.AnchorPoint
 	local scale = k * (if own then own.Scale else 1)
 	local wide, high = w * size.X.Scale + size.X.Offset * scale, h * size.Y.Scale + size.Y.Offset * scale
+	local grid = item.Parent and item.Parent:FindFirstChildOfClass("UIGridLayout")
+	if grid then
+		local pad = item.Parent:FindFirstChildOfClass("UIPadding")
+		local left, top, right = 0, 0, 0
+		if pad then
+			left, top, right = pad.PaddingLeft.Offset * k, pad.PaddingTop.Offset * k, pad.PaddingRight.Offset * k
+		end
+		local cell, gap = grid.CellSize, grid.CellPadding
+		local cw, ch, gx, gy = cell.X.Offset * k, cell.Y.Offset * k, gap.X.Offset * k, gap.Y.Offset * k
+		local count = math.max(1, math.floor((w - left - right + gx) / (cw + gx) + 1e-6))
+		local before = 0
+		for _, other in item.Parent:GetChildren() do
+			if other:IsA("GuiObject") and other ~= item and other.LayoutOrder < item.LayoutOrder then
+				before += 1
+			end
+		end
+		return x + left + (before % count) * (cw + gx), y + top + before // count * (ch + gy), cw, ch, k
+	end
 	return x + w * at.X.Scale + at.X.Offset * k - wide * anchor.X, y + h * at.Y.Scale + at.Y.Offset * k - high * anchor.Y, wide, high, scale
 end
 method("Instance", "SimSpot", function(inst)

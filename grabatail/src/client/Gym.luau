@@ -27,7 +27,7 @@ local Theme = require(script.Parent.UI.Theme)
 type Rack = { Index: number, Tier: number, Owner: number, Part: MeshPart?, Arm: MeshPart?, Turn: number, Folder: Folder, Name: TextLabel, Gain: TextLabel, Next: TextLabel, Sign: BillboardGui }
 type Guest = { Clock: number, Index: number }
 
-local Gym = { On = false, Hush = false }
+local Gym = { On = false, Hush = false, Reps = 0 }
 local me = Players.LocalPlayer
 local SCALE = Layout.Bar
 local GRIP = 7.2 * SCALE
@@ -240,6 +240,7 @@ function Gym.begin()
 		return
 	end
 	Gym.On = true
+	Gym.Reps = 0
 	cycle, clock, fast, away, reps, since, tapped, counted = 0, 0, 0, 0, 0, 0, false, false
 	Net.send("Train", true)
 	GymBar.show(true)
@@ -302,6 +303,7 @@ local function mine(dt: number)
 	if cycle >= TOP and not counted then
 		counted = true
 		reps += 1
+		Gym.Reps = reps
 		since = 0
 		local quick = tapped
 		tapped = false

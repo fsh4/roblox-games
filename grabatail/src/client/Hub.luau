@@ -59,6 +59,7 @@ local me = Players.LocalPlayer
 local GRAB = 11
 local LINE = Data.Hub.line
 local told = 0
+local WAIT = 3.2
 local ROAD = CFrame.new(0, 3.2, 47)
 local FACE = CFrame.new(0, 3.2, 1.5)
 local STAND = Lobby.spot("Podium")[6]
@@ -196,6 +197,7 @@ local function refresh()
 end
 
 local asking = ""
+local stood = 0
 local function choose()
 	if not Menu.free() or Run.State ~= "Hub" then
 		asking = ""
@@ -229,6 +231,12 @@ local function choose()
 	if pick then
 		asking = "Gate" .. pick.World
 		local index = pick.World
+		stood = if Store.Profile.Runs == 0 then stood + 0.1 else 0
+		if stood > WAIT then
+			stood = 0
+			Run.begin(index)
+			return
+		end
 		local weak = index > 1 and Store.Profile.Max < Grip.need(Worlds.List[index].From)
 		Menu.ask(if weak then "Hard! Grab" else "Grab!", if weak then "Orange" else "Lime", "Hand", function()
 			Run.begin(index)
@@ -337,7 +345,7 @@ local function guide(dt: number)
 				spot, target = gate.At, gate.Beast
 			end
 		end
-		if not target and (Guide.Step == "Grab" or Guide.Step == "Ride") then
+		if not target and not Gym.On and (Guide.Step == "Grab" or Guide.Step == "Ride") then
 			target = gates[1].Beast
 		end
 		if spot then
@@ -350,7 +358,7 @@ local function guide(dt: number)
 		Marks.hide()
 	end
 	local part = root()
-	Guide.step(if Run.State == "Hub" and part and not Gym.On then part.CFrame.Position else nil, dt)
+	Guide.step(if Run.State == "Hub" and part then part.CFrame.Position else nil, dt)
 end
 
 local function nest(dt: number)
@@ -617,7 +625,7 @@ function Hub.start()
 		Menu.show(state == "Hub" and ready)
 		Goal.show(state == "Hub" and ready)
 		if state ~= "Hub" then
-			Events.show(if state == "Run" then "Ride" else "")
+			Events.show(if state == "Run" and Store.Profile and Store.Profile.Runs > 0 then "Ride" else "")
 		end
 		Lobby.sound(state == "Hub" or state == "Result")
 		refresh()
