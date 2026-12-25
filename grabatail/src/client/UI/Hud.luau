@@ -233,6 +233,9 @@ local function distance(s: number)
 	if after then
 		track.Set((meters - here.From) / (after.From - here.From))
 		nextText.Text = (if gate == after.From then "Rebirth " .. (after.Rebirth :: number) else after.Show) .. " " .. Util.comma(after.From - meters) .. " m"
+	elseif here.Long and meters < here.From + here.Long then
+		track.Set((meters - here.From) / here.Long)
+		nextText.Text = "Rift heart " .. Util.comma(here.From + here.Long - meters) .. " m"
 	else
 		track.Set(1)
 		nextText.Text = "To infinity"

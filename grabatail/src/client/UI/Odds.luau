@@ -7,6 +7,7 @@ local Catch = require(Shared.Catch)
 local Gloves = require(Shared.Gloves)
 local Herd = require(Shared.Herd)
 local Rarity = require(Shared.Rarity)
+local Rift = require(Shared.Rift)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Store = require(script.Parent.Parent.Store)
@@ -18,7 +19,7 @@ local Odds = {}
 local panel = Modal.new("Odds", "Odds", "Dice", 1240, 760)
 local body = panel.Body
 local mine = false
-local WIDE, GAP, ROW, SLIM = 382, 19, 68, 46
+local WIDE, GAP, ROW, SLIM, RANK = 382, 19, 68, 46, 61
 type Cell = { Value: TextLabel, Head: TextLabel? }
 
 local function percent(value: number): string
@@ -33,8 +34,8 @@ local function column(index: number, title: string, look: string): (Frame, TextL
 	return card, Kit.text(card, { Text = title, Size = 46, At = UDim2.fromOffset(0, 6), Box = UDim2.new(1, 0, 0, 52) })
 end
 
-local function line(card: Frame, index: number, name: string, color: string, pay: string?, slim: boolean?): TextLabel
-	local tall, size = if slim then SLIM else ROW, if slim then 28 else 34
+local function line(card: Frame, index: number, name: string, color: string, pay: string?, slim: boolean?, high: number?): TextLabel
+	local tall, size = high or if slim then SLIM else ROW, if slim then 28 else 34
 	local row = Kit.card(card, Util.hex(color), 12, 4, { Size = UDim2.new(1, -24, 0, tall - (if slim then 5 else 8)), Position = UDim2.fromOffset(12, 60 + (index - 1) * tall) })
 	Kit.text(row, { Text = name, Size = size, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(12, 0), Box = UDim2.new(0, 210, 1, 0) })
 	if pay then
@@ -56,7 +57,7 @@ end
 local tip = Kit.text(sizeCard, { Text = "", Size = 30, Font = Theme.Body, Wrap = true, At = UDim2.fromOffset(16, 66 + #Catch.Sizes * ROW), Box = UDim2.new(1, -32, 0, 128) })
 local rankCard, rankHead = column(3, "On the road", "Blue")
 for index, rank in Rarity.List do
-	ranks[index] = line(rankCard, index, rank.Name, rank.Low)
+	ranks[index] = line(rankCard, index, rank.Name, rank.Low, nil, false, RANK)
 end
 
 local foot = Kit.text(body, { Text = "", Size = 40, Font = Theme.Body, X = Enum.TextXAlignment.Left, At = UDim2.new(0, 6, 1, -78), Box = UDim2.new(1, -330, 0, 74) })
@@ -78,26 +79,20 @@ local function fill()
 	end
 	local world = Worlds.at(Store.Profile.Best or 0)
 	rankHead.Text = Worlds.List[world].Show
-	local sums = table.create(#Rarity.List, 0)
-	for _, info in Animals.List do
-		local index = info.Rarity
-		if info.Rare then
-			sums[index] += Herd.chance(info.Name, world)
+	local own = Worlds.List[world].Own
+	for index, share in Herd.shares(world) do
+		ranks[index].Text = if share > 0 then percent(share) else "-"
+	end
+	if own then
+		for _, info in Animals.List do
+			if info.Called then
+				ranks[info.Rarity].Text = if info.Name == Rift.Pet then percent(Rift.Rare) .. " of calls" else "Call only"
+			end
 		end
-	end
-	local total = 0
-	for _, entry in Herd.Pools[world] do
-		total += entry.Weight
-	end
-	for _, entry in Herd.Pools[world] do
-		sums[entry.Rank] += entry.Weight / total
-	end
-	for index, sum in sums do
-		ranks[index].Text = if sum > 0 then percent(sum) else "-"
 	end
 	toggle.Say(if mine then "My luck" else "Base luck")
 	toggle.Paint(if mine then "Lime" else "Grey")
-	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. " before a ride starts" else "Every crate rolls one look and one size"
+	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. " before a ride starts" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
 	tip.Text = "Long rides, perfect leaps, gloves and friends add luck. Every 10th crate has double luck."
 end
 

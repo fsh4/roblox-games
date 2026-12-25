@@ -4,7 +4,7 @@ local Worlds = require(script.Parent.Worlds)
 
 export type Phase = { Name: string, Time: number, Pet: string, Color: string, Skin: number }
 
-local Rift = { World = "Rift", Need = 5, Rest = 9, Deep = 4000, Rare = 1 / 40, Sure = 60, Pet = "StarStag", Skin = 0.1, Base = 700000 }
+local Rift = { World = "Rift", Need = 5, Rest = 12, Deep = 4000, Rare = 1 / 40, Sure = 60, Pet = "StarStag", Skin = 0.1, Base = 700000 }
 
 Rift.Index = Worlds.Index[Rift.World]
 Rift.From = Worlds.List[Rift.Index].From

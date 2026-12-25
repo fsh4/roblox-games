@@ -7,24 +7,26 @@ local Rebirth = require(Shared.Rebirth)
 local Rift = require(Shared.Rift)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
+local Store = require(script.Parent.Parent.Store)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
 
 local Crystals = {}
-local GAP, SIZE = 46, 25
+local GAP, SIZE = 54, 31
 local LIT, DIM = Util.hex("6ffbea"), Util.hex("2b3560")
 
-local row = Kit.group("Crystals", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -166), 380, 70)
+local row = Kit.group("Crystals", Vector2.zero, UDim2.new(0, 14, 0, if Kit.Phone then 62 else 66), 560, 128)
 row.Visible = false
 local gems: { Frame } = {}
 for index = 1, Rift.Need do
-	local gem = Kit.card(row, DIM, 6, 5, { Name = "Gem" .. index, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(30 + (index - 1) * GAP, 36), Size = UDim2.fromOffset(SIZE, SIZE), Rotation = 45, ZIndex = 3 })
+	local gem = Kit.card(row, DIM, 6, 5, { Name = "Gem" .. index, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(32 + (index - 1) * GAP, 42), Size = UDim2.fromOffset(SIZE, SIZE), Rotation = 45, ZIndex = 3 })
 	Kit.fade(gem, Theme.White, Color3.fromHex("a9b6ff"))
 	gems[index] = gem
 end
-local face = Kit.icon(row, "OpalPanther:N", 92, UDim2.fromOffset(292, 32), nil, 4)
-local clock = Kit.text(row, { Text = "", Size = 34, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(340, 18), Box = UDim2.fromOffset(110, 38), Z = 5 })
+local face = Kit.icon(row, "OpalPanther:N", 116, UDim2.fromOffset(346, 38), nil, 4)
+local clock = Kit.text(row, { Text = "", Size = 42, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(406, 18), Box = UDim2.fromOffset(140, 48), Z = 5 })
+local tip = Kit.text(row, { Text = Rift.Need .. " perfect leaps call it", Size = 34, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(12, 80), Box = UDim2.fromOffset(500, 42), Z = 5 })
 
 local lit, phase, left = -1, 0, -1
 local card = Kit.group("Shut", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.36), 780, 190)
@@ -60,6 +62,7 @@ function Crystals.live(sim: any, shown: boolean)
 		return
 	end
 	Crystals.set(sim.Lit)
+	tip.Visible = Store.Profile ~= nil and (Store.Profile.Calls or 0) < 2
 	local now, rest = Rift.phase(Workspace:GetServerTimeNow())
 	if now ~= phase then
 		phase = now

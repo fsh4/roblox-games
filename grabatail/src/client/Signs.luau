@@ -6,9 +6,10 @@ local Theme = require(script.Parent.UI.Theme)
 
 local Signs = {}
 
-type Bill = { Gui: BillboardGui, Holder: Part, W: number, H: number, Near: number, Far: number, Now: number, Max: number }
+type Bill = { Gui: BillboardGui, Holder: Part, W: number, H: number, Near: number, Far: number, Now: number, Max: number, Drop: number?, Low: number }
 local bills: { Bill } = {}
 local HUSH = 0.5
+local FLAT = Vector3.new(1, 0, 1)
 local kept: Instance? = nil
 local screens: { SurfaceGui } = {}
 local REACH = 260
@@ -32,11 +33,19 @@ function Signs.bill(at: Vector3, w: number, h: number, far: number, parent: Inst
 	gui.MaxDistance = far
 	gui.Adornee = holder
 	gui.Parent = holder
-	table.insert(bills, { Gui = gui, Holder = holder, W = w, H = h, Near = near or w * 2.9, Far = small or math.huge, Now = 1, Max = far })
+	table.insert(bills, { Gui = gui, Holder = holder, W = w, H = h, Near = near or w * 2.9, Far = small or math.huge, Now = 1, Max = far, Low = 0 })
 	if kept and parent ~= kept then
 		gui.MaxDistance = HUSH
 	end
 	return gui
+end
+
+function Signs.drop(gui: BillboardGui, drop: number)
+	for _, bill in bills do
+		if bill.Gui == gui then
+			bill.Drop = drop
+		end
+	end
 end
 
 function Signs.hush(keep: Instance?)
@@ -61,8 +70,16 @@ function Signs.step()
 			bills[index] = bills[#bills]
 			bills[#bills] = nil
 		elseif bill.Gui.Enabled then
+			local flat = ((bill.Holder.CFrame.Position - eye) * FLAT).Magnitude
 			local gap = (bill.Holder.CFrame.Position + bill.Gui.StudsOffsetWorldSpace - eye).Magnitude
 			local k = if gap < bill.Near then math.max(gap, 1) / bill.Near elseif gap > bill.Far then gap / bill.Far else 1
+			if bill.Drop then
+				local low = bill.Drop * math.clamp((58 - flat) / 22, 0, 1)
+				if math.abs(low - bill.Low) > 0.05 then
+					bill.Low = low
+					bill.Gui.StudsOffsetWorldSpace = Vector3.new(0, -low, 0)
+				end
+			end
 			if math.abs(k - bill.Now) > 0.004 then
 				bill.Now = k
 				bill.Gui.Size = UDim2.fromScale(bill.W * k, bill.H * k)

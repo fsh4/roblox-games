@@ -1,7 +1,7 @@
 local process = require("@lune/process")
 local Play = require("./play")
 local shared = Play.shared
-local skill = tonumber(process.args[1])
+local skill = tonumber(process.args[1]) or 0.6
 local rows = { {0, 60, 0}, {0, 700, 3000}, {0, 9000, 14000}, {0, 200000, 33000} }
 for index, row in rows do
 	local far, bucks, lost, n = {}, 0, 0, 14

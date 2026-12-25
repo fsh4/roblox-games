@@ -75,7 +75,9 @@ if what == "hub" then
 			return V.new(gate.x, 0, gate.z)
 		end)()
 		p.Character.HumanoidRootPart.CFrame = C.lookAt(mouth + V.new(0, 3, 30), mouth + V.new(0, 3, 0))
-		World.run(1.5)
+		World.run(1.5, 30, function()
+			World.view(p).CFrame = C.lookAt(mouth + V.new(0, 11, 46), mouth + V.new(0, 5, 0))
+		end)
 		snap()
 	end
 elseif what == "gate" then
@@ -124,7 +126,7 @@ else
 			end
 		end
 		raptor.S = sim.Mount.S + 40
-		local seen = false
+		local seen, held = false, 0
 		ride(20, function(s)
 			if s.Mount and s.Mount ~= raptor and s.Phase == "Drag" then
 				raptor.S, raptor.U, raptor.V = math.max(raptor.S, s.Mount.S + 28), s.U, s.Mount.V
@@ -134,6 +136,11 @@ else
 						table.remove(s.Herd, index)
 					end
 				end
+			end
+			held += 1
+			if held >= 90 and s.Mount ~= raptor and s.Phase == "Drag" then
+				s:grab(raptor, "Land", 0)
+				held = -9999
 			end
 			if s.Roars and s.Roars > 0 then seen = true return true end end)
 		World.run(0.35)

@@ -58,6 +58,26 @@ function Herd.guest(guest: string?, world: number): string?
 	return if guest and GUESTS[guest] == Worlds.List[world].Name then guest else nil
 end
 
+function Herd.shares(world: number): { number }
+	local shares = table.create(#Rarity.List, 0)
+	if Worlds.List[world].Own then
+		for _, entry in pools[world] do
+			shares[entry.Rank] += entry.Weight / sums[world]
+		end
+		return shares
+	end
+	local rest = 1 - SECRET
+	shares[Animals.ByName.Unicorn.Rarity] += SECRET
+	if world == Worlds.Index.Myth then
+		rest -= SERPENT
+		shares[Animals.ByName.WorldSerpent.Rarity] += SERPENT
+	end
+	for _, entry in pools[world] do
+		shares[entry.Rank] += entry.Weight / sums[world] * rest
+	end
+	return shares
+end
+
 function Herd.chance(name: string, world: number): number
 	local info = Animals.ByName[name]
 	if info.Called then

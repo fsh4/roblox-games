@@ -35,7 +35,7 @@ local function side(name: string, look: string, x: number): (TextLabel, TextLabe
 	Kit.icon(card, "Coin", 64, UDim2.fromOffset(54, 80), nil, 4)
 	Kit.icon(card, "Grip", 70, UDim2.fromOffset(54, 138), nil, 4)
 	local function line(y: number): TextLabel
-		return Kit.text(card, { Text = "", Size = 47, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(98, y), Box = UDim2.new(1, -104, 0, 56), Z = 4 })
+		return Kit.text(card, { Text = "", Size = 42, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(98, y), Box = UDim2.new(1, -104, 0, 56), Z = 4 })
 	end
 	return line(50), line(108)
 end

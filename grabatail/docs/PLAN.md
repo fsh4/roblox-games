@@ -347,3 +347,30 @@ Owner: player reviews ("way too much happens at once", wasted revive, confusing 
 | Text and UI size | Device text size setting made text grow inside fixed boxes | `UI/TextLock` |
 | Balance | | `Config.Swap`: a swap gives back at most 55% of the missing grip (perfect 75%, new animal 72%). Full bar only by luck: 5%, perfect 12%, and only when more than 35% is missing. Zone drain 13 to 20% up, speed 8% lower, slower ramp |
 | Rare leap | | `Dive`: 1.2 s slow motion, camera closer, sound and stars in the colour of the animal. Legendary and up or a very rare variant, at most every 14 s |
+
+## Version 31 (place version 56)
+Owner: rarity, spawn, train and coin systems feel unbalanced next to other games; Reindeer everywhere and too fast; top training tools give too much; a new, different and harder zone with its own spawn and mutation rules, new pets and a new top rarity; rebirth gate on the road; sleeping animals at a portal should not be rare; room for more portals; a "Scary Monsters" inspired pet; find other faults myself. Correction during the work: no smooth models, keep the voxel stud style with more and smaller voxels, better faces and animations, a longer zone.
+
+### What the big games do
+| Game | Loop | What we take |
+|---|---|---|
+| Steal an Egg | Run far, carry home, income, speed gates 900 > 10K > 40K > 170K > 700K > 2.5M > 18M (x4 to x10 a zone) | Zone strength and train price rise x4 to x9 late, not x2 |
+| Throw Food For Animals | 17 to 19 areas with a level need, tool price x5 to x10 a step | Late training tools cost far more per point |
+| Fish It / Fisch | The rarest catch (1 in 250K and more) belongs to one place and time | Rift animals come only from the Rift, by a shared clock |
+| Steal a Brainrot | Eight rarities, a promised Legendary every 5 minutes, rebirth needs work | Eighth rarity Eternal, a promised call after 60 tries |
+| Pet Simulator 99 / +1 Speed Escape | Worlds behind a rebirth number | Gate only on late zones, reached zones stay open |
+
+### Changes
+| Part | Change |
+|---|---|
+| Crystal Rift | World 11, 75,000 to 100,000 m (`Worlds.Long`), needs Rebirth 6, strength 241M |
+| Spawn | Only Hare, Gecko, Fox and Ram roam. Five perfect leaps light five crystals and call the animal of the hour (`Rift.phase`, 10 minute clock for all servers): Calm 5 min Opal Panther, Echo 3 min Aurora Ray, Storm 2 min Amber Raptor. From 79,000 m one call in 40 is the Star Stag (Eternal), promised at the 60th call. The server rolls (`Runs.ring`) |
+| Mutations | Ten times rarer by themselves; Storm x3; leaps in the Rift add 0.15 of the usual chance (`Catch.hard`) |
+| Obstacles | Crystal walls grow out of the road (`RoadView.shard`), one or two lanes stay open, coins mark the gap |
+| Amber Raptor | "Primal Roar" every 9 s: up to three animals ahead shrink to small raptors for 7 s, come closer and pay x3. Own look, name and colours; nothing from JoJo |
+| Rebirth gate | Moon 3, Myth 5, Rift 6. A crystal wall on the road throws the rider back, the ride counts as safe. Server: `Runs.limit`, "Start" check |
+| Balance | Pool shares a rarity between its animals, visitors 1/90, Serpent 1/900, Secret 1/1500, Reindeer only in Snow Peaks, first five animals of a ride are plain, sleepers are farther away and never above Legendary |
+| Time per zone (bot, skill 0.6) | City 6 min, Savanna 10, Jungle 26, Reef 45, Snow 63, Dino 105, Toy 132, Moon 189, Myth 238, Rift 450. Rebirths 6, 17, 33, 67, 146, 294, 498 min |
+| Animation | Knees, blinks, squash on landing, sleep with folded legs, roar (`Beast`) |
+| Faults found by myself | The odds list added up to more than 100% and showed animals that cannot come there (`Herd.shares`); last row under a button; last Index tab off the phone screen; the sign of the portal in front of you sat behind the top bar (`Signs.drop`); text over the edge of the Rebirth card; "To infinity" instead of the 100,000 m goal; egg text could name a zone without an egg; the training bar kept its own list of strengths |
+| Tests | `tools/sim/rift.luau zone / roar / gate / hub`, `tools/sim/riftsafe.luau` (forged calls, passing the gate, locked start, call odds) |
