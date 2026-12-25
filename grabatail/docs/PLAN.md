@@ -431,7 +431,7 @@ Rival check: Escape Tsunami for Brainrots starts with 1 carried item and sells m
 
 Balance, `life.luau`: 2 instead of 10 animals a ride moves the rebirth times by a few minutes at most (first at 6 to 8 min, sixth at 270 to 359 min). First egg at 3.6 min.
 
-## Version 34 (place version 61)
+## Version 34 (place versions 61 and 62)
 Owner: players reported exploits, one script gave pets without a grab, buying gloves can be spammed. Close them without breaking the game. New players miss the animals: slow the first 5 to 6 leaps for a short time.
 
 Cause: the server clamped impossible numbers instead of refusing them, and it believed which animal was grabbed.
@@ -440,12 +440,12 @@ Cause: the server clamped impossible numbers instead of refusing them, and it be
 |---|---|
 | Ride (`server/Fair.luau`, limits in `Config.Fair`) | Every grab is checked: how, time since the start, place on the road, which animal, hands per second. What does not fit is refused, not trimmed. Limits come from measured honest rides (`bounds.luau`) with room to spare |
 | Distance | Grows with real time, stays near the streamed position, ends where the strength of the player ends |
-| Crates | None for a ride under 3 s, at most 10 animals at once and one more every 4.5 s, coins cap 4x instead of 10x |
+| Crates | None for a ride under 3 s, no coins either. A ride without a leap has its own store of 6, one more every 75 s. At most 10 animals at once and one more every 7 s, coins cap 2x instead of 10x |
 | Messages (`server/Sane.luau`, `Tell.luau`) | Own speed limit for each message, no NaN, inf, long text or deep tables. Numbers passed to other players are checked first |
 | Shop | A worn glove cannot be bought again, no glove change during a ride, a game pass counts only when Roblox confirms it owned |
 | Faults | A refusal is written once a ride as "Refused ..." so false alarms are visible |
 | First leaps (`shared/Ease.luau`) | The first 6 leaps run slow, 0.45 to 0.87 of the speed, each one faster than the last. 0.7 s of help while an animal is in front. Off after 6 rides |
-| Tests | `hack.luau` (the reported script and variants), `honest.luau` (bad connection, all zones, nothing may be refused), `ease.luau` |
+| Tests | `hack.luau` (the reported script and variants), `honest.luau` (bad connection, all zones, nothing may be refused), `farm.luau` (animals a minute for a start and end loop), `ease.luau` |
 
 Bot with a 0.45 s reaction: 49% of leaps land without the help, 75% with it.
 

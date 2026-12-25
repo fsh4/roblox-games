@@ -77,10 +77,12 @@ export type Run = {
 }
 
 local Runs = {}
-local HOARD, REFILL = 4, 9
+local HOARD, REFILL = 4, 15
+local IDLE, REST = 6, 75
+local idle: { [Player]: { Left: number, At: number } } = {}
 local rule = Config.Fair
 local caught: { [Player]: { Left: number, At: number } } = {}
-local FULL, EACH = 10, 4.5
+local FULL, EACH = 10, 7
 local carried: { [Player]: { Left: number, At: number } } = {}
 local dice = Random.new()
 local showers: { [Player]: number } = {}
@@ -283,7 +285,20 @@ local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 	if run.Bare and now - run.At < rule.Crate then
 		run.Cart, run.Pack = {}, {}
 		return nil
-	elseif purse.Left >= 1 then
+	end
+	if run.Grabs == 0 then
+		local rest = idle[player] or { Left = IDLE, At = now }
+		rest.Left = math.min(IDLE, rest.Left + (now - rest.At) / REST)
+		rest.At = now
+		idle[player] = rest
+		if rest.Left < 1 then
+			run.Cart, run.Pack = {}, {}
+			Tell.to(player, "Toast", "Leap to one more tail for a crate!")
+			return nil
+		end
+		rest.Left -= 1
+	end
+	if purse.Left >= 1 then
 		purse.Left -= 1
 	elseif run.Bare then
 		run.Cart, run.Pack = {}, {}
@@ -661,8 +676,8 @@ function Runs.start()
 			run.Top = math.max(run.Start, math.min(t, run.Top + (if run.Heard then rule.Lost else rule.Blind)))
 			local span = math.max(run.Top - run.Start, 0)
 			local world = Worlds.List[Worlds.at(run.Top)]
-			local most = (span / 200 * 40 + run.Grabs * 60 + 40) * 4 * world.Coin
-			run.Coins = Util.clean(coins, 0, most) or 0
+			local most = (span / 200 * 40 + run.Grabs * 60 + 40) * 2 * world.Coin
+			run.Coins = if os.clock() - run.At < rule.Crate then 0 else Util.clean(coins, 0, most) or 0
 			run.Safe = how == "Home" and not run.Over and span >= Config.Home.Metres - 30
 			load(run, cart, os.clock())
 			for other, theirs in live do
@@ -721,7 +736,7 @@ function Runs.start()
 		end
 		finish(player, true)
 		offers[player], older[player] = nil, nil
-		caught[player], carried[player] = nil, nil
+		caught[player], carried[player], idle[player] = nil, nil, nil
 		showers[player] = nil
 		Track.gone(player)
 		Badges.gone(player)
