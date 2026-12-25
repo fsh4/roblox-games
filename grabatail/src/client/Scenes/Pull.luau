@@ -31,7 +31,7 @@ local DIVE, STAR, LINE, DARK, BURST, SLAM, POSE, LONG = 0.7, 3.3, 3.95, 4.4, 5.5
 local TOP, RADIUS, WALLS = 1500, 36, 12
 local STAIRS = { { "5fc0ff", 0.7 }, { "b06bff", 1.55 }, { "ffcf2e", 2.45 } }
 local STAIRS_UP = { { "5fc0ff", 0.7 }, { "b06bff", 1.3 }, { "ffcf2e", 1.95 }, { "", 2.6 } }
-local LAST = { Mythic = "ff4f9a", Secret = "7ff0ff" }
+local LAST = { Mythic = "ff4f9a", Secret = "7ff0ff", Eternal = "fff3c4" }
 local SKINS = { "Rain", "Veil", "Dust" }
 
 local TURN = Track.new({ { BURST, 0.5 }, { SLAM, 0.36 }, { 7, -0.12 }, { POSE, -0.36 }, { LONG, -0.6 } })

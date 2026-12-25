@@ -15,6 +15,7 @@ local ids = { "A1", "A2", "B", "C", "D" }
 local BUSY = { 1.15, 1.1, 0.5 }
 local ROLL = 17
 local CARS = { "CarRed", "CarBlue", "CarTaxi" }
+local WALLS = { "WallTeal", "WallPink" }
 local WAIT, CROSS, CURB = 3.2, 1.9, 40
 
 function Road.new(seed: number)
@@ -120,6 +121,7 @@ function Road.items(self: Road, index: number): { Item }
 	local cars = world.Name == "City" and index % 2 == 0
 	local tiles = world.Name == "Toy" and index % 3 == 2
 	local rolls = index > 3 and index % 3 == 1 and not cars
+	local walls = world.Name == "Rift" and index % 3 == 2
 	for slot = 0, slots - 1 do
 		local s = piece.S + 24 + slot * 36 + rng:NextNumber(-4, 4)
 		local roll = rng:NextNumber()
@@ -140,6 +142,17 @@ function Road.items(self: Road, index: number): { Item }
 			end
 		elseif cars and slot == 4 then
 			row(piece.S + 162, 0, rng:NextInteger(-1, 1) * 10)
+		elseif walls and slot == 3 then
+			local gap = rng:NextInteger(-2, 2)
+			local wide = if deep > 0.45 then nil else (if gap > 0 then gap - 1 else gap + 1)
+			local name = WALLS[rng:NextInteger(1, #WALLS)]
+			for side = -2, 2 do
+				if side ~= gap and side ~= wide then
+					add(list, index, "Rock", s, side * 9.6, 0, 3.9, name)
+					list[#list].Move = "Grow"
+				end
+			end
+			row(s - 14, (gap + (wide or gap)) / 2 * 9.6, 0)
 		elseif tiles and slot > 0 then
 			local side = if slot % 2 == 0 then 1 else -1
 			add(list, index, "Rock", piece.S + 20 + slot * 40, side * 15, 0, 12.4, "Domino")
@@ -151,7 +164,7 @@ function Road.items(self: Road, index: number): { Item }
 			add(list, index, "Hitch", s, 0, 0, 0, nil, rng:NextInteger(1, 12))
 		elseif slot == 2 and gift then
 			local u = rng:NextInteger(-1, 1) * 11
-			add(list, index, gift, s, u, 0, 0, if gift == "Cube" then (if rng:NextNumber() < 0.64 then "CubeSize" else "CubeSkin") else "Chest", rng:NextInteger(1, 1000))
+			add(list, index, gift, s, u, 0, 0, if gift == "Cube" then (if rng:NextNumber() < (if world.Own then 1 else 0.64) then "CubeSize" else "CubeSkin") else "Chest", rng:NextInteger(1, 1000))
 			row(s - 34, u, 0)
 		elseif slot == 4 and rolls then
 			add(list, index, "Rock", s, 0, 0, 4.6, "Roll" .. world.Name)

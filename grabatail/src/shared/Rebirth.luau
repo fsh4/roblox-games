@@ -32,4 +32,21 @@ function Rebirth.ready(count: number, coins: number, best: number): boolean
 	return step ~= nil and coins >= step.Coins and best >= Worlds.List[step.World].From
 end
 
+function Rebirth.lock(world: number, count: number, best: number): number?
+	local need = Worlds.List[world].Rebirth
+	if not need or count >= need or (not Worlds.List[world].Own and best >= Worlds.List[world].From) then
+		return nil
+	end
+	return need
+end
+
+function Rebirth.gate(start: number, count: number, best: number): number?
+	for index = Worlds.at(math.max(start, 0)) + 1, #Worlds.List do
+		if Rebirth.lock(index, count, best) then
+			return Worlds.List[index].From
+		end
+	end
+	return nil
+end
+
 return Rebirth

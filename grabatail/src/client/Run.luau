@@ -47,6 +47,8 @@ local Spray = require(script.Parent.Spray)
 local Wilds = require(script.Parent.Wilds)
 local Bandit = require(script.Parent.Bandit)
 local Curios = require(script.Parent.Curios)
+local Rebirth = require(Shared.Rebirth)
+local Rifts = require(script.Parent.Rifts)
 local Spare = require(script.Parent.Spare)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.UI.Hud)
@@ -166,6 +168,7 @@ local function release()
 	table.clear(rung)
 	Wilds.clear()
 	Curios.clear()
+	Rifts.clear()
 	Bandit.clear()
 	Hide.clear()
 	Others.Mine = nil
@@ -298,6 +301,7 @@ local function handle(self: Sim.Sim, event: { any })
 			Net.send("Step", "Leaped")
 		end
 	elseif kind == "Grab" then
+		Rifts.real(herd, a, take)
 		local info = c
 		local beast = herd[a]
 		if Hud.hinting("Fall") then
@@ -541,7 +545,11 @@ local function handle(self: Sim.Sim, event: { any })
 			herd[a] = nil
 			beast:free()
 		end
-	elseif not Bandit.event(self, kind, a, b, getRoad()) then
+	elseif kind == "Shut" then
+		Rifts.event(self, kind, a, b, here, herd, take, folder)
+		cry(a.Name, 1.2)
+		Input.enable(false)
+	elseif not Rifts.event(self, kind, a, b, here, herd, take, folder) and not Bandit.event(self, kind, a, b, getRoad()) then
 		Wilds.event(self, kind, a, b, here)
 	end
 end
@@ -891,6 +899,7 @@ local function step(dt: number)
 	Guard.run("Others.step", Others.step, r, self.S, dt)
 	Hide.step(self.S, moving)
 	Guard.run("Wilds", Wilds.step, self, r, moving)
+	Guard.run("Rifts", Rifts.step, self, dt)
 	Guard.run("Bandit", Bandit.step, self, r, moving)
 	Marks.step(moving)
 	Fx.step(moving)
@@ -918,7 +927,7 @@ local function step(dt: number)
 		}
 		Net.state(packet)
 	end
-	if self.Phase == "Over" and not asked and self.T > (if self.Safe then 1.3 else 1.15) then
+	if self.Phase == "Over" and not asked and self.T > (if self.Shoved then 2.1 elseif self.Safe then 1.3 else 1.15) then
 		asked = true
 		if second() then
 			Hud.second(self.Last.Name, self.Last.Variant, function(yes)
@@ -1027,8 +1036,9 @@ function Run.begin(index: number, quick: boolean?): boolean
 		Dive.stop()
 		Coach.reset()
 		best, told, broke = profile.Best, false, false
-		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Big = me:GetAttribute("Trailer") == true, Count = count(profile, offer) } :: any)
+		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Big = me:GetAttribute("Trailer") == true, Count = count(profile, offer), Gate = Rebirth.gate(offer.Start, profile.Rebirths or 0, profile.Best) } :: any)
 		sim = s
+		Rifts.reset(r, s.Gate)
 		local ride = Rider.new(folder)
 		rider = ride
 		Others.Mine = ride
@@ -1262,12 +1272,19 @@ function Run.start()
 			Hud.word(Animals.title(name, variant) .. "!", Animals.Variants[variant].Color, 2, 1.2)
 		end
 	end)
+	Net.on("Call", function(k, name, variant)
+		if sim and Run.State == "Run" and Animals.ByName[name] then
+			sim.Lit = 0
+			sim:call(k, name, variant)
+		end
+	end)
 	Wilds.Go = function(place)
-		if Run.State == "Hub" and Store.Offers and Store.Offers[place] and Store.Profile.Best >= Worlds.List[place].From then
+		if Run.State == "Hub" and Store.Offers and Store.Offers[place] and Store.Profile.Best >= Worlds.List[place].From and not Rifts.locked(place) then
 			Run.begin(place, true)
 		elseif Run.State == "Hub" then
 			Audio.play("No")
-			Hud.hint("Ride to <y>" .. Worlds.List[place].Show .. "</y> to open it", 3)
+			local lock = Rifts.locked(place)
+			Hud.hint(if lock then "<y>" .. Worlds.List[place].Show .. "</y> needs <g>Rebirth " .. lock .. "</g>" else "Ride to <y>" .. Worlds.List[place].Show .. "</y> to open it", 3)
 		end
 	end
 	Wilds.Left = function()
@@ -1285,6 +1302,10 @@ function Run.start()
 		end
 	end
 	Wilds.start()
+	RoadView.Rise = function(at)
+		Audio.at("Shard", at, 320, 0.7, 0.92 + math.random() * 0.2)
+		Fx.burst("Dust", at, 8, "8ff7e8")
+	end
 	RoadView.Thud = function(at)
 		Audio.at("Stomp", at, 260, 0.6, 1.25)
 		Fx.burst("Dust", at, 14, "ffe0c0")

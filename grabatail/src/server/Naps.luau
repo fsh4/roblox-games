@@ -12,14 +12,14 @@ local Runs = require(script.Parent.Runs)
 local Tell = require(script.Parent.Tell)
 
 local Naps = {}
-local SHARE = { 0, 0, 50, 34, 13, 3, 0 }
+local SHARE = { 0, 0, 64, 28, 8, 0, 0, 0 }
 local dice = Random.new()
 local nap: Sim.Nap? = nil
 local serial = 500000
 local due = 0
 
-local function skin(): number
-	local roll = dice:NextNumber()
+local function skin(world: number): number
+	local roll = dice:NextNumber() * (if Worlds.List[world].Own then 8 else 1)
 	for step = #Config.Nap.Skin, 1, -1 do
 		if roll < Config.Nap.Skin[step] then
 			return Animals.Ladder[step + 1]
@@ -85,7 +85,7 @@ function Naps.now(): boolean
 	stop(nil)
 	serial += 1
 	local it: Sim.Nap = {
-		Id = serial, K = serial, World = world, Name = animal(world), Variant = skin(), S = Worlds.List[world].From + dice:NextNumber(Config.Nap.Near, Config.Nap.Far), U = dice:NextNumber(-11, 11),
+		Id = serial, K = serial, World = world, Name = animal(world), Variant = skin(world), S = Worlds.List[world].From + dice:NextNumber(Config.Nap.Near, Config.Nap.Far), U = dice:NextNumber(-11, 11),
 		Till = workspace:GetServerTimeNow() + Config.Nap.Last,
 	}
 	nap = it

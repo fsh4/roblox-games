@@ -6,7 +6,11 @@ local Worlds = require(script.Parent.Worlds)
 export type Egg = { Key: string, Show: string, At: number, Least: number, Ahead: number, Skin: number, Luck: number, Name: string? }
 export type State = { Day: number, Play: number, Step: number, Dream: number, First: boolean, Hatched: number }
 
-local Eggs = { Sleep = 8 * 3600, Again = 20 * 3600 }
+local LAST = #Worlds.List
+while Worlds.List[LAST].Own do
+	LAST -= 1
+end
+local Eggs = { Last = LAST, Sleep = 8 * 3600, Again = 20 * 3600 }
 
 Eggs.First = { Key = "EggLucky", Show = "Lucky Egg", At = 36, Least = 5, Ahead = 0, Skin = 1, Luck = 0, Name = "GoldenPoodle" } :: Egg
 Eggs.List = {
@@ -29,7 +33,7 @@ function Eggs.pool(egg: Egg, best: number): ({ Animals.Info }, number)
 		local info = Animals.ByName[egg.Name]
 		return { info }, Worlds.Index[info.World]
 	end
-	local world = math.min(Worlds.at(best) + egg.Ahead, #Worlds.List)
+	local world = math.min(Worlds.at(best) + egg.Ahead, LAST)
 	local rows: { Animals.Info } = {}
 	for least = egg.Least, 1, -1 do
 		for _, info in Animals.List do

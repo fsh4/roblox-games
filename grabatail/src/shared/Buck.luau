@@ -6,7 +6,7 @@ local Worlds = require(script.Parent.Worlds)
 export type Rule = { From: number, First: number, Every: number, Time: number, Lose: number }
 
 local Buck = { Need = 0.2, Win = 0.04, Rest = 0.9 }
-local FAR = #Worlds.List - 1
+local FAR = Worlds.Index.Myth - 1
 local EASY: Rule = { From = 2, First = 6, Every = 6.5, Time = 1.9, Lose = 0.4 }
 local HARD: Rule = { From = 1, First = 3, Every = 3.4, Time = 1.15, Lose = 0.8 }
 local MAD, WIDE, SIDE = 1.8, 3.5, 11

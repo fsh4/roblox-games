@@ -3,6 +3,7 @@ local Animals = require(script.Parent.Animals)
 local Config = require(script.Parent.Config)
 local Herd = require(script.Parent.Herd)
 local Stampede = require(script.Parent.Stampede)
+local Worlds = require(script.Parent.Worlds)
 
 export type Pet = { Id: number, Name: string, Variant: number, Size: number, Odds: number, Barn: boolean?, Tag: string? }
 export type Count = { Metres: number, Perfects: number, Glove: number, Friends: number, Pass: boolean, Stampede: boolean, Fell: boolean, Tenth: boolean?, Giant: boolean?, Times: number? }
@@ -17,6 +18,7 @@ Catch.Sizes = {
 	{ Name = "Titanic", Pay = 50, Odds = 1 / 1500, Scale = 3.1, Color = "b06bff" },
 }
 Catch.Caps = { 0, 0.6, 0.35, 0.28, 0.2, 0.15, 0.1, 0.07, 0.05, 0.05, 0.03 }
+local HARD = 0.15
 local ALL = { 1, 2, 3, 4, 5 }
 
 function Catch.luck(c: Count): number
@@ -37,6 +39,11 @@ local function roll(rng: Random, rows: { any }, order: { number }, luck: number,
 		end
 	end
 	return 1
+end
+
+function Catch.hard(world: number?, luck: number): number
+	local home = if world then Worlds.List[world] else nil
+	return if home and home.Own then (1 + math.max(luck - 1, 0) * HARD) / 2 else luck
 end
 
 function Catch.chances(skins: boolean, luck: number): { number }
@@ -67,7 +74,7 @@ end
 
 function Catch.open(rng: Random, id: number, name: string, variant: number, world: number, luck: number, first: boolean?, least: number?, giant: boolean?, hot: number?, big: number?): Pet
 	local size = math.max(roll(rng, Catch.Sizes, ALL, luck * (if giant then 3 else 1)), big or 1)
-	local skin = Animals.better(Animals.better(variant, roll(rng, Animals.Variants, Animals.Ladder, luck, hot)), least or 1)
+	local skin = Animals.better(Animals.better(variant, roll(rng, Animals.Variants, Animals.Ladder, Catch.hard(world, luck), if Worlds.List[world].Own then nil else hot)), least or 1)
 	if first then
 		size = math.max(size, 2)
 	end

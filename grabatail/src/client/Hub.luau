@@ -34,6 +34,7 @@ local Input = require(script.Parent.Input)
 local Pen = require(script.Parent.Pen)
 local RoadView = require(script.Parent.RoadView)
 local Run = require(script.Parent.Run)
+local Rifts = require(script.Parent.Rifts)
 local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Stage = require(script.Parent.Stage)
@@ -155,12 +156,13 @@ local function refresh()
 	end
 	for index, gate in gates do
 		local world = Worlds.List[index]
-		local open = index == 1 or profile.Best >= world.From
+		local lock = Rifts.locked(index)
+		local open = index == 1 or (profile.Best >= world.From and not lock)
 		gate.Title.Text = world.Show
 		gate.Title.TextColor3 = Util.hex(world.Color):Lerp(Theme.White, 0.42)
 		local need = Grip.need(world.From)
 		local able = profile.Max >= need
-		gate.Line.Text = if open then "Needs " .. Util.short(need) .. " grip" else "Reach " .. Util.comma(world.From) .. " m"
+		gate.Line.Text = if open then "Needs " .. Util.short(need) .. " grip" elseif lock and profile.Best >= Worlds.List[index - 1].From then "Needs Rebirth " .. lock else "Reach " .. Util.comma(world.From) .. " m"
 		gate.Line.TextColor3 = if not open then Theme.Gold elseif able then Theme.Cash else Theme.Bad
 		if index > 1 and not open and not gate.Shut then
 			local boards = Models.clone("Shut", SCALE)
@@ -248,9 +250,12 @@ local function choose()
 	for _, gate in gates do
 		if gate.Shut and near(gate.At.Position) < GRAB then
 			asking = ""
-			Menu.ask("Reach " .. Util.comma(Worlds.List[gate.World].From) .. " m", "Grey", "Lock", function()
+			local lock = Rifts.locked(gate.World)
+			local far = Worlds.List[gate.World].From
+			local ridden = Store.Profile.Best >= Worlds.List[gate.World - 1].From
+			Menu.ask(if lock and ridden then "Needs Rebirth " .. lock else "Reach " .. Util.comma(far) .. " m", "Grey", "Lock", function()
 				Audio.play("No")
-				Toast.say("Reach " .. Util.comma(Worlds.List[gate.World].From) .. " m in one ride", true)
+				Toast.say(if lock and ridden then "You have " .. Store.Profile.Rebirths .. " of " .. lock .. " rebirths" else "Reach " .. Util.comma(far) .. " m in one ride", true)
 			end)
 			return
 		end
@@ -391,7 +396,7 @@ end
 local function door(): CFrame
 	local best = if Store.Profile then Store.Profile.Best else 0
 	for index = #gates, 2, -1 do
-		if best >= Worlds.List[index].From then
+		if best >= Worlds.List[index].From and not Rifts.locked(index) then
 			return gates[index].Mouth * CFrame.new(0, 3.2, -24) * CFrame.Angles(0, math.pi, 0)
 		end
 	end

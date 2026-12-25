@@ -25,6 +25,7 @@ export type Info = {
 	Necks: boolean?,
 	Kick: boolean?,
 	Key: boolean?,
+	Called: number?,
 	Wag: boolean?,
 	Trick: string?,
 	Kind: string,
@@ -38,11 +39,12 @@ export type Info = {
 local ranks: { [string]: string } = {
 	Common = "Chicken Pig Horse Cat Dog Pigeon Zebra Crocodile Lemur Clownfish Turtle Penguin Raptor WindUpMouse RockingHorse MoonBunny AstroMonkey",
 	Uncommon = "Duck Sheep Squirrel Raccoon Ostrich Giraffe Capybara RedPanda Seahorse Lobster ArcticFox Moose Walrus Triceratops EggThief RubberShark ToyTrain SpaceCat MoonRover",
-	Rare = "Goat Skunk Rhino Cheetah Peacock Pufferfish PolarBear Ankylosaurus Stegosaurus YoYo RoboDog JellyAlien Basilisk LittleImp",
-	Epic = "Cow Scarecrow SkaterDog Lion Hippo Gorilla Chameleon ThresherShark SnowLeopard Spinosaurus BalloonDog GameConsole Axolotl Nekomata Griffin Manticore JadeLion",
-	Legendary = "GoldenPoodle Elephant Tiger Mermaid Mammoth TRex Brachiosaurus ClawMachine MoonWolf Kitsune Phoenix Hydra",
-	Mythic = "GarbageKing Kraken Yeti Dragon StarWhale CometFox Reindeer",
-	Secret = "Unicorn WorldSerpent",
+	Rare = "Goat Skunk Rhino Cheetah Peacock Pufferfish PolarBear Ankylosaurus Stegosaurus YoYo RoboDog JellyAlien Basilisk LittleImp QuartzHare GemGecko",
+	Epic = "Cow Scarecrow SkaterDog Lion Hippo Gorilla Chameleon ThresherShark SnowLeopard Spinosaurus BalloonDog GameConsole Axolotl Nekomata Griffin Manticore JadeLion PrismFox GlowRam",
+	Legendary = "GoldenPoodle Elephant Tiger Mermaid Mammoth TRex Brachiosaurus ClawMachine MoonWolf Kitsune Phoenix Hydra OpalPanther",
+	Mythic = "GarbageKing Kraken Yeti Dragon StarWhale CometFox Reindeer AuroraRay",
+	Secret = "Unicorn WorldSerpent AmberRaptor",
+	Eternal = "StarStag",
 }
 local rankOf: { [string]: number } = {}
 for rank, names in ranks do
@@ -50,7 +52,7 @@ for rank, names in ranks do
 		rankOf[name] = Rarity.Index[rank]
 	end
 end
-local base: { [string]: number } = { Meadow = 1, City = 3, Savanna = 8, Jungle = 45, Reef = 100, Snow = 220, Dino = 1000, Toy = 2200, Moon = 4500, Myth = 20000, Any = 7 }
+local base: { [string]: number } = { Meadow = 1, City = 3, Savanna = 8, Jungle = 45, Reef = 100, Snow = 220, Dino = 1000, Toy = 2200, Moon = 4500, Myth = 20000, Rift = 60000, Any = 7 }
 
 local function round(value: number): number
 	local step = 10 ^ math.max(0, math.floor(math.log10(value)) - 1)
@@ -59,9 +61,9 @@ end
 
 local kindOf: { [string]: string } = {}
 for kind, names in {
-	Short = "Pig Sheep Capybara PolarBear Rhino MoonBunny Turtle Hippo Pufferfish Duck Goat Penguin",
-	Long = "Giraffe Crocodile SnowLeopard Mammoth TRex Brachiosaurus Lemur Tiger Dragon ThresherShark Basilisk WorldSerpent Hydra Axolotl Cat Cheetah",
-	Fan = "Peacock Pigeon Ostrich Chicken Lobster StarWhale EggThief Kitsune Phoenix Mermaid Spinosaurus",
+	Short = "Pig Sheep Capybara PolarBear Rhino MoonBunny Turtle Hippo Pufferfish Duck Goat Penguin QuartzHare GlowRam",
+	Long = "Giraffe Crocodile SnowLeopard Mammoth TRex Brachiosaurus Lemur Tiger Dragon ThresherShark Basilisk WorldSerpent Hydra Axolotl Cat Cheetah GemGecko OpalPanther AuroraRay AmberRaptor",
+	Fan = "Peacock Pigeon Ostrich Chicken Lobster StarWhale EggThief Kitsune Phoenix Mermaid Spinosaurus PrismFox StarStag",
 } :: { [string]: string } do
 	for _, name in string.split(names, " ") do
 		kindOf[name] = kind
@@ -166,6 +168,14 @@ local list: { Info } = {
 	a("Phoenix", "Phoenix", "Myth", 98, 11, 1.4, 70, 11, "Fly", { "f0432e", "ffd83c" }, "Falls once. Gets up burning.", { Fly = 10, Trick = "Rebirth" }),
 	a("Hydra", "Hydra", "Myth", 86, 13, 1.65, 72, 12, "Trot", { "45a862", "b8f56a" }, "Three heads. None agree where to go.", { Smash = true, Necks = true, Sway = 7 }),
 	a("WorldSerpent", "World Serpent", "Myth", 92, 16, 1.6, 120, 14, "Slither", { "2f8c9c", "ffd23c" }, "It goes around the world. Now so do you.", { Smash = true, Coins = true, Rare = true, Home = "Myth" }),
+	a("QuartzHare", "Quartz Hare", "Rift", 98, 9, 1.05, 74, 7, "Bounce", { "ffffff", "ff9be0" }, "Ears made of glass. Feet made of springs.", { Hop = 2.6 }),
+	a("GemGecko", "Gem Gecko", "Rift", 94, 11, 1.1, 74, 9, "Crawl", { "2fd0b4", "ffcf4a" }, "It licks its own eyes. Try not to look.", { Sway = 9 }),
+	a("PrismFox", "Prism Fox", "Rift", 106, 8, 1.2, 84, 9, "Gallop", { "ff8a4a", "8ff7e8" }, "Turns light into trouble.", { Sway = 6, Coins = true }),
+	a("GlowRam", "Glow Ram", "Rift", 92, 13, 1.45, 88, 8, "Gallop", { "f2eefc", "35e8d0" }, "The horns light up right before the bang.", { Smash = true }),
+	a("OpalPanther", "Opal Panther", "Rift", 112, 9, 1.4, 110, 10, "Gallop", { "2c2654", "8ff7e8" }, "You only see it when it wants you to.", { Hop = 2.4, Rare = true, Called = 1 / 60, Home = "Rift" }),
+	a("AuroraRay", "Aurora Ray", "Rift", 104, 13, 1.45, 135, 12, "Fly", { "4a3fb0", "6ff0c8" }, "It drags the northern lights behind it.", { Fly = 9, Rare = true, Called = 1 / 200, Home = "Rift" }),
+	a("AmberRaptor", "Amber Raptor", "Rift", 110, 12, 1.5, 180, 11, "Biped", { "ffb02e", "4a2a5c" }, "It roars once. The road goes back in time.", { Smash = true, Arms = true, Rare = true, Called = 1 / 600, Home = "Rift", Trick = "Roar" }),
+	a("StarStag", "Star Stag", "Rift", 108, 18, 1.55, 320, 11, "Gallop", { "3a3c8c", "ffe9a8" }, "Older than the road. It let you hold on.", { Smash = true, Coins = true, Hop = 2.2, Rare = true, Called = 1 / 20000, Home = "Rift" }),
 }
 
 local Animals = { List = list, ByName = {} :: { [string]: Info }, Index = {} :: { [string]: number } }

@@ -36,8 +36,10 @@ local pieces: { [string]: { [string]: MeshPart } } = {}
 local clock = 0
 RoadView.Folder = folder
 RoadView.Ahead = 4
+RoadView.Rise = nil :: ((Vector3) -> ())?
 RoadView.Thud = nil :: ((Vector3) -> ())?
 local EDGE, FLAG = 33, 29
+local RISE = 245
 local WHEEL = 5
 
 local function pieceSource(world: string, id: string): MeshPart
@@ -188,12 +190,35 @@ local function domino(road: Road.Road, item: Road.Item): Thing
 	}
 end
 
+local function shard(road: Road.Road, item: Road.Item): Thing
+	local name = item.Name :: string
+	local part = Models.take(name, extras)
+	local base = road:frame(item.S, item.U) * CFrame.Angles(0, if item.U > 0 then 0.12 else -0.12, 0)
+	local risen = false
+	return {
+		Item = item, Name = name, Part = part, Base = base, Spin = 0,
+		Step = function(gap)
+			local t = math.clamp((RISE - gap) / 52, 0, 1)
+			if t > 0 and not risen then
+				risen = true
+				if RoadView.Rise and gap > 30 then
+					RoadView.Rise(road:point(item.S, item.U, 1))
+				end
+			end
+			local up = 1 - (1 - t) ^ 3 * (1 - 1.6 * t)
+			Mover.put(part, base * CFrame.new(0, -15 * (1 - up), 0) * Models.offset(name, 1))
+		end,
+	}
+end
+
 local function make(road: Road.Road, item: Road.Item): Thing?
 	local base = road:frame(item.S, item.U, item.Y)
 	if item.Move == "Car" then
 		return car(road, item)
 	elseif item.Move == "Fall" then
 		return domino(road, item)
+	elseif item.Move == "Grow" then
+		return shard(road, item)
 	end
 	if item.Kind == "Coin" then
 		return { Item = item, Name = "Coin", Part = Models.take("Coin", extras), Base = base * CFrame.new(0, 2.6, 0), Spin = item.S * 0.05 }

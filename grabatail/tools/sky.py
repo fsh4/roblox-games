@@ -18,6 +18,7 @@ WORLDS = dict(
     Reef=dict(sky=((-90, "0a5fae"), (0, "1f9fd0"), (12, "1b8fd0"), (36, "2fb6e4"), (62, "7fe4f7"), (90, "d2fbff")), cloud=("6fdcf2", "4cc4e6", "35add8"), n=5, sun=("ffffff", "c9fbff", 60, 24, 7)),
     Toy=dict(sky=((-90, "ffd0a8"), (0, "ffd9b4"), (10, "ffb9a0"), (32, "ff93b0"), (62, "d680d8"), (90, "a86fe6")), cloud=("ffffff", "fff0e8", "ffd6d0"), n=7, sun=("fff3b8", "ffd84a", 28, 19, 8)),
     Myth=dict(sky=((-90, "ffb27a"), (0, "ffc78a"), (9, "ff9a5c"), (26, "f56a48"), (55, "c23f56"), (90, "7a2a5e")), cloud=("ffe9c4", "ffc99a", "f59a72"), n=6, sun=("fff0b0", "ffb83c", 26, 16, 12)),
+    Rift=dict(sky=((-90, "35d8d0"), (0, "4fe0dc"), (9, "2fa8d8"), (28, "3f5fd0"), (58, "4a36b4"), (90, "2c1f86")), cloud=("b8fff4", "6fd8ea", "4f8fe0"), n=5, stars=60, sun=("ffd0f4", "ff8fdc", 44, 22, 10)),
     Moon=dict(sky=((-90, "4a3cae"), (0, "4f40b8"), (12, "352a92"), (40, "1f1868"), (90, "140f4a")), cloud=("6a5ad6", "5a4bc4", "4a3cae"), n=2, stars=150, sun=("7fe3ff", "3fa8ff", 58, 27, 10)),
 )
 

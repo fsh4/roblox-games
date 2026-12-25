@@ -29,6 +29,10 @@ Recordings.Songs = {
 		{ Id = 1845973140, Loud = -10.9, From = 0, Till = 171.7 },
 		{ Id = 1845119464, Loud = -6.1, From = 0, Till = 181.4 },
 	},
+	Rift = {
+		{ Id = 9039811134, Loud = -8.8, From = 0, Till = 174 },
+		{ Id = 9039812474, Loud = -10.2, From = 0, Till = 151 },
+	},
 	Savanna = {
 		{ Id = 1845522694, Loud = -11.4, From = 0.38, Till = 148.5 },
 		{ Id = 9045673111, Loud = -12.7, From = 0.25, Till = 87 },
@@ -103,6 +107,12 @@ Recordings.Effects = {
 	AirDino = { Id = 9112823552, From = 0.5, To = 24.5, Loud = -15.2 },
 	AirMoon = { Id = 9119413402, From = 1.1, To = 25.1, Loud = -26.4 },
 	AirMyth = { Id = 9120750051, From = 2.6, To = 18.6, Loud = -48.6 },
+	AirRift = { Id = 9126190860, From = 0.2, To = 13.6, Loud = -30 },
+	Primal = { Id = 9113985717, From = 0.1, To = 2.9, Loud = -14.6 },
+	Shriek = { Id = 9117889959, From = 0.1, To = 1.6, Loud = -18.9 },
+	Shard = { Id = 9118582588, From = 0.85, To = 2.7, Loud = -20.9 },
+	Tink = { Id = 9114619050, From = 0, To = 1.6, Loud = -26.8 },
+	Swish = { Id = 9120727699, From = 0.15, To = 2.1, Loud = -7.2 },
 	Chimes = { Id = 9120750073, From = 0, To = 4, Loud = -28.3 },
 	Quake = { Id = 9114224675, From = 0, To = 3, Loud = -15.2 },
 	Riser = { Id = 9125626779, From = 2.2, To = 5.15, Loud = -12.9 },

@@ -59,7 +59,7 @@ def carve_eyes(m):
     rows = len(OPEN[f["size"]])
     cols = len(OPEN[f["size"]][0])
     x0, y0, z = f["x"], f["y"], f["z"]
-    lut = dict(D=DARK, W=WHITE, w="dff1ff", I=f["iris"], L=f["lash"], B=f["brow"], R="ff4b3a")
+    lut = dict(D=DARK, W=WHITE, w="dff1ff", I=f["iris"], L=f["lash"], B=f["brow"], R="ff4b3a", K="0f0c1a", i=f.get("glow", f["iris"]))
     if f["white"]:
         lut["D"] = "2a2735"
     lo = (-(x0 + cols + 1), y0 - 1, z - 1)
@@ -119,7 +119,7 @@ def tone(p, top=1.09, under=.84, lo=.95, hi=1.02):
     p.tint(s & free, k)
 
 
-SHIFT = dict(Body=(0, 0, 0), Head=(1, 1, -1), Jaw=(-2, -2, -2), EyesOpen=(1, 1, -2.2), EyesShut=(1, 1, -2.2), EyesMad=(1, 1, -2.2),
+SHIFT = dict(Body=(0, 0, 0), ShinF=(-1, -1, -1.2), ShinB=(-1, -1, -1.2), Head=(1, 1, -1), Jaw=(-2, -2, -2), EyesOpen=(1, 1, -2.2), EyesShut=(1, 1, -2.2), EyesMad=(1, 1, -2.2),
              LegF=(2, 2, 2), LegB=(2, 2, 2), WingR=(3, 3, 3), WingL=(-3, 3, 3), Tail=(-1, -1, 1),
              Hind=(-3.8, -3.8, .6), Hind2=(4, 4, -.7), Spin=(-3.2, -3, -3), SpinF=(3.8, -3, -3), EarR=(1.6, 2.6, 1.8), EarL=(-1.6, 2.6, 1.8))
 STEP = .022

@@ -40,7 +40,7 @@ def items(m, path, x=0, z=0, yaw=0, mood="EyesOpen", scale=1):
         if n == "Tail":
             t = m.marks["TailPivot"]
             out.append(dict(glb=path, node=n, cf=at(t[0] * b, t[1] * b, t[2] * b)))
-        elif n in ("LegF", "LegB"):
+        elif n in ("LegF", "LegB", "ShinF", "ShinB"):
             out.append(dict(glb=path, node=n, cf=at(0, 0, 0)))
             out.append(dict(glb=path, node=n, cf=at(-2 * p.pivot[0] * b, 0, 0)))
         else:
@@ -63,6 +63,7 @@ if __name__ == "__main__":
     allf = zoo()
     out, names = sys.argv[1], sys.argv[2:] or list(allf)
     scenes = []
+    U = int(os.environ.get("BIG", "1"))
     for n in names:
         m, meshes, path = build(n, allf[n])
         tris = {q["name"]: len(q["I"]) // 3 for q in meshes}
@@ -74,11 +75,11 @@ if __name__ == "__main__":
         mid = [0, float(hi[1]) * .5, float(lo[2] + hi[2]) / 2 + size * .08]
         for tag, d, mood in (("a", (-.62, .34, -1), "EyesOpen"), ("b", (.25, .12, -1), "EyesMad"), ("c", (.8, .45, .9), "EyesShut")):
             k = size * 1.75 / np.linalg.norm(d)
-            scenes.append(dict(name=f"_{n}_{tag}", w=460, h=400, items=items(m, path, mood=mood), parts=[GROUND], cam=dict(p=[mid[i] + d[i] * k for i in range(3)], t=mid, fov=40), shadow=size * 2, sky="#a9e2ff"))
+            scenes.append(dict(name=f"_{n}_{tag}", w=460 * U, h=400 * U, items=items(m, path, mood=mood), parts=[GROUND], cam=dict(p=[mid[i] + d[i] * k for i in range(3)], t=mid, fov=40), shadow=size * 2, sky="#a9e2ff"))
     shoot(scenes, TMP)
     cols = 6 if len(names) > 2 else 3
     rows = (len(scenes) + cols - 1) // cols
-    S = Image.new("RGB", (cols * 460, rows * 400))
+    S = Image.new("RGB", (cols * 460 * U, rows * 400 * U))
     for i, s in enumerate(scenes):
-        S.paste(Image.open(f"{TMP}/{s['name']}.png").convert("RGB"), (i % cols * 460, i // cols * 400))
+        S.paste(Image.open(f"{TMP}/{s['name']}.png").convert("RGB"), (i % cols * 460 * U, i // cols * 400 * U))
     S.save(out)

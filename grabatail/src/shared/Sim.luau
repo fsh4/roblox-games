@@ -9,6 +9,7 @@ local Gloves = require(script.Parent.Gloves)
 local Grip = require(script.Parent.Grip)
 local Herd = require(script.Parent.Herd)
 local Rigs = require(script.Parent.Data.AnimalRigs) :: { [string]: any }
+local Rift = require(script.Parent.Rift)
 local Road = require(script.Parent.Road)
 local Stampede = require(script.Parent.Stampede)
 local Swing = require(script.Parent.Swing)
@@ -50,6 +51,8 @@ export type Mount = {
 	Weave: boolean?,
 	Chase: boolean?,
 	Nap: number?,
+	Called: boolean?,
+	Tiny: number?,
 }
 
 export type Options = { Big: boolean?,
@@ -63,13 +66,16 @@ export type Options = { Big: boolean?,
 	Luck: Herd.Luck,
 	Tails: { [string]: number },
 	Count: Catch.Count?,
+	Gate: number?,
 }
 
 local Sim = {}
 Sim.__index = Sim
 
+local SHOVE = 62
 local WAKE, BOLT = 0.5, 0.95
 local HANG = 6.6
+local ROAR, TINY, PREY = 170, 7, 3
 local RAMP, RISE = 58, 13
 
 local function fit(mount: Mount, scale: number)
@@ -189,6 +195,12 @@ function Sim.new(o: Options)
 		Thief = nil :: Thief.Thief?,
 		ThiefAt = 0,
 		Drops = {} :: { Thief.Drop },
+		Gate = o.Gate,
+		Lit = 0,
+		Shoved = false,
+		RoarAt = 0,
+		Roars = 0,
+		Called = 0,
 	}, Sim)
 	self.ThiefAt = Thief.next(self.Dice, o.Start, true)
 	self:fill()
@@ -268,7 +280,7 @@ function Sim.fill(self: Sim)
 		local final = self.Final
 		local rng = Random.new(self.Seed + (self.K + 1) * 71)
 		local edge = if final then final.S + (if self.K < 3 then 38 else rng:NextNumber(Config.Herd.Near, Config.Herd.Far) * (1 + Config.Pace.Gap * self:far())) else self.Start + 38
-		if edge > self.S + Config.Herd.Sight then
+		if edge > self.S + Config.Herd.Sight or (self.Gate and math.max(edge, self.S + Config.Herd.Sight - 90) > self.Gate - 45) then
 			break
 		end
 		if edge < self.S + Config.Herd.Sight - 90 and not self:still() then
@@ -354,6 +366,57 @@ function Sim.nap(self: Sim, nap: Nap): Mount?
 	return mount
 end
 
+function Sim.call(self: Sim, k: number, name: string, variant: number): Mount?
+	if self.Phase == "Over" or self:still() then
+		return nil
+	end
+	local side = if self.U > 0 then -1 else 1
+	local mount = Sim.mount(k, name, variant, self.S + ROAR, side * 9, self.World)
+	mount.V = self.Flow
+	mount.Close = Config.Herd.Slow * 0.8
+	mount.Called = true
+	self.Called += 1
+	table.insert(self.Herd, mount)
+	self:emit("Called", mount)
+	return mount
+end
+
+local function roar(self: Sim, mount: Mount, every: number, dt: number)
+	self.RoarAt -= dt
+	if self.RoarAt > 0 then
+		return
+	end
+	self.RoarAt = every
+	self.Roars += 1
+	local hit = {}
+	for _, other in self.Herd do
+		local gap = other.S - mount.S
+		if #hit < 3 and gap > 0 and gap < ROAR and not other.Free and not other.Called and not other.Nap and not other.Rescue then
+			other.Tiny = TINY
+			other.Wait = nil
+			table.insert(hit, other)
+		end
+	end
+	self:heal(0.06 * Grip.might(self.Max, self:need(mount)))
+	self:emit("Roar", mount, hit)
+end
+
+function Sim.shut(self: Sim)
+	local mount = self.Mount
+	if mount and not mount.Tame then
+		self:tame(mount)
+	end
+	self.Phase = "Over"
+	self.T = 0
+	self.Safe = true
+	self.Shoved = true
+	if mount then
+		mount.S = math.min(mount.S, (self.Gate :: number) - mount.Front - 2)
+		mount.V = -SHOVE
+	end
+	self:emit("Shut", mount)
+end
+
 function Sim.wake(self: Sim, id: number): Mount?
 	for index, mount in self.Herd do
 		if mount.Nap == id then
@@ -369,6 +432,7 @@ local function learn(self: Sim, mount: Mount)
 	local kind = Config.Kinds[mount.Info.Kind]
 	local trick = if mount.Info.Trick then Tricks[mount.Info.Trick] else nil
 	self.Trick = trick
+	self.RoarAt = 1.6
 	self.Extra = kind.Coins * (if trick then trick.Coins or 1 else 1)
 	self.Buck, self.BuckHold, self.BuckWait, self.Dust = 0, 0, math.max(self.BuckWait, Buck.Rest), 0
 	if not trick or self.Luck.First then
@@ -622,6 +686,14 @@ function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
 		self.Leaps += 1
 		if perfect then
 			self.Perfects += 1
+			if Worlds.List[mount.World].Own and Rift.inside(mount.S) then
+				self.Lit = self.Lit % Rift.Need + 1
+				self:emit("Lit", self.Lit)
+			end
+		end
+		if mount.Tiny then
+			mount.Tiny = nil
+			self:pay(20 * PREY, "Prey")
 		end
 		self:pay((if perfect then 8 else 3) * Animals.Variants[mount.Variant].Coins, if perfect then "Perfect" else "Land")
 	end
@@ -943,7 +1015,14 @@ function Sim.herd(self: Sim, dt: number)
 				other.Chase = nil
 				other.Close = Config.Herd.Slow
 			end
-			local want = if self.Phase == "Over" then self:top(other.Info) else math.max(self.Flow - other.Close, 18)
+			if other.Tiny then
+				other.Tiny -= dt
+				if other.Tiny <= 0 then
+					other.Tiny = nil
+					self:emit("Grown", other)
+				end
+			end
+			local want = if self.Phase == "Over" then self:top(other.Info) else math.max(self.Flow - other.Close - (if other.Tiny then 7 else 0), 18)
 			other.V = Util.approach(other.V, want, 3, dt)
 		end
 		other.Beat += dt
@@ -955,7 +1034,7 @@ function Sim.herd(self: Sim, dt: number)
 		end
 		other.VU = (other.U - before) / math.max(dt, 1e-3)
 		other.Y = if other.Info.Fly then Util.approach(other.Y, 7 + math.sin(other.Beat * 3), 3, dt) else 0
-		if other.S < self.S - (if self.Phase == "Tumble" then 120 else 70) then
+		if other.S < self.S - (if self.Phase == "Tumble" then 120 else 70) or (self.Gate and other.S + other.Front > self.Gate - 3 and other ~= self.Lock) then
 			table.remove(self.Herd, index)
 			self:emit("Gone", other)
 		end
@@ -1024,6 +1103,9 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		end
 		buck(self, m, dt, steer)
 		local trick = self.Trick
+		if trick and trick.Roar then
+			roar(self, m, trick.Roar, dt)
+		end
 		if trick and trick.Heal then
 			self:heal(trick.Heal * dt * math.min(1, Grip.might(self.Max, self:need(m))))
 		end
@@ -1179,7 +1261,7 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		mount.VU = Util.approach(mount.VU, 0, 5, dt)
 		mount.S += mount.V * dt
 		mount.Y = Util.approach(mount.Y, 0, 4, dt)
-		self.S = math.max(self.S, mount.S - mount.Rear - self.Rope)
+		self.S = if self.Shoved then mount.S - mount.Rear - self.Rope else math.max(self.S, mount.S - mount.Rear - self.Rope)
 		self.VS = (self.S - before) / math.max(dt, 1e-3)
 		self.U, self.VU = Util.spring(self.U, self.VU, mount.U, 34, 6.4, dt)
 		self.Y = Util.approach(self.Y, 0, 6, dt)
@@ -1197,6 +1279,13 @@ function Sim.step(self: Sim, dt: number, steer: number)
 	end
 	self:herd(dt)
 	thief(self, dt)
+	if self.Gate and self.Phase ~= "Over" then
+		if self.Phase == "Drag" and self.Mount and self.Mount.S + self.Mount.Front > self.Gate - 2 then
+			self:shut()
+		elseif self.S > self.Gate - 4 then
+			self.S, self.VS = self.Gate - 4, 0
+		end
+	end
 	local gate = self.Top // Config.Gate
 	self.Top = math.max(self.Top, self.S)
 	if self.Top // Config.Gate > gate then

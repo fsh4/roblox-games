@@ -9,30 +9,60 @@ local Herd = {}
 export type Entry = { Name: string, Weight: number, Rank: number }
 export type Luck = { Boost: number, Gold: string?, First: boolean?, Stampede: boolean?, Wild: number?, Treat: number?, Guest: string?, Meteor: number? }
 
-local BEFORE, AFTER, SECRET, OWN, GUEST, SERPENT = 0.22, 0.05, 1 / 700, 2.6, 1 / 45, 1 / 420
+local HARD = 0.1
+local BEFORE, AFTER, SECRET, OWN, GUEST, SERPENT = 0.22, 0.05, 1 / 1500, 2.6, 1 / 90, 1 / 900
+local PLAIN = 5
+local GUESTS = { Reindeer = "Snow" } :: { [string]: string }
+
+local kin: { [string]: { [number]: number } } = {}
+for _, info in Animals.List do
+	if not info.Rare then
+		local row = kin[info.World] or {}
+		row[info.Rarity] = (row[info.Rarity] or 0) + 1
+		kin[info.World] = row
+	end
+end
 
 local pools: { { Entry } } = {}
+local calm: { { Entry } } = {}
 local sums: { number } = {}
 for index, world in Worlds.List do
 	local pool, sum = {}, 0
 	for _, info in Animals.List do
 		if not info.Rare then
 			local home = Worlds.Index[info.World]
-			local share = if world.Any then (if home == index then OWN else (home / 9) ^ 2) elseif home == index then 1 elseif home == index - 1 then BEFORE elseif home == index + 1 then AFTER else 0
+			local share = if world.Own or Worlds.List[home] and Worlds.List[home].Own then (if home == index then 1 else 0) elseif world.Any then (if home == index then OWN else (home / 9) ^ 2) elseif home == index then 1 elseif home == index - 1 then BEFORE elseif home == index + 1 then AFTER else 0
 			if share > 0 then
-				local weight = Rarity.List[info.Rarity].Weight * share
+				local weight = Rarity.List[info.Rarity].Weight / kin[info.World][info.Rarity] * share
 				sum += weight
 				table.insert(pool, { Name = info.Name, Weight = weight, Rank = info.Rarity })
 			end
 		end
 	end
 	pools[index], sums[index] = pool, sum
+	local low = math.huge
+	for _, entry in pool do
+		low = math.min(low, entry.Rank)
+	end
+	calm[index] = {}
+	for _, entry in pool do
+		if entry.Rank <= low + 1 then
+			table.insert(calm[index], entry)
+		end
+	end
 end
 Herd.Pools = pools
+Herd.Plain = PLAIN
+
+function Herd.guest(guest: string?, world: number): string?
+	return if guest and GUESTS[guest] == Worlds.List[world].Name then guest else nil
+end
 
 function Herd.chance(name: string, world: number): number
 	local info = Animals.ByName[name]
-	if info.Rare then
+	if info.Called then
+		return info.Called
+	elseif info.Rare then
 		return if info.Season then GUEST elseif info.Home then SERPENT else SECRET
 	end
 	for _, entry in pools[world] do
@@ -60,21 +90,35 @@ end
 
 function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string, number)
 	local rng = Random.new(seed * 5 + k * 613)
-	local name = draw(pools[world], rng:NextNumber(), luck.Boost)
+	local name = draw(if k <= PLAIN then calm[world] else pools[world], rng:NextNumber(), luck.Boost)
 	local rare = rng:NextNumber()
 	local roll = rng:NextNumber()
-	if k > 2 and rare < SECRET * luck.Boost then
-		name = "Unicorn"
-	elseif k > 2 and world == Worlds.Index.Myth and rare < (SECRET + SERPENT) * luck.Boost then
-		name = "WorldSerpent"
-	elseif k > 2 and luck.Guest and 1 - rare < GUEST * math.min(luck.Boost, 4) then
-		name = luck.Guest
+	if k <= PLAIN then
+		return name, if luck.First and k == 4 then 2 else 1
+	end
+	local own = Worlds.List[world].Own
+	if not own then
+		if rare < SECRET * luck.Boost then
+			name = "Unicorn"
+		elseif world == Worlds.Index.Myth and rare < (SECRET + SERPENT) * luck.Boost then
+			name = "WorldSerpent"
+		elseif 1 - rare < GUEST * math.min(luck.Boost, 2) then
+			name = Herd.guest(luck.Guest, world) or name
+		end
 	end
 	local variant = 1
 	local edge = 0
 	for step = #Animals.Ladder, 2, -1 do
 		local index = Animals.Ladder[step]
-		local odds = Animals.Variants[index].Odds * luck.Boost
+		local odds = Animals.Variants[index].Odds * (if own then HARD else luck.Boost)
+		if own then
+			edge += odds
+			if roll < edge then
+				variant = index
+				break
+			end
+			continue
+		end
 		if index == 2 and luck.Gold == name then
 			odds *= 5
 		end
@@ -99,20 +143,13 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 	if luck.Treat == k then
 		variant = Animals.better(variant, 4)
 	end
-	if luck.First then
-		if k == 4 then
-			variant = 2
-		elseif k < 4 then
-			variant = 1
-		end
-	end
 	return name, variant
 end
 
 function Herd.goldOfDay(day: number): string
 	local list = {}
 	for _, info in Animals.List do
-		if not info.Rare then
+		if not info.Rare and info.World ~= "Rift" then
 			table.insert(list, info.Name)
 		end
 	end

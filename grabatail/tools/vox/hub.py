@@ -20,7 +20,7 @@ FALL = (0, 10)
 CIRCLE = (0, 72, 18)
 # pen fronts: centre x, z, yaw; the gate looks along -z. The first pens given out are the ones next to the road
 PENS = [(s * (STEP * k + 38), FRONT, 0) for k in range(3) for s in (-1, 1)]
-GATES = dict(City=(-93, 25, 180), Savanna=(-120, 25, 180), Jungle=(-147, 25, 180), Reef=(-174, 25, 180), Snow=(93, 25, 180), Dino=(120, 25, 180), Toy=(147, 25, 180), Moon=(174, 25, 180), Myth=(201, 25, 180))
+GATES = dict(City=(-93, 25, 180), Savanna=(-120, 25, 180), Jungle=(-147, 25, 180), Reef=(-174, 25, 180), Snow=(93, 25, 180), Dino=(120, 25, 180), Toy=(147, 25, 180), Moon=(174, 25, 180), Myth=(201, 25, 180), Rift=(-201, 25, 180))
 GATE = .72
 SHOP = .74
 # walk-in frames in front of the counters: x, z, half width, half depth
@@ -236,7 +236,7 @@ def audit(f, size):
 SOLID = dict(
     Oak=[(0, 8, 0, 4, 16, 4)], Cherry=[(0, 8, 0, 4, 16, 4)], Autumn=[(0, 8, 0, 4, 16, 4)], Pine=[(0, 8, 0, 4, 16, 4)], GiantTree=[(0, 20, 0, 16, 40, 16)],
     ShopGloves="all", ShopTrade="all", LedgerPen="all", LedgerBest="all", LedgerLuck="all", Rock="all", Hay="all", Barn="all", Windmill="all", Tent="all", Fence="all", Signpost="all", Bench="all",
-    PortalSavanna="all", PortalJungle="all", PortalSnow="all", PortalDino="all", PortalMoon="all", PortalCity="all", PortalReef="all", PortalToy="all", PortalMyth="all", Cannon="all", Lantern=[(0, 7, 0, 2, 14, 2)], Mushroom="all",
+    PortalSavanna="all", PortalJungle="all", PortalSnow="all", PortalDino="all", PortalMoon="all", PortalCity="all", PortalReef="all", PortalToy="all", PortalMyth="all", PortalRift="all", Cannon="all", Lantern=[(0, 7, 0, 2, 14, 2)], Mushroom="all",
     Podium=[(0, .4, 0, 25.6, .8, 25.6), (0, 1.2, 0, 19, 2.4, 19), (0, 2, 0, 15.6, 4, 15.6)], GateMeadow=[(35.4, 14, 0, 8, 28, 8), (-35.4, 14, 0, 8, 28, 8)], Ferris="all",
 )
 

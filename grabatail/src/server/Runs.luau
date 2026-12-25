@@ -13,6 +13,8 @@ local Gloves = require(Shared.Gloves)
 local Grip = require(Shared.Grip)
 local Herd = require(Shared.Herd)
 local Layout = require(Shared.Pens)
+local Rebirth = require(Shared.Rebirth)
+local Rift = require(Shared.Rift)
 local Road = require(Shared.Road)
 local Season = require(Shared.Season)
 local Stampede = require(Shared.Stampede)
@@ -64,6 +66,10 @@ export type Run = {
 	Seat: number,
 	Extra: { [number]: { Name: string, Variant: number, Nap: number? } },
 	Cubes: { [number]: boolean },
+	Gate: number?,
+	Lit: number,
+	Rang: number,
+	Echo: number,
 }
 
 local Runs = {}
@@ -142,6 +148,7 @@ local function begin(player: Player, world: number, lead: Player?): Run?
 		Seed = o.Seed, World = world, Start = o.Start, Luck = o.Luck, At = os.clock(), S = o.Start, Top = o.Start, Coins = 0, Grabs = 0, Hitch = 0, New = {}, Seen = {}, LastGrab = 0,
 		Lead = lead, Joined = 0, Chance = false, Over = false, Pulls = 0, PullAt = 0, Pay = multiplier(player, profile),
 		Held = held, Log = { [0] = held }, Cart = {}, Pack = {}, Bare = true, Perfects = 0, Safe = false, First = profile.Runs == 0, Big = player:GetAttribute("Trailer") == true, Crew = 0, Seat = 1, Extra = {}, Cubes = {},
+		Gate = if lead then nil else Rebirth.gate(o.Start, profile.Rebirths, profile.Best), Lit = 0, Rang = 0, Echo = 700000,
 	}
 	live[player] = run
 	for _, fn in Runs.Began do
@@ -177,7 +184,7 @@ local function learn(player: Player, profile: Data.Profile, run: Run, name: stri
 end
 
 local function limit(run: Run): number
-	return run.Start + (os.clock() - run.At) * Config.Speed.Limit + Config.Speed.Slack
+	return math.min(run.Start + (os.clock() - run.At) * Config.Speed.Limit + Config.Speed.Slack, if run.Gate then run.Gate - 1 else math.huge)
 end
 
 local function friends(player: Player): number
@@ -448,9 +455,25 @@ function Runs.offer(player: Player)
 end
 
 function Runs.start()
+	local function ring(player: Player, profile: Data.Profile, run: Run, at: number, now: number)
+		run.Lit += 1
+		if run.Lit < Rift.Need or now - run.Rang < Rift.Rest then
+			return
+		end
+		run.Lit, run.Rang = 0, now
+		run.Echo += 1
+		profile.Calls += 1
+		local name, variant = Rift.call(dice, workspace:GetServerTimeNow(), at, profile.Calls)
+		if name == Rift.Pet then
+			profile.Calls = 0
+		end
+		run.Extra[run.Echo] = { Name = name, Variant = variant }
+		Track.event(player, "Call", Animals.ByName[name].Rarity)
+		Tell.to(player, "Call", run.Echo, name, variant)
+	end
 	Tell.on("Start", function(player, world: any, seed: any)
 		local profile = Data.get(player)
-		if live[player] or not profile or Layout.stored(profile.Pets) >= Layout.hold(profile.Slots) + Config.Pen.Slack or type(world) ~= "number" or not Worlds.List[world] or (world > 1 and profile.Best < Worlds.List[world].From) then
+		if live[player] or not profile or Layout.stored(profile.Pets) >= Layout.hold(profile.Slots) + Config.Pen.Slack or type(world) ~= "number" or not Worlds.List[world] or (world > 1 and profile.Best < Worlds.List[world].From) or Rebirth.lock(world, profile.Rebirths, profile.Best) then
 			return
 		end
 		local past = older[player]
@@ -492,6 +515,9 @@ function Runs.start()
 			world = Worlds.Index[Animals.ByName[name].World] or world
 		elseif extra then
 			name, variant = extra.Name, extra.Variant
+			if k > 700000 then
+				world = Rift.Index
+			end
 		else
 			name, variant = Herd.pick(run.Seed, k, world, run.Luck)
 		end
@@ -503,6 +529,9 @@ function Runs.start()
 		run.Log[k] = run.Held
 		if how == "Land" and perfect == true then
 			run.Perfects += 1
+			if Worlds.List[world].Own and Rift.inside(at) then
+				ring(player, profile, run, at, now)
+			end
 		end
 		if how == "Land" then
 			Track.step(player, "Leaped")

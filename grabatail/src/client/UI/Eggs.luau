@@ -114,11 +114,11 @@ local function fill()
 		end
 		local text, color = promise(egg, profile.Best)
 		Kit.text(card, { Text = text, Size = math.min(34, 205 / #text), Color = color, At = UDim2.new(0, 0, 1, -88), Box = UDim2.new(1, 0, 0, 38), Z = 6 })
-		local place = Worlds.List[math.min(best + egg.Ahead, #Worlds.List)].Show
+		local place = Worlds.List[math.min(best + egg.Ahead, Rules.Last)].Show
 		Kit.text(card, { Text = place, Size = math.min(32, 270 / #place), Color = if egg.Ahead > 0 then Theme.Gold else Theme.White, At = UDim2.new(0, 0, 1, -50), Box = UDim2.new(1, 0, 0, 34), Z = 6 })
 	end
 	local dream = Eggs.dream()
-	local place = Worlds.List[math.min(best + 1, #Worlds.List)].Show
+	local place = Worlds.List[math.min(best + 1, Rules.Last)].Show
 	tale.Text = promise(Rules.Dream, profile.Best) .. " pet from " .. place
 	wake.Say(if not dream then "Locked" elseif dream == 0 then "Hatch!" else Eggs.clock(dream))
 	wake.Paint(if dream == 0 then "Lime" else "Grey")

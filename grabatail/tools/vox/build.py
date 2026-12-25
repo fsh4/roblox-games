@@ -68,7 +68,7 @@ def build_animal(args):
             groups.append(dict(g, name=f"{g['name']}_{tag}", C=f(g["C"], g["P"], g["name"])))
     plain = m.parts
     for tag, paint in skins.PAINT.items():
-        m.parts = {k: (p if k.startswith("Eyes") else paint(p, m.brick)) for k, p in plain.items()}
+        m.parts = {k: (p if k.startswith("Eyes") else paint(p, m.brick * (2 if getattr(m, "dense", False) else 1))) for k, p in plain.items()}
         for g in m.mesh():
             if not g["name"].startswith("Eyes"):
                 groups.append(dict(g, name=f"{g['name']}_{tag}"))

@@ -3,6 +3,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
+local Grip = require(Shared.Grip)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Net = require(script.Parent.Parent.Net)
@@ -33,18 +34,23 @@ end)
 box.Visible = false
 local rich: boolean? = nil
 
+local NEED: { number } = {}
+for index, world in Worlds.List do
+	NEED[index] = if index == 1 then 0 else Grip.need(world.From)
+end
+
 function GymBar.fill()
 	local profile = Store.Profile
 	local have = math.floor(profile.Max)
 	local goal: number?
-	for index, need in Config.Train.Need do
+	for index, need in NEED do
 		if have < need then
 			goal = index
 			break
 		end
 	end
 	if goal then
-		local from, to = Config.Train.Need[goal - 1], Config.Train.Need[goal]
+		local from, to = NEED[goal - 1], NEED[goal]
 		words.Text = Worlds.List[goal].Show .. "  " .. Util.short(have) .. " / " .. Util.short(to)
 		track.Paint(Util.hex(Worlds.List[goal].Color))
 		track.Set(math.max(0.03, (have - from) / (to - from)))

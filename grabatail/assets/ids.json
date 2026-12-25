@@ -1,4 +1,8 @@
 {
+ "A_AmberRaptor": {
+  "hash": "272962fb7fdcc5e6",
+  "id": 106814669747205
+ },
  "A_Ankylosaurus": {
   "hash": "9d2551fea34fda2c",
   "id": 89289563599733
@@ -10,6 +14,10 @@
  "A_AstroMonkey": {
   "hash": "15d4a78b949d0b7e",
   "id": 127559792596331
+ },
+ "A_AuroraRay": {
+  "hash": "f931d35769a19760",
+  "id": 95747516825357
  },
  "A_Axolotl": {
   "hash": "7381e1af88407940",
@@ -99,6 +107,10 @@
   "hash": "f1016e18847da44d",
   "id": 103508616307704
  },
+ "A_GemGecko": {
+  "hash": "ce65a6ff3b4b88b8",
+  "id": 93498063732401
+ },
  "A_GiantWhale": {
   "hash": "518b1f432c044108",
   "id": 108829165820590
@@ -106,6 +118,10 @@
  "A_Giraffe": {
   "hash": "0e83d1922df52014",
   "id": 74702281925261
+ },
+ "A_GlowRam": {
+  "hash": "f38da87cf2c95426",
+  "id": 132027091058925
  },
  "A_Goat": {
   "hash": "4b86392d9885c374",
@@ -199,6 +215,10 @@
   "hash": "ace2d7c826941fb2",
   "id": 91069533446221
  },
+ "A_OpalPanther": {
+  "hash": "3270088384071688",
+  "id": 137395544285309
+ },
  "A_Ostrich": {
   "hash": "148f40c9b06680c0",
   "id": 134767819204715
@@ -227,9 +247,17 @@
   "hash": "3d1b2612bf1d91ed",
   "id": 77713262875154
  },
+ "A_PrismFox": {
+  "hash": "17f466fccaaef701",
+  "id": 88635633496893
+ },
  "A_Pufferfish": {
   "hash": "434ec82f4dc6cd04",
   "id": 103330078693613
+ },
+ "A_QuartzHare": {
+  "hash": "4647e121643cd396",
+  "id": 101751753909530
  },
  "A_Raccoon": {
   "hash": "5dcab0a053cef169",
@@ -298,6 +326,10 @@
  "A_Squirrel": {
   "hash": "5481511dc4026719",
   "id": 74447093292783
+ },
+ "A_StarStag": {
+  "hash": "55bc13aa4b6fb99f",
+  "id": 131694398262254
  },
  "A_StarWhale": {
   "hash": "fe1e1f45f784a4b4",
@@ -443,6 +475,10 @@
   "hash": "68f94aa03a99fe8d",
   "id": 106989095341599
  },
+ "B_AmberRaptor": {
+  "hash": "d84b4726edf494c3",
+  "id": 89941949635475
+ },
  "B_Ankylosaurus": {
   "hash": "a4462c84427d555f",
   "id": 135643873984019
@@ -454,6 +490,10 @@
  "B_AstroMonkey": {
   "hash": "c62cf03918655e7f",
   "id": 71885735262007
+ },
+ "B_AuroraRay": {
+  "hash": "9f627e190e6730fe",
+  "id": 116017136042896
  },
  "B_Axolotl": {
   "hash": "a63fa82c5559362b",
@@ -539,6 +579,10 @@
   "hash": "706f0bac3268763e",
   "id": 127536075670700
  },
+ "B_GemGecko": {
+  "hash": "4ae90eb248419969",
+  "id": 103468742201410
+ },
  "B_GiantWhale": {
   "hash": "efd40936fa896775",
   "id": 126084376001266
@@ -546,6 +590,10 @@
  "B_Giraffe": {
   "hash": "d11023b40659337c",
   "id": 89826882792313
+ },
+ "B_GlowRam": {
+  "hash": "36d1cad295b6546e",
+  "id": 135644651711081
  },
  "B_Goat": {
   "hash": "1e59c7a439467a7b",
@@ -639,6 +687,10 @@
   "hash": "aca149369ea76df3",
   "id": 127042506036153
  },
+ "B_OpalPanther": {
+  "hash": "5c58dec1fdc4fc41",
+  "id": 116105645389610
+ },
  "B_Ostrich": {
   "hash": "d933780be4dc9f44",
   "id": 75975403997773
@@ -667,9 +719,17 @@
   "hash": "1edff05092001e5c",
   "id": 99415637625440
  },
+ "B_PrismFox": {
+  "hash": "4415b831780b936e",
+  "id": 133699182768876
+ },
  "B_Pufferfish": {
   "hash": "f922b5b7a7452d12",
   "id": 108560425941227
+ },
+ "B_QuartzHare": {
+  "hash": "f7c51ff7879c8db1",
+  "id": 88428525558412
  },
  "B_Raccoon": {
   "hash": "c8e5136d3cbfe757",
@@ -738,6 +798,10 @@
  "B_Squirrel": {
   "hash": "d52a77d9dbcebec6",
   "id": 100332556395634
+ },
+ "B_StarStag": {
+  "hash": "4ed5722355d1b2b1",
+  "id": 90345970398268
  },
  "B_StarWhale": {
   "hash": "ab8ab0b2e0e5250e",
@@ -907,6 +971,10 @@
   "hash": "287c756749278dae",
   "id": 121719221144298
  },
+ "P_14": {
+  "hash": "d45756597c4ce9c1",
+  "id": 115562580411871
+ },
  "P_2": {
   "hash": "3562501efa8ddf2c",
   "id": 125732782345573
@@ -966,6 +1034,10 @@
  "W_Reef": {
   "hash": "170dfc41fd68f5e8",
   "id": 137074304643119
+ },
+ "W_Rift": {
+  "hash": "0a117de2708d34d3",
+  "id": 122513766965493
  },
  "W_Savanna": {
   "hash": "f948e1a351aed990",

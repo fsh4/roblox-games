@@ -22,7 +22,7 @@ for seed = from, to do
 		run += 1
 		local start = 0
 		for _, w in Worlds.List do
-			if p.best >= w.From and Grip.max(p.trained, p.tails, false, Grip.best(p.tails)) > 6 * Config.Grip.Drain * w.Drain then
+			if p.best >= w.From and not Rebirth.lock(Worlds.Index[w.Name], p.births, p.best) and Grip.max(p.trained, p.tails, false, Grip.best(p.tails)) > 6 * Config.Grip.Drain * w.Drain then
 				start = w.From
 			end
 		end
@@ -57,7 +57,7 @@ for seed = from, to do
 		p.best = math.max(p.best, sim.Top)
 		while p.world < Worlds.at(p.best) do
 			p.world += 1
-			print(string.format("W %d %d %d", p.world, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), total / 60))
+			print(string.format("W %d %d %d %d %d", p.world, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), total / 60, p.trained, p.bar))
 		end
 		local bar = Config.Train.Price[p.bar + 1]
 		if bar and p.coins >= bar then

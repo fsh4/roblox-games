@@ -11,6 +11,7 @@ export type Trick = {
 	Leap: boolean?,
 	Fall: boolean?,
 	Rise: boolean?,
+	Roar: number?,
 }
 
 return {
@@ -37,4 +38,5 @@ return {
 	Comet = { Say = "Comet", Rush = 0.5 },
 	Stone = { Say = "Hard as stone", Power = "Helmet" },
 	Rebirth = { Say = "Rises once", Rise = true },
+	Roar = { Say = "Roars the past awake", Roar = 9 },
 } :: { [string]: Trick }

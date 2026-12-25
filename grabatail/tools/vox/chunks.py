@@ -78,6 +78,8 @@ BIOMES = dict(
              water="ff6fb0", shore="fff2d8", cap=("6fd85a", "60cb4a"), spots=("ffd273", "ffd98a", "ffd273"), lip=2, wall="tiles", mark="mat"),
     Myth=dict(ground=("e3903c", "d98430", "eda04e"), road=("cdb48e", "bfa57f", "b83426"), dirt=("bd7029", "b26724", "c77a31"), rock=("8f4a3c", "7f3f33"),
               water="27c7b4", shore="f7e2b8", cap=("ffb84a", "f5a838"), spots=("f0ab5e", "ffd08a", "f0ab5e"), lip=2, wall="tiles", mark="slab"),
+    Rift=dict(ground=("2a7080", "266676", "327f8c"), road=("4b4882", "444179", "35e8d0"), dirt=("235f70", "1f5564", "28697a"), rock=("4a4a86", "403f78"),
+              water="35e8d0", shore="7a78c4", cap=("38909c", "2f7f8f"), spots=("45a8b0", "9a6bff", "3a9aa6"), lip=2, wall="tiles", mark="vein"),
     Moon=dict(ground=("a9b4e4", "9ca7da", "b7c1ec"), road=("7c88c4", "707cb8", "5b66a2"), dirt=("6a75ae", "5f6aa2", "7681ba"), rock=("7f8ac6", "727db9"),
               water="8a4cff", shore="99a4d6", cap=("b7c1ec", "a9b4e4"), spots=("8d98d0", "d2daf8", "8d98d0"), lip=2, wall="tiles"),
 )
@@ -94,6 +96,7 @@ DAY = dict(
     Reef=dict(expo=.5, ambient="#7aa0b8", outdoor="#8fe0f4", bright=1.7, haze="#1f9fd0", density=.3),
     Toy=dict(expo=.5, ambient="#a2949c", outdoor="#ffe0cc", bright=1.8, haze="#ffb08a", density=.2),
     Myth=dict(expo=.5, ambient="#a28f8a", outdoor="#ffd2b8", bright=1.8, haze="#ff8a5a", density=.2),
+    Rift=dict(expo=.5, ambient="#8f8fc4", outdoor="#a8e6f0", bright=1.6, haze="#3a4fb0", density=.2),
     Moon=dict(expo=.45, ambient="#8c92c0", outdoor="#b0b8ff", bright=1.7, haze="#352c86", density=.12),
 )
 
@@ -113,6 +116,8 @@ def paving(mark, T, R, D, r0, r1, re):
     if mark == "mat":
         T = np.where(rd, np.where((np.floor((R + 64) / 8) + np.floor(D / 8)) % 2 == 0, r0, r1), T)
         T = np.where(edge, np.where(np.floor(D / 8) % 2 == 0, pack("e8433a"), re), T)
+    if mark == "vein":
+        T = np.where(edge, np.where(np.floor(D / 4) % 4 == 0, pack("ff74cf"), re), T)
     if mark == "slab":
         row = np.floor(D / 10)
         joint = (D % 10 < 2) | ((R + 64 + (row % 2) * 8) % 16 < 2)
@@ -166,7 +171,7 @@ def chunk(biome, kind, seed):
             rr = 9 + (q * 5) % 7
             custom = custom + np.where(r < rr, -4, np.where(r < rr + 4, 3, 0)) * (A > 26)
     else:
-        amp = dict(Meadow=13, Jungle=15, Snow=18, Dino=20, Reef=16, Myth=18, City=8, Toy=10).get(biome, 12)
+        amp = dict(Meadow=13, Jungle=15, Snow=18, Dino=20, Reef=16, Myth=18, City=8, Toy=10, Rift=17).get(biome, 12)
         custom = ramp + np.where(wide > 58, (cell - .35) * amp + (cell2 - .5) * 3, (n2 - .4) * 2 * np.clip((wide - 24) / 14, 0, 1))
     h = canon(A + WIDE) * (1 - w) + custom * w
     h = np.where(A < 24, 0, np.maximum(h, 0))

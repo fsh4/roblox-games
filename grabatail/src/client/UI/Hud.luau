@@ -21,7 +21,7 @@ local Theme = require(script.Parent.Theme)
 local Hud = {}
 Hud.Home = nil :: (() -> ())?
 
-local FACES: { [string]: string } = { Meadow = "Cow", City = "Raccoon", Savanna = "Elephant", Jungle = "Gorilla", Reef = "Clownfish", Snow = "PolarBear", Dino = "TRex", Toy = "BalloonDog", Moon = "Unicorn", Myth = "Kitsune" }
+local FACES: { [string]: string } = { Meadow = "Cow", City = "Raccoon", Savanna = "Elephant", Jungle = "Gorilla", Reef = "Clownfish", Snow = "PolarBear", Dino = "TRex", Toy = "BalloonDog", Moon = "Unicorn", Myth = "Kitsune", Rift = "PrismFox" }
 
 local function edge(name: string, at: UDim2, size: UDim2, turn: number): Frame
 	local frame = Kit.new("Frame", { Name = name, BackgroundColor3 = Color3.fromHex("ff2338"), Position = at, Size = size, ZIndex = 1, Parent = Kit.Wide })
@@ -125,6 +125,7 @@ local lag = 1
 local low = false
 local shownFar, shownCoins, shownLuck, shownWorld = -1, -1, -1, 0
 local shownHeld = ""
+local gate: number? = nil
 local flash = 0
 local clock = 0
 local leapOk: boolean? = nil
@@ -151,6 +152,7 @@ local function redden(level: number)
 end
 
 function Hud.start(sim: any, profile: any)
+	gate = sim.Gate
 	best = profile.Best
 	lag = 1
 	shownFar, shownCoins, shownLuck, shownWorld, shownHeld = -1, -1, -1, 0, ""
@@ -178,6 +180,10 @@ function Hud.run(on: boolean)
 		home.Visible = false
 		redden(0)
 	end
+end
+
+function Hud.on(): boolean
+	return bar.Visible
 end
 
 function Hud.stop()
@@ -226,7 +232,7 @@ local function distance(s: number)
 	end
 	if after then
 		track.Set((meters - here.From) / (after.From - here.From))
-		nextText.Text = after.Show .. " " .. Util.comma(after.From - meters) .. " m"
+		nextText.Text = (if gate == after.From then "Rebirth " .. (after.Rebirth :: number) else after.Show) .. " " .. Util.comma(after.From - meters) .. " m"
 	else
 		track.Set(1)
 		nextText.Text = "To infinity"

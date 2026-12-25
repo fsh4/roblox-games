@@ -94,4 +94,12 @@ return {
 	Phoenix = v("Screech Peacock1", 1.15),
 	Hydra = v("Hiss Titan", 0.85),
 	WorldSerpent = v("DragonRoar Hiss", 0.8),
+	QuartzHare = v("Squeak Tink", 1.2),
+	GemGecko = v("Squeak Hiss", 0.9),
+	PrismFox = v("Yip Yelp", 1.18),
+	GlowRam = v("Goat2 Goat1", 0.82),
+	OpalPanther = v("Tiger1 Cub", 0.88),
+	AuroraRay = v("Whalesong Swish", 1.25),
+	AmberRaptor = v("Shriek Raptor", 0.95),
+	StarStag = v("Yak Harp", 0.85),
 } :: { [string]: Voice }

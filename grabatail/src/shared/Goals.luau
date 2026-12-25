@@ -51,8 +51,11 @@ Goals.List = {
 	g("Luckiest", 1000000, "Catch a 1 in 1,000,000", "Clover", 700000000, 3),
 	g("Hatched", 40, "Hatch 40 eggs", "EggRainbow", 1000000000, 3),
 	g("Kinds", 80, "Find 80 different tails", "Tails", 2000000000, 3),
-	g("Best", 80000, "Ride 80,000 m", "Road", 4000000000, 3, 20),
-	g("Kinds", 99, "Find every tail", "Tails", 10000000000, 5, 30),
+	g("Rebirths", 5, "Rebirth 5 times", "Crown", 3000000000, 3, 15),
+	g("Best", 75000, "Reach the Crystal Rift", "Road", 5000000000, 3, 20),
+	g("Kinds", 100, "Find 100 different tails", "Tails", 10000000000, 4, 25),
+	g("Best", 100000, "Reach the heart of the Rift", "Road", 30000000000, 4, 25),
+	g("Kinds", 107, "Find every tail", "Tails", 60000000000, 5, 30),
 } :: { Goal }
 
 function Goals.have(profile: any, kind: string): number
