@@ -72,9 +72,11 @@ end)
 
 local running = RunService.PreRender:Connect(function(dt)
 	local t = os.clock() - started
-	local camera = Workspace.CurrentCamera
-	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+	local view = gui.AbsoluteSize
 	local w, h = view.X, view.Y
+	if h < 1 then
+		return
+	end
 	local value = loaded()
 	if value >= 0.2 then
 		asked = asked or os.clock()

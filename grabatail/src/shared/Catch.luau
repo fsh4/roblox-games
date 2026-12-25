@@ -84,13 +84,15 @@ end
 
 function Catch.title(pet: Pet): string
 	local parts = {}
-	if pet.Variant > 1 then
-		table.insert(parts, Animals.Variants[pet.Variant].Name)
+	local show = Animals.ByName[pet.Name].Show
+	local variant = Animals.Variants[pet.Variant].Name
+	if pet.Variant > 1 and string.sub(show, 1, #variant + 1) ~= variant .. " " then
+		table.insert(parts, variant)
 	end
 	if pet.Size > 1 then
 		table.insert(parts, Catch.Sizes[pet.Size].Name)
 	end
-	table.insert(parts, Animals.ByName[pet.Name].Show)
+	table.insert(parts, show)
 	return table.concat(parts, " ")
 end
 

@@ -3,6 +3,7 @@ local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
 local Audio = require(script.Parent.Parent.Sound)
 local Guard = require(script.Parent.Parent.Guard)
@@ -26,6 +27,7 @@ local shade = Kit.new("TextButton", { Name = "Shade", Text = "", AutoButtonColor
 local dark = 0.62
 local opened = 0
 local REST = 22
+local BAR = Vector2.new(112, 56)
 
 local function tell(on: boolean)
 	for _, fn in Modal.Watch do
@@ -66,7 +68,8 @@ function Modal.new(name: string, title: string, icon: string, w: number, h: numb
 	head.Visible, tail.Visible = not mini, not mini
 	local sheet = Kit.card(root, Theme.Sheet, 24, if mini then 5 else 6, { Name = "Sheet", Size = UDim2.fromScale(1, 1), ZIndex = 2 })
 	Kit.round(Kit.studs(sheet, 40, 0.86, 1), 24)
-	Kit.icon(root, icon, if mini then 92 else 132, if mini then UDim2.fromOffset(26, 12) else UDim2.fromOffset(34, 14), nil, 8).Rotation = -8
+	local badge = Kit.icon(root, icon, if mini then 92 else 132, if mini then UDim2.fromOffset(26, 12) else UDim2.fromOffset(34, 14), nil, 8)
+	badge.Rotation = -8
 	local label = Kit.text(root, { Text = title, Size = if mini then 56 else 84, X = Enum.TextXAlignment.Left, At = if mini then UDim2.fromOffset(76, -34) else UDim2.fromOffset(106, -50), Box = UDim2.fromOffset(if mini then w - 160 else w - 420, if mini then 64 else 96), Z = 7, Name = "Title" })
 	local body = Kit.new("Frame", { Name = "Body", Position = if mini then UDim2.fromOffset(20, 44) else UDim2.fromOffset(28, 64), Size = if mini then UDim2.new(1, -40, 1, -62) else UDim2.new(1, -56, 1, -92), ZIndex = 4, Parent = root })
 	local panel: any
@@ -74,6 +77,15 @@ function Modal.new(name: string, title: string, icon: string, w: number, h: numb
 		Kit.button(root, { W = if mini then 84 else 104, H = if mini then 84 else 104, Paint = "Red", Text = "X", TextSize = if mini then 64 else 84, At = if mini then UDim2.new(1, 22, 0, -30) else UDim2.new(1, 30, 0, -34), Anchor = Vector2.new(1, 0), Lip = 8, Name = "Close", Z = 9, Line = 6, Quiet = true, Plain = true }, function()
 			panel.Close()
 		end)
+	end
+	local badgeAt, labelAt = badge.Position, label.Position
+	local function clear()
+		local scale = Kit.size("Panel")
+		local view = (Workspace.CurrentCamera :: Camera).ViewportSize
+		local left = (view.X - w * scale) / 2
+		local high = (view.Y - h * scale) / 2 + (REST - 60 * scale)
+		local push = if Kit.Phone and not mini and high < BAR.Y then math.max(0, (BAR.X - left) / scale + 40) else 0
+		badge.Position, label.Position = badgeAt + UDim2.fromOffset(push, 0), labelAt + UDim2.fromOffset(push, 0)
 	end
 	local clock = 0
 	local made: any = {
@@ -101,6 +113,7 @@ function Modal.new(name: string, title: string, icon: string, w: number, h: numb
 				Kit.tween(blur, 0.2, { Size = 14 })
 			end
 			Kit.tween(shade, 0.2, { BackgroundTransparency = if mini then 0.86 else dark })
+			clear()
 			panel.Root.Position = rest - UDim2.fromOffset(0, if dock then -60 else 50)
 			Kit.tween(root, 0.28, { Position = rest }, Enum.EasingStyle.Back)
 			Kit.pop(root, 0.72, 0.28)

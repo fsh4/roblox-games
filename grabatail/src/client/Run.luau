@@ -522,10 +522,10 @@ local function lead(): (Vector3, Vector3, number)
 	local u = if mount then self.U * 0.45 + mount.U * 0.4 else self.U * 0.85
 	local gap = ahead - self.S
 	local giant = if mount then tall * (1 - 1 / mount.Scale) else 0
-	local high = 14.5 + tall * 0.44 + gap * 0.1 + giant * 0.85
-	local eye = r:point(self.S - 24 - gap * 0.2 - giant * 0.5, u * 0.86, high + self.Y * 0.45)
-	local aim = r:point(ahead + 8 + giant * 0.6, u * 0.74, 0.6 + tall * 0.2 + self.Y * 0.4)
-	local fov = 73 + math.clamp(self.VS / 100, 0, 1) * 10 + (if self.Phase == "Leap" then 6 elseif self.Boost > 0 then 5 + self.Power * 9 else 0)
+	local high = 11.6 + tall * 0.42 + gap * 0.1 + giant * 0.85
+	local eye = r:point(self.S - 18.5 - gap * 0.2 - giant * 0.5, u * 0.86, high + self.Y * 0.45)
+	local aim = r:point(ahead + 5.5 + giant * 0.6, u * 0.74, 0.2 + tall * 0.2 + self.Y * 0.4)
+	local fov = 65 + math.clamp(self.VS / 100, 0, 1) * 8 + (if self.Phase == "Leap" then 6 elseif self.Boost > 0 then 5 + self.Power * 9 else 0)
 	return eye, aim, fov
 end
 

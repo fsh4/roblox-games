@@ -39,6 +39,7 @@ local Crate = { On = false, Beat = 0 }
 local me = Players.LocalPlayer
 local away = CFrame.new(0, -4000, 0)
 local WHITE = Color3.new(1, 1, 1)
+local FACE = 0.7
 local INSIDE, UPRIGHT, CHEER = 14.5, 3, 2.2
 local HIGH, LONG, WIDE = 17, 25, 22
 local REST, OVER = 2.5, 14
@@ -256,7 +257,7 @@ function acts.Show(row: Row, _: any, quiet: boolean)
 	s.Open, s.Orbit = 9, 0
 	swap(pet, pet.Size, false)
 	paint(color, 2 + row.Tier)
-	Stage.tone(color:Lerp(Color3.new(0, 0, 0), if row.Tier >= 4 then 0.5 else 0.3), 9)
+	Stage.tone(if pet.Variant > 1 then NIGHT:Lerp(color, 0.12) else color:Lerp(Color3.new(0, 0, 0), if row.Tier >= 4 then 0.5 else 0.3), 9)
 	Stage.dusk(0.42)
 	Stage.Spin = 1 + row.Tier * 0.35
 	Reveal.show(pet, row.How, row.Sold)
@@ -279,10 +280,15 @@ function acts.Show(row: Row, _: any, quiet: boolean)
 		Reveal.flash(0.25 + row.Tier * 0.08)
 		Fx.burst("Confetti", at + Vector3.new(0, 6, 0), 18 + row.Tier * 12)
 	end
-	if row.Tier >= 3 then
-		Reveal.praise(Script.Words[row.Tier], color)
-	elseif row.Hype then
-		Reveal.praise(Script.Cheers[(s.Index + pet.Id) % #Script.Cheers + 1], color)
+	local cheer = if row.Tier >= 3 then Script.Words[row.Tier] elseif row.Hype then Script.Cheers[(s.Index + pet.Id) % #Script.Cheers + 1] else nil
+	if cheer then
+		task.delay(FACE + 0.2, function()
+			if show == s and s.Beast and s.Rows[s.Index] == row then
+				Reveal.praise(cheer, color)
+			end
+		end)
+	end
+	if row.Tier < 3 and row.Hype then
 		Reveal.flash(0.3)
 		Fx.burst("Confetti", at + Vector3.new(0, 6, 0), 34)
 		Fx.burst("Ring", at, 12, color:ToHex())
@@ -534,15 +540,21 @@ local function shot(dt: number)
 	local swing = math.sin(s.Clock * 0.5) * 0.1 + s.Orbit
 	if beast then
 		local high, long = beast.High, beast.Long
-		local room = if s.Finished then 2.04 else 1.86
-		local far = math.clamp(math.max(high * room, long * 1.6) + 1.5, 12, 46) * (if short then 1.12 else 1)
+		local room = if s.Finished then 1.9 else 1.72
+		local far = math.clamp(math.max(high * room, long * 1.6) + 1.5, 11, 46) * (if short then 1.04 else 1)
 		local near = math.min(far, math.clamp(far * 0.72, INSIDE, 26))
 		local punch = if s.Pop < 0.35 then (1 - s.Pop / 0.35) * 5 else 0
 		local fov = math.min(math.deg(math.atan(math.tan(math.rad(28)) * far / near)) * 2, 84) - punch
 		local base = Stage.At * CFrame.Angles(0, swing, 0)
 		local eye, aim = base * Vector3.new(near * 0.15, high * 0.42 + near * 0.2, -near), Stage.At * Vector3.new(0, high * (if not s.Finished then 0.66 elseif short then 0.44 else 0.52), 0)
 		spread(near, fov + punch)
-		Camera.step({ Eye = eye, Aim = aim, Fov = fov, Rate = if s.Finished then 3 else 7 }, dt, Vector3.zero)
+		if not s.Dark and s.Pop < FACE and row.Full then
+			local head = Vector3.new(0, beast.Head.Position.Y - Stage.At.Position.Y + high * 0.1, 0)
+			local gap = math.max(high * 1.05, 8)
+			Camera.step({ Eye = base * (head + Vector3.new(gap * 0.12, gap * 0.1, -gap - long * 0.3)), Aim = Stage.At * (head + Vector3.new(0, high * 0.12, 0)), Fov = 52 - s.Pop * 6, Rate = 16 }, dt, Vector3.zero)
+			return
+		end
+		Camera.step({ Eye = eye, Aim = aim, Fov = fov, Rate = if s.Finished then 3 elseif s.Dark then 7 else 5 }, dt, Vector3.zero)
 		return
 	end
 	local k = math.clamp(s.T / math.max(Script.opened(row.Beats), 0.5), 0, 1)
@@ -652,10 +664,10 @@ function Crate.step(dt: number)
 	local beast = s.Beast
 	if beast then
 		local k = s.Pop
-		local leap = if s.Dark then 2.2 else 5.5
+		local leap = if s.Dark then 2.2 elseif row.Full then 1.2 else 5.5
 		beast.Jump = if k < 0.5 then math.sin(k / 0.5 * math.pi) * leap else math.abs(math.sin((k - 0.5) * 6)) * 0.6 * math.max(0, 1 - (k - 0.5))
-		local turn = if not s.Dark and k < 0.5 then (1 - k / 0.5) * math.pi * 2 else 0
-		beast:pose(if row.Star and StarCrate.on() then away else Stage.At * CFrame.Angles(0, -0.5 + turn, 0), 0, 0, 0, dt)
+		local turn = if not s.Dark and k < 0.5 and not row.Full then (1 - k / 0.5) * math.pi * 2 else 0
+		beast:pose(if row.Star and StarCrate.on() then away else Stage.At * CFrame.Angles(0, (if s.Dark then -0.5 else -0.5 * math.clamp((k - FACE) / 0.4, 0, 1)) + turn, 0), 0, 0, 0, dt)
 	end
 	local first = s.Rows[1]
 	SideCrates.step(dt, s.Clock, s.T, s.Index > 1 or (first.Full and s.T >= Script.opened(first.Beats)), Stage.At * CFrame.Angles(0, math.sin(s.Clock * 0.5) * 0.1 + s.Orbit, 0), s.Wide)

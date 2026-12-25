@@ -9,12 +9,14 @@ local Net = require(script.Parent.Parent.Net)
 local Banner = require(script.Parent.Banner)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
+local Reveal = require(script.Parent.Reveal)
 local Theme = require(script.Parent.Theme)
 
 local Toast = {}
 local HIDE = UDim2.new(0.5, 0, 0, -170)
 local LOW = UDim2.new(0.5, 0, 1, 130)
 local FAR = 1000000
+local KEEP = 3
 
 local box = Kit.group("Toast", Vector2.new(0.5, 0), HIDE, 900, 84, "Hud", Kit.Top)
 box.ZIndex = 40
@@ -35,7 +37,34 @@ function Toast.up(): boolean
 	return shown
 end
 
+local held: { { Text: string, Bad: boolean? } } = {}
+local function later(text: string, bad: boolean?)
+	table.insert(held, { Text = text, Bad = bad })
+	if #held > 1 then
+		if #held > KEEP then
+			table.remove(held, 1)
+		end
+		return
+	end
+	task.spawn(function()
+		while Reveal.shown() do
+			task.wait(0.2)
+		end
+		task.wait(0.4)
+		local rows = held
+		held = {}
+		for _, row in rows do
+			Toast.say(row.Text, row.Bad)
+			task.wait(1.5)
+		end
+	end)
+end
+
 function Toast.say(text: string, bad: boolean?)
+	if Reveal.shown() then
+		later(text, bad)
+		return
+	end
 	at += 1
 	local mine = at
 	if not shown then

@@ -19,6 +19,8 @@ Beast.__index = Beast
 local store: { [string]: { [string]: MeshPart } } = {}
 local resting: { any } = {}
 local REST = 36
+local BIG = 1.14
+local FACE = { "Head", "Jaw", "EyesOpen", "EyesShut", "EyesMad", "EarR", "EarL" }
 local INK = Color3.new(0.02, 0.02, 0.05)
 local away = CFrame.new(0, -4000, 0)
 local SHOWN: { [string]: string } = { Sleep = "EyesShut", Mad = "EyesMad" }
@@ -96,14 +98,27 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 	if joints.Tail then
 		joints.Tail.Pivot = mark
 	end
+	local info = Animals.ByName[name]
+	local skull = joints.Head
+	local grow = if skull and not info.Necks and not STIFF[info.Gait] then BIG else 1
+	if grow > 1 then
+		local root = skull.Pivot
+		for _, slot in FACE do
+			local joint = joints[slot]
+			if joint then
+				joint.Part.Size *= grow
+				joint.Pivot = root + (joint.Pivot - root) * grow
+				joint.Centre = CFrame.new(joint.Centre.Position * grow)
+			end
+		end
+	end
 	local body = rig.parts.Body
 	local high = 0
 	for slot, spec in rig.parts do
 		if slot == "Body" or slot == "Head" then
-			high = math.max(high, spec.pivot.Y + spec.centre.Y + spec.size.Y / 2)
+			high = math.max(high, spec.pivot.Y + (spec.centre.Y + spec.size.Y / 2) * (if slot == "Head" then grow else 1))
 		end
 	end
-	local info = Animals.ByName[name]
 	local low = math.max(body.pivot.Y + body.centre.Y - body.size.Y / 2, 0)
 	local hip = (if rig.parts.LegB then rig.parts.LegB.pivot.Y else math.max(body.pivot.Y, 1.2)) * size
 	local drop = if STIFF[info.Gait] or info.Pole then 0 elseif FLOAT[info.Gait] or not rig.parts.LegB then low * size else hip * 0.62

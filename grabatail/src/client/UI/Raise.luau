@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Rules = require(ReplicatedStorage:WaitForChild("Shared").Rebirth)
 local Audio = require(script.Parent.Parent.Sound)
 local Kit = require(script.Parent.Kit)
+local Modal = require(script.Parent.Modal)
 local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
 
@@ -26,6 +27,13 @@ local coins = gain("Coin", -230)
 local train = gain("Grip", 70)
 
 local turn = 0
+table.insert(Modal.Watch, function(on: boolean)
+	if on then
+		turn += 1
+		box.Visible = false
+	end
+end)
+
 local function times(value: number): string
 	return string.format("%.4gx", math.floor(value * 100 + 0.5) / 100)
 end

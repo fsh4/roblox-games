@@ -317,3 +317,17 @@ Owner: a black screen after the loading screen on the phone, loading takes very 
 Trees were 69 to 83% of all triangles. Oak, Cherry, Autumn, Pine, SnowPine and both maples are new: big clean clumps with a dark foot and a bright cap. 1,180 to 1,550 triangles instead of 3,200 to 4,240. Lobby view 996k to 555k triangles, first zone about 913k to 612k.
 
 Test: `tools/sim/cover.luau [phone]`.
+
+## Version 29 (place version 54)
+Owner: list the biggest shortcomings seen in the clips and fix them without breaking much. Gameplay, odds and prices are unchanged.
+
+| Shortcoming | Change |
+|---|---|
+| Player and animal small on the ride | `Run.lead`: camera 18.5 behind instead of 24, 11.6 high instead of 14.5, field of view 65 instead of 73. About 1.5 times bigger on screen, the road ahead stays visible |
+| Nobody sees the face of a new animal | `Crate.shot`: 0.7 s close up of the face after the pop, then the camera moves back. The praise word waits until after it. Night backdrop for variants, so golden is not lost in yellow |
+| Too many colours at once | Lobby paw in sand tones, low steps in the ground colour (brown stays on the high cliffs), calm ground specks, one main tree per zone, fewer flowers |
+| Animal faces hard to read | `Beast`: head, eyes, ears and jaw 1.14 times bigger. Not for vehicles, stiff toys and the hydra |
+| Texts over each other | Toasts wait until the crate show is over, the rebirth box hides when a window opens, window titles move away from the Roblox buttons on narrow phones |
+| Small things | No "Golden Golden Poodle", grip hint only when the player is too weak, text in an empty admin log, cover sizes itself from its own gui |
+
+Colours that cover more than 1% of the screen: Meadow 22 to 13..18 (depends on what runs past), lobby paw view 25 to 21, plaza 21 to 17. The other zones moved less than the noise between two frames.

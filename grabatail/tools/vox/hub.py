@@ -79,15 +79,15 @@ def hub():
     T = np.where(flat & (way < 1.5), pack(EDGE), T)
     T = np.where(flat & (way < 0), np.where(tile, pack(PATH[0]), pack(PATH[1])), T)
     # the start circle: a paw, readable from the road side
-    T = np.where(flat & (cd < 17), pack("ffffff"), T)
-    T = np.where(flat & (cd < 15.4), pack("ff4fa6"), T)
+    T = np.where(flat & (cd < 17), pack("fff1cc"), T)
+    T = np.where(flat & (cd < 15.4), pack("f0c878"), T)
     u, v = np.floor((X - CIRCLE[0]) / 2) + 5, np.floor((Z - CIRCLE[1]) / 2) + 4
     pad = np.zeros(X.shape, bool)
     for r, row in enumerate(PAW):
         for c, ch in enumerate(row):
             if ch == "X":
                 pad |= (u == c) & (v == r)
-    T = np.where(flat & pad, pack("ffffff"), T)
+    T = np.where(flat & pad, pack("fff1cc"), T)
     # the road: sand, side lines, a start line of flags
     s = BIOMES["Meadow"]
     r0, r1, re = [pack(c) for c in s["road"]]
@@ -164,20 +164,20 @@ PLACES = [
     ("Ferris", 116, 254, 12, 1.1),
     *((f"Portal{n}", x, z, yaw, GATE) for n, (x, z, yaw) in GATES.items()),
     ("Windmill", -136, 248, -16, 1.35), ("Barn", -72, 256, -8, 1.1), ("Hay", -100, 238, 20, .9), ("Hay", -44, 240, 70, .9), ("GiantTree", 0, 270, 0, .74),
-    ("Cherry", -204, 236, 0, .8), ("Autumn", 50, 246, 0, .8), ("Pine", -200, 270, 0, .9), ("Pine", 204, 270, 40, .7), ("Cherry", 204, 238, 0, .8), ("Oak", 176, 248, 0, .8), ("Oak", -178, 256, 30, .8),
+    ("Cherry", -204, 236, 0, .8), ("Oak", 50, 246, 0, .8), ("Pine", -200, 270, 0, .9), ("Pine", 204, 270, 40, .7), ("Cherry", 204, 238, 0, .8), ("Oak", 176, 248, 0, .8), ("Oak", -178, 256, 30, .8),
     ("Flowers", -116, 228, 0, .9), ("Flowers", 34, 230, 40, .9), ("Bush", 66, 229, 0, .9), ("Bush", -56, 229, 0, .9),
     ("Foam", 0, 217, 0, 1.2, -2), ("Lily", -40, 212, 0, 1, -1.1), ("Lily", 47, 213, 70, .8, -1.1), ("Lily", -104, 211, 140, 1, -1.1), ("Lily", 107, 213, 210, .9, -1.1), ("Lily", 11, 204, 30, .7, -1.1),
     ("Reed", -31, 206.6, 0, 1), ("Reed", 32, 206.4, 90, 1), ("Reed", -86, 206.6, 0, 1), ("Reed", 87, 206.4, 0, 1), ("Reed", -146, 206.6, 0, 1), ("Reed", 147, 206.4, 0, 1), ("Reed", -194, 206.6, 0, 1), ("Reed", 193, 206.4, 0, 1), ("Lily", -170, 213, 20, 1, -1.1), ("Lily", 172, 211, 60, .9, -1.1),
-    ("Bush", 40, 62, 0, .8), ("Flowers", 34, 72, 30, .9), ("Flowers", 45, 74, 80, .8), ("Bench", 40, 54, 180, .8),
+    ("Bush", 40, 62, 0, .8), ("Flowers", 34, 72, 30, .9), ("Bench", 40, 54, 180, .8),
     ("Hay", 200, 62, 30, .8), ("Hay", 206, 78, 100, .7), ("Oak", 204, 94, 0, .75),
 ] + both([
     ("Lantern", 22, 102, 0, .7), ("Lantern", 58, 102, 0, .7), ("Lantern", 88, 102, 0, .7), ("Lantern", 128, 102, 0, .7), ("Lantern", 158, 102, 0, .7), ("Lantern", 27, 51, 180, .7), ("Lantern", 106.5, 40, 180, .7), ("Lantern", 133.5, 40, 180, .7), ("Lantern", 160.5, 40, 180, .7),
-    ("Oak", 122, 64, 0, .8), ("Cherry", 76, 82, 0, .7), ("Bench", 70, 64, 90, .8), ("Bench", 98, 74, 0, .8), ("Flowers", 106, 58, 0, .9), ("Bush", 132, 84, 30, .8), ("Rock", 60, 90, 0, .5), ("Flowers", 60, 74, 50, .8), ("Flowers", 57, 62, 20, .8), ("Flowers", 142, 62, 30, .9), ("Bush", 146, 76, 0, .7), ("Cherry", 172, 70, 0, .75), ("Flowers", 160, 62, 60, .9), ("Rock", 160, 86, 20, .5), ("Bush", 184, 58, 40, .75), ("Flowers", 188, 72, 10, .9),
+    ("Oak", 122, 64, 0, .8), ("Oak", 76, 82, 0, .7), ("Bench", 70, 64, 90, .8), ("Bench", 98, 74, 0, .8), ("Flowers", 106, 58, 0, .9), ("Bush", 132, 84, 30, .8), ("Rock", 60, 90, 0, .5), ("Flowers", 60, 74, 50, .8), ("Flowers", 142, 62, 30, .9), ("Bush", 146, 76, 0, .7), ("Oak", 175, 73, 0, .75), ("Flowers", 160, 62, 60, .9), ("Rock", 160, 86, 20, .5), ("Bush", 184, 58, 40, .75), ("Flowers", 188, 72, 10, .9),
     # the strips between the pens
     *((n, x + d, z + e, yaw, s) for x in (73, 143) for n, d, z, e, yaw, s in (
-        ("Lantern", 0, FRONT, 0, 180, .7), ("Bush", -4, FRONT, 12, 0, .75), ("Flowers", 4, FRONT, 14, 20, .8), ("Pine", 0, FRONT, 28, 0, .7), ("Flowers", -4, FRONT, 42, 70, .8), ("Bush", 4, FRONT, 44, 40, .8), ("Cherry", 0, FRONT, 58, 0, .6), ("Flowers", -3, FRONT, 72, 0, .8))),
+        ("Lantern", 0, FRONT, 0, 180, .7), ("Bush", -4, FRONT, 12, 0, .75), ("Flowers", 4, FRONT, 14, 20, .8), ("Pine", 0, FRONT, 28, 0, .7), ("Bush", 4, FRONT, 44, 40, .8), ("Oak", 0, FRONT, 58, 0, .6))),
     # the walk to the waterfall
-    ("Lantern", 10.4, 130, 90, .7), ("Flowers", 12.2, 142, 0, .7), ("Bush", 12.4, 152, 30, .65), ("Lantern", 10.4, 163, 90, .7), ("Flowers", 12.2, 174, 80, .7), ("Bench", 13.4, 191, 90, .8),
+    ("Lantern", 10.4, 130, 90, .7), ("Flowers", 12.2, 142, 0, .7), ("Bush", 12.4, 152, 30, .65), ("Lantern", 10.4, 163, 90, .7), ("Bench", 13.4, 191, 90, .8),
 ])
 
 FREE = ("Bridge", "GiantTree", "Bunting", "Lily", "Reed", "Foam")

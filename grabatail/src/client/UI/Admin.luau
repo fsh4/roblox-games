@@ -289,6 +289,9 @@ local function fill()
 		end
 	end
 	Kit.clear(lines)
+	if #state.Log == 0 then
+		Kit.text(lines, { Text = "Nothing here yet", Size = 40, Color = Theme.Soft, Box = UDim2.new(1, 0, 0, 80) })
+	end
 	for index, line in state.Log do
 		Kit.text(lines, { Text = line, Size = 32, Font = Theme.Body, X = Enum.TextXAlignment.Left, Box = UDim2.new(1, 0, 0, 40) }).LayoutOrder = index
 	end
