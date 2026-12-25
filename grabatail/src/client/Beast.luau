@@ -527,6 +527,30 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 	end
 end
 
+function Beast.resize(self: Beast, scale: number, rough: boolean?)
+	local k = scale / self.Scale
+	for _, joint in self.Joints do
+		joint.Part.Size *= k
+		joint.Pivot *= k
+		joint.Centre = CFrame.new(joint.Centre.Position * k)
+	end
+	self.Mark *= k
+	self.Base *= k
+	self.Hip *= k
+	self.Drop *= k
+	self.Long *= k
+	self.Wide *= k
+	self.Tall *= k
+	self.High *= k
+	self.Scale = scale
+	self.Key = self.Name .. self.Variant .. ":" .. scale
+	self.Shade.Part.Size = Vector3.new(self.Wide * 1.5 + 0.6, 0.05, self.Long * 1.3 + 0.6)
+	if self.Glow and not rough then
+		Aura.free(self.Glow)
+		self.Glow = nil
+	end
+end
+
 function Beast.free(self: Beast)
 	if self.Resting then
 		return

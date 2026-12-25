@@ -1,4 +1,5 @@
 --!strict
+local Curio = require(script.Parent.Curio)
 local Worlds = require(script.Parent.Worlds)
 
 local LENGTH, BEND, HILL = 200, 32, 12
@@ -11,7 +12,6 @@ Road.__index = Road
 
 local kinds = { A1 = "A", A2 = "A", B = "B", C = "C", D = "D" }
 local ids = { "A1", "A2", "B", "C", "D" }
-local powers = { "Magnet", "Purse", "Helmet", "Balloon" }
 local BUSY = { 1.15, 1.1, 0.5 }
 local ROLL = 17
 local CARS = { "CarRed", "CarBlue", "CarTaxi" }
@@ -115,9 +115,8 @@ function Road.items(self: Road, index: number): { Item }
 	local beat = index % 3 + 1
 	local deep = Worlds.part(piece.S)
 	local rocks = world.Rocks * BUSY[beat] * (0.88 + 0.3 * deep)
-	local honey = 0.7 + 0.08 * (1 - 0.6 * deep)
-	local alone = honey + 0.22 * deep * 0.55
-	local gift = if index % 5 == 4 then "Chest" elseif index % (if deep > 0.45 then 4 else 2) == 0 and index > 1 then "Power" else nil
+	local alone = 0.78 + 0.12 * deep
+	local gift = if Curio.at(index, self.Seed) then "Cube" elseif index % 5 == 4 then "Chest" else nil
 	local cars = world.Name == "City" and index % 2 == 0
 	local tiles = world.Name == "Toy" and index % 3 == 2
 	local rolls = index > 3 and index % 3 == 1 and not cars
@@ -152,7 +151,7 @@ function Road.items(self: Road, index: number): { Item }
 			add(list, index, "Hitch", s, 0, 0, 0, nil, rng:NextInteger(1, 12))
 		elseif slot == 2 and gift then
 			local u = rng:NextInteger(-1, 1) * 11
-			add(list, index, gift, s, u, 0, 0, if gift == "Power" then powers[rng:NextInteger(1, #powers)] else "Chest", rng:NextInteger(1, 1000))
+			add(list, index, gift, s, u, 0, 0, if gift == "Cube" then (if rng:NextNumber() < 0.64 then "CubeSize" else "CubeSkin") else "Chest", rng:NextInteger(1, 1000))
 			row(s - 34, u, 0)
 		elseif slot == 4 and rolls then
 			add(list, index, "Rock", s, 0, 0, 4.6, "Roll" .. world.Name)
@@ -182,8 +181,6 @@ function Road.items(self: Road, index: number): { Item }
 				local t = i / 8
 				add(list, index, "Coin", s + 4 + t * 58, u, 13 * 4 * t * (1 - t), 0)
 			end
-		elseif roll < honey then
-			add(list, index, "Honey", s, lane(rng), 0, 0, "Honey")
 		elseif roll < alone then
 			row(s, lane(rng), rng:NextInteger(-1, 1) * 10)
 		else

@@ -197,13 +197,11 @@ local function make(road: Road.Road, item: Road.Item): Thing?
 	end
 	if item.Kind == "Coin" then
 		return { Item = item, Name = "Coin", Part = Models.take("Coin", extras), Base = base * CFrame.new(0, 2.6, 0), Spin = item.S * 0.05 }
-	elseif item.Kind == "Honey" then
-		return { Item = item, Name = "Honey", Part = Models.take("Honey", extras), Base = base * CFrame.new(0, 3.4, 0), Spin = 0 }
 	elseif item.Kind == "Hitch" then
 		return { Item = item, Name = "Hitch", Buddy = Buddy.new(item.Who :: number, extras), Base = base * CFrame.Angles(0, math.pi, 0), Spin = item.S }
-	elseif item.Kind == "Power" then
-		local name = "Power" .. (item.Name :: string)
-		return { Item = item, Name = name, Part = Models.take(name, extras), Base = base * CFrame.new(0, 1.6, 0) * CFrame.Angles(0, math.pi, 0), Spin = item.S * 0.05 }
+	elseif item.Kind == "Cube" then
+		local name = item.Name :: string
+		return { Item = item, Name = name, Part = Models.take(name, extras), Base = base * CFrame.new(0, 1.5, 0), Spin = item.S * 0.05 }
 	elseif item.Kind == "Chest" then
 		return { Item = item, Name = "LuckyChest", Part = Models.take("LuckyChest", extras), Lid = Models.take("LuckyChest_Lid", extras), Base = base * CFrame.Angles(0, math.pi, 0), Spin = item.S }
 	elseif item.Phase and item.Name then
@@ -229,9 +227,9 @@ local function spawn(road: Road.Road, item: Road.Item): Thing?
 			thing.Lid.CFrame = thing.Base * Models.hinge("LuckyChest_Lid", 1, 0)
 		elseif item.Phase then
 			thing.Part.CFrame = road:frame(item.S, item.U, WHEEL) * Models.offset(thing.Name, 1)
-		elseif item.Kind == "Power" then
+		elseif item.Kind == "Cube" then
 			thing.Part.CFrame = thing.Base * Models.offset(thing.Name, 1)
-		elseif item.Kind == "Coin" or item.Kind == "Honey" then
+		elseif item.Kind == "Coin" then
 			thing.Part.CFrame = thing.Base
 		end
 	end
@@ -397,14 +395,12 @@ function RoadView.step(s: number, dt: number, road: Road.Road?, now: number?)
 					thing.Step(gap, now or clock)
 				elseif thing.Name == "Coin" then
 					Mover.put(thing.Part :: MeshPart, thing.Base * CFrame.Angles(0, clock * 3.4 + thing.Spin, 0))
-				elseif thing.Name == "Honey" then
-					Mover.put(thing.Part :: MeshPart, thing.Base * CFrame.new(0, math.sin(clock * 3) * 0.4 + 0.4, 0) * CFrame.Angles(0, clock * 1.6, 0))
 				elseif thing.Item.Phase then
 					if road then
 						wheel(road, thing, now or clock)
 					end
-				elseif thing.Item.Kind == "Power" then
-					local at = thing.Base * CFrame.new(0, math.sin(clock * 3 + thing.Spin) * 0.5, 0) * CFrame.Angles(0, math.sin(clock * 1.8 + thing.Spin) * 0.7, 0)
+				elseif thing.Item.Kind == "Cube" then
+					local at = thing.Base * CFrame.new(0, math.sin(clock * 3 + thing.Spin) * 0.6 + 0.6, 0) * CFrame.Angles(0, clock * 1.5 + thing.Spin, 0)
 					Mover.put(thing.Part :: MeshPart, at * Models.offset(thing.Name, 1))
 				elseif thing.Lid then
 					local beat = (clock * 0.9 + thing.Spin) % 1

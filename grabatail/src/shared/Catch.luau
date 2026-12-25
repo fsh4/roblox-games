@@ -65,8 +65,8 @@ function Catch.odds(name: string, variant: number, size: number, world: number):
 	return math.max(2, math.floor(value / step + 0.5) * step)
 end
 
-function Catch.open(rng: Random, id: number, name: string, variant: number, world: number, luck: number, first: boolean?, least: number?, giant: boolean?, hot: number?): Pet
-	local size = roll(rng, Catch.Sizes, ALL, luck * (if giant then 3 else 1))
+function Catch.open(rng: Random, id: number, name: string, variant: number, world: number, luck: number, first: boolean?, least: number?, giant: boolean?, hot: number?, big: number?): Pet
+	local size = math.max(roll(rng, Catch.Sizes, ALL, luck * (if giant then 3 else 1)), big or 1)
 	local skin = Animals.better(Animals.better(variant, roll(rng, Animals.Variants, Animals.Ladder, luck, hot)), least or 1)
 	if first then
 		size = math.max(size, 2)

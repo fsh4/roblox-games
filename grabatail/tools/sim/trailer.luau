@@ -77,7 +77,7 @@ cargo(102, "Lion", 4)
 cargo(103, "Sheep", 2)
 sim.Magnet, sim.Purse, sim.Helmet, sim.Balloon = 6, 4, true, 0
 visit("Chest", 7100, "chest", 110)
-visit("Power", 7600, "power", 110)
+visit("Cube", 7600, "power", 110)
 visit("Roll", 3000, "roll", 120)
 hold()
 jump(2930)

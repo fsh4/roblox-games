@@ -4,6 +4,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
+local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
@@ -185,7 +186,7 @@ function Hud.stop()
 end
 
 function Hud.held(mount: any)
-	local key = mount.Name .. ":" .. mount.Variant
+	local key = mount.Name .. ":" .. mount.Variant .. ":" .. mount.Size
 	if key == shownHeld then
 		return
 	end
@@ -194,6 +195,9 @@ function Hud.held(mount: any)
 	Icons.set(heldIcon, Icons.animal(mount.Name, mount.Variant))
 	heldRays.ImageColor3 = Util.hex(rank.Top)
 	local title = Animals.title(mount.Name, mount.Variant)
+	if mount.Size > 1 then
+		title = Catch.Sizes[mount.Size].Name .. " " .. title
+	end
 	heldName.Text = title
 	heldName.TextSize = math.min(50, 560 / #title)
 	Cards.dye(heldName, { Id = 0, Name = mount.Name, Variant = mount.Variant, Size = 1, Odds = 2 })
@@ -325,8 +329,17 @@ end
 
 local word = { At = 0, Rank = 0, Till = 0 }
 
+local pushed = 0
 local function under(rows: number): UDim2
-	return UDim2.new(0.5, 0, 0, 6 + (WORD_AT + rows * 64) * Kit.size("Hud"))
+	return UDim2.new(0.5, 0, 0, 6 + (WORD_AT + pushed + rows * 64) * Kit.size("Hud"))
+end
+
+function Hud.push(down: number)
+	pushed = down
+	if wordBox.Visible and down > 0 then
+		wordBox.Position = under(0)
+	end
+	hintBox.Position = under(1)
 end
 
 function Hud.word(text: string, color: string, rank: number?, time: number?)

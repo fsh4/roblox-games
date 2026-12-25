@@ -271,3 +271,30 @@ Owner feedback after a test on a real phone.
 5. Events: nothing is shown before an event starts, no icon and no countdown.
 
 Test: `tools/sim/door.luau [phone]` (portals, sign button, no icon before the event).
+
+## Version 26.1 (place version 49)
+Owner: "white lines cover the lobby, I cannot see my way". The storm rain and every speed or wind line on the screen are gone for good. Weather lives in the sky, the light and the sound, never in front of the camera.
+
+## Version 27 (place version 51)
+Owner: no more Sticky Hands and Double Coins all along the road. Now and then a rainbow Curious Block instead, two kinds, with a reel that slides sideways, and the animal grows on the spot. Plus one own idea.
+
+### Curious Blocks (`Curio.luau`, `Curios.luau`, `UI/Reel.luau`)
+| Kind | Results |
+|---|---|
+| Size (arrow) | Big 76%, Huge 20%, Massive 3.6%, Titanic 0.4% |
+| Skin (star) | Golden 60%, Candy 23%, Diamond 11%, Toxic 4%, Lava 1.4%, Rainbow 0.45%, Galaxy 0.15% |
+
+- 1 to 2.5 blocks in a ride, the first after about 600 m, never closer than 590 to the one before. The reel takes 1 to 3 s and prints the true odds.
+- The server rolls (`"Cube"` in `Runs.luau`): only a real block of this road, near the rider, once per ride, for the held animal. The client never sends a result.
+- The size or skin stays on the animal and comes home with it. A worse result never replaces a better one, it pays coins ("Yours is better! +N").
+- Measured with the real odds: one block makes the animal worth 2.3x (size) or 3.7x (skin) at luck 1, 1.25x or 1.6x at luck 8, below 1.2x from luck 20. A gift for new players, no hole for strong ones.
+- The animal grows in four beats and gives a short rush; the camera rises for giants so the road stays visible.
+- Sounds are our own (`tools/audio/curio.py`).
+
+### Coin thief (`Thief.luau`, `Bandit.luau`)
+A raccoon with a sack runs in front and drops coins. Ride into it and the sack bursts. Miss it and it digs itself away; nothing is lost. It never shares a stretch of road with a block.
+
+### Also
+Road bridges are 0.1 higher, sand no longer flickers through the planks.
+
+Test: `tools/sim/cubes.luau` (server rules and odds), `tools/sim/curio.luau pc|phone size|skin|thief`.

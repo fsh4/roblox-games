@@ -8,9 +8,11 @@ local Cart = require(Shared.Cart)
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Crew = require(Shared.Crew)
+local Curio = require(Shared.Curio)
 local Gloves = require(Shared.Gloves)
 local Grip = require(Shared.Grip)
 local Herd = require(Shared.Herd)
+local Road = require(Shared.Road)
 local Season = require(Shared.Season)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
@@ -26,7 +28,7 @@ local Perks = require(script.Parent.Perks)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
 
-export type Held = { K: number, Name: string, Variant: number, World: number, At: number, Till: number?, Sure: boolean? }
+export type Held = { K: number, Name: string, Variant: number, World: number, At: number, Till: number?, Sure: boolean?, Size: number?, Skin: number? }
 export type Run = {
 	Seed: number,
 	World: number,
@@ -58,6 +60,7 @@ export type Run = {
 	Crew: number,
 	Seat: number,
 	Extra: { [number]: { Name: string, Variant: number, Nap: number? } },
+	Cubes: { [number]: boolean },
 }
 
 local Runs = {}
@@ -76,6 +79,7 @@ Runs.Nap = function(_: Player, _: number): boolean
 	return false
 end
 Runs.Road = math.random(1, 1000000)
+local road = Road.new(Runs.Road)
 
 function Runs.day(): number
 	return os.time() // 86400
@@ -134,7 +138,7 @@ local function begin(player: Player, world: number, lead: Player?): Run?
 	local run: Run = {
 		Seed = o.Seed, World = world, Start = o.Start, Luck = o.Luck, At = os.clock(), S = o.Start, Top = o.Start, Coins = 0, Grabs = 0, Hitch = 0, New = {}, Seen = {}, LastGrab = 0,
 		Lead = lead, Joined = 0, Chance = false, Over = false, Pulls = 0, PullAt = 0, Pay = multiplier(player, profile),
-		Held = held, Log = { [0] = held }, Cart = {}, Perfects = 0, Safe = false, First = profile.Runs == 0, Big = player:GetAttribute("Trailer") == true, Crew = 0, Seat = 1, Extra = {},
+		Held = held, Log = { [0] = held }, Cart = {}, Perfects = 0, Safe = false, First = profile.Runs == 0, Big = player:GetAttribute("Trailer") == true, Crew = 0, Seat = 1, Extra = {}, Cubes = {},
 	}
 	live[player] = run
 	for _, fn in Runs.Began do
@@ -199,7 +203,7 @@ local function load(run: Run, list: any, now: number)
 	for k, log in run.Log do
 		if log.Sure then
 			used[k] = true
-			local cargo = Cart.cargo(k, log.Name, log.Variant, log.World)
+			local cargo = Cart.cargo(k, log.Name, log.Variant, log.World, log.Size)
 			cargo.Sure = true
 			table.insert(cart, cargo)
 		end
@@ -208,15 +212,15 @@ local function load(run: Run, list: any, now: number)
 		for index = 1, math.min(#list, #Config.Cart.Slots + (if run.Big then 1 else 0)) do
 			local k = list[index]
 			local log = if type(k) == "number" then run.Log[k] else nil
-			if log and not used[k] and #cart < room and ((log.Till or now) - log.At >= Cart.hold(log.Name, log.Variant) * 0.8 - 0.4 or (run.Safe and log == run.Held)) then
+			if log and not used[k] and #cart < room and ((log.Till or now) - log.At >= Cart.hold(log.Name, log.Skin or log.Variant) * 0.8 - 0.4 or (run.Safe and log == run.Held)) then
 				used[k] = true
-				table.insert(cart, Cart.cargo(k, log.Name, log.Variant, log.World))
+				table.insert(cart, Cart.cargo(k, log.Name, log.Variant, log.World, log.Size))
 			end
 		end
 	end
 	if #cart == 0 then
 		local held = run.Held
-		cart[1] = Cart.cargo(held.K, held.Name, held.Variant, held.World)
+		cart[1] = Cart.cargo(held.K, held.Name, held.Variant, held.World, held.Size)
 	elseif not run.Safe and #cart > 1 then
 		local sure = {}
 		for _, cargo in cart do
@@ -254,7 +258,7 @@ local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 		count.Tenth = profile.Crates % Config.Cart.Tenth == 0
 		local luck = Catch.luck(count)
 		local least = if index == #run.Cart and (run.First or (not profile.Shiny and profile.Runs >= 3)) then 2 else 1
-		local pet = Catch.open(dice, profile.NextId, cargo.Name, cargo.Variant, cargo.World, luck, run.First, least, run.Luck.Stampede and Stampede.Giant[run.Luck.Wild or 1], if run.Luck.Stampede then Stampede.Look[run.Luck.Wild or 1] else nil)
+		local pet = Catch.open(dice, profile.NextId, cargo.Name, cargo.Variant, cargo.World, luck, run.First, least, run.Luck.Stampede and Stampede.Giant[run.Luck.Wild or 1], if run.Luck.Stampede then Stampede.Look[run.Luck.Wild or 1] else nil, cargo.Size)
 		profile.NextId += 1
 		if pet.Variant > 1 and not run.First then
 			profile.Shiny = true
@@ -483,6 +487,38 @@ function Runs.start()
 		end
 		learn(player, profile, run, name, variant)
 	end)
+	Tell.on("Cube", function(player, key: any, k: any)
+		local run = live[player]
+		local profile = Data.get(player)
+		if not run or not profile or run.Lead or run.Over or type(key) ~= "number" or key % 1 ~= 0 or key < 0 or run.Cubes[key] or type(k) ~= "number" then
+			return
+		end
+		local log, now = run.Log[k], os.clock()
+		if not log or (log ~= run.Held and now - (log.Till or 0) > 2) then
+			return
+		end
+		local index = key // 100
+		if index * Road.Length > run.S + Curio.Reach or (index + 1) * Road.Length < run.S - Curio.Reach then
+			return
+		end
+		for _, item in road:items(index) do
+			if item.Key == key and item.Kind == "Cube" and item.S > run.Start and item.S < limit(run) and math.abs(item.S - run.S) < Curio.Reach then
+				run.Cubes[key] = true
+				local kind = if item.Name == "CubeSize" then "Size" else "Skin"
+				local value = Curio.roll(dice, kind)
+				local was, skin = log.Size or 1, log.Variant
+				local size, variant = Curio.apply(kind, value, was, skin)
+				log.Skin = log.Skin or skin
+				log.Size, log.Variant = size, variant
+				if variant ~= skin and Runs.own(player, log.Name, variant) then
+					table.insert(run.New, { log.Name, variant })
+				end
+				Track.event(player, "Cube", if kind == "Size" then value else value + 10)
+				Tell.to(player, "Cube", key, k, kind, value, size, variant, size == was and variant == skin)
+				return
+			end
+		end
+	end)
 	Tell.onState(function(player, data)
 		local run = live[player]
 		if not run or type(data) ~= "table" then
@@ -492,8 +528,8 @@ function Runs.start()
 		if not s then
 			return
 		end
-		local clean = table.create(17, 0)
-		for index = 1, 17 do
+		local clean = table.create(18, 0)
+		for index = 1, 18 do
 			local value = if index > 12 then data[index] or 0 else data[index]
 			if type(value) ~= "number" or value ~= value then
 				return

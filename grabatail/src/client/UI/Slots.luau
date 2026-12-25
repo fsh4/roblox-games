@@ -72,7 +72,7 @@ function Slots.live(sim: any)
 	local swap = 0
 	if wait and #cart >= sim.Room then
 		local least = Cart.least(cart)
-		if Cart.worth(mount.Name, mount.Variant) > cart[least].Worth then
+		if Cart.worth(mount.Name, mount.Variant, mount.Size) > cart[least].Worth then
 			swap = least
 		end
 	end

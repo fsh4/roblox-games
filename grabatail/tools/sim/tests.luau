@@ -14,7 +14,7 @@ check("character stands in the hub", a.Character and not a.Character.HumanoidRoo
 check("leaderstats", a.leaderstats.Best.Value == 0 and a.leaderstats["Coins/s"].Value == 0)
 
 local junk = { 0 / 0, -1, 1e300, "x", "", true, {}, { 1, 2 }, { a = 1 }, 2.5, string.rep("z", 5000), 99 }
-for _, name in { "Start", "Grab", "Step", "Over", "End", "Home", "Follow", "Throw", "Buy", "Wear", "Gift", "Set", "Boards", "Slot", "Place", "Best", "Sell", "SellBarn", "Pens", "Train", "Rep", "Bar", "Quest", "Rebirth", "Album", "Goal", "Learn", "Code", "TradeAsk", "TradeYes", "TradePut", "TradeReady", "TradeStop", "Pop", "AdminDoor", "Nope" } do
+for _, name in { "Start", "Grab", "Step", "Over", "End", "Home", "Follow", "Throw", "Buy", "Wear", "Gift", "Set", "Boards", "Slot", "Place", "Best", "Sell", "SellBarn", "Pens", "Train", "Rep", "Bar", "Quest", "Rebirth", "Album", "Goal", "Learn", "Code", "TradeAsk", "TradeYes", "TradePut", "TradeReady", "TradeStop", "Pop", "AdminDoor", "Cube", "Nope" } do
 	for i, value in junk do
 		if name ~= "Gift" and not (name == "Start" and value == 1) then
 			send(a, name, value, junk[(i % #junk) + 1], junk[(i + 3) % #junk + 1])
@@ -195,10 +195,13 @@ local b, lb, pb = Suite.arrive(12, "Ben")
 state(a, row(300, { [13] = string.rep("x", 9000) }))
 World.run(0.3)
 check("text in the trailer numbers is not passed on", lb.State == nil or lb.State[2][1] ~= 300)
-state(a, row(400, { [13] = 21, [14] = 0, [15] = 0, [16] = 50, [17] = 22, [18] = string.rep("x", 9000) }))
+state(a, row(350, { [13] = 21, [14] = 0, [15] = 0, [16] = 50, [17] = 22, [18] = string.rep("x", 9000) }))
+World.run(0.3)
+check("text as the size is not passed on", lb.State == nil or lb.State[2][1] ~= 350)
+state(a, row(400, { [13] = 21, [14] = 0, [15] = 0, [16] = 50, [17] = 22, [18] = 3, [19] = string.rep("x", 9000) }))
 World.run(0.3)
 check("others see the rider", lb.State and lb.State[1] == 11 and lb.State[2][1] == 400)
-check("only seventeen numbers are passed on", lb.State and #lb.State[2] == 17 and lb.State[2][13] == 21 and lb.State[2][17] == 22, lb.State and #lb.State[2])
+check("only eighteen numbers are passed on", lb.State and #lb.State[2] == 18 and lb.State[2][13] == 21 and lb.State[2][17] == 22 and lb.State[2][18] == 3, lb.State and #lb.State[2])
 act(b, "Follow", 11)
 check("co-op is closed for now", Runs.Live[b] == nil)
 Suite.shared("Crew").Open = true

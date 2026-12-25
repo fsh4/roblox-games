@@ -4,6 +4,7 @@ local Pure = require("./pure")
 local shared = Pure.load()
 Play.shared = shared
 local Sim, Road, Herd, Grip, Worlds, Animals, Config = shared("Sim"), shared("Road"), shared("Herd"), shared("Grip"), shared("Worlds"), shared("Animals"), shared("Config")
+local Curio = shared("Curio")
 
 function Play.run(seed, skill, profile, start, first)
 	local road = Road.new(seed)
@@ -17,6 +18,7 @@ function Play.run(seed, skill, profile, start, first)
 	local why
 	local firstLeap
 	local seen, looks = 0, 0
+	local rolls = {}
 	while sim.Clock < 900 do
 		react -= dt
 		if react <= 0 then
@@ -72,8 +74,20 @@ function Play.run(seed, skill, profile, start, first)
 		end
 		for _, event in sim.Events do
 			if event[1] == "Over" then why = event[2] end
+			if event[1] == "Cube" then
+				local kind = if event[2].Name == "CubeSize" then "Size" else "Skin"
+				rolls[#rolls + 1] = { At = sim.Clock + 2.2, K = event[3].K, Kind = kind, Mount = event[3], Value = Curio.roll(rng, kind) }
+			end
 		end
 		table.clear(sim.Events)
+		for index = #rolls, 1, -1 do
+			local r = rolls[index]
+			if sim.Clock >= r.At then
+				table.remove(rolls, index)
+				local size, variant = Curio.apply(r.Kind, r.Value, r.Mount.Size, r.Mount.Variant)
+				sim:grow(r.K, size, variant, size == r.Mount.Size and variant == r.Mount.Variant)
+			end
+		end
 		if sim.Phase == "Over" and sim.T > 0.5 then break end
 	end
 	return sim, why, seen / looks

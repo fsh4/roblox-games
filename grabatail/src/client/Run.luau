@@ -43,6 +43,8 @@ local Aura = require(script.Parent.Aura)
 local Audio = require(script.Parent.Sound)
 local Spray = require(script.Parent.Spray)
 local Wilds = require(script.Parent.Wilds)
+local Bandit = require(script.Parent.Bandit)
+local Curios = require(script.Parent.Curios)
 local Spare = require(script.Parent.Spare)
 local Store = require(script.Parent.Store)
 local Hud = require(script.Parent.UI.Hud)
@@ -156,6 +158,8 @@ local function release()
 	end
 	table.clear(rung)
 	Wilds.clear()
+	Curios.clear()
+	Bandit.clear()
 	Hide.clear()
 	Others.Mine = nil
 	Marks.hide()
@@ -174,7 +178,7 @@ end
 local function take(mount: Sim.Mount, given: Beast.Beast?): Beast.Beast
 	local beast = given or herd[mount]
 	if not beast then
-		beast = Beast.new(mount.Name, mount.Variant, folder)
+		beast = Beast.new(mount.Name, mount.Variant, folder, mount.Scale)
 	end
 	herd[mount] = beast :: Beast.Beast
 	return beast :: Beast.Beast
@@ -370,10 +374,6 @@ local function handle(self: Sim.Sim, event: { any })
 			if at then
 				Fx.burst("Coin", at.Position, 5)
 			end
-		elseif a.Kind == "Honey" then
-			Audio.play("Honey")
-			Fx.burst("Star", here + Vector3.new(0, 1, 0), 10, "ffc23c")
-			Hud.word("Sticky hands!", "ffc23c", 1)
 		elseif a.Kind == "Hitch" then
 			Audio.play("Hitch")
 			Audio.play("Hello", 1.2 + math.random() * 0.25, 0.7)
@@ -392,8 +392,9 @@ local function handle(self: Sim.Sim, event: { any })
 		Fx.debris(spot, { Worlds.List[self.World].Color, "c9b48f", "8a6a4c" }, 12, Vector3.new(0, 6, -self.VS * 0.7))
 		Fx.burst("Dust", spot, 12, Worlds.List[self.World].Dust)
 		if kind == "Smash" then
-			Audio.play("Smash")
-			Fx.shake(0.35)
+			local mad = Curios.smash(self)
+			Audio.play("Smash", 1, if mad then 0.7 else 1)
+			Fx.shake(if mad then 0.22 else 0.35)
 		else
 			Audio.play("Bonk")
 			Fx.shake(0.75)
@@ -478,7 +479,8 @@ local function handle(self: Sim.Sim, event: { any })
 		Audio.play("Power")
 		Fx.burst("Star", here + Vector3.new(0, 1, 0), 14, word.Color)
 		Flair.wave(floor, word.Color, 26)
-		Hud.word(word.Text, word.Color, 2)
+	elseif kind == "Cube" then
+		Curios.take(self, a, b, getRoad())
 	elseif kind == "Chest" then
 		RoadView.take(a.Key)
 		local spot = getRoad():point(a.S, a.U, 3)
@@ -506,7 +508,7 @@ local function handle(self: Sim.Sim, event: { any })
 			herd[a] = nil
 			beast:free()
 		end
-	else
+	elseif not Bandit.event(self, kind, a, b, getRoad()) then
 		Wilds.event(self, kind, a, b, here)
 	end
 end
@@ -519,9 +521,10 @@ local function lead(): (Vector3, Vector3, number)
 	local ahead = if mount then mount.S else self.S + 14
 	local u = if mount then self.U * 0.45 + mount.U * 0.4 else self.U * 0.85
 	local gap = ahead - self.S
-	local high = 14.5 + tall * 0.44 + gap * 0.1
-	local eye = r:point(self.S - 24 - gap * 0.2, u * 0.86, high + self.Y * 0.45)
-	local aim = r:point(ahead + 8, u * 0.74, 0.6 + tall * 0.2 + self.Y * 0.4)
+	local giant = if mount then tall * (1 - 1 / mount.Scale) else 0
+	local high = 14.5 + tall * 0.44 + gap * 0.1 + giant * 0.85
+	local eye = r:point(self.S - 24 - gap * 0.2 - giant * 0.5, u * 0.86, high + self.Y * 0.45)
+	local aim = r:point(ahead + 8 + giant * 0.6, u * 0.74, 0.6 + tall * 0.2 + self.Y * 0.4)
 	local fov = 73 + math.clamp(self.VS / 100, 0, 1) * 10 + (if self.Phase == "Leap" then 6 elseif self.Boost > 0 then 5 + self.Power * 9 else 0)
 	return eye, aim, fov
 end
@@ -572,6 +575,7 @@ local function finish()
 		return
 	end
 	ended = true
+	Curios.clear()
 	local self = sim :: Sim.Sim
 	local keys = {}
 	for _, cargo in self.Cart do
@@ -712,6 +716,7 @@ local function step(dt: number)
 	local sight = after + Vector3.new(0, 2, 0) - eye
 	local far = math.max(sight.Magnitude, 1)
 	local made = 0
+	Guard.run("Curios", Curios.step, self, r, herd, dt)
 	for _, mount in self.Herd do
 		local beast = herd[mount]
 		local gone = mount.Tame and mount.Free and aboard(self, mount.K)
@@ -823,6 +828,7 @@ local function step(dt: number)
 	Guard.run("Others.step", Others.step, r, self.S, dt)
 	Hide.step(self.S, moving)
 	Guard.run("Wilds", Wilds.step, self, r, moving)
+	Guard.run("Bandit", Bandit.step, self, r, moving)
 	Marks.step(moving)
 	Fx.step(moving)
 	Spray.step(moving)
@@ -845,7 +851,7 @@ local function step(dt: number)
 		end
 		packet = {
 			math.round(self.S * 100) / 100, math.round(self.U * 100) / 100, math.round(self.Y * 100) / 100, table.find(Others.Phases, shown) or 2, Animals.Index[last.Name], last.Variant,
-			math.round(last.S * 100) / 100, math.round(last.U * 100) / 100, math.round(last.Y * 100) / 100, if m and m.Mad then 1 else 0, math.round(self.LeapT * 100) / 100, #self.Hitch, codes[1], codes[2], codes[3], math.round(math.clamp(self.Grip / self.Max, 0, 1) * 100), codes[4],
+			math.round(last.S * 100) / 100, math.round(last.U * 100) / 100, math.round(last.Y * 100) / 100, if m and m.Mad then 1 else 0, math.round(self.LeapT * 100) / 100, #self.Hitch, codes[1], codes[2], codes[3], math.round(math.clamp(self.Grip / self.Max, 0, 1) * 100), codes[4], last.Size,
 		}
 		Net.state(packet)
 	end
@@ -1220,6 +1226,19 @@ function Run.start()
 		if sim and sim.Phase == "Over" and not ended then
 			finish()
 		end
+	end)
+	Curios.Swap = function(mount, made)
+		local old = herd[mount]
+		take(mount, made)
+		if rider and rider.Beast == old then
+			rider:mount(made)
+		end
+		if old then
+			old:free()
+		end
+	end
+	Curios.start(function()
+		return if Run.State == "Run" and not ended then sim else nil, getRoad(), herd
 	end)
 	Net.on("Revive", function()
 		if sim and sim.Phase == "Over" and not ended then

@@ -1,8 +1,9 @@
 --!strict
 local Animals = require(script.Parent.Animals)
+local Catch = require(script.Parent.Catch)
 local Config = require(script.Parent.Config)
 
-export type Cargo = { K: number, Name: string, Variant: number, World: number, Worth: number, Sure: boolean? }
+export type Cargo = { K: number, Name: string, Variant: number, World: number, Worth: number, Sure: boolean?, Size: number }
 
 local Cart = {}
 
@@ -20,12 +21,12 @@ function Cart.room(top: number, big: boolean?): number
 	return math.max(1, room)
 end
 
-function Cart.worth(name: string, variant: number): number
-	return Animals.ByName[name].Income * Animals.Variants[variant].Pay
+function Cart.worth(name: string, variant: number, size: number?): number
+	return Animals.ByName[name].Income * Animals.Variants[variant].Pay * Catch.Sizes[size or 1].Pay
 end
 
-function Cart.cargo(k: number, name: string, variant: number, world: number): Cargo
-	return { K = k, Name = name, Variant = variant, World = world, Worth = Cart.worth(name, variant) }
+function Cart.cargo(k: number, name: string, variant: number, world: number, size: number?): Cargo
+	return { K = k, Name = name, Variant = variant, World = world, Size = size or 1, Worth = Cart.worth(name, variant, size) }
 end
 
 function Cart.least(list: { Cargo }): number

@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Config = require(Shared.Config)
+local Curio = require(Shared.Curio)
 local Road = require(Shared.Road)
 local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
@@ -18,7 +19,7 @@ local PHASES = { "Wake", "Drag", "Leap", "Tumble", "Over", "Aim" }
 Others.Phases = PHASES
 
 type Sample = { T: number, D: { number } }
-type Row = { Rider: Rider.Rider, List: { Sample }, Shift: number?, Name: string, Variant: number, Home: CFrame?, Shown: { number }, From: number? }
+type Row = { Rider: Rider.Rider, List: { Sample }, Shift: number?, Name: string, Variant: number, Size: number, Home: CFrame?, Shown: { number }, From: number? }
 local rows: { [number]: Row } = {}
 Others.Guests = {} :: { [number]: { number } }
 Others.Mine = nil :: Rider.Rider?
@@ -33,7 +34,7 @@ local function row(id: number): Row
 	if not found then
 		local player = Players:GetPlayerByUserId(id)
 		local character = player and player.Character
-		found = { Rider = Rider.new(folder), List = {}, Name = "", Variant = 0, Home = if character then character:GetPivot() else nil, Shown = {} }
+		found = { Rider = Rider.new(folder), List = {}, Name = "", Variant = 0, Size = 1, Home = if character then character:GetPivot() else nil, Shown = {} }
 		rows[id] = found
 	end
 	return found
@@ -179,6 +180,7 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 			local phase = PHASES[y[4]] or "Drag"
 			local info = Animals.List[y[5]]
 			local variant = y[6]
+			local size = math.clamp(y[18] or 1, 1, 5)
 			local s = mix(1)
 			if #list == 1 or now > list[#list].T then
 				s += math.min(now - list[#list].T, 0.4) * (if #list > 1 then (y[1] - list[#list - 1].D[1]) / math.max(b.T - list[#list - 1].T, 0.05) else 0)
@@ -191,13 +193,13 @@ function Others.step(road: Road.Road, focus: number, dt: number)
 			local shift = lane(id, s - (r.From :: number))
 			local mount = nil
 			if near and info and (phase == "Wake" or phase == "Drag") then
-				if r.Name ~= info.Name or r.Variant ~= variant or not r.Rider.Beast then
+				if r.Name ~= info.Name or r.Variant ~= variant or r.Size ~= size or not r.Rider.Beast then
 					local old = r.Rider.Beast
-					r.Rider:mount(Beast.new(info.Name, variant, folder))
+					r.Rider:mount(Beast.new(info.Name, variant, folder, Curio.of(info.Name, size)))
 					if old then
 						old:free()
 					end
-					r.Name, r.Variant = info.Name, variant
+					r.Name, r.Variant, r.Size = info.Name, variant, size
 				end
 				local ms = if x[5] == y[5] and x[4] == y[4] then mix(7) else y[7]
 				mount = { S = ms + (s - mix(1)), U = mix(8) + shift, Y = mix(9), V = speed, VU = 0, Mad = y[10] > 0, Name = info.Name, Variant = variant, Hot = 0 }

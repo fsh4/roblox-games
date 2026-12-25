@@ -4,6 +4,7 @@ local Buck = require(script.Parent.Buck)
 local Cart = require(script.Parent.Cart)
 local Catch = require(script.Parent.Catch)
 local Config = require(script.Parent.Config)
+local Curio = require(script.Parent.Curio)
 local Gloves = require(script.Parent.Gloves)
 local Grip = require(script.Parent.Grip)
 local Herd = require(script.Parent.Herd)
@@ -11,6 +12,7 @@ local Rigs = require(script.Parent.Data.AnimalRigs) :: { [string]: any }
 local Road = require(script.Parent.Road)
 local Stampede = require(script.Parent.Stampede)
 local Swing = require(script.Parent.Swing)
+local Thief = require(script.Parent.Thief)
 local Tricks = require(script.Parent.Tricks)
 local Util = require(script.Parent.Util)
 local Worlds = require(script.Parent.Worlds)
@@ -37,6 +39,10 @@ export type Mount = {
 	Hop: number,
 	World: number,
 	Hold: number,
+	Size: number,
+	Scale: number,
+	Goal: number,
+	Step: number,
 	Tame: boolean?,
 	Free: boolean?,
 	Rescue: boolean?,
@@ -65,16 +71,24 @@ Sim.__index = Sim
 local WAKE, BOLT = 0.5, 0.95
 local HANG = 6.6
 local RAMP, RISE = 58, 13
-local powersOf = { "Magnet", "Purse", "Helmet", "Balloon" }
+
+local function fit(mount: Mount, scale: number)
+	local rig = Rigs[mount.Name]
+	local body = rig.parts.Body
+	mount.Scale = scale
+	mount.Rear = rig.marks.TailPivot.Z * scale
+	mount.Front = body.size.Z / 2 * scale + 2
+	mount.Tall = (body.pivot.Y + body.centre.Y + body.size.Y / 2) * scale
+end
 
 function Sim.mount(k: number, name: string, variant: number, s: number, u: number, world: number): Mount
 	local info = Animals.ByName[name]
-	local rig = Rigs[name]
-	local body = rig.parts.Body
-	return {
+	local mount: Mount = {
 		K = k, Name = name, Variant = variant, Info = info, S = s, U = u, V = 0, VU = 0, Y = 0, Age = 0, Mad = false, Warned = false, Close = 12, Lane = u, Beat = k * 1.7,
-		Rear = rig.marks.TailPivot.Z, Front = body.size.Z / 2 + 2, Tall = body.pivot.Y + body.centre.Y + body.size.Y / 2, Hop = 0, World = world, Hold = Cart.hold(name, variant),
+		Rear = 0, Front = 0, Tall = 0, Hop = 0, World = world, Hold = Cart.hold(name, variant), Size = 1, Scale = 1, Goal = 1, Step = 0,
 	}
+	fit(mount, 1)
+	return mount
 end
 
 function Sim.new(o: Options)
@@ -166,7 +180,14 @@ function Sim.new(o: Options)
 		Rise = false,
 		Risen = false,
 		Extra = 1,
+		Cubed = 0,
+		Looted = 0,
+		Dice = Random.new(o.Seed * 13 + 5),
+		Thief = nil :: Thief.Thief?,
+		ThiefAt = 0,
+		Drops = {} :: { Thief.Drop },
 	}, Sim)
+	self.ThiefAt = Thief.next(self.Dice, o.Start, true)
 	self:fill()
 	return self
 end
@@ -297,7 +318,7 @@ end
 
 function Sim.tame(self: Sim, mount: Mount)
 	mount.Tame = true
-	local cargo = Cart.cargo(mount.K, mount.Name, mount.Variant, mount.World)
+	local cargo = Cart.cargo(mount.K, mount.Name, mount.Variant, mount.World, mount.Size)
 	table.insert(self.Cart, cargo)
 	cargo.Sure = if mount.Nap then true else nil
 	local lost
@@ -412,16 +433,90 @@ end
 
 function Sim.chest(self: Sim, item: Road.Item)
 	local dice = item.Who or 1
-	if dice <= 450 then
+	if dice <= 620 then
 		self:pay(30, "Chest")
 		self:emit("Chest", item, "Coins")
-	elseif dice <= 700 then
+	else
 		self:heal(1)
 		self:emit("Chest", item, "Grip")
-	else
-		self:pay(12, "Chest")
-		self:emit("Chest", item, powersOf[dice % #powersOf + 1])
-		self:power(powersOf[dice % #powersOf + 1])
+	end
+end
+
+function Sim.grow(self: Sim, k: number, size: number, variant: number, same: boolean): Mount?
+	local found = if self.Mount and self.Mount.K == k then self.Mount else nil
+	for _, other in self.Herd do
+		if other.K == k and not other.Nap then
+			found = found or other
+		end
+	end
+	for _, cargo in self.Cart do
+		if cargo.K == k then
+			cargo.Size, cargo.Variant = size, variant
+			cargo.Worth = Cart.worth(cargo.Name, variant, size)
+		end
+	end
+	if found and not Grip.owns(self.Tails, found.Name, variant) then
+		self.Tails[found.Name] = bit32.bor(self.Tails[found.Name] or 0, bit32.lshift(1, variant - 1))
+		self.New += 1
+	end
+	if found then
+		found.Size, found.Variant = size, variant
+		found.Goal = Curio.of(found.Name, size)
+		found.Step = math.max(found.Goal - found.Scale, 0) / Curio.Grow
+		if found ~= self.Mount then
+			fit(found, found.Goal)
+		elseif self.Phase == "Drag" then
+			found.Mad, found.Warned, found.Age = false, false, math.min(found.Age, found.Info.Patience * 0.4)
+			self.Buck, self.BuckWait = 0, math.max(self.BuckWait, Buck.Rest)
+			if same then
+				self:pay(Curio.Same, "Cube")
+			end
+			self.Rush = true
+			self.Power, self.BoostMax, self.Boost = Curio.Fast, Curio.Rage, Curio.Rage
+		end
+	end
+	return found
+end
+
+local function thief(self: Sim, dt: number)
+	for index = #self.Drops, 1, -1 do
+		local drop = self.Drops[index]
+		drop.Age += dt
+		if drop.S < self.S - 12 then
+			table.remove(self.Drops, index)
+		end
+	end
+	local now = self.Thief
+	local mount = self.Mount
+	if not now then
+		if self.S > self.ThiefAt and mount and self.Phase == "Drag" and self.Boost <= 0 and self.Cool == 0 and not self.Luck.First then
+			local made = Thief.new(self.Dice, mount.S + Thief.Ahead, mount.U)
+			made.V = mount.V
+			self.Thief = made
+			self:emit("Thief", made)
+		end
+		return
+	end
+	local nose = if mount then mount.S + mount.Front else self.S + 24
+	local gap = now.S - nose
+	local drop = Thief.run(now, self.Dice, if mount then mount.V else self.Flow, gap, dt)
+	if drop and #self.Drops < 26 then
+		table.insert(self.Drops, drop)
+	end
+	local gone = now.Age > Thief.Life or gap < -9 or self.Phase == "Tumble" or self.Phase == "Over"
+	if mount and gap < 2.5 and gap > -9 and math.abs(now.U - mount.U) < 5.5 + 1.5 * mount.Scale and mount.Y < 7 then
+		self.Looted += 1
+		self:heal(Thief.Heal)
+		local before = self.Coins
+		self:pay(Thief.Pay, "Thief")
+		self:emit("Loot", now, self.Coins - before)
+		gone = true
+	elseif gone then
+		self:emit("Dig", now)
+	end
+	if gone then
+		self.Thief = nil
+		self.ThiefAt = Thief.next(self.Dice, self.S)
 	end
 end
 
@@ -697,31 +792,40 @@ end
 
 function Sim.touch(self: Sim, before: number, mountBefore: number?)
 	local mount = self.Mount
-	local mighty = self.Max > Grip.need(self.S) * Config.Power.Smash
+	local big = mount ~= nil and mount.Size >= Curio.Smash
+	local mighty = big or self.Max > Grip.need(self.S) * Config.Power.Smash
+	for index = #self.Drops, 1, -1 do
+		local drop = self.Drops[index]
+		if mount and drop.S < mount.S + 2 and math.abs(drop.U - mount.U) < 5 + 1.5 * mount.Scale or drop.S < self.S + 2 and math.abs(drop.U - self.U) < 5 then
+			table.remove(self.Drops, index)
+			self.Count += 1
+			self:pay(1, "Coin")
+			self:emit("Drop", drop)
+		end
+	end
 	local first = math.floor((math.min(before, self.S) - 6) / Road.Length)
 	local last = math.floor(((if mount then mount.S else self.S) + 30) / Road.Length)
 	for index = math.max(first, 0), last do
 		for _, item in self.Road:items(index) do
 			if not self.Taken[item.Key] then
-				if item.Kind == "Coin" or item.Kind == "Honey" or item.Kind == "Hitch" or item.Kind == "Power" or item.Kind == "Chest" then
+				if item.Kind == "Coin" or item.Kind == "Hitch" or item.Kind == "Chest" or item.Kind == "Cube" then
 					local pull = item.Kind == "Coin" and self.Magnet > 0
-					local wide = if pull then Config.Powers.Reach elseif item.Kind == "Coin" then 4.6 elseif item.Kind == "Chest" then 7 else 5.6
+					local wide = if pull then Config.Powers.Reach elseif item.Kind == "Coin" then 4.6 elseif item.Kind == "Chest" or item.Kind == "Cube" then 7 else 5.6
 					local near = item.S > before - 3 and item.S <= self.S + 3 and math.abs(item.U - self.U) < wide and (pull or math.abs(item.Y - self.Y) < 7)
 					local front = mount and mountBefore and item.Kind ~= "Hitch" and item.S > mountBefore - 3 and item.S <= mount.S + 3 and math.abs(item.U - mount.U) < wide and math.abs(item.Y - mount.Y) < 7
-					if (near or front) and self.Phase ~= "Leap" then
+					if (near or front) and self.Phase ~= "Leap" and (item.Kind ~= "Cube" or (mount and self.Phase == "Drag")) then
 						self.Taken[item.Key] = true
 						if item.Kind == "Coin" then
 							self.Count += 1
 							self:pay(1, "Coin")
 							self:emit("Take", item)
-						elseif item.Kind == "Honey" then
-							self:heal(Config.Grip.Honey)
-							self:emit("Take", item)
-						elseif item.Kind == "Power" then
-							self:emit("Take", item)
-							self:power(item.Name :: string)
 						elseif item.Kind == "Chest" then
 							self:chest(item)
+						elseif item.Kind == "Cube" then
+							self.Cubed += 1
+							self.ThiefAt = math.max(self.ThiefAt, item.S + 300)
+							self:heal(Curio.Heal)
+							self:emit("Cube", item, mount)
 						elseif mount and #self.Hitch < 24 then
 							table.insert(self.Hitch, item.Who :: number)
 							self.Longest = math.max(self.Longest, #self.Hitch)
@@ -914,6 +1018,11 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		local agile = 33 * (if info.Drift then 0.95 else 1)
 		m.VU = Util.approach(m.VU, steer * agile, if info.Drift then 3.2 else 9, dt)
 		m.Beat += dt
+		if m.Scale < m.Goal then
+			local rear = m.Rear
+			fit(m, math.min(m.Goal, m.Scale + m.Step * dt))
+			m.S += m.Rear - rear
+		end
 		local sway = (info.Sway or 0) * math.sin(m.Beat * 2.6) + (if m.Mad then 9 * math.sin(m.Beat * 5.2) else 0) + self:push(m.S)
 		local from = m.S
 		m.U = math.clamp(m.U + (m.VU + sway) * dt, -Config.Half, Config.Half)
@@ -1046,6 +1155,7 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		self:aim()
 	end
 	self:herd(dt)
+	thief(self, dt)
 	local gate = self.Top // Config.Gate
 	self.Top = math.max(self.Top, self.S)
 	if self.Top // Config.Gate > gate then
