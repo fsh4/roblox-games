@@ -65,6 +65,7 @@ local function part(name: string, scale: number?): MeshPart
 	return item
 end
 
+local CROWN = 0.8
 local function moving()
 	local row = Lobby.spot("Windmill")
 	local mill, size = base(row), row[6]
@@ -89,6 +90,14 @@ local function moving()
 	if ARMED then
 		table.insert(spin, { Part = part("Cannon_Barrel", GUN[6]), Step = function()
 			return Lobby.barrel() * CFrame.new(Models.Infos.Cannon_Barrel.centre * GUN[6])
+		end })
+	end
+	for index, name in { "TopHand", "TopCoin" } do
+		local shop = Lobby.spot(if index == 1 then "ShopGloves" else "ShopTrade")
+		local k = shop[6]
+		local top, middle = base(shop) * CFrame.new(Vector3.new(0, 30.5, -5) * k), CFrame.new(Models.Infos[name].centre * k * CROWN)
+		table.insert(spin, { Part = part(name, k * CROWN), Step = function(t: number)
+			return if index == 1 then top * CFrame.Angles(0, 0, math.sin(t * 2.2) * 0.14) * middle else top * CFrame.Angles(0, t * 0.9, 0) * middle
 		end })
 	end
 	local air = Models.Infos.Balloon
@@ -159,7 +168,7 @@ local function people()
 		local place, k = base(shop), shop[6]
 		local beast = Beast.new(row[2], 1, folder, Fit.scale(row[2], 12 * k, 10.4 * k, 12 * k))
 		beast:face("Idle")
-		table.insert(keepers, { Beast = beast, At = place * CFrame.new(0, 0.8 * k, 1.4 * k), Wave = 0 })
+		table.insert(keepers, { Beast = beast, At = place * CFrame.new(0, k, 1.4 * k), Wave = 0 })
 	end
 end
 
@@ -206,8 +215,6 @@ function Lobby.start()
 	weather()
 	Water.start(folder)
 	people()
-	title("ShopGloves", 34.5, "Gloves", "Better grip and luck", Theme.Paint.Pink.Top)
-	title("ShopTrade", 35.5, "Trader", "Sell your animals", Theme.Paint.Blue.Top)
 	if ARMED then
 		Lobby.Cannon = title("Cannon", 16, "Ride Together", "", Theme.Gold)
 	end

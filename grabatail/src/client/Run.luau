@@ -113,6 +113,7 @@ Run.Full = nil :: ((boolean) -> boolean)?
 
 local function state(name: string)
 	Run.State = name
+	Fx.Road = name == "Run" or name == "Follow"
 	Store.Running = name ~= "Hub"
 	for _, fn in Run.Changed do
 		task.spawn(fn, name)
@@ -219,7 +220,13 @@ local WORDS: { [string]: { Touch: string, Pad: string, Keys: string, Time: numbe
 	Home = { Touch = "Tap <y>Home</y> to bring them to your <g>pen</g>!", Pad = "Press <y>Y</y> to bring them to your <g>pen</g>!", Keys = "Press <y>H</y> to bring them to your <g>pen</g>!", Time = 6 },
 }
 
+local QUIET = 2
+local covered = false
+
 local function hint(kind: string)
+	if Keep.On then
+		return
+	end
 	local row = WORDS[kind]
 	Hud.hint(if Input.Kind == "Touch" then row.Touch elseif Input.Kind == "Pad" then row.Pad else row.Keys, row.Time, kind == "Aim")
 	Hud.named(kind)
@@ -337,7 +344,9 @@ local function handle(self: Sim.Sim, event: { any })
 			stop = 0.04
 		end
 		cry(a.Name, 1.3)
-		Wilds.learn(a)
+		if Store.Profile.Runs >= QUIET then
+			Wilds.learn(a)
+		end
 		if self.Phase ~= "Over" and Cutscene.has(a.Name) then
 			splash(a)
 		end
@@ -357,7 +366,9 @@ local function handle(self: Sim.Sim, event: { any })
 		end
 		if info.New then
 			Audio.play("New")
-			Hud.tail(a.Name, a.Variant)
+			if Store.Profile.Runs >= QUIET then
+				Hud.tail(a.Name, a.Variant)
+			end
 			if a.Variant == 1 then
 				Fx.burst("Star", here + Vector3.new(0, 3, 0), 24, Animals.Variants[a.Variant].Color)
 			end
@@ -423,7 +434,7 @@ local function handle(self: Sim.Sim, event: { any })
 	elseif kind == "Smash" or kind == "Bonk" then
 		local at = RoadView.take(a.Key)
 		local spot = getRoad():point(a.S, a.U, 2)
-		Fx.debris(spot, { Worlds.List[self.World].Color, "c9b48f", "8a6a4c" }, 12, Vector3.new(0, 6, -self.VS * 0.7))
+		Fx.debris(spot, { Worlds.List[self.World].Color, "c9b48f", "8a6a4c" }, 6, Vector3.new(0, 4, -self.VS))
 		Fx.burst("Dust", spot, 12, Worlds.List[self.World].Dust)
 		if kind == "Smash" then
 			local mad = Curios.smash(self)
@@ -457,7 +468,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Hud.word("Home safe!", "8dff3a", 5, 1.5)
 		Fx.burst("Star", here + Vector3.new(0, 3, 0), 26, "8dff3a")
 		Fx.burst("Heart", here + Vector3.new(0, 4, 0), 8)
-		Fx.burst("Confetti", here + Vector3.new(0, 7, 0), 48)
+		Fx.burst("Confetti", here + Vector3.new(0, 7, 0), 24)
 		Flair.wave(floor, "8dff3a", 44, 0.7)
 		Input.enable(false)
 	elseif kind == "Over" then
@@ -519,9 +530,9 @@ local function handle(self: Sim.Sim, event: { any })
 		RoadView.take(a.Key)
 		local spot = getRoad():point(a.S, a.U, 3)
 		Audio.play("Chest")
-		Fx.debris(spot, { "2fbf3a", "ffc928", "fff0a0" }, 14, Vector3.new(0, 10, -self.VS * 0.8))
+		Fx.debris(spot, { "2fbf3a", "ffc928", "fff0a0" }, 6, Vector3.new(0, 6, -self.VS))
 		Fx.burst("Star", spot, 22, "ffd84a")
-		Fx.burst("Confetti", spot + Vector3.new(0, 3, 0), 30)
+		Fx.burst("Confetti", spot + Vector3.new(0, 3, 0), 12)
 		Fx.shake(0.3)
 		if b == "Coins" then
 			Audio.play("Coins")
@@ -533,7 +544,7 @@ local function handle(self: Sim.Sim, event: { any })
 		RoadView.take(a.Key)
 		local spot = getRoad():point(a.S, a.U, 2)
 		Audio.play("Bonk", 1.25, 0.8)
-		Fx.debris(spot, { Worlds.List[self.World].Color, "3fc4ff", "1b6fe0" }, 12, Vector3.new(0, 6, -self.VS * 0.7))
+		Fx.debris(spot, { Worlds.List[self.World].Color, "3fc4ff", "1b6fe0" }, 6, Vector3.new(0, 4, -self.VS))
 		Fx.shake(0.5)
 		Hud.word("Helmet saved you!", "7ad3ff", 3)
 	elseif kind == "Gone" then
@@ -677,8 +688,8 @@ local function record(self: Sim.Sim)
 		broke = true
 		local r = getRoad()
 		Audio.play("New")
-		Fx.burst("Confetti", r:point(self.S + 14, -20, 9), 40)
-		Fx.burst("Confetti", r:point(self.S + 14, 20, 9), 40)
+		Fx.burst("Confetti", r:point(self.S + 14, -24, 9), 30)
+		Fx.burst("Confetti", r:point(self.S + 14, 24, 9), 30)
 		Hud.word("New record!", "ffcf2e", 4, 1.4)
 	end
 end
@@ -744,6 +755,10 @@ local function step(dt: number)
 		end
 	end
 	Keep.step(self, Store.Profile.Runs, dt, Hud.under())
+	if Keep.On and not covered then
+		Hud.hint("", 0)
+	end
+	covered = Keep.On
 	if lesson == 1 and Keep.On then
 		taught = false
 	elseif lesson == 1 and not taught and self.Phase == "Drag" then
@@ -778,7 +793,7 @@ local function step(dt: number)
 		falls += 1
 		want = 1
 	end
-	if lesson == 4 and self.Phase == "Drag" and self.Top - self.Start > Config.Home.Metres + 5 then
+	if lesson == 4 and not Keep.On and self.Phase == "Drag" and self.Top - self.Start > Config.Home.Metres + 5 then
 		lesson = 5
 		hint("Home")
 	end
@@ -825,7 +840,7 @@ local function step(dt: number)
 			local beside = (offset - sight / far * along).Magnitude
 			local wide = beast.Tall * 0.55 + 3
 			local between = along > -beast.Long * 0.6 and along < far - 3 and beside < wide
-			beast:fade(if beast:gap(eye) < 7 then 1 elseif between then 0.8 else 0, dt)
+			beast:fade(if beast:gap(eye) < (if mount.S < self.S - 3 then 16 else 7) then 1 elseif between then 0.8 else 0, dt)
 		end
 	end
 	local m = self.Mount

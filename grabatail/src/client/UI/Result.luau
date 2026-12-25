@@ -45,16 +45,18 @@ local function leave(fn: (() -> ())?)
 		end
 	end
 end
-local again = Kit.button(card, { W = 368, H = 168, Paint = "Lime", Text = "Go again", TextSize = 72, At = UDim2.new(1, -208, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Again", Radius = 24, Lip = 12, Line = 6, Shine = 3 }, function()
+local home = Kit.button(card, { W = 368, H = 168, Paint = "Lime", Text = "Back to pen", TextSize = 62, At = UDim2.new(1, -208, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Home", Radius = 24, Lip = 12, Line = 6, Shine = 3 }, function()
+	leave(Result.Home)
+end)
+local again = Kit.button(card, { W = 158, H = 168, Paint = "Blue", Text = "", Icon = "Home", IconSize = 104, IconAt = UDim2.fromScale(0.5, 0.38), At = UDim2.new(1, -30, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Again", Radius = 24, Lip = 12, Line = 6 }, function()
 	leave(function()
 		if Result.Again then
 			Result.Again(world)
 		end
 	end)
 end)
-Kit.button(card, { W = 158, H = 168, Paint = "Blue", Text = "", Icon = "Home", IconSize = 126, IconAt = UDim2.fromScale(0.5, 0.47), At = UDim2.new(1, -30, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Home", Radius = 24, Lip = 12, Line = 6 }, function()
-	leave(Result.Home)
-end)
+
+Kit.text(again.Root, { Text = "Again", Size = 40, At = UDim2.new(0.5, 0, 1, -34), Anchor = Vector2.new(0.5, 1), Box = UDim2.fromOffset(150, 44), Z = 9 })
 
 outside.Activated:Connect(function()
 	leave(Result.Home)
@@ -73,9 +75,6 @@ end
 
 function Result.show(data: any, index: number, guest: boolean)
 	world = index
-	if again.Label then
-		again.Label.Text = if guest then "My turn" else "Go again"
-	end
 	Kit.clear(tails)
 	for i, row in data.New do
 		if i <= 5 then
@@ -128,7 +127,7 @@ function Result.show(data: any, index: number, guest: boolean)
 		end
 	end)
 	if Input.Kind == "Pad" then
-		GuiService.SelectedObject = again.Root
+		GuiService.SelectedObject = home.Root
 	end
 end
 

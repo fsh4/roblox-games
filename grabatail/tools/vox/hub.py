@@ -24,7 +24,8 @@ GATES = dict(City=(-93, 25, 180), Savanna=(-120, 25, 180), Jungle=(-147, 25, 180
 GATE = .72
 SHOP = .74
 # walk-in frames in front of the counters: x, z, half width, half depth
-SPOTS = dict(Gloves=(-62, 46, 8, 5), Trade=(62, 46, 8, 5))
+SPOTS = dict(Gloves=(-56.5, 48.5, 8, 6), Trade=(56.5, 48.5, 8, 6))
+TURN = 20
 
 LAWN = ("41d01d", "36ba17")
 PATH = ("ffe2a0", "f9d68c")
@@ -158,7 +159,7 @@ def both(rows):
 
 # name, x, z, yaw degrees, scale[, y]; y comes from the ground
 PLACES = [
-    ("GateMeadow", 0, 6, 0, .85), ("ShopGloves", -62, 31, 180, SHOP), ("ShopTrade", 62, 31, 180, SHOP), *(("Zone", x, z, 0, 1) for x, z, _, _ in SPOTS.values()),
+    ("GateMeadow", 0, 6, 0, .85), ("ShopGloves", -62, 34, 180 + TURN, SHOP), ("ShopTrade", 62, 34, 180 - TURN, SHOP), *(("Zone", x, z, -math.copysign(TURN, x), 1) for x, z, _, _ in SPOTS.values()),
     ("Podium", -38, 70, 0, .62),
     ("LedgerBest", -209, 48, -90, .8), ("LedgerLuck", -209, 70, -90, .8), ("LedgerPen", -209, 92, -90, .8),
     ("Ferris", 116, 254, 12, 1.1),
@@ -375,6 +376,7 @@ if __name__ == "__main__":
     import props1
     import props2
     import props3
+    import stands
     import props4
     import props6
     import vox
@@ -387,6 +389,7 @@ if __name__ == "__main__":
     b = boxes(f)
     allp = dict(props1.ALL, **props2.ALL)
     allp.update(props3.ALL)
+    allp.update(stands.ALL)
     allp.update(props4.ALL)
     allp.update({k: v for k, v in props6.ALL.items() if k[:6] == 'Portal'})
     rows = layout(f)

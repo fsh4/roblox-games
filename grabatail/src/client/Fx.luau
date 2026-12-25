@@ -7,7 +7,9 @@ local Util = require(Shared.Util)
 local Assets = require(script.Parent.Assets)
 local Mover = require(script.Parent.Mover)
 
-local Fx = { Shake = 0, Kick = 0, Floor = 0 }
+local ROAD, CALM, SAFE = 0.45, 0.6, 18
+local HUGE = { Flare = true, Shock = true, Crescent = true }
+local Fx = { Shake = 0, Kick = 0, Floor = 0, Road = false }
 
 local holder = Instance.new("Part")
 holder.Name = "Fx"
@@ -95,6 +97,9 @@ local function emitter(name: string): Emitter
 end
 
 function Fx.burst(name: string, at: Vector3, count: number, color: string?, way: Vector3?)
+	if Fx.Road and HUGE[name] then
+		return
+	end
 	local spec = specs[name]
 	if spec.Many and not color then
 		for index, tone in spec.Many do
@@ -117,7 +122,11 @@ function Fx.burst(name: string, at: Vector3, count: number, color: string?, way:
 	item.Spot.CFrame = if way then CFrame.lookAlong(Vector3.zero, way, if math.abs(way.Unit.Y) > 0.98 then Vector3.zAxis else Vector3.yAxis) * CFrame.Angles(-math.pi / 2, 0, 0) else CFrame.identity
 	item.Spot.WorldPosition = at
 	item.Dust.Color = ColorSequence.new(Util.hex(color or spec.Color or "ffffff"))
-	item.Dust:Emit(count)
+	item.Dust:Emit(if Fx.Road then math.ceil(count * ROAD) else count)
+end
+
+function Fx.clear(at: Vector3): boolean
+	return not Fx.Road or (at - (Workspace.CurrentCamera :: Camera).CFrame.Position).Magnitude > SAFE
 end
 
 type Chip = { Part: BasePart, At: Vector3, V: Vector3, Spin: Vector3, Rot: CFrame, Life: number }
@@ -141,22 +150,23 @@ function Fx.debris(at: Vector3, colors: { string }, count: number, push: Vector3
 			part = made
 		end
 		local item = part :: BasePart
-		local size = math.random(7, 15) / 10
+		local size = math.random(7, 15) / (if Fx.Road then 17 else 10)
+		local side = math.random(10, 26) * (if index % 2 == 0 then 1 else -1)
 		item.Size = Vector3.new(size, size * 0.8, size)
 		item.Color = Util.hex(colors[(index - 1) % #colors + 1])
 		table.insert(chips, {
 			Part = item,
 			At = at + Vector3.new(math.random(-20, 20) / 10, math.random(5, 30) / 10, math.random(-10, 10) / 10),
-			V = push + Vector3.new(math.random(-26, 26), math.random(22, 52), math.random(-18, 18)),
+			V = push + (if Fx.Road then Vector3.new(side, math.random(14, 30), math.random(-16, 0)) else Vector3.new(math.random(-26, 26), math.random(22, 52), math.random(-18, 18))),
 			Spin = Vector3.new(math.random(-9, 9), math.random(-9, 9), math.random(-9, 9)),
 			Rot = CFrame.new(),
-			Life = 1.4,
+			Life = if Fx.Road then 0.7 else 1.4,
 		})
 	end
 end
 
 function Fx.shake(amount: number)
-	Fx.Shake = math.max(Fx.Shake, amount)
+	Fx.Shake = math.max(Fx.Shake, if Fx.Road then amount * CALM else amount)
 end
 
 function Fx.step(dt: number)
@@ -176,7 +186,7 @@ function Fx.step(dt: number)
 				chip.V = Vector3.new(chip.V.X * 0.6, -chip.V.Y * 0.4, chip.V.Z * 0.6)
 			end
 			chip.Rot *= CFrame.Angles(chip.Spin.X * dt, chip.Spin.Y * dt, chip.Spin.Z * dt)
-			Mover.put(chip.Part, CFrame.new(chip.At) * chip.Rot)
+			Mover.put(chip.Part, if Fx.clear(chip.At) then CFrame.new(chip.At) * chip.Rot else away)
 		end
 	end
 end

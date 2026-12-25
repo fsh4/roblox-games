@@ -105,7 +105,7 @@ local list: { Lesson } = {
 		end,
 		Aim = function(profile: any): Say
 			local pet = profile.Pets[#profile.Pets]
-			return { Text = "Your <p>" .. (if pet then Animals.ByName[pet.Name].Show else "pet") .. "</p> lives in your pen and earns <y>coins</y>!", Point = { Item = Menu.find("Coins"), Side = true } }
+			return { Text = "Your <p>" .. (if pet then Animals.ByName[pet.Name].Show else "pet") .. "</p> lives in your pen and earns <y>coins</y>!" }
 		end,
 	},
 	{

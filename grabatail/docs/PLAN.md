@@ -450,3 +450,17 @@ Cause: the server clamped impossible numbers instead of refusing them, and it be
 Bot with a 0.45 s reaction: 49% of leaps land without the help, 75% with it.
 
 Rule from now on: every new message is checked for what a changed client could send before it is built.
+
+## Version 35 (place version 63)
+Owner: player reviews. The shop and sell stands do not stand out and look low quality. Too much at once at the start. Things fly through the screen. Pointing at the coins is unnecessary. Return card: big "Back to pen", small "Again" with the return arrow.
+
+| Part | Change |
+|---|---|
+| Stands (`tools/vox/stands.py`) | New models, pink SHOP and blue SELL with a white name plate, awning, goods and a turning glove or coin on top. Turned 20 degrees to the spawn. Floating names removed, the plate says it |
+| Weather on the road (`client/Weather.luau`) | Leaves, dust and snow fell in the middle of the road where the camera drives. Now only beside the road, at 0.6 of the rate |
+| Effects on the road (`client/Fx.luau`, `Spray.luau`, `Run.luau`) | 45% of the particles, 60% of the shake, no debris within 18 studs of the camera, no big flash |
+| Close things (`Run.luau`, `Buddy.luau`, `RoadView.luau`) | Animals, passengers and coins that pass the camera fade out |
+| Start (`Run.luau`, `Lessons.luau`) | One hint at a time. Tail kinds and catch cards wait for the third ride. The hand no longer points at the coins |
+| Return card (`UI/Result.luau`) | Big "Back to pen", small "Again" with the arrow |
+
+All of it is on the client, no new message to the server.

@@ -19,10 +19,11 @@ import props6
 import props7
 import props8
 import props9
+import stands
 import vox
 from chunks import BIOMES, LEN, WIDE, centre, chunk, rise
 
-PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL, **props6.ALL, **props7.ALL, **props8.ALL, **props9.ALL, **minis.ALL, **crates.ALL, **eggs.ALL}
+PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL, **props6.ALL, **props7.ALL, **props8.ALL, **props9.ALL, **stands.ALL, **minis.ALL, **crates.ALL, **eggs.ALL}
 PIECES = dict(A1=("A", 3), A2=("A", 8), B=("B", 4), C=("C", 6), D=("D", 5))
 # near the road / in the fields / on the cliffs / one landmark: name -> weight, scale range
 DECO = dict(

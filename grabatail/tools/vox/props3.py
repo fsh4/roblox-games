@@ -29,7 +29,6 @@ def planks(p, w, cols, axis="X", seed=1):
 
 
 PAW = ("...XX.XX...", "...XX.XX...", "XX.XX.XX.XX", "XX.......XX", "XX.XXXXX.XX", "..XXXXXXX..", ".XXXXXXXXX.", ".XXXXXXXXX.", "..XXX.XXX..")
-HAND = ("....XX.XX....", "....XX.XX.XX.", ".XX.XX.XX.XX.", ".XX.XX.XX.XX.", ".XX.XX.XX.XX.", ".XXXXXXXXXXX.", ".XXXXXXXXXXX.", ".XXXXXXXXXXXX", ".XXXXXXXXXXXX", ".XXXXXXXXXX..", "..XXXXXXXXX..", "..OOOOOOOOO..", "..OOOOOOOOO..", "..OOOOOOOOO..")
 
 
 def stamp(p, u, v, rows, cx, y0, ch="X", k=1):
@@ -51,99 +50,6 @@ def ring():
     p.paint(r < 10, "6fe0ff")
     p.paint(r < 5, "b6f3ff")
     return m
-
-
-def awning(p, x, z0, z1, y, drop, c1, c2, w=4):
-    """striped cloth that falls to the front (small z), with a scalloped lip"""
-    st = np.floor((p.X + 64) / w) % 2
-    cloth = np.where(st == 0, pack(c1), pack(c2))
-    dark = np.where(st == 0, pack(mul(c1, .86)), pack(mul(c2, .88)))
-    top = y - np.floor((z1 - p.Z) * drop)
-    p.put((p.A < x) & (p.Z > z0) & (p.Z < z1) & (p.Y < top) & (p.Y > top - 1.5), cloth)
-    lo = y - np.floor((z1 - z0) * drop)
-    u = np.abs((p.X + 64) % w - w / 2)
-    p.put((p.A < x) & (p.Z > z0 - 1) & (p.Z < z0) & (p.Y < lo + 1) & (p.Y > lo - 2.4 + (u > w / 2 - 1) * 1.2), dark)
-
-
-def shop(name, c1, c2, wall, topper, goods):
-    def f():
-        m, p = one(name, .8, (-17, 0, -12), (17, 40, 12))
-        # floor, back room, counter
-        p.put(p.box(-16, 16, 0, 1, -9, 11), STONE[0])
-        p.paint((np.floor(p.X / 4) + np.floor(p.Z / 4)) % 2 == 0, STONE[1])
-        p.put(p.box(-15, 15, 1, 20, 9, 11), planks(p, 3, (wall, mul(wall, .92)), "X"))
-        for s in (1, -1):
-            p.put(p.box(min(s * 13, s * 15), max(s * 13, s * 15), 1, 20, 2, 11), planks(p, 3, (wall, mul(wall, .92)), "Z"))
-            p.put(p.box(min(s * 13, s * 15), max(s * 13, s * 15), 1, 19, -7, -5), WOOD3)
-            p.put(p.box(min(s * 12, s * 16), max(s * 12, s * 16), 1, 3, -8, -4), STONE[2])
-        p.put(p.box(-13, 13, 1, 7, -7, -3), planks(p, 3, (WOOD, WOOD2), "X"))
-        p.put(p.box(-14, 14, 7, 8, -8, -2), CREAM)
-        p.put(p.box(-13, 13, 2, 3, -7.6, -6.9), WOOD3)
-        for y in (9, 14):
-            p.put(p.box(-13, 13, y, y + 1, 6, 9), WOOD3)
-        goods(p)
-        awning(p, 17, -10, 11, 24, .28, c1, c2)
-        p.put(p.box(-17, 17, 23, 25, 9, 12), mul(c1, .82))
-        # lanterns under the awning
-        for s in (1, -1):
-            x = s * 10
-            p.put(p.box(x - 1, x + 1, 13, 17, -9, -7), "ffe99a", True)
-            p.put(p.box(x - 1, x + 1, 17, 18, -9, -7), NAVY)
-            p.put(p.box(x - 1, x + 1, 12, 13, -9, -7), NAVY)
-        topper(p)
-        return m
-    return f
-
-
-def glove_top(p):
-    """a big open hand on the roof"""
-    z = (p.Z > 2) & (p.Z < 6)
-    p.put(stamp(p, p.X, p.Y, HAND, 0, 24, "O") & z, "ffffff")
-    p.put(stamp(p, p.X, p.Y, HAND, 0, 24) & z, "ff5fa2")
-    p.put(p.box(-5, 6, 32, 36, 4, 6) & (p.v == 0), "8f2457")
-    p.paint(stamp(p, p.X, p.Y, HAND, 0, 24) & (p.Z > 5), "d9437f")
-
-
-def coin_top(p):
-    r = np.sqrt(p.X ** 2 + (p.Y - 32.5) ** 2)
-    p.put((r < 7.6) & (np.abs(p.Z - 4) < 2), "ffc928", True)
-    p.paint((r > 6.6) & (p.Y > 24.8), "e89c12", True)
-    p.paint(stamp(p, p.X, p.Y, PAW, 0, 28) & (np.abs(p.Z - 4) < 2), "fff3b0", True)
-    p.put(p.box(-4, 4, 24, 26, 2, 6), NAVY)
-
-
-def glove_goods(p):
-    cs = ("ff8a3c", "4d9bff", "8ee53f", "ffcf4a", "c07bff", "5fe0d0")
-    for i, c in enumerate(cs):
-        x = -10.5 + (i % 3) * 10.5
-        y = 10 if i < 3 else 15
-        p.put(p.box(x - 2, x + 2, y, y + 3, 6, 8), c)
-        p.put(p.box(x + 1, x + 2, y + 3, y + 4, 6, 8) | p.box(x - 1, x, y + 3, y + 4, 6, 8), c)
-        p.put(p.box(x - 2, x + 2, y, y + 1, 6, 8), "ffffff")
-    for x, c in ((-9, "ff5fa2"), (8, "4d9bff")):
-        p.put(p.box(x - 2, x + 2, 8, 9, -7, -3), "ffffff")
-        p.put(p.box(x - 2, x + 2, 9, 11, -7, -3), c)
-        p.put(p.box(x - 2, x + 2, 11, 12, -7, -5) & (np.floor(p.X) % 2 == 0), c)
-
-
-def trade_goods(p):
-    for i in range(3):
-        x = -10 + i * 10
-        p.put(p.box(x - 3, x + 3, 10, 13, 6, 9), WOOD)
-        p.paint(p.box(x - 3, x + 3, 11, 12, 6, 9), WOOD3)
-        p.put(p.box(x - 2, x + 2, 13, 14, 6, 8), "ffc928", True)
-        r = np.sqrt((p.X - x) ** 2 + (p.Z - 7.5) ** 2)
-        p.put((r < 2.2) & (p.Y > 15) & (p.Y < 18), ("e8913a", "4cc8ea", "c07bff")[i])
-        p.put((r < 1.3) & (p.Y > 18) & (p.Y < 19), CREAM)
-    # scale on the counter
-    p.put(p.box(-9, -4, 8, 9, -6, -4), NAVY)
-    p.put(p.box(-7, -6, 9, 14, -5.5, -4.5), "ffcf4a")
-    p.put(p.box(-11, -2, 13, 14, -5.5, -4.5), "ffcf4a")
-    for x in (-10.5, -2.5):
-        p.put(p.box(x - 1.6, x + 1.6, 10, 11, -7, -3), "ffe99a")
-        p.put(p.box(x - .5, x + .5, 11, 13, -5.5, -4.5), "e89c12")
-    for x, h in ((5, 2), (7.5, 3), (10, 1)):
-        p.put((np.sqrt((p.X - x) ** 2 + (p.Z + 5) ** 2) < 1.3) & (p.Y > 8) & (p.Y < 8 + h), "ffc928", True)
 
 
 def portal(name, cols, glow, crest):
@@ -361,7 +267,6 @@ def signpost():
 
 ALL = dict(
     Ring=ring,
-    ShopGloves=shop("ShopGloves", "ff5fa2", "ffffff", "7a4fc2", glove_top, glove_goods), ShopTrade=shop("ShopTrade", "3fc04a", "ffffff", "e8913a", coin_top, trade_goods),
     PortalSavanna=portal("PortalSavanna", ("e39a4c", "d18438", "a8512a"), "ffb52e", c_sun), PortalJungle=portal("PortalJungle", ("7d8b6a", "6b7a59", "2f8a45"), "3fe08a", c_leaf),
     PortalSnow=portal("PortalSnow", ("a9d9f2", "8cc6e8", "4f86c4"), "6fd8ff", c_ice), PortalDino=portal("PortalDino", ("6b5a8c", "5a4a78", "ff7a1a"), "c07bff", c_skull),
     PortalMoon=portal("PortalMoon", ("7d85a3", "6a7291", "2b2350"), "7a5cff", c_moon), Shut=shut,

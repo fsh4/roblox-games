@@ -54,7 +54,7 @@ local home, gym, sign = Layout.at(mine).Position, Layout.gym(mine), Layout.sign(
 p1.Character:PivotTo(roblox.CFrame.new(home + roblox.Vector3.new(0, 3, 0)))
 give({ Runs = 1, Income = 3, Pets = { pets[1] }, Coins = 80 })
 World.run(1.5)
-check("coins are shown", Pointer.on() == "PetPurse")
+check("nothing points at the coins", Pointer.on() == nil or Pointer.on() == "")
 shot("coins")
 World.run(6.5)
 check("then ride again", Guide.Step == "Ride")

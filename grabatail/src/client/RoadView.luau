@@ -408,6 +408,7 @@ function RoadView.ready(road: Road.Road, s: number)
 	end
 end
 
+local PAST, GONE = -5, CFrame.new(0, -4000, 0)
 local function wheel(road: Road.Road, thing: Thing, now: number)
 	local u = Road.where(thing.Item, now)
 	Mover.put(thing.Part :: MeshPart, road:frame(thing.Item.S, u, WHEEL) * CFrame.Angles(0, 0, -u / WHEEL) * Models.offset(thing.Name, 1))
@@ -423,7 +424,7 @@ function RoadView.step(s: number, dt: number, road: Road.Road?, now: number?)
 				if thing.Step then
 					thing.Step(gap, now or clock)
 				elseif thing.Name == "Coin" then
-					Mover.put(thing.Part :: MeshPart, thing.Base * CFrame.Angles(0, clock * 3.4 + thing.Spin, 0))
+					Mover.put(thing.Part :: MeshPart, if gap < PAST then GONE else thing.Base * CFrame.Angles(0, clock * 3.4 + thing.Spin, 0))
 				elseif thing.Item.Phase then
 					if road then
 						wheel(road, thing, now or clock)

@@ -37,8 +37,10 @@ local METEOR, STORM, HOLE = 4, 6, 7
 local FLASH, SHEET, RUMBLE = 0.26, 0.1, 520
 local Weather = { Kind = 0 }
 local me = Players.LocalPlayer
-local cloud: Part = nil :: any
-local layers: { ParticleEmitter } = {}
+local OPEN, BROAD, DRAG = 36, 64, 0.35
+local clouds: { Part } = {}
+local layers: { { ParticleEmitter } } = { {}, {} }
+local center = false
 local drip: ParticleEmitter = nil :: any
 local flash: ColorCorrectionEffect = nil :: any
 local loop: string?
@@ -64,24 +66,27 @@ local function spray(name: string): ParticleEmitter
 end
 
 local function build()
-	cloud = Instance.new("Part")
+	local cloud = Instance.new("Part")
 	cloud.Name = "Weather"
 	cloud.Anchored = true
 	cloud.CanCollide, cloud.CanTouch, cloud.CanQuery, cloud.CastShadow = false, false, false, false
 	cloud.Transparency = 1
 	cloud.Size = Vector3.new(90, 1, 90)
-	for index = 1, 2 do
-		local layer = spray("Air" .. index)
-		layer.Parent = cloud
-		layers[index] = layer
-	end
 	for _, zone in Airs do
 		if zone.Loop then
 			table.insert(LOOPS, zone.Loop)
 		end
 	end
 	local floor = cloud:Clone()
-	floor:ClearAllChildren()
+	clouds = { cloud, cloud:Clone() }
+	for side, box in clouds do
+		for index = 1, 2 do
+			local layer = spray("Air" .. index)
+			layer.Parent = box
+			layers[side][index] = layer
+		end
+		box.Parent = Workspace
+	end
 	floor.Name = "Floor"
 	floor.Size = Vector3.new(70, 0.2, 70)
 	drip = spray("Drip")
@@ -96,7 +101,7 @@ local function build()
 	drip.Color = ColorSequence.new(Util.hex("dff0ff"))
 	drip.Transparency = NumberSequence.new(0.35, 1)
 	drip.Parent = floor
-	cloud.Parent, floor.Parent = Workspace, Workspace
+	floor.Parent = Workspace
 	flash = Instance.new("ColorCorrectionEffect")
 	flash.Name = "Flash"
 	flash.Enabled = false
@@ -105,6 +110,7 @@ end
 
 local function dress(emitter: ParticleEmitter, air: Moods.Air)
 	local half = if Input.Kind ~= "Touch" then 1 elseif air.Image == "Rain" then 0.7 else 0.5
+	half *= if center then 1 else 0.3
 	local list = {}
 	for index, tone in air.Colors do
 		local t = if #air.Colors == 1 then 0 else (index - 1) / (#air.Colors - 1)
@@ -115,7 +121,7 @@ local function dress(emitter: ParticleEmitter, air: Moods.Air)
 	emitter.Lifetime = NumberRange.new(air.Life[1], air.Life[2])
 	emitter.Speed = NumberRange.new(air.Speed * 0.8, air.Speed * 1.2)
 	emitter.Size = NumberSequence.new(air.Size[1], air.Size[2])
-	emitter.Acceleration = air.Fall
+	emitter.Acceleration = if center then air.Fall else air.Fall * Vector3.new(DRAG, 1, DRAG)
 	emitter.Color = ColorSequence.new(list)
 	emitter.LightEmission = air.Glow
 	emitter.RotSpeed = NumberRange.new(-air.Spin, air.Spin)
@@ -130,16 +136,21 @@ local function dress(emitter: ParticleEmitter, air: Moods.Air)
 	})
 end
 
-local function suit(list: { Moods.Air })
+local function suit(list: { Moods.Air }, run: boolean)
 	local wet = list[1] ~= nil and list[1].Image == "Rain"
-	cloud.Size = if wet then Vector3.new(66, 1, 66) else Vector3.new(100, 30, 170)
-	layers[1].LockedToPart = wet
+	center = wet or not run
+	for side, box in clouds do
+		box.Size = if wet then Vector3.new(66, 1, 66) elseif center then Vector3.new(100, 30, 170) else Vector3.new(BROAD, 30, 170)
+		layers[side][1].LockedToPart = wet
+	end
 	drip.Rate = if Input.Kind == "Touch" then 60 else 120
-	for index, layer in layers do
-		if list[index] then
-			dress(layer, list[index])
-		else
-			layer.Rate = 0
+	for side, pair in layers do
+		for index, layer in pair do
+			if list[index] and (side == 1 or not center) then
+				dress(layer, list[index])
+			else
+				layer.Rate = 0
+			end
 		end
 	end
 end
@@ -279,10 +290,11 @@ end
 local function wear(place: Place?)
 	local mood = Moods[Weather.Kind]
 	local zone = if place and place.Zone then place.Zone else ""
-	local name = if mood then "mood" .. Weather.Kind else zone
+	local run = zone ~= ""
+	local name = if mood then "mood" .. Weather.Kind .. (if run then "road" else "") else zone
 	if worn ~= name then
 		worn = name
-		suit(if mood and mood.Air then { mood.Air } elseif Airs[zone] then Airs[zone].Air else {})
+		suit(if mood and mood.Air then { mood.Air } elseif Airs[zone] then Airs[zone].Air else {}, run)
 	end
 end
 
@@ -323,8 +335,10 @@ local function step(dt: number)
 	wear(place)
 	local live = place ~= nil and Weather.Kind > 0
 	local eye = Workspace.CurrentCamera.CFrame
-	for _, layer in layers do
-		layer.Enabled = place ~= nil and layer.Rate > 0 and worn ~= ""
+	for _, pair in layers do
+		for _, layer in pair do
+			layer.Enabled = place ~= nil and layer.Rate > 0 and worn ~= ""
+		end
 	end
 	drip.Enabled = live and Weather.Kind == STORM
 	if place then
@@ -332,7 +346,10 @@ local function step(dt: number)
 		local flat = eye.LookVector * Vector3.new(1, 0, 1)
 		local floor = if place.Road then place.Road:point(place.S, 0, 0).Y else 0
 		local lead = if place.Road then if wet then 40 else 84 + place.V * 0.4 elseif wet then 40 else 26
-		cloud.CFrame = CFrame.new(eye.Position + flat * lead + Vector3.new(0, if wet then 26 else 4, 0));
+		local middle = eye.Position + flat * lead + Vector3.new(0, if wet then 26 else 4, 0)
+		for side, box in clouds do
+			box.CFrame = if center then CFrame.new(middle) else CFrame.new(middle + Vector3.new((side * 2 - 3) * (OPEN + BROAD / 2), 0, 0))
+		end;
 		(drip.Parent :: Part).CFrame = CFrame.new(eye.Position.X + flat.X * 34, floor + 0.2, eye.Position.Z + flat.Z * 34)
 		if Weather.Kind == METEOR then
 			meteors(place, eye, dt)
@@ -340,7 +357,7 @@ local function step(dt: number)
 			storm(place, eye, dt)
 		elseif Weather.Kind == HOLE then
 			way = if place.Lobby then HUB else ROAD
-			layers[1].Acceleration = way * 15
+			layers[1][1].Acceleration, layers[2][1].Acceleration = way * 15, way * 15
 		end
 		if not live then
 			chat(place, dt)

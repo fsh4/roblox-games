@@ -1,4 +1,6 @@
 --!strict
+local Workspace = game:GetService("Workspace")
+
 local Mini = require(script.Parent.Mini)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
@@ -15,6 +17,7 @@ end
 Buddy.Gap = 2.35
 
 local BLEND = 0.2
+local NEAR, FADE, CLEAR = 13, 5, 0.85
 local away = CFrame.new(0, -4000, 0)
 local limbs = { { "Body", "Body" }, { "Head", "Head" }, { "ArmR", "Arm" }, { "ArmL", "Arm" }, { "LegR", "Leg" }, { "LegL", "Leg" } }
 
@@ -48,6 +51,7 @@ function Buddy.new(who: number, parent: Instance)
 		Since = 0,
 		Age = 0,
 		Far = 0,
+		Hazy = 0,
 		Clock = who * 0.73,
 	}, Buddy)
 end
@@ -74,6 +78,13 @@ function Buddy.step(self: Buddy, feet: CFrame, kind: string, dt: number, speed: 
 		end
 	end
 	self.Now = pose
+	local hazy = math.clamp((NEAR - (feet.Position - (Workspace.CurrentCamera :: Camera).CFrame.Position).Magnitude) / FADE, 0, CLEAR)
+	if math.abs(hazy - self.Hazy) > 0.04 or (hazy == 0 and self.Hazy > 0) then
+		self.Hazy = hazy
+		for _, part in self.Parts do
+			part.LocalTransparencyModifier = hazy
+		end
+	end
 	Shade.put(self.Shade, Vector3.new(feet.X, 0, feet.Z), 0, math.max(feet.Y, 0))
 	for name, at in Mini.place(feet, pose) do
 		Mover.put(self.Parts[name], at * self.Fit[name])

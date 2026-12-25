@@ -4,13 +4,14 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Util = require(Shared.Util)
+local Fx = require(script.Parent.Fx)
 local Mover = require(script.Parent.Mover)
 
 export type Jet = { At: Vector3, Count: number, Size: number, Up: number, Out: number, Push: Vector3?, Colors: { string }, Floor: number?, Life: number?, Wide: number? }
 type Brick = { Part: Part, At: Vector3, V: Vector3, Rot: CFrame, Spin: Vector3, T: number, Life: number, Size: number, Floor: number }
 
 local Spray = {}
-local MOST = 110
+local MOST, ROAD = 110, 0.5
 local GRAVITY = 88
 local away = CFrame.new(0, -4000, 0)
 local live: { Brick } = {}
@@ -36,7 +37,7 @@ local function brick(): Part
 end
 
 function Spray.burst(jet: Jet)
-	for index = 1, jet.Count do
+	for index = 1, if Fx.Road then math.ceil(jet.Count * ROAD) else jet.Count do
 		if #live >= MOST then
 			return
 		end
@@ -78,7 +79,7 @@ function Spray.step(dt: number)
 			drop(index)
 		else
 			item.Rot *= CFrame.Angles(item.Spin.X * dt, item.Spin.Y * dt, item.Spin.Z * dt)
-			Mover.put(item.Part, CFrame.new(item.At) * item.Rot)
+			Mover.put(item.Part, if Fx.clear(item.At) then CFrame.new(item.At) * item.Rot else away)
 		end
 	end
 end
