@@ -7,6 +7,8 @@ local Products = require(ReplicatedStorage:WaitForChild("Shared").Products)
 
 local Passes = {}
 local TRIES, PATIENCE = 5, 4
+local SURE = 6
+local asking: { [string]: boolean } = {}
 local left: { [Player]: number } = {}
 
 function Passes.has(player: Player, key: string): boolean
@@ -62,6 +64,30 @@ function Passes.check(player: Player, found: (Player, string) -> ())
 			end
 		end)
 	end
+end
+
+function Passes.sure(player: Player, item: Products.Item): boolean
+	local key = player.UserId .. ":" .. item.Id
+	if asking[key] then
+		return false
+	end
+	asking[key] = true
+	local owned = false
+	for try = 1, SURE do
+		local ok, owns = pcall(function()
+			return MarketplaceService:UserOwnsGamePassAsync(player.UserId, item.Id)
+		end)
+		if not player.Parent then
+			break
+		elseif ok and owns then
+			owned = true
+			break
+		elseif try < SURE then
+			task.wait(try * 2)
+		end
+	end
+	asking[key] = nil
+	return owned and not Passes.has(player, item.Key)
 end
 
 function Passes.wait(player: Player)

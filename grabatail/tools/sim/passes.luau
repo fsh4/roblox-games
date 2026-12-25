@@ -76,6 +76,8 @@ end)
 World.run(0.3)
 check("a closed prompt gives nothing", not a:GetAttribute("Vip"))
 World.within(World.serverContext, function()
+	Engine.Owned[a.UserId] = Engine.Owned[a.UserId] or {}
+	Engine.Owned[a.UserId][ids.Vip] = true
 	Engine.signal(Market, "PromptGamePassPurchaseFinished"):Fire(a, ids.Vip, true)
 end)
 World.run(0.3)

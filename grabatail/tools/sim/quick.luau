@@ -8,10 +8,10 @@ World.run(6)
 local function dash()
 	la.Result, la.Toast = nil, nil
 	act(a, "Start", 1)
-	World.run(1.2)
+	World.run(3.2)
 	state(a, row(60))
 	World.run(0.2)
-	send(a, "End", 60, 0, "Fall")
+	send(a, "End", 60, 0, "Fall", {})
 	World.run(0.4)
 	local list = la.Result and la.Result[1].List or {}
 	act(a, "Home")
@@ -28,7 +28,7 @@ for _ = 1, 5 do
 end
 check("six short rides give six crates", got == 6, got)
 local dry, told = 0, 0
-for _ = 1, 8 do
+for _ = 1, 18 do
 	local list = dash()
 	if #list == 0 then
 		dry += 1
@@ -45,10 +45,10 @@ dash()
 World.run(12)
 la.Result = nil
 act(a, "Start", 1, seed)
-World.run(1.2)
+World.run(3.2)
 state(a, row(60))
 World.run(0.2)
-send(a, "End", 60, 0, "Fall")
+send(a, "End", 60, 0, "Fall", {})
 World.run(0.4)
 check("a used herd never comes back", la.Result ~= nil and la.Result[1].Seed ~= seed)
 act(a, "Home")
@@ -97,10 +97,10 @@ World.run(12)
 World.within(World.serverContext, function()
 	Runs.begin(kid, 1, nil)
 end)
-World.run(1.5)
+World.run(3.5)
 Suite.state(kid, row(60))
 World.run(0.2)
-Suite.send(kid, "End", 60, 0, "Fall")
+Suite.send(kid, "End", 60, 0, "Fall", {})
 World.run(30, 30, function()
 	return not Crate.On
 end)

@@ -24,6 +24,7 @@ local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Camera = require(script.Parent.Camera)
 local Coach = require(script.Parent.Coach)
+local Ease = require(Shared.Ease)
 local Crew = require(script.Parent.Crew)
 local Cutscene = require(script.Parent.Cutscene)
 local Films = require(script.Parent.Scenes.Films)
@@ -72,6 +73,8 @@ local rider: Rider.Rider?
 local herd: { [Sim.Mount]: Beast.Beast } = {}
 local rate, want = 1, 1
 local slow, falls = false, 0
+local ease = Ease.new()
+local dived = false
 local FALLS, NEW, LOW = 4, 6, 0.4
 local warned = 0
 local full: Sim.Sim? = nil
@@ -763,6 +766,10 @@ local function step(dt: number)
 	if Dive.On and Dive.step(self, herd, dt) then
 		want = 1
 	end
+	dived = Dive.On or (dived and self.Phase == "Leap")
+	if not dived and lesson ~= 1 and not (lesson == 2 and self.Phase == "Drag") then
+		want = ease:step({ Phase = self.Phase, Cool = self.Cool, T = self.T, Side = if self.Lock then math.abs(self.Lock.U - self.U) else nil }, dt) or want
+	end
 	if self.Phase == "Tumble" then
 		slow = falls < FALLS and self.Lock ~= nil and not self.Due
 		want = if slow then 0.3 else 1
@@ -1032,6 +1039,7 @@ function Run.begin(index: number, quick: boolean?): boolean
 		ended, asked = false, false
 		rate, want, stop, lesson, slow = 1, 1, 0, 0, false
 		falls = if profile.Runs > 12 then FALLS else 0
+		ease:start(profile.Runs)
 		Dive.stop()
 		Coach.reset()
 		best, taught, broke = profile.Best, false, false

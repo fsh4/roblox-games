@@ -1,0 +1,169 @@
+local Engine = require("./engine")
+local World = require("./world")
+local Suite = require("./suite")
+Suite.boot()
+local check, send, state, row, act = Suite.check, Suite.send, Suite.state, Suite.row, Suite.act
+local Runs, Tell = World.server("Runs"), World.server("Tell")
+local Config, Grip, Worlds, Herd = Suite.shared("Config"), Suite.shared("Grip"), Suite.shared("Worlds"), Suite.shared("Herd")
+local a, la, pa = Suite.arrive(11, "Ada")
+local b, lb = Suite.arrive(12, "Bob")
+World.run(12)
+
+local function tails()
+	return (Grip.count(pa.Tails))
+end
+local function clear()
+	pa.Pets, pa.Tails, pa.Worn, pa.Grabs = {}, {}, {}, 0
+end
+
+clear()
+for _ = 1, 2 do
+	send(a, "Start", 1, 999999999)
+	World.run(1)
+	send(a, "Grab", 99, 999999999999, "Scramble", 9999, true)
+	World.run(1)
+	send(a, "Grab", 99, 999999999999, "Land", 9999, true)
+	World.run(1)
+	send(a, "End", 999999999999, 999999999999, "Fall", { 99 })
+	World.run(1)
+	send(a, "Grab", 99, 999999999999, "Land", 9999, true)
+	World.run(1)
+end
+check("the reported script grabs nothing", pa.Grabs <= 2 and tails() <= 3, pa.Grabs .. " " .. tails())
+for _, pet in pa.Pets do
+	check("only the animal at the start can come home", pet.Name == "Pig" or pa.Runs > 1, pet.Name)
+end
+check("the reported script earns no coins or distance", pa.Coins < 1200 and pa.Best < 150, pa.Coins .. " " .. pa.Best)
+
+clear()
+World.run(60)
+for _ = 1, 60 do
+	send(a, "Start", 1)
+	send(a, "Grab", 5, 200, "Land", 1, true)
+	World.run(0.1)
+	send(a, "End", 1e6, 1e9, "Home", { 5 })
+	World.run(0.4)
+end
+check("a start and end storm gives no animals", #pa.Pets == 0 and pa.Grabs <= 11, #pa.Pets .. " pets " .. pa.Grabs .. " grabs")
+
+clear()
+World.run(60)
+act(a, "Start", 1)
+local run = Runs.Live[a]
+World.run(5)
+local grabs = run.Grabs
+for k = 1, 40 do
+	send(a, "Grab", k, run.S + 20, "Land", 1, true)
+	World.run(0.1)
+end
+check("grabs keep a human pace", run.Grabs - grabs <= 5, run.Grabs - grabs)
+World.run(4)
+grabs = run.Grabs
+act(a, "Grab", 90, run.S + 20, "Land", 1, true)
+check("an animal far down the list is refused", run.Grabs == grabs)
+act(a, "Grab", run.Fair.High + 1, 5000, "Land", 1, true)
+check("a place far down the road is refused", run.Grabs == grabs)
+act(a, "Grab", run.Fair.High + 1, 0 / 0, "Land", 1, true)
+act(a, "Grab", run.Fair.High + 1, math.huge, "Land", 1, true)
+act(a, "Grab", run.Fair.High + 1, run.S, "Magic", 1, true)
+check("broken values are refused", run.Grabs == grabs)
+act(a, "Grab", run.Fair.High + 2, run.S + 30, "Land", 1, true)
+check("a real grab still works", run.Grabs == grabs + 1)
+World.run(600)
+for _ = 1, 20 do
+	state(a, row(1e9))
+	World.run(0.06)
+end
+check("waiting saves up no distance", run.S < 3200, run.S)
+for _ = 1, 600 do
+	state(a, row(1e9))
+	World.run(0.1)
+end
+check("a weak hand cannot reach the far zones", run.S < Worlds.List[4].From, run.S)
+local need = Grip.need(run.S) / Runs.max(a)
+check("the wall follows the power", need <= Config.Fair.Strength * 1.05, need)
+
+lb.State = nil
+state(a, { run.S, 1e9, -1e9, 77, 1e6, 99, 1e12, 5e5, 5e5, 9, 9, 1e9, 1e9, 3.5, -4, 1e5, 32 * 3 + 2, 400 })
+World.run(0.2)
+local seen = lb.State and lb.State[2]
+check("other players only get clean values", seen and seen[2] == 60 and seen[3] == -40 and seen[4] == 6 and seen[5] == #Suite.shared("Animals").List and seen[6] == #Suite.shared("Animals").Variants and math.abs(seen[7] - seen[1]) <= 400 and seen[12] == 24 and seen[13] == 0 and seen[17] == 32 * 3 + 2 and seen[18] == 5)
+lb.State = nil
+state(a, { run.S, 0 / 0, 0, 2, 1, 1, run.S, 0, 0, 0, 0, 0 })
+state(a, { run.S, math.huge, 0, 2, 1, 1, run.S, 0, 0, 0, 0, 0 })
+World.run(0.2)
+check("a broken packet reaches nobody", lb.State == nil)
+send(a, "End", 1e9, 1e9, "Home", { 1, 2, 3 })
+World.run(0.5)
+check("coins stay near what the road can pay", la.Result[1].Coins < 60000, la.Result[1].Coins)
+act(a, "Home")
+
+pa.Coins = 1e6
+pa.Pets = {}
+World.run(5)
+local told = la.n.Patch
+for _ = 1, 200 do
+	send(a, "Buy", "Garden")
+	send(a, "Buy", "Oven")
+	World.run(0.03)
+end
+check("glove spam pays once", pa.Coins == 1e6 - 500 - 6000, pa.Coins)
+check("glove spam is cooled down", la.n.Patch - told < 45, la.n.Patch - told)
+World.run(10)
+act(a, "Buy", "Garden")
+check("a normal glove change works", pa.Glove == "Garden")
+act(a, "Start", 1)
+act(a, "Buy", "Oven")
+check("no glove change on the road", pa.Glove == "Garden" and Runs.Live[a].Glove == "Garden")
+World.run(4)
+send(a, "End", 100, 0, "Fall")
+World.run(0.5)
+act(a, "Home")
+
+pa.Tails, pa.Worn = { Pig = 1 }, {}
+for index, key in { "Pig:1", "Pig:01", "Pig:1.0", "Pig:0x1", "Pig: 1", "Pig:1e0", "Pig:1:2" } do
+	act(a, "Wear", key)
+	World.run(0.5)
+end
+check("one tail is worn once", #pa.Worn <= 1, table.concat(pa.Worn, ","))
+check("old doubles give nothing", Grip.worn({ Pig = 1 }, { "Pig:1", "Pig:1.0", "Pig:01" }) == Grip.power("Pig", 1))
+
+World.run(20)
+act(a, "Hello")
+World.run(2)
+local first = la.Offer[1][1].Seed
+World.run(8)
+act(a, "Hello")
+World.run(2)
+check("saying hello again never rolls new animals", la.Offer[1][1].Seed == first)
+local sent = la.n.Profile
+for _ = 1, 60 do
+	send(a, "Hello")
+	World.run(0.03)
+end
+World.run(5)
+check("hello spam is cooled down", la.n.Profile - sent <= 4, la.n.Profile - sent)
+
+local deep = { { { { 1 } } } }
+local called = 0
+World.within(World.serverContext, function()
+	Tell.on("Probe", function()
+		called += 1
+	end)
+end)
+for _, bad in { deep, 0 / 0, math.huge, -math.huge, { 0 / 0 }, string.rep("x", 301), table.create(400, 1) } do
+	act(a, "Probe", bad)
+end
+check("broken arguments never reach the game", called == 0, called)
+act(a, "Probe", { 1, 2, "x" }, "ok", 5, nil, true)
+check("normal arguments do", called == 1)
+
+local Market = Suite.Game:GetService("MarketplaceService")
+local vip
+for _, item in Suite.shared("Products").Passes do
+	vip = if item.Key == "Vip" then item.Id else vip
+end
+Engine.signal(Market, "PromptGamePassPurchaseFinished"):Fire(a, vip, true)
+World.run(60)
+check("a faked purchase gives no pass", a:GetAttribute("Vip") ~= true)
+Suite.finish()

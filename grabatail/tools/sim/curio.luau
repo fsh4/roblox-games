@@ -66,9 +66,11 @@ local function reach(item, back)
 			end
 		end
 		sim.Top = sim.S
-		World.server("Runs").Live[p1].At -= by / Suite.shared("Config").Speed.Limit
+		World.server("Runs").Live[p1].At -= by / Suite.shared("Config").Fair.Speed
 		World.server("Runs").Live[p1].S = sim.S
 		World.server("Runs").Live[p1].Top = sim.S
+		local fair = World.server("Runs").Live[p1].Fair
+		fair.S, fair.Far, fair.Reach = sim.S, sim.S + 260, 1e5
 	end
 end
 local tag = if phone then "m" else ""

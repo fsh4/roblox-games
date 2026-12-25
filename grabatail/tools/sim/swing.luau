@@ -60,13 +60,13 @@ for _, info in Animals.List do
 		end
 		sim:step(1 / 60, 0)
 		clock += 1 / 60
-		local over = (sim.S - from) - Config.Speed.Limit * clock
+		local over = (sim.S - from) - Config.Fair.Speed * clock
 		if over > worst then
 			worst, who = over, info.Name
 		end
 	end
 	check("boost starts " .. info.Name, done, sim.Phase)
 end
-check("server accepts the fastest start", worst < Config.Speed.Slack * 0.6, worst)
-print("fastest start is", math.floor(worst), "over the limit line of", Config.Speed.Slack, who)
+check("server accepts the fastest start", worst < Config.Fair.Slack * 0.6, worst)
+print("fastest start is", math.floor(worst), "over the limit line of", Config.Fair.Slack, who)
 print(if fails == 0 then "swing ok" else fails .. " failed")

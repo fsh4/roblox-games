@@ -137,9 +137,11 @@ local before = pa.Coins
 act(a, "Gift")
 act(a, "Gift")
 check("gift once a day", pa.Coins == before + 150, pa.Coins - before)
+World.run(6)
 Engine.DayShift = 1
 act(a, "Gift")
 check("second day pays more", pa.Coins == before + 400 and pa.Gift.Streak == 2, pa.Coins - before)
+World.run(6)
 Engine.DayShift = 4
 act(a, "Gift")
 check("streak resets after a gap", pa.Gift.Streak == 1)
@@ -202,10 +204,10 @@ check("text in the trailer numbers is not passed on", lb.State == nil or lb.Stat
 state(a, row(350, { [13] = 21, [14] = 0, [15] = 0, [16] = 50, [17] = 22, [18] = string.rep("x", 9000) }))
 World.run(0.3)
 check("text as the size is not passed on", lb.State == nil or lb.State[2][1] ~= 350)
-state(a, row(400, { [13] = 21, [14] = 0, [15] = 0, [16] = 50, [17] = 22, [18] = 3, [19] = string.rep("x", 9000) }))
+state(a, row(400, { [13] = 33, [14] = 0, [15] = 0, [16] = 50, [17] = 34, [18] = 3, [19] = 5 }))
 World.run(0.3)
 check("others see the rider", lb.State and lb.State[1] == 11 and lb.State[2][1] == 400)
-check("only eighteen numbers are passed on", lb.State and #lb.State[2] == 18 and lb.State[2][13] == 21 and lb.State[2][17] == 22 and lb.State[2][18] == 3, lb.State and #lb.State[2])
+check("only eighteen numbers are passed on", lb.State and #lb.State[2] == 18 and lb.State[2][13] == 33 and lb.State[2][17] == 34 and lb.State[2][18] == 3, lb.State and #lb.State[2])
 act(b, "Follow", 11)
 check("co-op is closed for now", Runs.Live[b] == nil)
 Suite.shared("Crew").Open = true

@@ -138,7 +138,7 @@ function Shop.start()
 			Passes.wait(player)
 			Shop.send(player)
 			Quests.send(player)
-			Runs.offer(player)
+			Runs.show(player)
 			for other, run in Runs.Live do
 				if run.Lead then
 					Tell.to(player, "Join", other.UserId, run.Lead.UserId, 1, run.Joined)
@@ -149,7 +149,7 @@ function Shop.start()
 	Tell.on("Buy", function(player, id: any)
 		local profile = Data.get(player)
 		local glove = if type(id) == "string" then Gloves.ByName[id] else nil
-		if not profile or not glove then
+		if not profile or not glove or profile.Glove == id or Runs.Live[player] then
 			return
 		end
 		if not profile.Gloves[id] then
@@ -170,9 +170,10 @@ function Shop.start()
 		end
 		local parts = string.split(key, ":")
 		local name, variant = parts[1], tonumber(parts[2])
-		if not variant or not Animals.ByName[name] or not Animals.Variants[variant] or not Grip.owns(profile.Tails, name, variant) then
+		if #parts ~= 2 or not variant or not Animals.ByName[name] or not Animals.Variants[variant] or not Grip.owns(profile.Tails, name, variant) then
 			return
 		end
+		key = name .. ":" .. variant
 		local index = table.find(profile.Worn, key)
 		if index then
 			table.remove(profile.Worn, index)
@@ -232,7 +233,7 @@ function Shop.start()
 	end)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, id, bought)
 		local item = if bought then Passes.find(id) else nil
-		if item and not Passes.has(player, item.Key) then
+		if item and not Passes.has(player, item.Key) and Passes.sure(player, item) then
 			pass(player, item.Key)
 			Track.event(player, "Pass" .. item.Key)
 			Tell.to(player, "Toast", item.Name .. " is yours. Thank you!")

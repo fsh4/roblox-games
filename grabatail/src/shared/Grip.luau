@@ -53,8 +53,9 @@ function Grip.worn(tails: Tails, worn: { string }?): number
 	local seen: { [string]: boolean } = {}
 	for index, key in worn or {} do
 		local name, variant = Grip.key(key)
-		if index <= Config.Wear and not seen[key] and Animals.ByName[name] and Animals.Variants[variant] and Grip.owns(tails, name, variant) then
-			seen[key] = true
+		local same = name .. ":" .. variant
+		if index <= Config.Wear and not seen[same] and Animals.ByName[name] and Animals.Variants[variant] and Grip.owns(tails, name, variant) then
+			seen[same] = true
 			sum += Grip.power(name, variant)
 		end
 	end

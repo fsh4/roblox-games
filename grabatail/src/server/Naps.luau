@@ -66,7 +66,7 @@ local function zone(): number?
 end
 
 local function give(run: Runs.Run, it: Sim.Nap)
-	run.Extra[it.K] = { Name = it.Name, Variant = it.Variant, Nap = it.Id }
+	run.Extra[it.K] = { Name = it.Name, Variant = it.Variant, Nap = it.Id, S = it.S }
 end
 
 local function stop(by: string?)
