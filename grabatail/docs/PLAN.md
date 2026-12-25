@@ -260,7 +260,7 @@ Room for pets: the pen holds 6 to 22, the barn 60. A new catch goes to the pen, 
 
 Away pay: 36 minutes of income for 4 hours away, 6 hours of income for 12 hours away with Night Shift.
 
-## Version 26 (place version 49)
+## Version 26 (place version 48)
 
 Owner feedback after a test on a real phone.
 
