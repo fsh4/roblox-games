@@ -31,7 +31,12 @@ pa.Seen -= 24 * 3600
 pb.Seen -= 24 * 3600
 local x, y = Pens.away(a) / Money.rate(a), Pens.away(b) / Money.rate(b)
 local rest = Suite.shared("Config").Pen
-check("away pays 36 minutes, night shift six hours", math.abs(x - rest.Away * rest.AwayRate) < 2 and math.abs(y - rest.Night * rest.NightRate) < 2 and rest.Away * rest.AwayRate == 2160 and rest.Night * rest.NightRate == 6 * 3600, x .. " " .. y)
+check("away pays 12 minutes, night shift twice the pay for 12 hours", math.abs(x - rest.Away * rest.AwayRate) < 2 and math.abs(y - rest.Night * rest.NightRate) < 2 and math.abs(rest.Away * rest.AwayRate - 720) < 1e-6 and math.abs(rest.NightRate - 2 * rest.AwayRate) < 1e-9 and rest.Night == 12 * 3600, x .. " " .. y)
+local calm = Money.asleep(a)
+World.within(World.serverContext, function()
+	World.server("Perks").give(a, "Coins", 10)
+end)
+check("a coin boost does not run while away", Money.asleep(a) == calm and Money.rate(a) > calm)
 pa.Spare, pb.Spare = 0, 0
 pa.SpareAt -= 25 * 3600
 pb.SpareAt -= 25 * 3600

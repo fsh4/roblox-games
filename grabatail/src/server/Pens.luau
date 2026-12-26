@@ -131,7 +131,7 @@ function Pens.away(player: Player): number
 	if gone < 60 then
 		return 0
 	end
-	return math.floor(Money.rate(player) * gone * (if night then Config.Pen.NightRate else Config.Pen.AwayRate))
+	return math.floor(Money.asleep(player) * gone * (if night then Config.Pen.NightRate else Config.Pen.AwayRate))
 end
 
 function Pens.start()

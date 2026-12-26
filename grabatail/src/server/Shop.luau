@@ -25,6 +25,8 @@ local Spares = require(script.Parent.Spares)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
 
+local TRIES = 5
+local paid: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local Shop = {}
 
 local function look(player: Player)
@@ -57,7 +59,8 @@ function Shop.send(player: Player)
 		return
 	end
 	Money.settle(player)
-	local away = Pens.away(player)
+	local away = if paid[player] then 0 else Pens.away(player)
+	paid[player] = true
 	if away > 0 then
 		Money.add(player, away, "Away")
 	end
@@ -118,19 +121,33 @@ local function receipt(info: any): Enum.ProductPurchaseDecision
 	return Enum.ProductPurchaseDecision.NotProcessedYet
 end
 
+local function gate(player: Player)
+	for try = 1, TRIES do
+		local known, policy = pcall(function()
+			return PolicyService:GetPolicyInfoForPlayerAsync(player)
+		end)
+		if not player.Parent then
+			return
+		end
+		local shut = not known or policy.ArePaidRandomItemsRestricted == true
+		if shut ~= (player:GetAttribute("Gated") == true) then
+			player:SetAttribute("Gated", shut)
+			Tell.to(player, "Patch", { Gated = shut })
+		end
+		if known then
+			return
+		end
+		task.wait(2 ^ try)
+	end
+end
+
 function Shop.start()
 	local function join(player: Player, _profile: any)
 		Passes.check(player, pass)
 		look(player)
 		Runs.stats(player)
 		Track.step(player, "Joined")
-		local known, policy = pcall(function()
-			return PolicyService:GetPolicyInfoForPlayerAsync(player)
-		end)
-		if not known or policy.ArePaidRandomItemsRestricted then
-			player:SetAttribute("Gated", true)
-			Tell.to(player, "Patch", { Gated = true })
-		end
+		gate(player)
 	end
 	Data.Ready:Connect(join)
 	Tell.on("Hello", function(player)

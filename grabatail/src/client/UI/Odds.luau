@@ -1,9 +1,11 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
+local Curio = require(Shared.Curio)
 local Gloves = require(Shared.Gloves)
 local Herd = require(Shared.Herd)
 local Rarity = require(Shared.Rarity)
@@ -15,16 +17,18 @@ local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
 local Theme = require(script.Parent.Theme)
 
+local me = Players.LocalPlayer :: Player
 local Odds = {}
 local panel = Modal.new("Odds", "Odds", "Dice", 1240, 760)
 local body = panel.Body
-local mine = false
+local mine, blocks = false, false
 local WIDE, GAP, ROW, SLIM, RANK = 382, 19, 68, 46, 61
 type Cell = { Value: TextLabel, Head: TextLabel? }
 
 local function percent(value: number): string
 	local hundred = value * 100
-	return (if hundred >= 10 then string.format("%.0f", hundred) elseif hundred >= 1 then string.format("%.1f", hundred) else string.format("%.2g", hundred)) .. "%"
+	local digits = if hundred >= 10 then 0 elseif hundred >= 1 then 1 elseif hundred > 0 then math.min(1 - math.floor(math.log10(hundred)), 9) else 0
+	return string.format("%." .. digits .. "f%%", hundred)
 end
 
 local function column(index: number, title: string, look: string): (Frame, TextLabel)
@@ -39,7 +43,7 @@ local function line(card: Frame, index: number, name: string, color: string, pay
 	local row = Kit.card(card, Util.hex(color), 12, 4, { Size = UDim2.new(1, -24, 0, tall - (if slim then 5 else 8)), Position = UDim2.fromOffset(12, 60 + (index - 1) * tall) })
 	Kit.text(row, { Text = name, Size = size, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(12, 0), Box = UDim2.new(0, 210, 1, 0) })
 	if pay then
-		Kit.text(row, { Text = pay, Size = 26, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(170, 0), Box = UDim2.new(0, 80, 1, 0) })
+		Kit.text(row, { Text = pay, Size = 26, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(if slim then 138 else 170, 0), Box = UDim2.new(0, 80, 1, 0) })
 	end
 	return Kit.text(row, { Text = "", Size = size, X = Enum.TextXAlignment.Right, Box = UDim2.new(1, -12, 1, 0) })
 end
@@ -60,24 +64,47 @@ for index, rank in Rarity.List do
 	ranks[index] = line(rankCard, index, rank.Name, rank.Low, nil, false, RANK)
 end
 
-local foot = Kit.text(body, { Text = "", Size = 40, Font = Theme.Body, X = Enum.TextXAlignment.Left, At = UDim2.new(0, 6, 1, -78), Box = UDim2.new(1, -330, 0, 74) })
+local foot = Kit.text(body, { Text = "", Size = 32, Font = Theme.Body, Wrap = true, X = Enum.TextXAlignment.Left, At = UDim2.new(0, 6, 1, -80), Box = UDim2.new(1, -640, 0, 78) })
+
+local function times(): number
+	return (me:GetAttribute("LuckX") :: any) or 1
+end
+
+local function cube(): number
+	local profile = Store.Profile
+	local glove = Gloves.ByName[profile.Glove]
+	return Curio.luck((if profile.Passes.Luck then 2 else 1) * times(), if glove then glove.Luck else 0)
+end
 
 local function luck(): number
 	local profile = Store.Profile
 	local glove = Gloves.ByName[profile.Glove]
-	return Catch.luck({ Metres = 0, Perfects = 0, Glove = if glove then glove.Luck else 0, Friends = 0, Pass = profile.Passes.Luck == true, Stampede = false, Fell = false })
+	return Catch.luck({ Metres = 0, Perfects = 0, Glove = if glove then glove.Luck else 0, Friends = 0, Pass = profile.Passes.Luck == true, Stampede = false, Fell = false, Times = times() })
 end
 
 local toggle: Kit.Button
+local source: Kit.Button
+local function block(kind: string, world: number, value: number): { [number]: number }
+	local out = {}
+	for _, row in Curio.odds(kind, world, value) do
+		out[if kind == "Size" then row.Value else Animals.Step[row.Value]] = row.Odds
+	end
+	return out
+end
+
 local function fill()
-	local value = if mine then luck() else 1
+	local value = if not mine then 1 elseif blocks then cube() else luck()
 	local world = Worlds.at(Store.Profile.Best or 0)
-	for step, chance in Catch.chances(true, value, world) do
-		looks[step].Text = percent(chance)
+	local skins = if blocks then block("Skin", world, value) else Catch.chances(true, value, world)
+	local bodies = if blocks then block("Size", world, value) else Catch.chances(false, value, world)
+	for step, label in looks do
+		label.Text = if skins[step] then percent(skins[step]) else "-"
 	end
-	for index, chance in Catch.chances(false, value, world) do
-		sizes[index].Text = percent(chance)
+	for index, label in sizes do
+		label.Text = if bodies[index] then percent(bodies[index]) else "-"
 	end
+	source.Say(if blocks then "Blocks" else "Crates")
+	source.Paint(if blocks then "Orange" else "Purple")
 	rankHead.Text = Worlds.List[world].Show
 	local own = Worlds.List[world].Own
 	for index, share in Herd.shares(world) do
@@ -92,9 +119,13 @@ local function fill()
 	end
 	toggle.Say(if mine then "My luck" else "Base luck")
 	toggle.Paint(if mine then "Lime" else "Grey")
-	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. " before a ride starts" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
-	tip.Text = "Far zones hold rarer looks. Long rides, perfect leaps, gloves and friends add luck."
+	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. (if blocks then " on Curiosity Blocks" else " before a ride starts") elseif blocks then "A Curiosity Block rolls one look or one size" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
+	tip.Text = if blocks then "Your pass, gloves, album and boosts all count. The rarest looks have a top limit." else "Far zones hold rarer looks. Long rides, perfect leaps, gloves and friends add luck."
 end
+
+source = Kit.button(body, { W = 290, H = 82, Paint = "Purple", Text = "Crates", TextSize = 48, At = UDim2.new(1, -316, 1, 0), Anchor = Vector2.new(1, 1), Name = "Source" }, function()
+	Odds.turn()
+end)
 
 toggle = Kit.button(body, { W = 300, H = 82, Paint = "Grey", Text = "Base luck", TextSize = 48, At = UDim2.new(1, -4, 1, 0), Anchor = Vector2.new(1, 1), Name = "Luck" }, function()
 	Odds.flip()
@@ -102,6 +133,11 @@ end)
 
 function Odds.flip()
 	mine = not mine
+	fill()
+end
+
+function Odds.turn()
+	blocks = not blocks
 	fill()
 end
 

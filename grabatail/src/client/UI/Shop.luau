@@ -97,24 +97,25 @@ local function passes(profile: any)
 	Kit.new("UIListLayout", { Padding = UDim.new(0, 20), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
 	for index, pass in Products.Passes do
 		local has = profile.Passes[pass.Key] == true
-		if pass.Key == "Luck" and profile.Gated and not has then
-			continue
-		end
+		local shut = pass.Key == "Luck" and profile.Gated == true and not has
 		local card = face(pass.Paint or "Orange", index, pass.Key)
 		card.Size = UDim2.new(1, 0, 0, 208)
 		Shine.spin(Kit.art(card, "Rays", 330, UDim2.fromOffset(130, 100), Theme.White, 0.55, 2), index)
 		Kit.icon(card, pass.Icon or "Crown", 200, UDim2.fromOffset(130, 98), nil, 4)
 		Kit.text(card, { Text = pass.Name, Size = 72, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(262, 26), Box = UDim2.fromOffset(560, 74), Z = 5 })
 		Kit.text(card, { Text = pass.Line, Size = 38, Font = Theme.Body, Wrap = true, X = Enum.TextXAlignment.Left, Y = Enum.TextYAlignment.Top, At = UDim2.fromOffset(264, 104), Box = UDim2.fromOffset(540, 84), Z = 5 })
-		buy(card, 268, UDim2.new(1, -28, 0.5, 8), Vector2.new(1, 0.5), if has then "Owned" else robux(pass.Price), if has then "White" else "Lime", function()
-			if not has and pass.Id > 0 then
+		buy(card, 268, UDim2.new(1, -28, 0.5, 8), Vector2.new(1, 0.5), if has then "Owned" elseif shut then "Locked" else robux(pass.Price), if has then "White" elseif shut then "Grey" else "Lime", function()
+			if shut then
+				Audio.play("No")
+				Toast.say("Roblox does not sell luck passes in your region", true)
+			elseif not has and pass.Id > 0 then
 				MarketplaceService:PromptGamePassPurchase(me, pass.Id)
 			end
 		end)
 		if pass.Key == "Luck" then
 			Kit.button(card, { W = 150, H = 62, Paint = "Purple", Text = "Odds", TextSize = 38, At = UDim2.fromOffset(664, 24), Name = "Odds", Z = 7 }, Odds.open)
 		end
-		if pass.Key == "Luck" and not has then
+		if pass.Key == "Luck" and not has and not shut then
 			Shine.stars(card, 4, 50, 7)
 			Kit.text(card, { Text = "OP!", Size = 54, Color = Theme.Bad, At = UDim2.new(1, -100, 0, 0), Box = UDim2.fromOffset(100, 56), Z = 7 }).Rotation = 9
 		end

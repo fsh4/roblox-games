@@ -142,6 +142,14 @@ for _ = 1, 60 do
 	World.run(0.03)
 end
 World.run(5)
+pa.Seen -= 3 * 3600
+local rich = pa.Coins
+pa.Pets = { { Id = 1, Name = "Dragon", Variant = 1, Size = 1, Odds = 2 } }
+local pay = World.server("Money").rate(a)
+act(a, "Hello")
+World.run(8)
+act(a, "Hello")
+check("hello again pays no second offline bonus", pa.Coins - rich < pay * 60, (pa.Coins - rich) / pay)
 check("hello spam is cooled down", la.n.Profile - sent <= 4, la.n.Profile - sent)
 
 local deep = { { { { 1 } } } }

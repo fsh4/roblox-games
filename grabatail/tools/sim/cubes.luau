@@ -79,5 +79,34 @@ for _, case in { { "Size", 1, 1 }, { "Skin", 1, 1 }, { "Size", 10, 3 }, { "Skin"
 	end
 	check(kind .. " odds add up", math.abs(sum - 1) < 1e-9, sum)
 end
+
+for _, kind in { "Skin", "Size" } do
+	for world = 1, 10 do
+		local before
+		for _, luck in { 1, 2, 4, 8, 20, 100, 1000 } do
+			local rows = Curio.odds(kind, world, luck)
+			local rare, top = 1 - rows[1].Odds, rows[#rows].Odds
+			check("luck always helps", before == nil or rare > before[1] and top > before[2], kind .. world .. " " .. luck)
+			check("luck never makes rare the rule", rows[1].Odds > 0.34 and top <= (if kind == "Skin" then 0.0061 else 0.0201), kind .. world .. " " .. luck)
+			before = { rare, top }
+		end
+	end
+end
+local function shareOf(value, luck)
+	for _, item in Curio.odds("Skin", 10, luck) do
+		if item.Value == value then return item.Odds end
+	end
+	return 0
+end
+check("base odds are the listed ones", math.abs(shareOf(7, 1) - 0.0008) < 1e-9 and math.abs(shareOf(5, 1) - 0.18) < 1e-9)
+check("a lucky pass is felt", shareOf(7, 2) / shareOf(7, 1) > 1.7 and shareOf(4, 2) / shareOf(4, 1) > 1.6, shareOf(4, 2) / shareOf(4, 1))
+check("no void from a block", shareOf(11, 1e6) == 0)
+for _, luck in { 1, 2, 8.5, 100 } do
+	local out = {}
+	for _, item in Curio.odds("Skin", 10, luck) do
+		table.insert(out, Animals.Variants[item.Value].Name .. string.format(" %.2f", item.Odds * 100))
+	end
+	print("luck " .. luck, table.concat(out, ", "))
+end
 check("worth grows with size", Cart.worth("Pig", 1, 5) == Cart.worth("Pig", 1) * Catch.Sizes[5].Pay)
 Suite.finish()

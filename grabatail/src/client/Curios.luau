@@ -41,7 +41,8 @@ function Curios.take(self: Sim.Sim, item: Road.Item, mount: Sim.Mount, road: Roa
 	local kind = if item.Name == "CubeSize" then "Size" else "Skin"
 	wait = { Key = item.Key, K = mount.K, T = 0, Kind = kind }
 	Hud.push(Reel.Room)
-	Reel.spin(kind, mount.Name, mount.Variant, Curio.odds(kind, Worlds.at(item.S), Curio.luck(self.Luck.Boost, self.Glove.Luck)))
+	local luck = Curio.luck(self.Luck.Boost, self.Glove.Luck)
+	Reel.spin(kind, mount.Name, mount.Variant, Curio.odds(kind, Worlds.at(item.S), luck), luck)
 	Net.send("Cube", item.Key, mount.K)
 end
 

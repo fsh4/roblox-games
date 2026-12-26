@@ -480,3 +480,17 @@ Owner: mutation effects still come at the camera on the road. Mutations are far 
 | Tests | `nest.luau` new, `cubes.luau` checks the chances |
 
 Bot, first hour: 41 to 46 of 55 to 64 crates are normal (before 26 of 59). The middle game takes about 20 to 30% longer.
+
+## Version 37 (place version 65)
+Owner: offline earnings are far too high, even for free players. The 2x luck pass is not visible in the pass shop. Stands must lean on the wall. Luck multipliers must count on the Curiosity Block, balanced: a 100x player must not always get the best look, but lasting luck must be felt.
+
+| Part | Change |
+|---|---|
+| Offline pay (`Config.Pen`, `Money.asleep`, `Pens.away`) | Free: 5% for 4 hours (12 minutes of income, was 36). Night Shift: 10% for 12 hours (72 minutes, was 6 hours), so "2x" is now true. Friend and timed coin boosts no longer count. Paid once per visit; before, repeated Hello messages could collect it again |
+| Lucky Herd pass (`server/Shop.luau`, `UI/Shop.luau`) | It was hidden for players Roblox restricts from paid random items, and also when the policy check failed once. The check now retries. Restricted players see the card with a grey Locked button and the reason; Roblox rules forbid selling it to them |
+| Block luck (`shared/Curio.luau`) | Each look and size has its own ceiling: `cap * base * luck / (cap - base + base * luck)`. Luck 1 gives the listed chance, more luck always helps, no luck passes the cap (Galaxy 0.6%, Titanic 2%). Gloves count half instead of a quarter. No Shocked, Yin Yang or Void from a block |
+| Shown to the player | "Luck x3.4" under the reel. The Odds window has a Blocks page and now includes album and boosts. Tiny chances are written as normal numbers |
+| Stands (`hub.py`) | Moved 5 studs back, the rear wall touches the cliff, in line with the portals |
+| Tests | `cubes.luau` checks the curve for every zone up to 1000x, `hack.luau` the repeated Hello, `passes.luau` the new rates |
+
+Last zone, looks from a block: luck 1 Rainbow 0.30% Galaxy 0.08%; luck 2 0.51% and 0.14%; luck 8.5 (about the best lasting luck) 1.13% and 0.34%; luck 100 1.71% and 0.56%.

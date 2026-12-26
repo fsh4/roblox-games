@@ -4,7 +4,7 @@ local Catch = require(script.Parent.Catch)
 local Mutate = require(script.Parent.Mutate)
 local Rigs = require(script.Parent.Data.AnimalRigs)
 
-export type Row = { Value: number, Odds: number }
+export type Row = { Value: number, Odds: number, Cap: number? }
 
 local Curio = {
 	Heal = 0.32,
@@ -18,23 +18,23 @@ local Curio = {
 
 local SCALE = { 1, 1.4, 1.85, 2.4, 3.1 }
 local TALL, LONG = 19, 30
-local GLOVE, MOST = 0.25, 0.5
+local GLOVE = 0.5
 
 Curio.Rows = {
 	Size = {
 		{ Value = 2, Odds = 0.857 },
-		{ Value = 3, Odds = 0.12 },
-		{ Value = 4, Odds = 0.02 },
-		{ Value = 5, Odds = 0.003 },
+		{ Value = 3, Odds = 0.12, Cap = 0.32 },
+		{ Value = 4, Odds = 0.02, Cap = 0.09 },
+		{ Value = 5, Odds = 0.003, Cap = 0.02 },
 	},
 	Skin = {
 		{ Value = 2, Odds = 0.7122 },
-		{ Value = 5, Odds = 0.18 },
-		{ Value = 3, Odds = 0.07 },
-		{ Value = 8, Odds = 0.025 },
-		{ Value = 6, Odds = 0.009 },
-		{ Value = 4, Odds = 0.003 },
-		{ Value = 7, Odds = 0.0008 },
+		{ Value = 5, Odds = 0.18, Cap = 0.3 },
+		{ Value = 3, Odds = 0.07, Cap = 0.18 },
+		{ Value = 8, Odds = 0.025, Cap = 0.09 },
+		{ Value = 6, Odds = 0.009, Cap = 0.045 },
+		{ Value = 4, Odds = 0.003, Cap = 0.018 },
+		{ Value = 7, Odds = 0.0008, Cap = 0.006 },
 	},
 } :: { [string]: { Row } }
 
@@ -42,20 +42,19 @@ function Curio.luck(boost: number, glove: number): number
 	return math.max(boost, 1) * (1 + glove * GLOVE)
 end
 
+local function lift(base: number, cap: number, luck: number): number
+	return cap * base * luck / (cap - base + base * luck)
+end
+
 function Curio.odds(kind: string, world: number, luck: number): { Row }
 	local rows: { Row } = {}
 	local rare = 0
 	for index, row in Curio.Rows[kind] do
-		local odds = if index == 1 then 0 else row.Odds * luck * (if kind == "Size" then Mutate.body(world, row.Value) else Mutate.rate(world, Animals.Step[row.Value]))
+		local odds = if index == 1 then 0 else lift(row.Odds * (if kind == "Size" then Mutate.body(world, row.Value) else Mutate.rate(world, Animals.Step[row.Value])), row.Cap or 1, math.max(luck, 1))
 		rows[index] = { Value = row.Value, Odds = odds }
 		rare += odds
 	end
-	if rare > MOST then
-		for _, row in rows do
-			row.Odds *= MOST / rare
-		end
-	end
-	rows[1].Odds = 1 - math.min(rare, MOST)
+	rows[1].Odds = 1 - rare
 	return rows
 end
 

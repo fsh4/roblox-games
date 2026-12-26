@@ -47,7 +47,7 @@ return {
 	Spare = { First = 1, Most = 2, Every = 48 * 3600, From = 500, Vip = 24 * 3600 },
 	Near = 4.5,
 	Gate = 500,
-	Pen = { Sell = 45, Keep = 60, More = 10, Slack = 15, Away = 4 * 3600, AwayRate = 0.15, Night = 12 * 3600, NightRate = 0.5, First = 6, Levels = { 0, 1500, 70000, 2000000, 45000000, 1200000000, 30000000000, 700000000000, 16000000000000 } },
+	Pen = { Sell = 45, Keep = 60, More = 10, Slack = 15, Away = 4 * 3600, AwayRate = 0.05, Night = 12 * 3600, NightRate = 0.1, First = 6, Levels = { 0, 1500, 70000, 2000000, 45000000, 1200000000, 30000000000, 700000000000, 16000000000000 } },
 	Combo = { Step = 0.2, Max = 3 },
 	Fair = { Speed = 190, Slack = 260, Leash = 900, Strength = 6, Least = 1500, Back = 250, Over = 120, First = 1.6, Hands = 2, Gap = 1.3, Ahead = 15, Behind = 16, Pace = 1.2, Near = 100, Crate = 3, Hold = 1.2, Lost = 400, Blind = 120 },
 	Wear = 9,

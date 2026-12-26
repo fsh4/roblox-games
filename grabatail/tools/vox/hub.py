@@ -24,7 +24,7 @@ GATES = dict(City=(-93, 25, 180), Savanna=(-120, 25, 180), Jungle=(-147, 25, 180
 GATE = .72
 SHOP = .74
 # walk-in frames in front of the counters: x, z, half width, half depth
-SPOTS = dict(Gloves=(-62, 46, 8, 5), Trade=(62, 46, 8, 5))
+SPOTS = dict(Gloves=(-62, 42.6, 8, 5), Trade=(62, 42.6, 8, 5))
 
 LAWN = ("41d01d", "36ba17")
 PATH = ("ffe2a0", "f9d68c")
@@ -158,7 +158,7 @@ def both(rows):
 
 # name, x, z, yaw degrees, scale[, y]; y comes from the ground
 PLACES = [
-    ("GateMeadow", 0, 6, 0, .85), ("ShopGloves", -62, 34, 180, SHOP), ("ShopTrade", 62, 34, 180, SHOP), *(("Zone", x, z, 0, 1) for x, z, _, _ in SPOTS.values()),
+    ("GateMeadow", 0, 6, 0, .85), ("ShopGloves", -62, 28.8, 180, SHOP), ("ShopTrade", 62, 28.8, 180, SHOP), *(("Zone", x, z, 0, 1) for x, z, _, _ in SPOTS.values()),
     ("Podium", -38, 70, 0, .62),
     ("LedgerBest", -209, 48, -90, .8), ("LedgerLuck", -209, 70, -90, .8), ("LedgerPen", -209, 92, -90, .8),
     ("Ferris", 116, 254, 12, 1.1),

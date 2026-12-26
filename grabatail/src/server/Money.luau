@@ -21,6 +21,14 @@ function Money.rate(player: Player): number
 	return Catch.total(profile.Pets) * (if player:GetAttribute("Coins") then 2 else 1) * Perks.coins(player)
 end
 
+function Money.asleep(player: Player): number
+	local profile = Data.get(player)
+	if not profile then
+		return 0
+	end
+	return Catch.total(profile.Pets) * (if player:GetAttribute("Coins") then 2 else 1) * Perks.lasting(player)
+end
+
 function Money.settle(player: Player)
 	local profile = Data.get(player)
 	if not profile then

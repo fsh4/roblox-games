@@ -35,6 +35,7 @@ end
 local mark = Kit.new("Frame", { Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(TILE + 6, HIGH + 12), BackgroundTransparency = 1, ZIndex = 9, Parent = group })
 Kit.round(mark, 20)
 local rim = Kit.stroke(mark, 8, Theme.Gold, true)
+local mine = Kit.text(group, { Text = "", Size = 38, Color = Theme.Clover, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(18, HIGH - 14), Box = UDim2.fromOffset(240, 42), Z = 10 })
 local light = Kit.new("Frame", { Name = "Light", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.White, BackgroundTransparency = 1, ZIndex = 8, Parent = mark })
 Kit.round(light, 18)
 
@@ -99,13 +100,15 @@ local function draw(s: Spin)
 	end
 end
 
-function Reel.spin(kind: string, animal: string, variant: number, rows: { Curio.Row })
+function Reel.spin(kind: string, animal: string, variant: number, rows: { Curio.Row }, luck: number)
 	spin = { Kind = kind, Rows = rows, Animal = animal, Variant = variant, Pos = 0, T = 0, State = "Free", From = 0, Far = 0, Goal = 0, Value = 0, Order = {}, Done = function() end, Tick = 0 }
 	for _, tile in tiles do
 		tile.Index = -1e6
 	end
 	rim.Color = Theme.Gold
 	light.BackgroundTransparency = 1
+	mine.Text = "Luck x" .. string.format(if luck < 10 then "%.1f" else "%.0f", luck)
+	mine.Visible = luck > 1.04
 	mark.Size = UDim2.fromOffset(TILE + 6, HIGH + 12)
 	group.Position = UDim2.new(0.5, 0, 0, 6 + 156 * Kit.size("Hud"))
 	group.Visible = true

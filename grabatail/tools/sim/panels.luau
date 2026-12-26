@@ -56,6 +56,15 @@ World.within(c1, function()
 end)
 shot("odds2")
 World.within(c1, function()
+	World.module(c1, "UI.Odds").turn()
+end)
+shot("odds3")
+profile = World.module(c1, "Store").Profile
+profile.Gated = true
+open("Shop", "Passes")
+shot("locked")
+profile.Gated = nil
+World.within(c1, function()
 	World.module(c1, "UI.Modal").shut()
 	World.module(c1, "UI.Chance").ask("Lion", 2, function() end)
 end)
