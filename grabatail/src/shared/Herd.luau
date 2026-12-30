@@ -11,6 +11,7 @@ export type Entry = { Name: string, Weight: number, Rank: number }
 export type Luck = { Boost: number, Gold: string?, First: boolean?, Shut: { [string]: boolean }?, Ease: number?, Stampede: boolean?, Wild: number?, Treat: number?, Guest: string?, Meteor: number? }
 
 local HARD = 0.1
+local CAPS = { 0, 0.3, 0.18, 0.14, 0.1, 0.075, 0.05, 0.035, 0.025, 0.025, 0.015 }
 local BEFORE, AFTER, SECRET, OWN, GUEST, SERPENT = 0.22, 0.05, 1 / 1500, 2.6, 1 / 90, 1 / 900
 local PLAIN = 5
 local GUESTS = { Reindeer = "Snow" } :: { [string]: string }
@@ -154,6 +155,7 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 		if Worlds.List[world].Lucky then
 			odds *= 2
 		end
+		odds = math.min(odds, CAPS[step])
 		edge += odds
 		if roll < edge then
 			variant = index

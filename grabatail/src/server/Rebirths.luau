@@ -22,6 +22,7 @@ function Rebirths.raise(player: Player, profile: Data.Profile)
 	Pens.changed(player, { Rebirths = profile.Rebirths, Trained = profile.Trained, Max = Runs.max(player), Raised = profile.Rebirths })
 	Tell.all("Raised", player.UserId, profile.Rebirths)
 	Track.event(player, "Rebirth", profile.Rebirths)
+	Track.step(player, "FirstRebirth")
 end
 
 function Rebirths.start()

@@ -84,7 +84,8 @@ function Catch.open(rng: Random, id: number, name: string, variant: number, worl
 end
 
 function Catch.income(pet: Pet): number
-	return Animals.ByName[pet.Name].Income * Animals.Variants[pet.Variant].Pay * Catch.Sizes[pet.Size].Pay
+	local info = Animals.ByName[pet.Name]
+	return if info then info.Income * Animals.Variants[pet.Variant].Pay * Catch.Sizes[pet.Size].Pay else 0
 end
 
 function Catch.price(pet: Pet): number

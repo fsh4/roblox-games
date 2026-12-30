@@ -85,6 +85,14 @@ pa.Crates = 9
 list = ride(1500, "Home", { 1 })
 list = { list[#list] }
 check("every tenth crate has double luck", list[1].Count.Tenth == true and math.abs(Catch.luck(list[1].Count) - list[1].Luck) < 1e-6 and pa.Crates == 10)
+check("the gold crate is never plain", list[1].Pet.Variant > 1 and Animals.better(list[1].Pet.Variant, 2) == list[1].Pet.Variant, list[1].Pet.Variant)
+local plain = 0
+for _ = 1, 6 do
+	pa.Crates = 9
+	local rows = ride(1500, "Home", { 1 })
+	plain += if rows[1].Pet.Variant == 1 then 1 else 0
+end
+check("the gold crate is never plain, six times in a row", plain == 0, plain)
 
 local trained = pa.Trained
 act(a, "Train", true)

@@ -340,7 +340,7 @@ local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 		local count = table.clone(base)
 		count.Tenth = profile.Crates % Config.Cart.Tenth == 0
 		local luck = Catch.luck(count)
-		local least = if index == #run.Cart and (run.First or (not profile.Shiny and profile.Runs >= 3)) then 2 else 1
+		local least = if index == #run.Cart and (run.First or (not profile.Shiny and profile.Runs >= 3)) or count.Tenth then 2 else 1
 		local pet = Catch.open(dice, profile.NextId, cargo.Name, cargo.Variant, cargo.World, luck, run.First, least, Stampede.giant(run.Luck.Wild), run.Luck.Wild, cargo.Size)
 		profile.NextId += 1
 		if pet.Variant > 1 and not run.First then
@@ -379,6 +379,9 @@ local function close(player: Player, profile: Data.Profile, run: Run, quiet: boo
 	end
 	trained *= share * Perks.train(player)
 	local coins = math.floor(run.Coins * run.Pay * share * Crew.bonus(run.Crew) + 0.5)
+	if not run.Lead then
+		coins += math.floor(Money.rate(player) * Config.Ride.Share * math.max(math.min(os.clock() - run.At, (top - from) / Config.Ride.Pace), 0))
+	end
 	profile.Trained += trained
 	Money.add(player, coins, "Run")
 	if not run.Lead then
@@ -661,8 +664,8 @@ function Runs.start()
 		end
 	end)
 	Tell.on("Step", function(player, name: any)
-		if type(name) == "string" and #name < 20 then
-			Track.step(player, name)
+		if name == "Leaped" and live[player] then
+			Track.step(player, "Leaped")
 		end
 	end)
 	Tell.on("Over", function(player)

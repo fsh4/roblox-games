@@ -27,7 +27,7 @@ type Cell = { Value: TextLabel, Head: TextLabel? }
 
 local function percent(value: number): string
 	local hundred = value * 100
-	local digits = if hundred >= 10 then 0 elseif hundred >= 1 then 1 elseif hundred > 0 then math.min(1 - math.floor(math.log10(hundred)), 9) else 0
+	local digits = if hundred > 0 and hundred < 100 then math.clamp(4 - math.floor(math.log10(hundred)), 0, 9) else 0
 	return string.format("%." .. digits .. "f%%", hundred)
 end
 
@@ -43,9 +43,9 @@ local function line(card: Frame, index: number, name: string, color: string, pay
 	local row = Kit.card(card, Util.hex(color), 12, 4, { Size = UDim2.new(1, -24, 0, tall - (if slim then 5 else 8)), Position = UDim2.fromOffset(12, 60 + (index - 1) * tall) })
 	Kit.text(row, { Text = name, Size = size, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(12, 0), Box = UDim2.new(0, 210, 1, 0) })
 	if pay then
-		Kit.text(row, { Text = pay, Size = 26, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(if slim then 138 else 170, 0), Box = UDim2.new(0, 80, 1, 0) })
+		Kit.text(row, { Text = pay, Size = 26, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(if slim then 134 else 170, 0), Box = UDim2.new(0, 80, 1, 0) })
 	end
-	return Kit.text(row, { Text = "", Size = size, X = Enum.TextXAlignment.Right, Box = UDim2.new(1, -12, 1, 0) })
+	return Kit.text(row, { Text = "", Size = if slim then 21 else 28, X = Enum.TextXAlignment.Right, Box = UDim2.new(1, -12, 1, 0) })
 end
 
 local looks, sizes, ranks = {}, {}, {}
@@ -64,7 +64,7 @@ for index, rank in Rarity.List do
 	ranks[index] = line(rankCard, index, rank.Name, rank.Low, nil, false, RANK)
 end
 
-local foot = Kit.text(body, { Text = "", Size = 32, Font = Theme.Body, Wrap = true, X = Enum.TextXAlignment.Left, At = UDim2.new(0, 6, 1, -80), Box = UDim2.new(1, -640, 0, 78) })
+local foot = Kit.text(body, { Text = "", Size = 32, Font = Theme.Body, Wrap = true, X = Enum.TextXAlignment.Left, At = UDim2.new(0, 6, 1, -84), Box = UDim2.new(1, -640, 0, 78) })
 
 local function times(): number
 	return (me:GetAttribute("LuckX") :: any) or 1
@@ -120,6 +120,7 @@ local function fill()
 	toggle.Say(if mine then "My luck" else "Base luck")
 	toggle.Paint(if mine then "Lime" else "Grey")
 	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. (if blocks then " on Curiosity Blocks" else " before a ride starts") elseif blocks then "A Curiosity Block rolls one look or one size" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
+	foot.Text ..= ". Numbers are rounded."
 	tip.Text = if blocks then "Your pass, gloves, album and boosts all count. The rarest looks have a top limit." else "Far zones hold rarer looks. Long rides, perfect leaps, gloves and friends add luck."
 end
 

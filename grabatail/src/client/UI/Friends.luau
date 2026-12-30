@@ -36,7 +36,7 @@ local function prize(icon: string, k: number, size: number): TextLabel
 end
 local mineCoins = prize("CoinPile", 0.17, 88)
 prize("Clover", 0.5, 88).Text = "2x " .. Rules.Thanks.Luck .. " min"
-local tally = prize(Icons.animal("Unicorn", 5), 0.83, 96)
+local tally = prize(Icons.animal("Unicorn", 2), 0.83, 96)
 
 local asking = false
 local function invite()

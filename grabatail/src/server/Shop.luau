@@ -147,7 +147,7 @@ function Shop.start()
 		Passes.check(player, pass)
 		look(player)
 		Runs.stats(player)
-		Track.step(player, "Joined")
+		Track.step(player, "Loaded")
 		gate(player)
 	end
 	Data.Ready:Connect(join)
@@ -254,10 +254,15 @@ function Shop.start()
 	end)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, id, bought)
 		local item = if bought then Passes.find(id) else nil
-		if item and not Passes.has(player, item.Key) and Passes.sure(player, item) then
+		if not item or Passes.has(player, item.Key) then
+			return
+		end
+		if Passes.sure(player, item) then
 			pass(player, item.Key)
 			Track.event(player, "Pass" .. item.Key)
 			Tell.to(player, "Toast", item.Name .. " is yours. Thank you!")
+		else
+			Tell.to(player, "Toast", "Still waiting for Roblox. If you bought a pass, rejoin to get it.")
 		end
 	end)
 	MarketplaceService.ProcessReceipt = receipt

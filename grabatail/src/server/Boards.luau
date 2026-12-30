@@ -42,14 +42,17 @@ local function push(player: Player)
 		return
 	end
 	local rows: { [string]: number } = { Best = profile.Best, Luck = profile.Luckiest, Pen = Catch.total(profile.Pets) }
-	for key, value in rows do
-		local s = store(key)
-		if s and value >= 1 then
-			pcall(function()
-				s:SetAsync(tostring(player.UserId), math.floor(value))
-			end)
+	local id = tostring(player.UserId)
+	task.spawn(function()
+		for key, value in rows do
+			local s = store(key)
+			if s and value >= 1 then
+				pcall(function()
+					s:SetAsync(id, math.floor(value))
+				end)
+			end
 		end
-	end
+	end)
 end
 
 function Boards.forget(id: number)

@@ -20,7 +20,7 @@ for level = 2, 9 do
 	local tier = table.clone(last)
 	tier.Name = last.Name .. " " .. level
 	tier.Gain = math.floor(last.Gain * 1.5 ^ (level - 1) / 10 + 0.5) * 10
-	tier.Price = last.Price * 12 ^ (level - 1)
+	tier.Price = last.Price * 4 ^ (level - 1)
 	table.insert(list, tier)
 end
 

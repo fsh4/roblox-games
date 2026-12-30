@@ -217,7 +217,7 @@ check("rebirth needs coins and distance", pk.Rebirths == 0)
 pk.Coins, pk.Trained, pk.Best = Rebirth.step(0).Coins + 60, 300, Suite.shared("Worlds").List[Rebirth.step(0).World].From
 act(kid, "Rebirth")
 check("rebirth works", pk.Rebirths == 1 and pk.Coins < 100 and pk.Trained == 150 and pk.Best > 0 and lk.Raised and lk.Raised[2] == 1, pk.Coins)
-check("rebirth raises coins", World.server("Perks").coins(kid) == 1.25)
+check("rebirth raises coins", World.server("Perks").coins(kid) == 1.5)
 act(kid, "Rebirth")
 check("rebirth only once", pk.Rebirths == 1)
 

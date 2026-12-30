@@ -310,11 +310,16 @@ local function mine(dt: number)
 		tapped = false
 		Net.send("Rep", quick)
 		local bubble = Bubbles.kind()
-		local times = if bubble then bubble.Times else 1
+		local big = reps % Config.Train.Every == 0
+		local times = (if bubble then bubble.Times else 1) * (if big then Config.Train.Big else 1)
 		local color = if bubble then bubble.Color else info.Color
-		GymBar.rep(Config.Train.Gain[tier] * Rebirth.train((me:GetAttribute("Rebirths") :: any) or 0) * times, quick, if bubble then Util.hex(bubble.Color) else nil)
+		GymBar.rep(Config.Train.Gain[tier] * Rebirth.train((me:GetAttribute("Rebirths") :: any) or 0) * times, quick, if bubble then Util.hex(bubble.Color) elseif big then Theme.Gold else nil)
 		Audio.play("Rep", (if quick then 1 + (reps % 6) * 0.035 else 0.94) + (times - 1) * 0.06)
 		local at = Layout.gym(index)
+		if big then
+			Audio.play("Perfect", 1.1, 0.5)
+			Fx.burst("Spark", at * Vector3.new(0, 7 * SCALE, -1), 10, "ffcf2e")
+		end
 		if info.Kind == "Rope" or info.Kind == "Wall" then
 			local step = turns % (CLIMB + 1)
 			if step == CLIMB - 1 then

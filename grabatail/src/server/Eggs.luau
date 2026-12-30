@@ -29,6 +29,11 @@ end
 local function settle(player: Player, profile: Data.Profile): Rules.State
 	local egg = profile.Egg
 	local clock, day = os.clock(), Runs.day()
+	local item = Rules.now(egg)
+	if egg.Day ~= day and item and egg.Play + 0.5 >= item.At then
+		since[player] = clock
+		return egg
+	end
 	if egg.Day ~= day then
 		egg.Day, egg.Play, egg.Step = day, 0, 1
 	end

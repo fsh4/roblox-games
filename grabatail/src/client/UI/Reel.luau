@@ -41,7 +41,6 @@ Kit.round(light, 18)
 
 local spin: Spin? = nil
 local rng = Random.new()
-local TEASE = 0.14
 
 local function chance(s: Spin, value: number): string
 	for _, row in s.Rows do
@@ -55,7 +54,7 @@ end
 
 local function other(s: Spin): number
 	local sum = 1 - s.Rows[1].Odds
-	if rng:NextNumber() >= math.max(sum, TEASE) then
+	if rng:NextNumber() >= sum then
 		return s.Rows[1].Value
 	end
 	local dice = rng:NextNumber() * sum

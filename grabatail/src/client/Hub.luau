@@ -406,7 +406,7 @@ end
 local function door(): CFrame
 	local best = if Store.Profile then Store.Profile.Best else 0
 	for index = #gates, 2, -1 do
-		if best >= Worlds.List[index].From and not Rifts.locked(index) and Store.Profile.Max >= Grip.gate(index) then
+		if best >= Worlds.List[index].From and not Rifts.locked(index) and Store.Profile.Max >= Grip.need(Worlds.List[index].From) * 0.55 then
 			return gates[index].Mouth * CFrame.new(0, 3.2, -24) * CFrame.Angles(0, math.pi, 0)
 		end
 	end

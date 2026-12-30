@@ -241,7 +241,11 @@ function PawJar.start()
 			task.wait(1)
 			local live = Stampede.find(now(), Stampede.Jar)
 			if live and not active and not done[tostring(live.Id)] and live.Left > 5 then
-				open(live)
+				local ok, problem = pcall(open, live)
+				if not ok then
+					warn(problem)
+					clear()
+				end
 			end
 		end
 	end)

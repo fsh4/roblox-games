@@ -325,7 +325,7 @@ World.run(2)
 Engine.StoreDown = true
 a = World.join(11, "Ada")
 World.run(60)
-check("plays without saving when the store is down", Data.get(a) and a:GetAttribute("NoSave") == true)
+check("a save that does not load sends the player out with a kind text", a:GetAttribute("NoSave") == true and string.find(Engine.Kicked or "", "Nothing is lost") ~= nil, Engine.Kicked)
 Engine.StoreDown = false
 Data.get(a).Coins = 7
 World.leave(a)

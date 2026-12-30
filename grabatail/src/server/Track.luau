@@ -3,7 +3,7 @@ local AnalyticsService = game:GetService("AnalyticsService")
 
 local Track = {}
 
-local steps = { "Joined", "Grabbed", "Leaped", "Landed", "FirstEnd", "SecondRun", "FifthRun", "Savanna", "FirstEgg", "ThirdGoal" }
+local steps = { "Joined", "Loaded", "Grabbed", "Leaped", "Landed", "FirstEnd", "SecondRun", "ThirdGoal", "FifthRun", "Savanna", "FirstRebirth", "FirstEgg" }
 local order: { [string]: number } = {}
 for index, name in steps do
 	order[name] = index

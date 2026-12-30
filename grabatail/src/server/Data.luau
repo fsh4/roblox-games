@@ -2,8 +2,10 @@
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
 local Config = require(Shared.Config)
 local Eggs = require(Shared.Eggs)
 
@@ -12,6 +14,7 @@ local Quests = require(Shared.Quests)
 local Stations = require(Shared.Stations)
 local Worlds = require(Shared.Worlds)
 local ProfileStore = require(script.Parent.ProfileStore) :: any
+local Track = require(script.Parent.Track)
 
 export type Held = { Id: string, With: number, Give: { Catch.Pet }, Take: { Catch.Pet } }
 export type Profile = {
@@ -60,6 +63,7 @@ export type Profile = {
 	Album: { [string]: number },
 	Learn: { [string]: boolean },
 	Calls: number,
+	Odd: { Catch.Pet },
 	Held: Held?,
 }
 
@@ -82,7 +86,7 @@ local function fresh(): Profile
 		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true, Show = 1 }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Spare = Config.Spare.First, SpareAt = os.time(), Friends = 0, Joined = os.time(),
 		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0, Crates = 0, Shiny = false, Bar = 1,
 		Boost = {}, Rebirths = 0, Host = 0, Thanked = false, Guests = {}, Invites = 0, Quest = { Day = 0, Rows = {} }, Codes = {}, Rev = 0,
-		Egg = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, Goal = 0, Fused = 0, Album = {}, Learn = {}, Calls = 0,
+		Egg = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, Goal = 0, Fused = 0, Album = {}, Learn = {}, Calls = 0, Odd = {},
 	}
 end
 
@@ -134,6 +138,23 @@ local function fill(profile: any): Profile
 	return profile
 end
 
+local function known(pet: any): boolean
+	return Animals.ByName[pet.Name] ~= nil and Animals.Variants[pet.Variant] ~= nil and Catch.Sizes[pet.Size] ~= nil
+end
+
+local function sort(profile: Profile): Profile
+	local good, odd = {}, {}
+	for _, list in { profile.Pets, profile.Odd } do
+		for _, pet in list do
+			table.insert(if known(pet) then good else odd, pet)
+		end
+	end
+	if #odd > 0 or #profile.Odd > 0 then
+		profile.Pets, profile.Odd = good, odd
+	end
+	return profile
+end
+
 local function single(profile: Profile)
 	local seen: { [string]: boolean } = {}
 	for index = #profile.Pets, 1, -1 do
@@ -173,13 +194,15 @@ local function leave(player: Player)
 		return
 	end
 	going[player] = true
+	local slot = slots[player]
+	slot.Profile.Seen = os.time()
 	for _, fn in Data.Leaving do
 		local ok, problem = pcall(fn, player)
 		if not ok then
 			warn(problem)
 		end
 	end
-	slots[player].Profile.Seen = os.time()
+	slot.Profile.Seen = os.time()
 end
 
 local function open(player: Player)
@@ -222,7 +245,7 @@ local function open(player: Player)
 	local slot: Slot
 	if box and box:IsActive() then
 		box:AddUserId(player.UserId)
-		single(fill(box.Data))
+		single(sort(fill(box.Data)))
 		slot = { Profile = box.Data, Live = true, Box = box }
 		box.OnLastSave:Connect(function()
 			leave(player)
@@ -236,6 +259,9 @@ local function open(player: Player)
 	else
 		slot = { Profile = fill(fresh()), Live = false, Box = nil }
 		player:SetAttribute("NoSave", true)
+		if not RunService:IsStudio() then
+			player:Kick("Your save did not load. Nothing is lost! Please join again.")
+		end
 	end
 	slots[player] = slot
 	ready:Fire(player, slot.Profile)
@@ -332,6 +358,7 @@ end
 
 function Data.start()
 	local function add(player: Player)
+		Track.step(player, "Joined")
 		task.spawn(open, player)
 	end
 	Players.PlayerAdded:Connect(add)

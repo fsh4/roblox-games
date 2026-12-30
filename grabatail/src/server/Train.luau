@@ -51,6 +51,7 @@ function Train.bubble(player: Player, kind: number): boolean
 end
 
 function Train.start()
+	table.insert(Runs.Began, stop)
 	Tell.on("Pop", function(player, id: any)
 		local work = works[player]
 		local row = if work then work.Bubble else nil
@@ -89,7 +90,7 @@ function Train.start()
 			return
 		end
 		work.Reps += 1
-		profile.Trained += Config.Train.Gain[profile.Bar] * Perks.train(player) * (if now < work.Till then work.Times else 1)
+		profile.Trained += Config.Train.Gain[profile.Bar] * Perks.train(player) * (if now < work.Till then work.Times else 1) * (if work.Reps % Config.Train.Every == 0 then Config.Train.Big else 1)
 		Tell.to(player, "Patch", { Trained = profile.Trained, Max = Runs.max(player) })
 		Quests.bump(player, "Reps", 1)
 		if now >= work.Next then

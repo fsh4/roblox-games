@@ -14,22 +14,31 @@ local Track = require(script.Parent.Track)
 
 local Quests = {}
 
-local function today(profile: Data.Profile): { Rules.Row }
-	local day = Runs.day()
-	if profile.Quest.Day ~= day then
-		profile.Quest = { Day = day, Rows = Rules.roll(day, profile.Best) }
-	end
-	return profile.Quest.Rows
-end
-
 local function prize(player: Player): number
 	return math.max(Rules.Coins * Rules.tier((Data.get(player) :: Data.Profile).Best) ^ 2, math.floor(Money.rate(player) * Rules.Income))
+end
+
+local function today(player: Player, profile: Data.Profile): { Rules.Row }
+	local day = Runs.day()
+	if profile.Quest.Day ~= day then
+		local late = 0
+		for _, row in profile.Quest.Rows do
+			late += if row.Have >= row.Goal and not row.Done then 1 else 0
+		end
+		profile.Quest = { Day = day, Rows = Rules.roll(day, profile.Best) }
+		if late > 0 and Intro.on(profile, "Quests") then
+			Money.add(player, prize(player) * late, "Quest")
+			Money.tell(player)
+			Tell.to(player, "Toast", "Yesterday's quests paid out!")
+		end
+	end
+	return profile.Quest.Rows
 end
 
 function Quests.send(player: Player)
 	local profile = Data.get(player)
 	if profile then
-		Tell.to(player, "Patch", { Quest = { Rows = today(profile), Coins = prize(player), Left = 86400 - os.time() % 86400 } })
+		Tell.to(player, "Patch", { Quest = { Rows = today(player, profile), Coins = prize(player), Left = 86400 - os.time() % 86400 } })
 	end
 end
 
@@ -39,7 +48,7 @@ function Quests.bump(player: Player, key: string, amount: number)
 		return
 	end
 	local moved = false
-	for _, row in today(profile) do
+	for _, row in today(player, profile) do
 		if row.Key == key and row.Have < row.Goal then
 			row.Have = math.min(row.Goal, row.Have + math.floor(amount))
 			moved = moved or row.Have == row.Goal or row.Key ~= "Reps" or row.Have % 5 == 0
@@ -65,7 +74,7 @@ function Quests.start()
 		if not profile or not Intro.on(profile, "Quests") then
 			return
 		end
-		local rows = today(profile)
+		local rows = today(player, profile)
 		local row = if type(index) == "number" then rows[index] else nil
 		if not row or row.Done or row.Have < row.Goal then
 			return

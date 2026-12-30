@@ -20,7 +20,7 @@ end
 Quests.ByKey = byKey
 
 function Quests.tier(best: number): number
-	return if best >= 16500 then 4 elseif best >= 8500 then 3 elseif best >= 3000 then 2 else 1
+	return if best >= 23000 then 4 elseif best >= 11000 then 3 elseif best >= 3000 then 2 else 1
 end
 
 function Quests.roll(day: number, best: number): { Row }

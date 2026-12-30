@@ -113,7 +113,7 @@ local function fill()
 	local profile = Store.Profile
 	local count = profile.Rebirths or 0
 	local step = Rules.step(count)
-	lose.Text = if Rules.keep(count) > 0 then "Coins start again, half of your trained Grip stays" else "Coins and trained Grip start again"
+	lose.Text = "Coins start again, " .. (if count == 0 then "half" else "10%") .. " of your trained Grip stays"
 	panel.Title("Rebirth " .. count + 1)
 	nowCoins.Text, nowTrain.Text = rates(count)
 	door(count, profile.Best)

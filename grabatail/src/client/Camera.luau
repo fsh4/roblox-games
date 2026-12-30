@@ -1,4 +1,5 @@
 --!strict
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -84,9 +85,10 @@ function Camera.step(shot: Shot, dt: number, travel: Vector3)
 	if not sound(eye) or not sound(aim) or (eye - aim).Magnitude < 0.01 or roll ~= roll or fov ~= fov then
 		eye, aim, fov, roll = shot.Eye, shot.Aim, shot.Fov, 0
 	end
-	local s = Fx.Shake * Fx.Shake
+	local calm = GuiService.ReducedMotionEnabled
+	local s = if calm then 0 else Fx.Shake * Fx.Shake
 	local jolt = Vector3.new(math.noise(clock * 24, 1), math.noise(clock * 24, 7), 0) * s * 3.2
-	camera.CFrame = CFrame.lookAt(eye + jolt, aim + jolt * 0.4) * CFrame.Angles(0, 0, roll + math.noise(clock * 20, 3) * s * 0.09)
+	camera.CFrame = CFrame.lookAt(eye + jolt, aim + jolt * 0.4) * CFrame.Angles(0, 0, (if calm then 0 else roll) + math.noise(clock * 20, 3) * s * 0.09)
 	camera.FieldOfView = fov
 	camera.Focus = CFrame.new(aim)
 end

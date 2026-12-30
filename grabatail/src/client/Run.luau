@@ -89,6 +89,8 @@ local paused, rested = 0, 0
 local ended = false
 local turn, seed = 0, 0
 local asked = false
+local paid = 0
+local PAID = 20
 local world = 1
 local follow: number?
 local joined = 0
@@ -461,7 +463,6 @@ local function handle(self: Sim.Sim, event: { any })
 		Audio.song(tune(a), 0.9)
 		Audio.play("World")
 		Hud.world(a, Grip.need(Worlds.List[a].From), self.Max)
-		Net.send("Step", Worlds.List[a].Name)
 	elseif kind == "Swipe" then
 		Audio.play("Swipe", 0.95 + math.random() * 0.1)
 		Hud.hurt()
@@ -778,6 +779,9 @@ local function step(dt: number)
 		taught = true
 		hint("Steer")
 	end
+	if lesson == 1 and self.Phase == "Drag" and self.T < 20 then
+		self.Grip = math.max(self.Grip, self.Max * 0.45)
+	end
 	if lesson == 1 and os.clock() > rested and not Keep.On and self.Phase == "Drag" and self.T > 1.4 and self.Lock and math.abs(self.Lock.U - self.U) < (if self.T > 6 then 10 else 6) then
 		lesson, paused = 2, os.clock()
 		want = 0.08
@@ -974,7 +978,9 @@ local function step(dt: number)
 		asked = true
 		if second() then
 			Hud.second(self.Last.Name, self.Last.Variant, function(yes)
-				if not yes then
+				if yes then
+					paid = os.clock() + PAID
+				else
 					finish()
 				end
 			end)
@@ -1081,7 +1087,7 @@ function Run.begin(index: number, quick: boolean?): boolean
 	local function go()
 		leave()
 		release()
-		ended, asked = false, false
+		ended, asked, paid = false, false, 0
 		rate, want, stop, lesson, read, slow = 1, 1, 0, 0, 0, false
 		falls = if profile.Runs > 12 then FALLS else 0
 		ease:start(profile.Runs)
@@ -1210,7 +1216,7 @@ local PATIENCE = { Run = 5, Result = 1.6, Follow = 4 }
 local function stuck(): boolean
 	local now = Run.State
 	if now == "Run" then
-		return ended or sim == nil or rider == nil or (sim.Phase == "Over" and asked and Modal.Current == nil)
+		return ended or sim == nil or rider == nil or (sim.Phase == "Over" and asked and Modal.Current == nil and os.clock() > paid)
 	elseif now == "Result" then
 		return not Result.shown() and not (Run.Busy and Run.Busy())
 	elseif now == "Follow" then
@@ -1304,7 +1310,10 @@ function Run.tap()
 		end
 	elseif sim and Run.State == "Run" then
 		if lesson == 1 then
-			return
+			if sim.Phase == "Drag" and sim.T < 4 then
+				return
+			end
+			lesson = 2
 		end
 		sim:tap()
 	end
@@ -1386,7 +1395,7 @@ function Run.start()
 	end)
 	Net.on("Revive", function()
 		if sim and sim.Phase == "Over" and not ended then
-			asked = false
+			asked, paid = false, 0
 			sim:revive()
 		end
 	end)

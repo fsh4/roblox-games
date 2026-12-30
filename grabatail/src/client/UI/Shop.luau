@@ -145,6 +145,7 @@ local function coins(profile: any)
 	grid(368, 672, 22)
 	local looks = { "Blue", "Purple", "Pink" }
 	local count = 0
+	local gated = profile.Gated == true
 	for _, item in Products.Items do
 		if item.Coins then
 			count += 1
@@ -155,8 +156,11 @@ local function coins(profile: any)
 			Kit.icon(card, item.Key, 300, UDim2.fromOffset(184, 262), nil, 4)
 			Kit.text(card, { Text = Util.short(amount), Size = 100, Color = Theme.Gold, At = UDim2.fromOffset(4, 410), Box = UDim2.new(1, -8, 0, 104), Z = 5 })
 			Kit.text(card, { Text = "coins", Size = 40, At = UDim2.fromOffset(4, 496), Box = UDim2.new(1, -8, 0, 42), Z = 5 })
-			buy(card, 316, UDim2.new(0.5, 0, 1, -28), Vector2.new(0.5, 1), robux(item.Price), "Lime", function()
-				if item.Id > 0 then
+			buy(card, 316, UDim2.new(0.5, 0, 1, -28), Vector2.new(0.5, 1), if gated then "Locked" else robux(item.Price), if gated then "Grey" else "Lime", function()
+				if gated then
+					Audio.play("No")
+					Toast.say("Roblox does not sell coins for lucky items in your region", true)
+				elseif item.Id > 0 then
 					MarketplaceService:PromptProductPurchase(me, item.Id)
 				end
 			end)

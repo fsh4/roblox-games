@@ -224,10 +224,17 @@ function Trade.start()
 	Data.Ready:Connect(function(player: Player)
 		mark(player)
 		task.spawn(recover, player)
-		local ok, policy = pcall(function()
-			return PolicyService:GetPolicyInfoForPlayerAsync(player)
-		end)
-		player:SetAttribute("CanTrade", ok and policy.IsPaidItemTradingAllowed == true)
+		local ok, policy
+		for try = 1, 5 do
+			ok, policy = pcall(function()
+				return PolicyService:GetPolicyInfoForPlayerAsync(player)
+			end)
+			if ok or player.Parent ~= Players then
+				break
+			end
+			task.wait(try * 3)
+		end
+		player:SetAttribute("CanTrade", ok and policy ~= nil and policy.IsPaidItemTradingAllowed == true)
 	end)
 	Players.PlayerRemoving:Connect(function(player)
 		local deal = deals[player]

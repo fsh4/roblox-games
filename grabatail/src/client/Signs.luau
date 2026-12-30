@@ -63,7 +63,9 @@ function Signs.hush(keep: Instance?)
 end
 
 function Signs.step()
-	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
+	local camera = Workspace.CurrentCamera :: Camera
+	local eye = camera.CFrame.Position
+	local ease = if camera.ViewportSize.Y < 520 then 0.7 else 1
 	for index = #bills, 1, -1 do
 		local bill = bills[index]
 		if not bill.Holder.Parent then
@@ -72,7 +74,7 @@ function Signs.step()
 		elseif bill.Gui.Enabled then
 			local flat = ((bill.Holder.CFrame.Position - eye) * FLAT).Magnitude
 			local gap = (bill.Holder.CFrame.Position + bill.Gui.StudsOffsetWorldSpace - eye).Magnitude
-			local k = if gap < bill.Near then math.max(gap, 1) / bill.Near elseif gap > bill.Far then gap / bill.Far else 1
+			local k = if gap < bill.Near then math.max(gap, 1) / bill.Near elseif gap > bill.Far * ease then gap / (bill.Far * ease) else 1
 			if bill.Drop then
 				local low = bill.Drop * math.clamp((58 - flat) / 22, 0, 1)
 				if math.abs(low - bill.Low) > 0.05 then

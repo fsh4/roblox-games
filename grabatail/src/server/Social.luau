@@ -67,10 +67,10 @@ local function thank(player: Player, profile: Data.Profile, guest: number, name:
 	Money.add(player, coins, "Invite")
 	Perks.give(player, "Luck", Rules.Thanks.Luck)
 	if profile.Invites == Rules.Thanks.Pet then
-		Pens.add(player, { Id = profile.NextId, Name = "Unicorn", Variant = 5, Size = 2, Odds = 0 })
+		Pens.add(player, { Id = profile.NextId, Name = "Unicorn", Variant = 2, Size = 1, Odds = 0 })
 		profile.NextId += 1
-		if bit32.band(profile.Tails.Unicorn or 0, 16) == 0 then
-			profile.Tails.Unicorn = bit32.bor(profile.Tails.Unicorn or 0, 16)
+		if bit32.band(profile.Tails.Unicorn or 0, 2) == 0 then
+			profile.Tails.Unicorn = bit32.bor(profile.Tails.Unicorn or 0, 2)
 		end
 		Pens.changed(player, { Tails = profile.Tails, Max = Runs.max(player) })
 	end

@@ -282,7 +282,7 @@ local function step(dt)
 	end
 	e.gui.StudsOffsetWorldSpace = Y * (11.7 + 2.4 * e.shown + hop)
 	local sec = math.max(0, math.ceil((workspace:GetAttribute("JarEnds") or 0) - now))
-	e.gui.Enabled = Events.Place == "Hub"
+	e.gui.Enabled = Events.Place ~= "Ride"
 	e.many.Text = math.floor(total / e.cap * 100) .. "%"
 	e.time.Text = string.format("%d:%02d", sec // 60, sec % 60)
 	if close and now >= close then

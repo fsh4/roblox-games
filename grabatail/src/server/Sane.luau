@@ -33,7 +33,7 @@ function Sane.sound(...: any): boolean
 	if count > 8 then
 		return false
 	end
-	local left = { 320 }
+	local left = { 480 }
 	for index = 1, count do
 		if not sound((select(index, ...)), 2, left) then
 			return false
