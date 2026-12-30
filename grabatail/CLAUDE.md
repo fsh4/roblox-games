@@ -17,7 +17,7 @@ The key is a network secret of the cloud environment (host `apis.roblox.com`, he
 - One test or some: `bash tools/run/par.sh "zonedots" "extras"`
 - Full suite (about 8 minutes, in background): `bash tools/run/all.sh`, log in `$SP/v40/all.log`
 - Long balance run: `lune run tools/sim/life.luau <skill 0.6> <hours> <seed from> <seed to>`
-- Models for renders: `bash tools/run/models.sh` (minutes, in background)
+- Models for renders: `bash tools/run/models.sh` (five minutes, in background). Effect pictures in renders: unpack `vfx-tex` of the vault's `araclar-vfx-*.zip` into `$SP/v18/tex`
 - Commit and push: `bash tools/run/ship.sh "message" "trailer"`, stops if it sees a key
 - Render: `ONLY="regex" node tools/view/shoot.js <json> <outdir> 1`
 - Versions, pass prices, save, publish: `tools/run/vers.py`, `tools/run/prices.py [set]`, `tools/cloud.py`
