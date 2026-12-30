@@ -549,7 +549,7 @@ Owner: training must matter for the whole game (balance study of a public refere
 | Tester fixes | First leap lesson no longer leaves the ride in slow motion, event news on the road is one small line, jar text only in the lobby, event banner under the gym bar, Rebirth panel shows the next number, goal news waits for open panels, first pet that follows is explained |
 | Tests | `events` (27 attacks and rules), `hack` (33), `festival`, `nudge`, `missed`, `coach` updated to one hint at a time |
 
-## Version 41 (place version 75, saved, not published yet)
+## Version 41 (place version 75)
 Owner: rebirth opened zones that made no sense (Moon while still in the Savanna), a last look at training and every income source, pass prices.
 
 | Rebirth | Needs | Opens | Normal player, minutes |
