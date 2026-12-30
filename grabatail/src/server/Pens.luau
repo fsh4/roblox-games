@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
+local Grip = require(Shared.Grip)
 local Layout = require(Shared.Pens)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
@@ -120,7 +121,7 @@ function Pens.add(player: Player, pet: Catch.Pet): string
 	return how
 end
 
-function Pens.away(player: Player): number
+function Pens.away(player: Player, max: number): number
 	local profile = Data.get(player)
 	if not profile then
 		return 0
@@ -131,7 +132,7 @@ function Pens.away(player: Player): number
 	if gone < 60 then
 		return 0
 	end
-	return math.floor(Money.asleep(player) * gone * (if night then Config.Pen.NightRate else Config.Pen.AwayRate))
+	return math.floor(Money.asleep(player) * gone * Grip.share(max, profile.Best) * (if night then Config.Pen.NightRate else Config.Pen.AwayRate))
 end
 
 function Pens.start()

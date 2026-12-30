@@ -98,6 +98,10 @@ function Grip.need(s: number, species: string?): number
 	return Config.Grip.Drain * Worlds.drain(math.max(s, 0)) * pull * Config.Power.Hold
 end
 
+function Grip.share(max: number, best: number): number
+	return math.clamp(max / Grip.need(Worlds.List[Worlds.at(best)].From), Config.Pen.AwayLeast, 1)
+end
+
 function Grip.gate(world: number): number
 	return if world > 1 then math.ceil(Grip.need(Worlds.List[world].From) * Config.Power.Gate) else 0
 end

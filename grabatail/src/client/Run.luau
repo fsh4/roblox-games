@@ -571,19 +571,22 @@ local function handle(self: Sim.Sim, event: { any })
 	end
 end
 
-local function lead(): (Vector3, Vector3, number)
+local size = 5
+local function lead(dt: number): (Vector3, Vector3, number)
 	local self = sim :: Sim.Sim
 	local r = getRoad()
 	local mount = self.Mount
-	local tall = if mount then mount.Tall else 5
+	size = Util.approach(size, if mount then mount.Tall else 5, 3.2, dt)
+	local tall = size
+	local big = math.clamp(tall - 5, 0, 22)
 	local ahead = if mount then mount.S else self.S + 14
 	local u = if mount then self.U * 0.45 + mount.U * 0.4 else self.U * 0.85
 	local gap = ahead - self.S
 	local giant = if mount then math.max(tall * (1 - 1 / mount.Scale), math.min(tall - 10, 16) * 0.75) else 0
-	local high = 11.6 + tall * 0.42 + gap * 0.1 + giant * 0.85
-	local eye = r:point(self.S - 18.5 - gap * 0.2 - giant * 0.5, u * 0.86, high + self.Y * 0.45)
-	local aim = r:point(ahead + 5.5 + giant * 0.6, u * 0.74, 0.2 + tall * 0.2 + self.Y * 0.4)
-	local fov = 65 + math.clamp(self.VS / 100, 0, 1) * 8 + (if Dive.On then -13 elseif self.Phase == "Leap" then 6 elseif self.Boost > 0 then 5 + self.Power * 9 else 0)
+	local high = 9.6 + tall * 0.5 + gap * 0.08 + giant * 0.8
+	local eye = r:point(self.S - 18.4 - big * 0.42 - gap * 0.2 - giant * 0.5, u * 0.86, high + self.Y * 0.45)
+	local aim = r:point(ahead + 7.5 + big * 0.2 + giant * 0.6, u * 0.74, 0.7 + tall * 0.24 + self.Y * 0.4)
+	local fov = 65 + math.clamp(self.VS / 100, 0, 1) * 6 + (if Dive.On then -13 elseif self.Phase == "Leap" then 6 elseif self.Boost > 0 then 5 + self.Power * 9 else 0)
 	return eye, Dive.look(aim, herd), fov
 end
 
@@ -631,8 +634,8 @@ local function camera(dt: number, travel: Vector3)
 	elseif self.Phase == "Tumble" then
 		Camera.step({ Eye = r:point(self.S - 19, self.U * 0.7, 23), Aim = r:point(self.S + 5, self.U * 0.85, 0), Fov = 74, Rate = 5 }, dt, travel)
 	else
-		local eye, aim, fov = lead()
-		Camera.step({ Eye = eye, Aim = aim, Fov = fov, Rate = 7, Roll = -self.VU * 0.0011 }, dt, travel)
+		local eye, aim, fov = lead(dt)
+		Camera.step({ Eye = eye, Aim = aim, Fov = fov, Rate = 7, Roll = -self.VU * 0.0008 }, dt, travel)
 	end
 end
 

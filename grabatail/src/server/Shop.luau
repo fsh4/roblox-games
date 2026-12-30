@@ -60,7 +60,7 @@ function Shop.send(player: Player)
 		return
 	end
 	Money.settle(player)
-	local away = if paid[player] then 0 else Pens.away(player)
+	local away = if paid[player] then 0 else Pens.away(player, Runs.max(player))
 	paid[player] = true
 	if away > 0 then
 		Money.add(player, away, "Away")

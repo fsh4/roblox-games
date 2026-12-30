@@ -696,7 +696,8 @@ function Hub.start()
 		local away = Store.Profile.Away or 0
 		if away >= 1 then
 			task.delay(2.2, function()
-				Toast.say("Your pen earned " .. Util.short(math.floor(away)) .. " coins while you were away")
+				local weak = Grip.share(Store.Profile.Max, Store.Profile.Best) < 0.95
+				Toast.say("Your pen earned " .. Util.short(math.floor(away)) .. " coins while you were away" .. (if weak then ". More grip, more coins!" else ""))
 				Audio.play("Coins")
 			end)
 		end

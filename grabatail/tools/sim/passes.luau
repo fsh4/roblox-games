@@ -29,9 +29,13 @@ end
 check("VIP and 2x coins stack to 2.4", math.abs(Money.rate(b) / Money.rate(a) - 2.4) < 1e-6, Money.rate(b) / Money.rate(a))
 pa.Seen -= 24 * 3600
 pb.Seen -= 24 * 3600
-local x, y = Pens.away(a) / Money.rate(a), Pens.away(b) / Money.rate(b)
+local x, y = Pens.away(a, 1e30) / Money.rate(a), Pens.away(b, 1e30) / Money.rate(b)
 local rest = Suite.shared("Config").Pen
-check("away pays 12 minutes, night shift twice the pay for 12 hours", math.abs(x - rest.Away * rest.AwayRate) < 2 and math.abs(y - rest.Night * rest.NightRate) < 2 and math.abs(rest.Away * rest.AwayRate - 720) < 1e-6 and math.abs(rest.NightRate - 2 * rest.AwayRate) < 1e-9 and rest.Night == 12 * 3600, x .. " " .. y)
+check("away pays under 10 minutes, night shift twice the pay for 12 hours", math.abs(x - rest.Away * rest.AwayRate) < 2 and math.abs(y - rest.Night * rest.NightRate) < 2 and math.abs(rest.Away * rest.AwayRate - 576) < 1e-6 and math.abs(rest.NightRate - 2 * rest.AwayRate) < 1e-9 and rest.Night == 12 * 3600, x .. " " .. y)
+pa.Best, pa.Seen = 9000, pa.Seen - 24 * 3600
+local weak = Pens.away(a, 5) / Money.rate(a)
+check("a weak hand earns about a third while away", math.abs(weak - rest.Away * rest.AwayRate * rest.AwayLeast) < 2, weak)
+pa.Best = 0
 local calm = Money.asleep(a)
 World.within(World.serverContext, function()
 	World.server("Perks").give(a, "Coins", 10)
