@@ -135,9 +135,9 @@ local function commit(player: Player, hold: Hold)
 	pet.Prompt.Enabled = false
 	busy[player] = pet
 	rest[player] = os.clock() + AGAIN
-	player:SetAttribute("PetThrow", true)
 	root.Anchored = true
 	root.CFrame = CFrame.lookAt(root.CFrame.Position, Vector3.new(0, root.CFrame.Position.Y, 7))
+	player:SetAttribute("PetThrow", true)
 	pet.Part:SetAttribute("Origin", root.CFrame)
 	pet.Part:SetAttribute("Thrower", player.UserId)
 	pet.Part:SetAttribute("Start", pet.At)

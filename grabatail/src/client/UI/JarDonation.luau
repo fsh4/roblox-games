@@ -15,7 +15,7 @@ local Theme = require(script.Parent.Theme)
 
 local Jar = {}
 local me = Players.LocalPlayer
-local W, H = 900, 640
+local W, H = 900, 590
 local REST = 0.8
 local panel = Modal.new("PawJar", "Coin Jar", "EvJar", W, H)
 local body = panel.Body
@@ -35,7 +35,7 @@ local GAP = 18
 local each = (wide - 16 - GAP) / 2
 for step, minutes in Rules.Steps do
 	buttons[step] = Kit.button(body, {
-		Name = "Give" .. step, W = each, H = 118, At = UDim2.fromOffset(8 + (step - 1) % 2 * (each + GAP), 214 + (step - 1) // 2 * 134), Paint = "Lime", Text = "", TextSize = 46, Icon = "Coin", Line = 5,
+		Name = "Give" .. step, W = each, H = 118, At = UDim2.fromOffset(8 + (step - 1) % 2 * (each + GAP), 214 + (step - 1) // 2 * 134), Paint = "Lime", Text = "", TextSize = 46, Icon = "Coin", IconSize = 78, IconAt = UDim2.new(0, 62, 0.5, 0), TextAt = UDim2.fromOffset(104, 0), TextBox = UDim2.new(1, -124, 1, 0), Line = 5,
 	}, function()
 		local id = Workspace:GetAttribute("JarId")
 		if os.clock() - sent < REST or not id or Store.coins() < (costs[step] or math.huge) then
@@ -57,15 +57,20 @@ local function refresh()
 	note.Text = if given >= Rules.Each then "You gave the most you can. Thank you!" else "You get your coins back x" .. Rules.Back .. " when it opens"
 	for step, minutes in Rules.Steps do
 		costs[step] = Rules.cost(if Store.Profile then Store.Profile.Income or 0 else 0, minutes)
-		buttons[step].Say("$" .. Util.short(costs[step]))
+		buttons[step].Say(Util.short(costs[step]))
 		buttons[step].Paint(if Store.coins() >= costs[step] and given + minutes <= Rules.Each then "Lime" else "Dark")
 	end
+end
+
+function Jar.open()
+	refresh()
+	panel.Open()
 end
 
 local function stand(): (BasePart?, number)
 	local part = Workspace:FindFirstChild("JarStand") :: BasePart?
 	local root = me.Character and me.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	return part, if part and root then (root.Position - part.Position).Magnitude else math.huge
+	return part, if part and root then (root.CFrame.Position - part.CFrame.Position).Magnitude else math.huge
 end
 
 function Jar.near(): boolean
@@ -79,8 +84,7 @@ function Jar.start()
 			return
 		end
 		if Workspace:GetAttribute("JarId") and not Workspace:GetAttribute("JarLaunch") then
-			refresh()
-			panel.Open()
+			Jar.open()
 		end
 	end)
 	task.spawn(function()

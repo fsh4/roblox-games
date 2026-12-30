@@ -1203,7 +1203,7 @@ end
 local function settle()
 	local character = me.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if not humanoid or (Run.Held and Run.Held()) then
+	if not humanoid or (Run.Held and Run.Held()) or me:GetAttribute("PetThrow") or me:GetAttribute("JarThrow") then
 		return
 	end
 	if humanoid.WalkSpeed < Config.Walk then

@@ -206,7 +206,7 @@ local function animate(t, o, start, now)
 	local user = Players:GetPlayerByUserId(uid)
 	local char = user and user.Character
 	local base = C(origin.X, 0.02, origin.Z) * origin.Rotation
-	local rel = base:PointToObjectSpace(o.Position)
+	local rel = base:PointToObjectSpace(o.CFrame.Position)
 	local facing = A(0, math.atan2(-rel.X, -rel.Z) * (1 - clamp((f - 24) / 65)), 0)
 	local grab = clamp((f - 2) / 24)
 	local power = clamp((f - 1) / 13) * clamp((125 - f) / 19)
@@ -339,7 +339,7 @@ local function step(dt)
 			t.play = true
 			animate(t, o, start, now)
 		else
-			local move = math.min(1, (o.Position - t.at.Position).Magnitude * 2)
+			local move = math.min(1, (o.CFrame.Position - t.at.Position).Magnitude * 2)
 			t.at = t.at:Lerp(o.CFrame, 1 - math.exp(-dt * 17))
 			t.phase += dt * (4 + move * 10)
 			local w = t.phase

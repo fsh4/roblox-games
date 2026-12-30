@@ -49,7 +49,7 @@ local function create(id)
 	anchor.CanCollide = false
 	anchor.CanTouch = false
 	anchor.CanQuery = false
-	anchor.Position = site
+	anchor.CFrame = CFrame.new(site)
 	anchor.Parent = folder
 	local gui, many, time = tag(anchor)
 	local cap = workspace:GetAttribute("JarGoal") or 1
