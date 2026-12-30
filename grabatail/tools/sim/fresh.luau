@@ -65,6 +65,7 @@ local again = Suite.arrive(44, "Dan")
 World.run(1)
 
 pb.Best, pb.Runs = 25000, 5
+pb.Trained, pc.Trained = 1e9, 1e9
 Data.get(c).Best, Data.get(c).Runs = 25000, 5
 World.within(World.serverContext, function()
 	Runs.offer(b)

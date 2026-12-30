@@ -27,6 +27,8 @@ World.run(3)
 local sim = Run.now()
 local road = sim.Road
 sim.Luck.First, sim.Luck.Calm, sim.Luck.Boost = false, false, 3.4
+sim.Luck.Shut = nil
+World.server("Runs").Live[p1].Luck.Shut = nil
 local Curio = Suite.shared("Curio")
 local real = Curio.roll
 local force = nil
