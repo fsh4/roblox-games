@@ -65,7 +65,12 @@ for seed = from, to do
 		end
 		p.gym = (p.gym or 0) + train * Config.Train.Gain[p.bar] / Stations.beat(p.bar).Slow * 1.3 * Rebirth.train(p.births)
 		p.trained += train * Config.Train.Gain[p.bar] / Stations.beat(p.bar).Slow * 1.3 * Rebirth.train(p.births)
-		p.coins += (sim.Coins + Catch.total(p.pets) * spent) * lift
+		local ride = Catch.total(p.pets) * Config.Ride.Share * math.min(sim.Clock, (sim.Top - start) / Config.Ride.Pace)
+		p.from = p.from or { 0, 0, 0, 0 }
+		p.from[1] += sim.Coins * lift
+		p.from[2] += ride * lift
+		p.from[3] += Catch.total(p.pets) * spent * lift
+		p.coins += (sim.Coins + ride + Catch.total(p.pets) * spent) * lift
 		p.best = math.max(p.best, sim.Top)
 		if p.best >= 100000 and not p.heart then
 			p.heart = true
@@ -147,6 +152,7 @@ for seed = from, to do
 			end
 			local pay = Goals.pay(item, Catch.total(p.pets) * lift)
 			p.coins += pay
+			p.from[4] += pay
 			paid += pay
 			goal += 1
 			if loud then
@@ -161,6 +167,10 @@ for seed = from, to do
 			p.coins = 0
 			p.trained *= Rebirth.keep(p.births)
 			p.births += 1
+			local all = p.from[1] + p.from[2] + p.from[3] + p.from[4]
+			print(string.format("S road %d ride %d pen %d goals %d", 100 * p.from[1] / all, 100 * p.from[2] / all, 100 * p.from[3] / all, 100 * p.from[4] / all))
+			p.from = nil
+			p.from = { 0, 0, 0, 0 }
 			print(string.format("R %d %d %d", p.births, total / 60, Grip.max(p.trained, p.tails, false, Grip.best(p.tails))))
 		end
 		if not plain then

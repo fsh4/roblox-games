@@ -3,12 +3,12 @@ export type Item = { Key: string, Id: number, Name: string, Price: number, Line:
 
 return {
 	Passes = ({
-		{ Key = "Vip", Id = 2130098033, Name = "VIP", Price = 299, Line = "Gold name, +20% coins, 2x Daily Gift and a free jump every day", Icon = "Crown", Paint = "Yellow" },
-		{ Key = "Luck", Id = 2129217549, Name = "Lucky Herd", Price = 249, Line = "Twice the luck on every animal you catch, forever", Icon = "PassLuck", Paint = "Teal" },
+		{ Key = "Vip", Id = 2130098033, Name = "VIP", Price = 349, Line = "Gold name, +20% coins, 2x Daily Gift and a free jump every day", Icon = "Crown", Paint = "Yellow" },
+		{ Key = "Luck", Id = 2129217549, Name = "Lucky Herd", Price = 299, Line = "Twice the luck on every animal you catch, forever", Icon = "PassLuck", Paint = "Teal" },
 		{ Key = "Trailer", Id = 2130626227, Name = "Big Trailer", Price = 199, Line = "Bring one more animal home from every ride", Icon = "Trolley", Paint = "Red" },
-		{ Key = "Grip", Id = 2129977365, Name = "2x Grip", Price = 199, Line = "Hold on twice as long, forever", Icon = "PassGrip", Paint = "Orange" },
-		{ Key = "Coins", Id = 2129549390, Name = "2x Coins", Price = 149, Line = "Every coin counts double, forever", Icon = "PassCoins", Paint = "Lime" },
-		{ Key = "Auto", Id = 2133200718, Name = "Auto Train", Price = 129, Line = "Pull ups at full speed, no tapping, as long as you like", Icon = "Dumbbell", Paint = "Blue" },
+		{ Key = "Grip", Id = 2129977365, Name = "2x Grip", Price = 249, Line = "Hold on twice as long, forever", Icon = "PassGrip", Paint = "Orange" },
+		{ Key = "Coins", Id = 2129549390, Name = "2x Coins", Price = 249, Line = "Every coin counts double, forever", Icon = "PassCoins", Paint = "Lime" },
+		{ Key = "Auto", Id = 2133200718, Name = "Auto Train", Price = 149, Line = "Pull ups at full speed, no tapping, as long as you like", Icon = "Dumbbell", Paint = "Blue" },
 		{ Key = "Night", Id = 2133360262, Name = "Night Shift", Price = 99, Line = "Your pen earns 2x while you are away, up to 12 hours", Icon = "Clock", Paint = "Purple" },
 	} :: any) :: { Item },
 	Items = ({

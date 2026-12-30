@@ -66,7 +66,7 @@ end)
 World.run(1.5)
 print("dots", dots())
 want(string.find(dots(), "Meadow") == nil, "the dot goes after the claim")
-for _, row in { { 0, 9000, "The Moon opens at Rebirth 3" }, { 2, 9000, "This rebirth opens The Moon!" }, { 4, 50000, "This rebirth opens Myth Temple!" }, { 5, 60000, "This rebirth opens Crystal Rift!" }, { 7, 90000, "Every zone is open" } } do
+for _, row in { { 0, 9000, "This rebirth opens Jungle!" }, { 2, 16600, "This rebirth opens Snow Peaks!" }, { 4, 40000, "This rebirth opens The Moon!" }, { 5, 50000, "This rebirth opens Myth Temple!" }, { 6, 60000, "This rebirth opens Crystal Rift!" }, { 7, 90000, "Every zone is open" } } do
 	profile.Rebirths, profile.Best = row[1], row[2]
 	World.server("Tell").to(p, "Patch", { Rebirths = row[1], Best = row[2] })
 	World.run(0.5)
