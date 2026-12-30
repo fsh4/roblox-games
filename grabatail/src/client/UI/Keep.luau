@@ -35,10 +35,18 @@ function Keep.reset()
 	open(false)
 end
 
+local due = false
+
 function Keep.won(sim: Sim.Sim)
-	if not Keep.On or stay > 0 then
+	if not (Keep.On or due) or stay > 0 then
 		return
 	end
+	if not Keep.On and sim.Mount then
+		face = Icons.animal(sim.Mount.Name, sim.Mount.Variant)
+		Icons.set(art, face)
+		open(true)
+	end
+	due = false
 	stay = STAY
 	shows += 1
 	title.Text = Theme.tint("It <g>follows you home</g>!")
@@ -59,6 +67,7 @@ function Keep.step(sim: Sim.Sim, runs: number, dt: number, y: number, wait: bool
 		end
 		return
 	end
+	due = wait and shows < (SHOWS[runs + 1] or 0)
 	if wait then
 		held = 0
 		open(false)

@@ -21,7 +21,7 @@ local Toast = require(script.Parent.Toast)
 
 local Rebirth = { Ready = false }
 Rebirth.Changed = nil :: ((boolean) -> ())?
-local panel = Modal.new("Rebirth", "Rebirth", "Crown", 960, 742)
+local panel = Modal.new("Rebirth", "Rebirth", "Crown", 960, 778)
 
 local function side(name: string, look: string, x: number): (TextLabel, TextLabel)
 	local paint = Theme.Paint[look]
@@ -114,7 +114,7 @@ local function fill()
 	local count = profile.Rebirths or 0
 	local step = Rules.step(count)
 	lose.Text = if Rules.keep(count) > 0 then "Coins start again, half of your trained Grip stays" else "Coins and trained Grip start again"
-	panel.Title(if count > 0 then "Rebirth " .. count else "Rebirth")
+	panel.Title("Rebirth " .. count + 1)
 	nowCoins.Text, nowTrain.Text = rates(count)
 	door(count, profile.Best)
 	if not step then

@@ -54,6 +54,7 @@ local Rifts = require(script.Parent.Rifts)
 local Spare = require(script.Parent.Spare)
 local Store = require(script.Parent.Store)
 local Unlocks = require(script.Parent.Unlocks)
+local Toast = require(script.Parent.UI.Toast)
 local Hud = require(script.Parent.UI.Hud)
 local Keep = require(script.Parent.UI.Keep)
 local Modal = require(script.Parent.UI.Modal)
@@ -83,6 +84,8 @@ local stop = 0
 local sent = 0
 local clock = 0
 local lesson, read = 0, 0
+local WAIT = 7
+local paused, rested = 0, 0
 local ended = false
 local turn, seed = 0, 0
 local asked = false
@@ -772,13 +775,21 @@ local function step(dt: number)
 		taught = true
 		hint("Steer")
 	end
-	if lesson == 1 and not Keep.On and self.Phase == "Drag" and self.T > 1.4 and self.Lock and math.abs(self.Lock.U - self.U) < (if self.T > 6 then 10 else 6) then
-		lesson = 2
+	if lesson == 1 and os.clock() > rested and not Keep.On and self.Phase == "Drag" and self.T > 1.4 and self.Lock and math.abs(self.Lock.U - self.U) < (if self.T > 6 then 10 else 6) then
+		lesson, paused = 2, os.clock()
 		want = 0.08
 		Audio.muffle(0.6, 0.25)
 		hint("Leap")
 	elseif lesson == 2 and self.Phase ~= "Drag" then
 		want = 1
+	elseif lesson == 2 and self.Lock and os.clock() - paused > WAIT and want < 0.7 then
+		want = 0.7
+		Audio.muffle(0, 0.4)
+	elseif lesson == 2 and not self.Lock then
+		lesson, rested = 1, os.clock() + 3
+		want = 1
+		Audio.muffle(0, 0.4)
+		Hud.hint("", 0)
 	end
 	local profile = Store.Profile
 	if profile and profile.Runs < NEW and not self.Luck.First and self.Phase == "Drag" and self.Lock and self.Cool == 0 and self.Grip < self.Max * LOW and os.clock() > warned then
@@ -1047,6 +1058,11 @@ function Run.begin(index: number, quick: boolean?): boolean
 		return false
 	end
 	if Run.Full and Run.Full(Run.State == "Hub") then
+		return false
+	end
+	if Store.Profile.Max < Grip.gate(index) then
+		Audio.play("No")
+		Toast.say("Train first! " .. Worlds.List[index].Show .. " needs " .. Util.short(Grip.gate(index)) .. " grip", true)
 		return false
 	end
 	local offer = offers[index]

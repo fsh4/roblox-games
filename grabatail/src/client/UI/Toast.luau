@@ -86,6 +86,15 @@ function Toast.say(text: string, bad: boolean?)
 	end)
 end
 
+function Toast.calm(text: string)
+	task.spawn(function()
+		while Modal.Current do
+			task.wait(0.3)
+		end
+		Toast.say(text)
+	end)
+end
+
 table.insert(Modal.Watch, function(on: boolean)
 	if on and shown and not low then
 		low = true

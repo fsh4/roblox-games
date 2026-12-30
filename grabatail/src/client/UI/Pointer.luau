@@ -201,6 +201,11 @@ function Pointer.set(now: Aim?, name: string?)
 	end
 end
 
+function Pointer.high(): boolean
+	local at = spot
+	return at ~= nil and layer.Visible and at.Y < layer.AbsoluteSize.Y * 0.2
+end
+
 function Pointer.on(): string
 	return if aim and (layer.Visible or keys.Visible) then mark else ""
 end

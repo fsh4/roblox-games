@@ -57,7 +57,7 @@ local function refresh()
 	note.Text = if given >= Rules.Each then "You gave the most you can. Thank you!" else "You get your coins back x" .. Rules.Back .. " when it opens"
 	for step, minutes in Rules.Steps do
 		costs[step] = Rules.cost(if Store.Profile then Store.Profile.Income or 0 else 0, minutes)
-		buttons[step].Say(Util.short(costs[step]))
+		buttons[step].Say(string.format("%s  +%d%%", Util.short(costs[step]), math.max(1, math.floor(minutes / goal * 100 + 0.5))))
 		buttons[step].Paint(if Store.coins() >= costs[step] and given + minutes <= Rules.Each then "Lime" else "Dark")
 	end
 end

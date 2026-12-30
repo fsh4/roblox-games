@@ -536,7 +536,7 @@ function Runs.start()
 	end
 	Tell.on("Start", function(player, world: any, seed: any)
 		local profile = Data.get(player)
-		if live[player] or not profile or Layout.stored(profile.Pets) >= Layout.hold(profile.Slots) + Config.Pen.Slack or type(world) ~= "number" or not Worlds.List[world] or (world > 1 and profile.Best < Worlds.List[world].From) or Rebirth.lock(world, profile.Rebirths, profile.Best) then
+		if live[player] or not profile or Layout.stored(profile.Pets) >= Layout.hold(profile.Slots) + Config.Pen.Slack or type(world) ~= "number" or not Worlds.List[world] or (world > 1 and profile.Best < Worlds.List[world].From) or Rebirth.lock(world, profile.Rebirths, profile.Best) or Runs.max(player) < Grip.gate(world) then
 			return
 		end
 		local past = older[player]

@@ -193,4 +193,30 @@ end
 Engine.signal(Market, "PromptGamePassPurchaseFinished"):Fire(a, vip, true)
 World.run(60)
 check("a faked purchase gives no pass", a:GetAttribute("Vip") ~= true)
+do
+	local kept = { pa.Best, pa.Trained, pa.Rebirths, pa.Tails, pa.Worn }
+	send(a, "End", 100, 0, "Fall")
+	World.run(1)
+	act(a, "Home")
+	World.run(2)
+	pa.Best, pa.Rebirths, pa.Tails, pa.Worn, pa.Pets = 90000, 9, {}, {}, {}
+	pa.Trained = Grip.gate(8) - Config.Grip.Base - 5
+	send(a, "Start", 8, 77)
+	World.run(1)
+	check("a weak hand cannot start far away", Runs.Live[a] == nil)
+	pa.Trained = Grip.gate(8)
+	send(a, "Start", 8, 77)
+	World.run(1)
+	check("a trained hand can", Runs.Live[a] ~= nil)
+	local list = {}
+	for index in Worlds.List do
+		table.insert(list, Worlds.List[index].Show .. " " .. Grip.gate(index))
+	end
+	print(table.concat(list, ", "))
+	send(a, "End", 100, 0, "Fall")
+	World.run(1)
+	act(a, "Home")
+	pa.Best, pa.Trained, pa.Rebirths, pa.Tails, pa.Worn = table.unpack(kept)
+end
+
 Suite.finish()

@@ -37,14 +37,8 @@ end)
 World.run(0.6)
 check("steering is shown", Pointer.on() == "Steer")
 local Keep = World.module(c1, "UI.Keep")
-check("hold the tail is shown", Keep.On)
+check("one hint at a time", not Keep.On)
 World.snapshot("steer", p1)
-World.run(4, 60, function()
-	return #Run.now().Cart == 0
-end)
-World.run(0.3)
-check("the first animal follows", #Run.now().Cart == 1 and Keep.On)
-World.snapshot("follow", p1)
 local waited = 0
 World.run(9, 60, function()
 	waited += 1 / 60
@@ -54,12 +48,13 @@ World.run(0.3)
 check("the leap is shown", Pointer.on() == "Leap", string.format("%.1f at animal %d", waited, Run.now().Lock and Run.now().Lock.K or -1))
 World.snapshot("leap", p1)
 World.within(c1, Input.press)
-local gold
+local gold, card
 World.run(16, 60, function()
 	local sim = Run.now()
 	if not sim or sim.Phase == "Over" then
 		return false
 	end
+	card = card or Keep.On
 	if sim.Mount and sim.Mount.Variant > 1 and not gold then
 		gold = Engine.Time - start
 	end
@@ -71,6 +66,15 @@ end)
 World.run(0.4)
 check("home is shown", Pointer.on() == "Home", "gold at " .. tostring(gold))
 World.snapshot("home", p1)
+World.run(8, 60, function()
+	card = card or Keep.On
+	local sim = Run.now()
+	if sim and sim.Phase == "Drag" and #sim.Cart > 0 and sim.Lock and math.abs(sim.Lock.U - sim.U) < 5 and sim.T > 1 and sim.Cool == 0 then
+		sim:tap()
+	end
+	return not card
+end)
+check("the first pet that follows is explained", card == true)
 World.run(14, 60, function()
 	local sim = Run.now()
 	if not sim or sim.Phase == "Over" then

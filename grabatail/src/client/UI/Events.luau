@@ -12,6 +12,7 @@ local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local Store = require(script.Parent.Parent.Store)
 local Banner = require(script.Parent.Banner)
+local Hud = require(script.Parent.Hud)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
@@ -128,14 +129,18 @@ local came = os.clock()
 for index, kind in Stampede.Kinds do
 	Events.add("Wild" .. index, kind.Icon, function(now)
 		local live = Stampede.find(now, index)
-		if not live or (index == Stampede.Jar and (not Workspace:GetAttribute("JarId") or Workspace:GetAttribute("JarLaunch"))) then
+		if not live or (index >= Stampede.Escape and Events.Place == "Ride") or (index == Stampede.Jar and (not Workspace:GetAttribute("JarId") or Workspace:GetAttribute("JarLaunch"))) then
 			return nil
 		end
 		local card: Banner.Row = { Line = "Happening now!", Title = kind.Name, Icon = kind.Icon, Color = kind.Color, Tag = kind.Line, Sound = "Bell", Rank = 1e12, Key = Events.key(index) }
 		if (told[index] or 0) < live.Id and Events.Place ~= "" then
 			told[index] = live.Id
 			if live.Left > 20 or os.clock() - came > 60 then
-				Banner.show(card)
+				if Events.Place == "Ride" and Intro.on(Store.Profile, Events.key(index)) then
+					Hud.word(kind.Name .. "! " .. kind.Line, kind.Color, 3, 2.2)
+				else
+					Banner.show(card)
+				end
 			end
 		end
 		return { On = true, Left = live.Left, Color = kind.Color, Icon = kind.Icon, Card = card }

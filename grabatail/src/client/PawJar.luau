@@ -12,6 +12,7 @@ local Net = require(script.Parent.Net)
 local Signs = require(script.Parent.Signs)
 local Theme = require(script.Parent.UI.Theme)
 local Donation = require(script.Parent.UI.JarDonation)
+local Events = require(script.Parent.UI.Events)
 local Jar = {}
 local site = Art.Site
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
@@ -166,7 +167,7 @@ local function finale(e, s, dt)
 		e.art.shell.Parent = nil
 		e.art.pile.Parent = nil
 	end
-	e.gui.Enabled = s < 0.4
+	e.gui.Enabled = e.gui.Enabled and s < 0.4
 	local rain = s - 1.05
 	if rain < 0 then
 		return
@@ -281,6 +282,7 @@ local function step(dt)
 	end
 	e.gui.StudsOffsetWorldSpace = Y * (11.7 + 2.4 * e.shown + hop)
 	local sec = math.max(0, math.ceil((workspace:GetAttribute("JarEnds") or 0) - now))
+	e.gui.Enabled = Events.Place == "Hub"
 	e.many.Text = math.floor(total / e.cap * 100) .. "%"
 	e.time.Text = string.format("%d:%02d", sec // 60, sec % 60)
 	if close and now >= close then

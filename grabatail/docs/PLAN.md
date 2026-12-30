@@ -509,3 +509,20 @@ Owner: a glove needs the one before it, loading logo rework, a store description
 | Logo (`tools/vox/logo.py`, `first/Cover.client.luau`) | Finer brick letters, a tiger holding the L, its tail comes out of the word. Pops in and sways a little |
 | Savanna music | Two busy songs (6 to 7 hits a second) out. Marimba Paradise and Romancing The Kwela in (about 4 hits a second, major key) |
 | Store text (`docs/STORE.md`) | Welcome line, how to play in short lines, features, like and join |
+
+## Version 39 (place version 73)
+Owner: training must matter for the whole game (balance study of a public reference place), clean up the friend's events without deleting them, events overlap, have spawn rates, some admin only, same on every server, better lighting and colours, avatars keep their accessories, small "you can upgrade" note, bigger animal card and Home button on PC, two young play testers.
+
+| Part | Change |
+|---|---|
+| Training (`shared/Stations.luau`, `Config.Grip`) | Bars and zone grip re-tuned so 25 s of training per visit is about 1.7 times faster than none |
+| Event calendar (`shared/Stampede.luau`) | Nine kinds in four lanes, own period and chance, computed from the clock, so every server has the same event at the same second. Lanes overlap. Saturday and Coin Jar never come by chance |
+| Admin calls (`server/Calls.luau`, `Admin.luau`, `UI/AdminEvents.luau`) | MemoryStore + messaging: All servers or This server, time chips, tap again to stop. Role checked on the server |
+| Coin Jar (`server/PawJar.luau`, `UI/JarDonation.luau`) | Server prices, pays back 1.25 times and 2x luck when full, returns coins when it is not filled, own panel in our style |
+| Pet Escape (`server/PetEscape.luau`, `client/PetEscape.luau`) | Real animals of the game. The unstick guard in `Run.luau` cancelled every throw, fixed |
+| Light (`Worlds.luau`, `default.project.json`) | Sun 1.3 times stronger, warmer tint, exposure a little lower. Same shadows and phone cost |
+| Avatar (`server/Characters.luau`) | The size trim removed big accessories, gone |
+| Nudge (`UI/Nudge.luau`) | "You can upgrade Train!" for under two seconds, once per bar |
+| Grip gate (`Grip.gate`, `Runs.start`) | A player tester found that falling at once in Snow Peaks paid better than a real ride. A far zone now needs a quarter of its suggested grip to start in, checked on the server |
+| Tester fixes | First leap lesson no longer leaves the ride in slow motion, event news on the road is one small line, jar text only in the lobby, event banner under the gym bar, Rebirth panel shows the next number, goal news waits for open panels, first pet that follows is explained |
+| Tests | `events` (27 attacks and rules), `hack` (33), `festival`, `nudge`, `missed`, `coach` updated to one hint at a time |

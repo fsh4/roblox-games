@@ -1,4 +1,5 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -104,7 +105,7 @@ local function run()
 		fill(row)
 		Audio.play(row.Sound or "Lucky", 1, 0.6)
 		move(true)
-		Kit.tween(root, 0.35, { Position = UDim2.new(0.5, 0, 0, if Kit.Phone then 70 else 132) }, Enum.EasingStyle.Back)
+		Kit.tween(root, 0.35, { Position = UDim2.new(0.5, 0, 0, (if Kit.Phone then 70 else 132) + (if Players.LocalPlayer:GetAttribute("Training") ~= nil then 190 * Kit.size("Hud") else 0)) }, Enum.EasingStyle.Back)
 		Kit.pop(art, 0.3, 0.5)
 		if row.Tag then
 			Kit.pop(tag, 0.4, 0.45)

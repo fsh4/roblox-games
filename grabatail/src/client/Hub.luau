@@ -166,7 +166,7 @@ local function refresh()
 		gate.Title.TextColor3 = Util.hex(world.Color):Lerp(Theme.White, 0.42)
 		local need = Grip.need(world.From)
 		local able = profile.Max >= need
-		gate.Line.Text = if open then "Needs " .. Util.short(need) .. " grip" elseif lock and profile.Best >= Worlds.List[index - 1].From then "Needs Rebirth " .. lock else "Reach " .. Util.comma(world.From) .. " m"
+		gate.Line.Text = if open and profile.Max < Grip.gate(index) then "Needs " .. Util.short(Grip.gate(index)) .. " grip" elseif open then (if able then "Ready! " else "Best at ") .. Util.short(need) .. " grip" elseif lock and profile.Best >= Worlds.List[index - 1].From then "Needs Rebirth " .. lock else "Reach " .. Util.comma(world.From) .. " m"
 		gate.Line.TextColor3 = if not open then Theme.Gold elseif able then Theme.Cash else Theme.Bad
 		if index > 1 and not open and not gate.Shut then
 			local boards = Models.clone("Shut", SCALE)
@@ -243,6 +243,12 @@ local function choose()
 		if stood > WAIT then
 			stood = 0
 			Run.begin(index)
+			return
+		end
+		if Store.Profile.Max < Grip.gate(index) then
+			Menu.ask("Needs " .. Util.short(Grip.gate(index)) .. " grip", "Grey", "Lock", function()
+				Run.begin(index)
+			end)
 			return
 		end
 		local weak = index > 1 and Store.Profile.Max < Grip.need(Worlds.List[index].From)
@@ -400,7 +406,7 @@ end
 local function door(): CFrame
 	local best = if Store.Profile then Store.Profile.Best else 0
 	for index = #gates, 2, -1 do
-		if best >= Worlds.List[index].From and not Rifts.locked(index) then
+		if best >= Worlds.List[index].From and not Rifts.locked(index) and Store.Profile.Max >= Grip.gate(index) then
 			return gates[index].Mouth * CFrame.new(0, 3.2, -24) * CFrame.Angles(0, math.pi, 0)
 		end
 	end

@@ -95,7 +95,7 @@ local function won(row: any)
 	Audio.play("Quest")
 	Audio.play("Coins", 1, 0.7)
 	if row.Luck then
-		Toast.say("Goal done! 2x luck for " .. row.Luck .. " minutes")
+		Toast.calm("Goal done! 2x luck for " .. row.Luck .. " minutes")
 	end
 end
 
