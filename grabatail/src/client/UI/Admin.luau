@@ -221,9 +221,24 @@ label(event, "Seconds", 8, 0, 200)
 choice(event, { { 30, "30" }, { 60, "60" }, { 120, "120" }, { 300, "300" }, { 600, "600" }, { 1800, "1800" } }, 220, 0, 150, "Blue", function(value)
 	span = value
 end, 120)
-local LOOKS = { "Lime", "Yellow", "Pink", "Purple", "Orange", "Blue", "Dark" }
+local LOOKS = { "Lime", "Yellow", "Pink", "Purple", "Orange", "Blue", "Dark", "Orange" }
+local jarCap = Kit.input(event, "JarCap", "100M", 250, 76, UDim2.fromOffset(1116, 342), 44)
+jarCap.Text = "100M"
+label(event, "Jar cap", 925, 350, 180)
 for index, kind in Stampede.Kinds do
-	push(event, string.match(kind.Name, "^%a+") or kind.Name, LOOKS[index], 8 + (index - 1) * 199, 100, 190, function()
+	if index == 9 then
+		push(event, "Jar", "Yellow", 716, 340, 180, function()
+			local cap = number(jarCap.Text)
+			if cap and cap >= 1 and cap <= 1e12 and cap % 1 == 0 then
+				act("Jar", span, cap)
+			else
+				jarCap.Text = ""
+				jarCap.PlaceholderText = "1 to 1T"
+			end
+		end, 74)
+		continue
+	end
+	push(event, if index == 8 then kind.Name else (string.match(kind.Name, "^%a+") or kind.Name), LOOKS[index], 8 + (index - 1) * 174, 100, 166, function()
 		act("Event", index, span)
 	end, 118)
 end
@@ -239,7 +254,7 @@ end, 90)
 push(event, "Sleeper", "Blue", 1170, 236, 220, function()
 	act("Nap")
 end, 90)
-label(event, "Message to everyone", 8, 356, 700)
+label(event, "Message to everyone", 8, 356, 645)
 local message = Kit.input(event, "Message", "Write here", 1100, 90, UDim2.fromOffset(8, 430), 44)
 push(event, "Send", "Lime", 1130, 430, 256, function()
 	if #message.Text > 0 then

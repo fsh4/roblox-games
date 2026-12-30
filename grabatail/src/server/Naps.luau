@@ -55,7 +55,7 @@ local function zone(): number?
 	local list: { number } = {}
 	for _, player in Players:GetPlayers() do
 		local profile = Data.get(player)
-		if profile and Intro.on(profile, "Calm") then
+		if profile and Intro.on(profile, "Nap") then
 			table.insert(list, Worlds.at(profile.Best))
 		end
 	end
@@ -92,7 +92,7 @@ function Naps.now(): boolean
 	}
 	nap = it
 	for _, run in Runs.Live do
-		if not run.Lead and not run.Luck.Calm then
+		if not run.Lead and not (run.Luck.Shut and run.Luck.Shut.Nap) then
 			give(run, it)
 		end
 	end
@@ -111,7 +111,7 @@ function Naps.start()
 	end
 	table.insert(Runs.Began, function(player)
 		local run, it = Runs.Live[player], nap
-		if it and run and not run.Lead and not run.Luck.Calm then
+		if it and run and not run.Lead and not (run.Luck.Shut and run.Luck.Shut.Nap) then
 			give(run, it)
 		end
 	end)

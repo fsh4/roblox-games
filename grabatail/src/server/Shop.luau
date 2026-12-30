@@ -10,6 +10,7 @@ local Catch = require(Shared.Catch)
 local Gifts = require(Shared.Gifts)
 local Gloves = require(Shared.Gloves)
 local Grip = require(Shared.Grip)
+local Intro = require(Shared.Intro)
 local Products = require(Shared.Products)
 local Util = require(Shared.Util)
 local Config = require(Shared.Config)
@@ -66,7 +67,7 @@ function Shop.send(player: Player)
 	end
 	local open, streak = gift(profile)
 	Tell.to(player, "Profile", {
-		Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Worn = profile.Worn, Gloves = profile.Gloves, Glove = profile.Glove, Runs = profile.Runs,
+		Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Worn = profile.Worn, Gloves = profile.Gloves, Glove = profile.Glove, Runs = profile.Runs, Open = profile.Open,
 		Pets = profile.Pets, Slots = profile.Slots, Income = Money.rate(player), Luckiest = profile.Luckiest, Caught = profile.Caught, Away = away, Crates = profile.Crates, Bar = profile.Bar, Boost = profile.Boost, Rebirths = profile.Rebirths, Invites = profile.Invites, Gated = player:GetAttribute("Gated") == true, Spare = Spares.read(player, profile),
 		Set = profile.Set, Max = Runs.max(player), Gift = { Open = open, Streak = streak, Scale = present(player, profile) }, Gold = Runs.gold(), Road = Runs.Road,
 		Passes = Passes.all(player), Egg = Eggs.view(player), Goal = profile.Goal, Fused = profile.Fused, Album = profile.Album, Learn = profile.Learn,
@@ -215,7 +216,7 @@ function Shop.start()
 	end)
 	Tell.on("Gift", function(player)
 		local profile = Data.get(player)
-		if not profile then
+		if not profile or not Intro.on(profile, "Gift") then
 			return
 		end
 		local open, streak = gift(profile)
@@ -257,6 +258,22 @@ function Shop.start()
 		end
 	end)
 	MarketplaceService.ProcessReceipt = receipt
+	task.spawn(function()
+		local day = Runs.day()
+		while true do
+			task.wait(5)
+			if Runs.day() ~= day then
+				day = Runs.day()
+				for _, player in Players:GetPlayers() do
+					local profile = Data.get(player)
+					if profile then
+						local open, streak = gift(profile)
+						Tell.to(player, "Patch", { Gift = { Open = open, Streak = streak, Scale = present(player, profile) } })
+					end
+				end
+			end
+		end
+	end)
 end
 
 return Shop

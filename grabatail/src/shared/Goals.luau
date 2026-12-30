@@ -1,9 +1,15 @@
 --!strict
+local Animals = require(script.Parent.Animals)
 local Grip = require(script.Parent.Grip)
 
 export type Goal = { Kind: string, Need: number, Text: string, Icon: string, Coins: number, Minutes: number, Luck: number? }
 
-local Goals = { Share = 0.4 }
+local every = 0
+for _, info in Animals.List do
+	every += if info.Season then 0 else 1
+end
+
+local Goals = { Share = 0.4, Every = every }
 
 local function g(kind: string, need: number, text: string, icon: string, coins: number, minutes: number, luck: number?): Goal
 	return { Kind = kind, Need = need, Text = text, Icon = icon, Coins = coins, Minutes = minutes, Luck = luck }
@@ -53,9 +59,9 @@ Goals.List = {
 	g("Kinds", 80, "Find 80 different tails", "Tails", 2000000000, 3),
 	g("Rebirths", 5, "Rebirth 5 times", "Crown", 3000000000, 3, 15),
 	g("Best", 75000, "Reach the Crystal Rift", "Road", 5000000000, 3, 20),
-	g("Kinds", 100, "Find 100 different tails", "Tails", 10000000000, 4, 25),
+	g("Kinds", 90, "Find 90 different tails", "Tails", 10000000000, 4, 25),
 	g("Best", 100000, "Reach the heart of the Rift", "Road", 30000000000, 4, 25),
-	g("Kinds", 107, "Find every tail", "Tails", 60000000000, 5, 30),
+	g("Kinds", every, "Find every tail", "Tails", 60000000000, 5, 30),
 } :: { Goal }
 
 function Goals.have(profile: any, kind: string): number

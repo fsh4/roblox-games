@@ -243,6 +243,11 @@ function Sim.need(self: Sim, mount: Mount): number
 	return Grip.need(mount.S, mount.Name)
 end
 
+function Sim.open(self: Sim, key: string): boolean
+	local shut = self.Luck.Shut
+	return shut == nil or not shut[key]
+end
+
 local function whim(self: Sim, mount: Mount)
 	if self.Luck.First or mount.K < 5 then
 		return
@@ -287,7 +292,7 @@ function Sim.fill(self: Sim)
 			edge = self.S + Config.Herd.Sight - rng:NextNumber(0, 20)
 		end
 		self.K += 1
-		if self.K % Config.Wild.Chase == 0 and self.Phase == "Drag" and not self.Thief and not self.Luck.Calm then
+		if self.K % Config.Wild.Chase == 0 and self.Phase == "Drag" and not self.Thief and self:open("Chase") then
 			chaser(self)
 			self.K += 1
 		end
@@ -357,7 +362,7 @@ function Sim.tame(self: Sim, mount: Mount)
 end
 
 function Sim.nap(self: Sim, nap: Nap): Mount?
-	if self.Luck.Calm or nap.S < self.S + 60 or self.Phase == "Over" then
+	if not self:open("Nap") or nap.S < self.S + 60 or self.Phase == "Over" then
 		return nil
 	end
 	local mount = Sim.mount(nap.K, nap.Name, nap.Variant, nap.S, nap.U, nap.World)
@@ -432,12 +437,12 @@ end
 
 local function learn(self: Sim, mount: Mount)
 	local kind = Config.Kinds[mount.Info.Kind]
-	local trick = if mount.Info.Trick then Tricks[mount.Info.Trick] else nil
+	local trick = if mount.Info.Trick and self:open("Trick") then Tricks[mount.Info.Trick] else nil
 	self.Trick = trick
 	self.RoarAt = 1.6
 	self.Extra = kind.Coins * (if trick then trick.Coins or 1 else 1)
 	self.Buck, self.BuckHold, self.BuckWait, self.Dust = 0, 0, math.max(self.BuckWait, Buck.Rest), 0
-	if not trick or self.Luck.Calm then
+	if not trick then
 		return
 	end
 	if trick.Fall then
@@ -456,7 +461,7 @@ local function learn(self: Sim, mount: Mount)
 end
 
 local function buck(self: Sim, mount: Mount, dt: number, steer: number)
-	if self.Luck.Calm then
+	if not self:open("Buck") then
 		return
 	end
 	local rule = Buck.at(self.World)
@@ -572,7 +577,7 @@ local function thief(self: Sim, dt: number)
 	local now = self.Thief
 	local mount = self.Mount
 	if not now then
-		if self.S > self.ThiefAt and mount and self.Phase == "Drag" and self.Boost <= 0 and self.Cool == 0 and self.Buck == 0 and self.Dust == 0 and not self.Luck.Calm then
+		if self.S > self.ThiefAt and mount and self.Phase == "Drag" and self.Boost <= 0 and self.Cool == 0 and self.Buck == 0 and self.Dust == 0 and self:open("Thief") then
 			local made = Thief.new(self.Dice, mount.S + Thief.Ahead, mount.U)
 			made.V = mount.V
 			self.Thief = made
@@ -914,7 +919,7 @@ function Sim.touch(self: Sim, before: number, mountBefore: number?)
 	local last = math.floor(((if mount then mount.S else self.S) + 30) / Road.Length)
 	for index = math.max(first, 0), last do
 		for _, item in self.Road:items(index) do
-			if not self.Taken[item.Key] and not (self.Luck.Calm and item.Kind == "Cube") then
+			if not self.Taken[item.Key] and (item.Kind ~= "Cube" or self:open("Cube")) then
 				if item.Kind == "Coin" or item.Kind == "Hitch" or item.Kind == "Chest" or item.Kind == "Cube" then
 					local pull = item.Kind == "Coin" and self.Magnet > 0
 					local wide = if pull then Config.Powers.Reach elseif item.Kind == "Coin" then 4.6 elseif item.Kind == "Chest" or item.Kind == "Cube" then 7 else 5.6
@@ -1099,7 +1104,7 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		end
 		if self.Dust > 0 then
 			self.Dust = math.max(0, self.Dust - dt)
-		elseif m.Age > Config.Dust.After and m.Age - dt <= Config.Dust.After and not self.Luck.Calm then
+		elseif m.Age > Config.Dust.After and m.Age - dt <= Config.Dust.After and self:open("Dust") then
 			self.Dust = Config.Dust.Time
 			self:emit("Dust", m)
 		end

@@ -113,9 +113,8 @@ local function offer(player: Player)
 		return
 	end
 	local list = {}
-	local calm = not Intro.on(profile, "Calm")
-	local wild = not calm and Stampede.at(workspace:GetServerTimeNow())
-	local luck: Herd.Luck = { Boost = (if player:GetAttribute("Luck") then 2 else 1) * Perks.luck(player), Gold = Runs.gold(), First = profile.Runs == 0, Calm = calm, Stampede = wild, Wild = if wild then Stampede.kind(workspace:GetServerTimeNow()) else nil, Treat = if profile.Runs == 3 then 6 else nil, Guest = Season.now(os.time()) }
+	local wild = Intro.on(profile, "Storm") and Stampede.at(workspace:GetServerTimeNow())
+	local luck: Herd.Luck = { Boost = (if player:GetAttribute("Luck") then 2 else 1) * Perks.luck(player), Gold = Runs.gold(), First = profile.Runs == 0, Shut = Intro.shut(profile), Stampede = wild, Wild = if wild then Stampede.kind(workspace:GetServerTimeNow()) else nil, Treat = if profile.Runs == 3 then 6 else nil, Guest = Season.now(os.time()) }
 	local now = workspace:GetServerTimeNow()
 	if wild and luck.Wild == 4 and showers[player] ~= Stampede.round(now) then
 		luck.Meteor = math.random(16, 30)
@@ -146,6 +145,7 @@ local function multiplier(player: Player, profile: Data.Profile): number
 end
 
 local function begin(player: Player, world: number, lead: Player?): Run?
+	if player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow") then return nil end
 	local profile = Data.get(player)
 	local mine = offers[player]
 	if not profile or not mine then
@@ -398,8 +398,10 @@ local function close(player: Player, profile: Data.Profile, run: Run, quiet: boo
 	elseif profile.Runs == 5 then
 		Track.step(player, "FifthRun")
 	end
-	if profile.Best >= Worlds.List[2].From then
+	if profile.Best >= Worlds.List[Worlds.Index.Savanna].From then
 		Track.step(player, "Savanna")
+	end
+	if profile.Best >= Worlds.List[2].From then
 		Badges.reached(player, profile.Best)
 	end
 	local prize = if run.Lead then nil else catch(player, profile, run)
@@ -604,7 +606,7 @@ function Runs.start()
 	Tell.on("Cube", function(player, key: any, k: any)
 		local run = live[player]
 		local profile = Data.get(player)
-		if not run or not profile or run.Lead or run.Over or type(key) ~= "number" or key % 1 ~= 0 or key < 0 or run.Cubes[key] or type(k) ~= "number" then
+		if not run or not profile or run.Lead or run.Over or type(key) ~= "number" or key % 1 ~= 0 or key < 0 or run.Cubes[key] or (run.Luck.Shut and run.Luck.Shut.Cube) or type(k) ~= "number" then
 			return
 		end
 		local log, now = run.Log[k], os.clock()

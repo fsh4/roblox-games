@@ -24,28 +24,13 @@ local function count()
 	boost.Text = if pals > 0 then "+" .. pals * 10 .. "%" else ""
 end
 
-local dot: TextButton?
-local function door(open: any)
-	if open == true and not dot then
-		local made = Kit.new("TextButton", { Name = "Dot", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(1, -GEAR / 2, 1, -8), Size = UDim2.fromOffset(46, 34), ZIndex = 8, Parent = root }) :: TextButton
-		local pip = Kit.card(made, Theme.Gold, 8, 2.5, { Name = "Pip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(15, 15), ZIndex = 9 })
-		Kit.circle(pip)
-		made.Activated:Connect(function()
-			require(script.Parent.Admin).open()
-		end)
-		dot = made
-	elseif open ~= true and dot then
-		dot:Destroy()
-		dot = nil
-	end
-end
-
 function Corner.start()
 	Friends.start()
 	count()
 	Players.LocalPlayer:GetAttributeChangedSignal("Pals"):Connect(count)
-	Net.on("AdminDoor", door)
-	Net.send("AdminDoor")
+	Net.on("OpenAdminMenu", function()
+		require(script.Parent.Admin).open()
+	end)
 end
 
 return Corner

@@ -218,7 +218,7 @@ local function show()
 	for item, open in want do
 		item.Visible = open
 	end
-	Events.show(if on and Intro.on(Store.Profile, "Events") then "Hub" elseif hub then "" else Events.Place)
+	Events.show(if on and Intro.on(Store.Profile, "Nap") then "Hub" elseif hub then "" else Events.Place)
 	if not on then
 		Menu.ask(nil)
 	end

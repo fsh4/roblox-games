@@ -31,6 +31,11 @@ Report.start()
 Input.start()
 Store.start()
 Avatar.start()
+local PetEscape = require(folder.PetEscape)
+require(folder.EventRunners).start(Run.road)
+PetEscape.start()
+local JarDonation = require(folder.UI.JarDonation)
+require(folder.PawJar).start()
 Others.start()
 Run.start()
 Toast.start()
@@ -55,7 +60,7 @@ table.insert(Run.Changed, function(state)
 end)
 
 ContextActionService:BindAction("TailAsk", function(_, state)
-	if state == Enum.UserInputState.Begin and Run.State == "Hub" then
+	if state == Enum.UserInputState.Begin and Run.State == "Hub" and not PetEscape.near() and not JarDonation.near() and not game:GetService("Players").LocalPlayer:GetAttribute("JarThrow") and not game:GetService("Players").LocalPlayer:GetAttribute("PetThrow") then
 		Menu.press()
 	end
 	return Enum.ContextActionResult.Pass

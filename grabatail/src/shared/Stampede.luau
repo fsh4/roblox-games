@@ -12,13 +12,15 @@ Stampede.Kinds = {
 	{ Name = "Saturday Stampede", Line = "Everything at once", Color = "ff9a2e", Icon = "EvParty" },
 	{ Name = "Thunder Storm", Line = "5x Shocked pets", Color = "ffd21f", Icon = "EvStorm" },
 	{ Name = "Black Hole", Line = "5x Void pets", Color = "c04bff", Icon = "EvHole" },
+	{ Name = "Pet Escape", Line = "Hold Throw for 2s in the lobby!", Color = "ff9427", Icon = "EscapeBadge" },
+	{ Name = "Jar", Line = "Donate at the paw. Everyone shares the pot!", Color = "ffbe33", Icon = "CoinPile" },
 }
 local skies = { [3] = 6, [7] = 4, [11] = 7 }
-Stampede.Luck = { true, false, false, false, true, false, false } :: { boolean }
-Stampede.Coins = { false, true, false, false, true, false, false } :: { boolean }
+Stampede.Luck = { true, false, false, false, true, false, false, false, false } :: { boolean }
+Stampede.Coins = { false, true, false, false, true, false, false, false, false } :: { boolean }
 Stampede.Look = { [6] = 9, [7] = 11 } :: { [number]: number }
 Stampede.Times = 5
-Stampede.Giant = { false, false, true, false, true, false, false } :: { boolean }
+Stampede.Giant = { false, false, true, false, true, false, false, false, false } :: { boolean }
 
 local function called(now: number): (number?, number)
 	local till = workspace:GetAttribute("WildTill")

@@ -19,8 +19,9 @@ type Pace = { Most: number, Every: number }
 type Jar = { Left: number, At: number }
 local USUAL: Pace = { Most = 12, Every = 0.1 }
 local PACE: { [string]: Pace } = {
+	JarGive = { Most = 2, Every = 1 },
 	Start = { Most = 5, Every = 5 }, Follow = { Most = 4, Every = 4 }, Hello = { Most = 3, Every = 6 }, Boards = { Most = 3, Every = 5 }, Pens = { Most = 3, Every = 5 }, Nap = { Most = 3, Every = 5 },
-	AdminDoor = { Most = 3, Every = 5 }, Reset = { Most = 3, Every = 3 }, Home = { Most = 5, Every = 1 }, Over = { Most = 4, Every = 1 }, Spare = { Most = 5, Every = 1 }, Step = { Most = 10, Every = 1 },
+	Reset = { Most = 3, Every = 3 }, Home = { Most = 5, Every = 1 }, Over = { Most = 4, Every = 1 }, Spare = { Most = 5, Every = 1 }, Step = { Most = 10, Every = 1 },
 	Buy = { Most = 5, Every = 0.4 }, Bar = { Most = 4, Every = 0.5 }, Wear = { Most = 6, Every = 0.25 }, WearBest = { Most = 3, Every = 1 }, Gift = { Most = 3, Every = 2 }, Rebirth = { Most = 3, Every = 2 },
 	Quest = { Most = 5, Every = 0.5 }, Album = { Most = 8, Every = 0.3 }, Learn = { Most = 8, Every = 1 }, Scene = { Most = 6, Every = 2 }, Fault = { Most = 8, Every = 10 }, Cube = { Most = 5, Every = 0.4 },
 	Train = { Most = 6, Every = 0.5 }, TradeAsk = { Most = 3, Every = 2 }, TradeYes = { Most = 3, Every = 1 }, TradePut = { Most = 10, Every = 0.2 }, TradeReady = { Most = 5, Every = 0.4 }, TradeStop = { Most = 3, Every = 1 },

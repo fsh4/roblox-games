@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Intro = require(Shared.Intro)
 local Rules = require(Shared.Quests)
 local Util = require(Shared.Util)
 local Audio = require(script.Parent.Parent.Sound)
@@ -92,7 +93,7 @@ local function watch(quest: any)
 		if row.Have >= row.Goal and not row.Done then
 			ready = true
 			local key = row.Key .. row.Goal
-			if not whole[key] then
+			if not whole[key] and Intro.on(Store.Profile, "Quests") then
 				whole[key] = true
 				Toast.say("Quest complete!")
 				Audio.play("Quest", 1.06, 0.8)

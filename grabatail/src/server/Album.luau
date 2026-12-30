@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Intro = require(Shared.Intro)
 local Rules = require(Shared.Album)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
@@ -13,7 +14,7 @@ local Album = {}
 
 local function claim(player: Player, key: any)
 	local profile = Data.get(player)
-	if type(key) ~= "string" or not profile or not Data.live(player) or not Rules.need(key, 1) then
+	if type(key) ~= "string" or not profile or not Intro.on(profile, "Book") or not Data.live(player) or not Rules.need(key, 1) then
 		return
 	end
 	local before, reach = profile.Album[key] or 0, Rules.reach(profile.Tails, key)

@@ -63,12 +63,8 @@ local function check(player: Player)
 	if not player.Parent then
 		return
 	end
-	local before = trusted[player] ~= nil
 	trusted[player] = if allowed then os.clock() else nil
 	known[player] = known[player] or allowed
-	if allowed ~= before then
-		Tell.to(player, "AdminDoor", allowed)
-	end
 end
 
 local function may(player: Player): boolean
@@ -325,17 +321,24 @@ end }
 
 local server: { [string]: (Player, any, any) -> any } = {}
 
+local PawJar = require(script.Parent.PawJar)
+function server.Jar(_, seconds, cap): any
+	return PawJar.open(seconds, cap)
+end
+
 function server.Event(_, which, seconds): any
 	local index, span = whole(which, 0, #Stampede.Kinds), whole(seconds, 5, 1800)
-	if not index or not span then
+	if not index or not span or index == 9 then
 		return nil
 	end
+	PawJar.stop()
 	workspace:SetAttribute("WildKind", index)
 	workspace:SetAttribute("WildTill", workspace:GetServerTimeNow() + span)
 	return if index == 0 then "events off for " .. span .. " s" else Stampede.Kinds[index].Name .. " for " .. span .. " s"
 end
 
 function server.Clear(_): any
+	PawJar.stop()
 	workspace:SetAttribute("WildTill", nil)
 	return "events back to normal"
 end
@@ -469,11 +472,20 @@ function Admin.start()
 	Players.PlayerRemoving:Connect(function(player)
 		trusted[player], strikes[player], spent[player], known[player] = nil, nil, nil, nil
 	end)
-	Tell.on("AdminDoor", function(player)
-		if trusted[player] then
-			Tell.to(player, "AdminDoor", true)
+	local command = Instance.new("TextChatCommand")
+	command.Name = "AdminMenuCommand"
+	command.PrimaryAlias = ";menu"
+	command.AutocompleteVisible = false
+	command.Triggered:Connect(function(source, message)
+		if not source or not message:lower():match("^;menu%s*$") then
+			return
+		end
+		local player = Players:GetPlayerByUserId(source.UserId)
+		if player and may(player) then
+			Tell.to(player, "OpenAdminMenu")
 		end
 	end)
+	command.Parent = game:GetService("TextChatService")
 	Tell.on("Admin", Admin.act)
 	task.spawn(function()
 		while true do

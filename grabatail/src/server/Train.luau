@@ -65,7 +65,7 @@ function Train.start()
 	end)
 	Tell.on("Train", function(player, on: any)
 		local profile = Data.get(player)
-		if on ~= true or not profile or Runs.Live[player] or type(player:GetAttribute("Pen")) ~= "number" then
+		if on ~= true or not profile or player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow") or Runs.Live[player] or type(player:GetAttribute("Pen")) ~= "number" then
 			stop(player)
 			return
 		end

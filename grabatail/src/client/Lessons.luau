@@ -29,7 +29,7 @@ local ROAD = Vector3.new(0, 0, 32)
 local CLOSE, FAR = 11, 46
 local RIDES, FRESH, LATE, SOON, PETS = 3, 14, 60, 16, 4
 
-local GATES: { [string]: string } = { Glove = "Shop", Album = "Quests" }
+local GATES: { [string]: string } = { Glove = "Shop", Album = "Book" }
 
 local function place(name: string): Vector3
 	local spot = Data.Hub.spots[name]

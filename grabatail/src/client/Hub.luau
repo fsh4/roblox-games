@@ -40,6 +40,7 @@ local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Stage = require(script.Parent.Stage)
 local Store = require(script.Parent.Store)
+local Unlocks = require(script.Parent.Unlocks)
 local Eggs = require(script.Parent.UI.Eggs)
 local Events = require(script.Parent.UI.Events)
 local Full = require(script.Parent.UI.Full)
@@ -515,8 +516,10 @@ local function lead(kind: string)
 		Eggs.open()
 	elseif kind == "Slots" or kind == "Fused" or kind == "Shiny" then
 		Pets.open()
-	elseif kind == "Gloves" or kind == "Bar" then
+	elseif kind == "Gloves" then
 		go("SHOP")
+	elseif kind == "Bar" then
+		go("PEN")
 	elseif kind == "Rebirths" then
 		Rebirth.open()
 	else
@@ -649,8 +652,11 @@ function Hub.start()
 		end
 		Menu.show(state == "Hub" and ready)
 		Goal.show(state == "Hub" and ready)
+		if state == "Hub" and ready then
+			Unlocks.home()
+		end
 		if state ~= "Hub" then
-			Events.show(if state == "Run" and Intro.on(Store.Profile, "Events") then "Ride" else "")
+			Events.show(if state == "Run" and Intro.on(Store.Profile, "Nap") then "Ride" else "")
 		end
 		Lobby.sound(state == "Hub" or state == "Result")
 		refresh()
@@ -673,6 +679,7 @@ function Hub.start()
 			task.wait(0.1)
 		end
 		ready = true
+		Unlocks.start()
 		Menu.show(Run.State == "Hub")
 		Goal.show(Run.State == "Hub")
 		local away = Store.Profile.Away or 0

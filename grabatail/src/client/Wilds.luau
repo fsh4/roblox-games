@@ -57,8 +57,8 @@ local KINDS = { Short = "Short tail: more coins, less grip", Long = "Long tail: 
 local told: { [string]: number } = {}
 local puff, zed, beat = 0, 0, 0
 
-function Wilds.learn(mount: Sim.Mount)
-	local trick = mount.Info.Trick
+function Wilds.learn(self: Sim.Sim, mount: Sim.Mount)
+	local trick = if self:open("Trick") then mount.Info.Trick else nil
 	local key = trick or mount.Info.Kind
 	local text = if trick then Tricks[trick].Say else KINDS[mount.Info.Kind]
 	if text and (told[key] or 0) < (if trick then 2 else 1) then
@@ -160,7 +160,7 @@ function Wilds.start()
 		local world = Worlds.List[nap.World]
 		Banner.show({
 			Line = "Asleep on the road!", Title = Animals.title(nap.Name, nap.Variant), Icon = Icons.animal(nap.Name, nap.Variant), Color = world.Color, Tag = world.Show,
-			Foot = Util.comma(math.floor(nap.S / 100) * 100) .. " m", Pet = pet(nap), Sound = "Bell", Rank = 1e9,
+			Foot = Util.comma(math.floor(nap.S / 100) * 100) .. " m", Pet = pet(nap), Sound = "Bell", Rank = 1e9, Key = "Nap",
 		})
 		if Wilds.Placed then
 			Wilds.Placed(nap)
@@ -175,7 +175,7 @@ function Wilds.start()
 		if by then
 			local world = Worlds.List[nap.World]
 			Banner.show({
-				Line = string.sub(by, 1, 18) .. " woke it up and got", Title = Animals.title(nap.Name, nap.Variant), Icon = Icons.animal(nap.Name, nap.Variant), Color = world.Color, Tag = world.Show, Pet = pet(nap), Rank = 1e8,
+				Line = string.sub(by, 1, 18) .. " woke it up and got", Title = Animals.title(nap.Name, nap.Variant), Icon = Icons.animal(nap.Name, nap.Variant), Color = world.Color, Tag = world.Show, Pet = pet(nap), Rank = 1e8, Key = "Nap",
 			})
 		end
 		if Wilds.Gone then

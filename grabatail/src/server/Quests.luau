@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Intro = require(Shared.Intro)
 local Rules = require(Shared.Quests)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
@@ -61,7 +62,7 @@ function Quests.start()
 	end)
 	Tell.on("Quest", function(player, index: any)
 		local profile = Data.get(player)
-		if not profile then
+		if not profile or not Intro.on(profile, "Quests") then
 			return
 		end
 		local rows = today(profile)

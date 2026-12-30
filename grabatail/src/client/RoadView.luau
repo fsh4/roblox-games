@@ -226,7 +226,7 @@ local function make(road: Road.Road, item: Road.Item): Thing?
 	elseif item.Kind == "Hitch" then
 		return { Item = item, Name = "Hitch", Buddy = Buddy.new(item.Who :: number, extras), Base = base * CFrame.Angles(0, math.pi, 0), Spin = item.S }
 	elseif item.Kind == "Cube" then
-		if not Intro.on(Store.Profile, "Calm") then
+		if not Intro.on(Store.Profile, "Cube") then
 			return nil
 		end
 		local name = item.Name :: string

@@ -6,9 +6,11 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
+local Intro = require(Shared.Intro)
 local Season = require(Shared.Season)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
+local Store = require(script.Parent.Parent.Store)
 local Banner = require(script.Parent.Banner)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
@@ -90,7 +92,7 @@ function Events.step(all: boolean?)
 	local now = Workspace:GetServerTimeNow()
 	local x = 0
 	for _, event in list do
-		local state = event.Read(now)
+		local state = if (event.Root.Name == "Stampede" and (Workspace:GetAttribute("WildKind") == 8 or Workspace:GetAttribute("WildKind") == 9) and ((Workspace:GetAttribute("WildTill") or 0) :: number) > now) or Intro.on(Store.Profile, if event.Root.Name == "Nap" then "Nap" else "Events") then event.Read(now) else nil
 		local open = state ~= nil and ((state.On and not state.Calm) or Events.Place == "Hub")
 		event.State = state
 		event.Root.Visible = open

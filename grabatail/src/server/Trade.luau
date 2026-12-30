@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
+local Intro = require(Shared.Intro)
 local Layout = require(Shared.Pens)
 local Data = require(script.Parent.Data)
 local Ledger = require(script.Parent.Ledger)
@@ -27,7 +28,7 @@ local asked: { [Player]: number } = {}
 
 function Trade.open(player: Player): boolean
 	local profile = Data.get(player)
-	return profile ~= nil and (profile.Rebirths > 0 or Runs.max(player) >= Rules.Grip)
+	return Intro.on(profile, "Trade") and profile ~= nil and (profile.Rebirths > 0 or Runs.max(player) >= Rules.Grip)
 end
 
 local function mark(player: Player)
@@ -246,7 +247,7 @@ function Trade.start()
 		end
 		asked[player] = now
 		if not Trade.open(other) then
-			Tell.to(player, "Toast", other.DisplayName .. " needs " .. Rules.Grip .. " grip to trade", true)
+			Tell.to(player, "Toast", other.DisplayName .. (if Intro.on(Data.get(other), "Trade") then " needs " .. Rules.Grip .. " grip to trade" else " can't trade yet"), true)
 			return
 		end
 		if not free(other) then

@@ -25,6 +25,7 @@ export type Profile = {
 	Gloves: { [string]: boolean },
 	Glove: string,
 	Runs: number,
+	Open: boolean,
 	Grabs: number,
 	Gift: { Day: number, Streak: number },
 	Set: { Music: boolean, Sound: boolean, Show: number?, Scenes: { [string]: number }? },
@@ -64,7 +65,8 @@ export type Profile = {
 
 local Data = {}
 local LOCK, AUTO, WAIT = 1800, 120, 80
-local VERSION = 6
+local VERSION = 7
+local KNOWN = 3
 type Marks = { number }
 local FIRST: Marks = { 0, 2500, 7000, 13500, 22000, 33000 }
 local SECOND: Marks = { 0, 3000, 8500, 16500, 27000, 40000 }
@@ -76,7 +78,7 @@ end
 local function fresh(): Profile
 	return {
 		Version = VERSION,
-		Long = true, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Grabs = 0,
+		Long = true, Coins = 0, Trained = 0, Best = 0, Tails = {}, Worn = {}, Gloves = { Bare = true }, Glove = "Bare", Runs = 0, Open = false, Grabs = 0,
 		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true, Show = 1 }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Spare = Config.Spare.First, SpareAt = os.time(), Friends = 0, Joined = os.time(),
 		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0, Crates = 0, Shiny = false, Bar = 1,
 		Boost = {}, Rebirths = 0, Host = 0, Thanked = false, Guests = {}, Invites = 0, Quest = { Day = 0, Rows = {} }, Codes = {}, Rev = 0,
@@ -118,6 +120,9 @@ local function fill(profile: any): Profile
 	end
 	if version < 6 and (profile.Rebirths or 0) > 0 then
 		profile.Rebirths += 1
+	end
+	if version < 7 and (profile.Runs or 0) >= KNOWN then
+		profile.Open = true
 	end
 	profile.Long = true
 	profile.Version = VERSION

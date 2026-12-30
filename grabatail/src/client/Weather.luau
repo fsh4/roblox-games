@@ -326,7 +326,7 @@ end
 
 local function step(dt: number)
 	local now = Workspace:GetServerTimeNow()
-	local on = Intro.on(Store.Profile, "Calm") and Stampede.at(now)
+	local on = Intro.on(Store.Profile, "Storm") and Stampede.at(now)
 	local kind = if on then Stampede.kind(now) else 0
 	local place = here()
 	if not Cosmos.On and not Crate.On and me:GetAttribute("Loaded") == 1 and kind ~= Weather.Kind then

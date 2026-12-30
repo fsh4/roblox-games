@@ -53,6 +53,7 @@ local Rebirth = require(Shared.Rebirth)
 local Rifts = require(script.Parent.Rifts)
 local Spare = require(script.Parent.Spare)
 local Store = require(script.Parent.Store)
+local Unlocks = require(script.Parent.Unlocks)
 local Hud = require(script.Parent.UI.Hud)
 local Keep = require(script.Parent.UI.Keep)
 local Modal = require(script.Parent.UI.Modal)
@@ -345,7 +346,7 @@ local function handle(self: Sim.Sim, event: { any })
 		end
 		cry(a.Name, 1.3)
 		if Store.Profile.Runs >= QUIET then
-			Wilds.learn(a)
+			Wilds.learn(self, a)
 		end
 		if self.Phase ~= "Over" and Cutscene.has(a.Name) then
 			splash(a)
@@ -393,6 +394,7 @@ local function handle(self: Sim.Sim, event: { any })
 		end
 	elseif kind == "Chase" then
 		Audio.voice(a.Name, 0.5, 1.05)
+		Unlocks.meet("Chase")
 	elseif kind == "Warn" then
 		Audio.play("Warn")
 	elseif kind == "Mad" then
@@ -559,6 +561,9 @@ local function handle(self: Sim.Sim, event: { any })
 		Input.enable(false)
 	elseif not Rifts.event(self, kind, a, b, here, herd, take, folder) and not Bandit.event(self, kind, a, b, getRoad()) then
 		Wilds.event(self, kind, a, b, here)
+		if kind == "Buck" then
+			Unlocks.meet("Buck")
+		end
 	end
 end
 
@@ -806,6 +811,7 @@ local function step(dt: number)
 	local far = math.max(sight.Magnitude, 1)
 	local made = 0
 	Guard.run("Curios", Curios.step, self, r, herd, dt)
+	Guard.run("Unlocks", Unlocks.step, self, r)
 	for _, mount in self.Herd do
 		local beast = herd[mount]
 		local gone = mount.Tame and mount.Free and aboard(self, mount.K)
@@ -1031,6 +1037,7 @@ function Run.stage(show: () -> ()): boolean
 end
 
 function Run.begin(index: number, quick: boolean?): boolean
+	if me:GetAttribute("PetThrow") or me:GetAttribute("JarThrow") then return false end
 	local offers = Store.Offers
 	if (Run.State ~= "Hub" and Run.State ~= "Result") or not offers or not offers[index] then
 		return false
@@ -1091,6 +1098,8 @@ function Run.begin(index: number, quick: boolean?): boolean
 		Input.Eager = true
 		if profile.Runs < 3 then
 			hint("Aim")
+		else
+			Unlocks.ride()
 		end
 		Net.send("Start", index, seed)
 		if Wilds.Nap then
@@ -1117,7 +1126,7 @@ function Run.follow(id: number)
 end
 
 function Run.music()
-	Audio.song(if Intro.on(Store.Profile, "Calm") and Stampede.at(Workspace:GetServerTimeNow()) then "Stampede" else "Fair")
+	Audio.song(if Intro.on(Store.Profile, "Storm") and Stampede.at(Workspace:GetServerTimeNow()) then "Stampede" else "Fair")
 end
 
 local function arrive()

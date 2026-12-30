@@ -16,7 +16,7 @@ local Modal = require(script.Parent.Modal)
 local Shine = require(script.Parent.Shine)
 local Theme = require(script.Parent.Theme)
 
-export type Row = { At: number?, Line: string, Title: string, Icon: string, Color: string, Tag: string?, Foot: string?, Pet: Catch.Pet?, Sound: string?, Rank: number? }
+export type Row = { At: number?, Line: string, Title: string, Icon: string, Color: string, Tag: string?, Foot: string?, Pet: Catch.Pet?, Sound: string?, Rank: number?, Key: string? }
 
 local Banner = { Under = false, Moved = nil :: (() -> ())? }
 local WIDE, HIGH, ART = 700, 124, 176
@@ -118,7 +118,7 @@ local function run()
 end
 
 function Banner.show(row: Row)
-	if Store.Profile and not Intro.on(Store.Profile, "Calm") then
+	if Store.Profile and not Intro.on(Store.Profile, row.Key or "Events") then
 		return
 	end
 	if #queue >= MOST then
