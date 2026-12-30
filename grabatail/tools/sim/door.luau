@@ -42,11 +42,10 @@ workspace:SetAttribute("EventCalls", "0,0,9999999999,0,1")
 World.run(1)
 check("no icon before the event", find("Wild1") and not find("Wild1").Visible)
 for index, world in Worlds.List do
-	profile.Best = world.From + 10
+	profile.Best, profile.Rebirths = world.From + 10, 20
 	World.server("Runs").offer(p)
-	World.server("Money").tell(p, { Best = profile.Best })
+	World.server("Money").tell(p, { Best = profile.Best, Rebirths = 20 })
 	World.run(1.2)
-	profile.Rebirths = 20
 	local tab = find("ROAD")
 	local press = if tab:IsA("GuiButton") then tab else tab:FindFirstChildWhichIsA("GuiButton", true)
 	press.Activated:Fire()
