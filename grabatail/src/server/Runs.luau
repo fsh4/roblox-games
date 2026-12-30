@@ -113,10 +113,11 @@ local function offer(player: Player)
 		return
 	end
 	local list = {}
-	local wild = Intro.on(profile, "Storm") and Stampede.at(workspace:GetServerTimeNow())
-	local luck: Herd.Luck = { Boost = (if player:GetAttribute("Luck") then 2 else 1) * Perks.luck(player), Gold = Runs.gold(), First = profile.Runs == 0, Shut = Intro.shut(profile), Ease = Intro.ease(profile), Stampede = wild, Wild = if wild then Stampede.kind(workspace:GetServerTimeNow()) else nil, Treat = if profile.Runs == 3 then 6 else nil, Guest = Season.now(os.time()) }
 	local now = workspace:GetServerTimeNow()
-	if wild and luck.Wild == 4 and showers[player] ~= Stampede.round(now) then
+	local mask = if Intro.on(profile, "Storm") then Stampede.mask(now) else 0
+	local luck: Herd.Luck = { Boost = (if player:GetAttribute("Luck") then 2 else 1) * Perks.luck(player), Gold = Runs.gold(), First = profile.Runs == 0, Shut = Intro.shut(profile), Ease = Intro.ease(profile), Stampede = mask > 0, Wild = if mask > 0 then mask else nil, Treat = if profile.Runs == 3 then 6 else nil, Guest = Season.now(os.time()) }
+	local shower = if mask > 0 then Stampede.find(now, Stampede.Meteor) else nil
+	if shower and (showers[player] or 0) < shower.Id then
 		luck.Meteor = math.random(16, 30)
 	end
 	for index, world in Worlds.List do
@@ -145,7 +146,9 @@ local function multiplier(player: Player, profile: Data.Profile): number
 end
 
 local function begin(player: Player, world: number, lead: Player?): Run?
-	if player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow") then return nil end
+	if player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow") then
+		return nil
+	end
 	local profile = Data.get(player)
 	local mine = offers[player]
 	if not profile or not mine then
@@ -338,7 +341,7 @@ local function catch(player: Player, profile: Data.Profile, run: Run): { any }?
 		count.Tenth = profile.Crates % Config.Cart.Tenth == 0
 		local luck = Catch.luck(count)
 		local least = if index == #run.Cart and (run.First or (not profile.Shiny and profile.Runs >= 3)) then 2 else 1
-		local pet = Catch.open(dice, profile.NextId, cargo.Name, cargo.Variant, cargo.World, luck, run.First, least, run.Luck.Stampede and Stampede.Giant[run.Luck.Wild or 1], if run.Luck.Stampede then Stampede.Look[run.Luck.Wild or 1] else nil, cargo.Size)
+		local pet = Catch.open(dice, profile.NextId, cargo.Name, cargo.Variant, cargo.World, luck, run.First, least, Stampede.giant(run.Luck.Wild), run.Luck.Wild, cargo.Size)
 		profile.NextId += 1
 		if pet.Variant > 1 and not run.First then
 			profile.Shiny = true
@@ -588,7 +591,7 @@ function Runs.start()
 		run.Held.Till = now
 		run.Held = { K = k, Name = name, Variant = variant, World = world, At = now, Sure = sure }
 		if run.Luck.Meteor == k then
-			showers[player] = Stampede.round(workspace:GetServerTimeNow())
+			showers[player] = workspace:GetServerTimeNow()
 		end
 		run.Log[k] = run.Held
 		if how == "Land" and perfect == true then
@@ -703,11 +706,11 @@ function Runs.start()
 			Characters.reset(player)
 		end
 	end)
-	local wild = Stampede.at(workspace:GetServerTimeNow())
+	local wild = Stampede.mask(workspace:GetServerTimeNow())
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			local now = Stampede.at(workspace:GetServerTimeNow())
+			local now = Stampede.mask(workspace:GetServerTimeNow())
 			if now ~= wild then
 				wild = now
 				for _, player in Players:GetPlayers() do

@@ -10,6 +10,16 @@ local plain = require("@lune/process").env.PLAIN ~= nil
 local gloves = shared("Gloves").List
 local skill, hours, from, to = tonumber(args[1]), tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
 local loud = args[5] == "loud"
+local env = require("@lune/process").env
+local work = tonumber(env.TRAIN) or 25
+if env.GAIN then
+	for index, value in string.split(env.GAIN, ",") do
+		Config.Train.Gain[index] = tonumber(value)
+	end
+end
+if env.PER then
+	Config.Grip.PerMetre = tonumber(env.PER)
+end
 local MARKS = { 5, 10, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 960, 1200, 1440 }
 
 for seed = from, to do
@@ -41,7 +51,7 @@ for seed = from, to do
 			end
 			list = { list[top] }
 		end
-		local train = if run > 2 then 15 else 0
+		local train = if run > 2 then work else 0
 		for index, cargo in plains do
 			local pet = { Id = 200000 + run * 20 + index, Name = cargo.Name, Variant = cargo.Variant, Size = cargo.Size, Odds = Catch.odds(cargo.Name, cargo.Variant, cargo.Size, cargo.World) }
 			table.insert(p.pets, pet)
@@ -51,7 +61,9 @@ for seed = from, to do
 		local lift = Rebirth.coins(p.births) * (if plain then 1 else Album.coins(p.album))
 		for s = start, sim.Top, 50 do
 			p.trained += Grip.train(s, s + 50) * Rebirth.train(p.births)
+			p.rode = (p.rode or 0) + Grip.train(s, s + 50) * Rebirth.train(p.births)
 		end
+		p.gym = (p.gym or 0) + train * Config.Train.Gain[p.bar] / Stations.beat(p.bar).Slow * 1.3 * Rebirth.train(p.births)
 		p.trained += train * Config.Train.Gain[p.bar] / Stations.beat(p.bar).Slow * 1.3 * Rebirth.train(p.births)
 		p.coins += (sim.Coins + Catch.total(p.pets) * spent) * lift
 		p.best = math.max(p.best, sim.Top)
@@ -61,7 +73,7 @@ for seed = from, to do
 		end
 		while p.world < Worlds.at(p.best) do
 			p.world += 1
-			print(string.format("W %d %d %d %d %d", p.world, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), total / 60, p.trained, p.bar))
+			print(string.format("W %d %d %d %d %d gym %d", p.world, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), total / 60, p.trained, p.bar, 100 * p.gym / (p.gym + p.rode)))
 		end
 		local bar = Config.Train.Price[p.bar + 1]
 		if bar and p.coins >= bar then

@@ -59,11 +59,11 @@ function Kit.unpark()
 	table.clear(parked)
 end
 
-export type Kind = "Hud" | "Panel" | "Bar"
+export type Kind = "Hud" | "Panel" | "Bar" | "Held" | "Home"
 local kinds: { [Instance]: Kind } = {}
 local scales: { [UIScale]: Kind } = {}
 local strokes: { [UIStroke]: { Kind: Kind, Size: number } } = {}
-local sizes: { [Kind]: number } = { Hud = 1, Panel = 1, Bar = 1 }
+local sizes: { [Kind]: number } = { Hud = 1, Panel = 1, Bar = 1, Held = 1, Home = 1 }
 Kit.Phone = false
 
 local function measure()
@@ -71,6 +71,8 @@ local function measure()
 	Kit.Phone = view.Y < 520
 	local base = math.min(view.Y / 1080, view.X / 1720)
 	sizes.Hud = math.clamp(if Kit.Phone then base elseif UserInputService.TouchEnabled then base * 0.8 else base * 0.66, 0.3, 1.6)
+	sizes.Held = sizes.Hud * (if UserInputService.TouchEnabled then 1 else 1.22)
+	sizes.Home = if UserInputService.TouchEnabled then 1 else 1.28
 	sizes.Panel = math.clamp(math.min(view.Y * (if Kit.Phone then 0.93 else 0.72) / PANEL_H, view.X * 0.98 / PANEL_W), 0.25, 1.8)
 end
 

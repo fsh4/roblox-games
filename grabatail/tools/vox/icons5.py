@@ -1,0 +1,56 @@
+"""Fifth icon sheet: lobby events. Used by icons.py: python icons.py wild"""
+import math
+
+import numpy as np
+
+from icons2 import disc, new, slab
+
+
+def escape():
+    m, p = new("i", 17, 10)
+    r = np.sqrt(p.X ** 2 + p.Y ** 2)
+    a = np.degrees(np.arctan2(p.Y, p.X))
+    ring = (np.abs(r - 14.2) < 1.9) & ((a > 62) | (a < -128))
+    slab(p, ring, "ffffff", 3, 6)
+    slab(p, (np.abs(r - 14.2) < 1) & ((a > 62) | (a < -128)), "39d5ff", 2.4, 6)
+    for k, c, z in ((1.2, "ffffff", 2.6), (0, "39d5ff", 1.8)):
+        slab(p, (p.X > 5 - k) & (p.X < 12.6 + k) & (np.abs(p.Y - 13) < (12.6 - p.X) * .8 + k), c, z, 6)
+    p.put(p.rbox((0, -2, 0), (9, 7.2, 5.4), 3), "ff8a2a", True)
+    for s in (-1, 1):
+        t = np.clip((p.Y - 3) / 9, 0, 1)
+        ear = (np.abs(p.X - s * (6 + t * 1.4)) < 3.6 * (1 - t) + .5) & (p.Y > 3) & (p.Y < 12)
+        slab(p, ear, "ff8a2a", -2.6, 2.4)
+        slab(p, (np.abs(p.X - s * (6 + t * 1.4)) < 2 * (1 - t) + .1) & (p.Y > 3.6) & (p.Y < 9.6), "6b2f1c", -3.4, 0)
+        p.paint((np.abs(p.X - s * 6.6) < 3.6) & (p.Y < -3.4) & (p.Z < 1), "fff4dc", True)
+        p.paint((np.abs(p.X - s * 4) < 1.8) & (np.abs(p.Y + 1) < 2.4) & (p.Z < -3), "ffffff", True)
+        p.paint((np.abs(p.X - s * 3.6) < 1.15) & (np.abs(p.Y + 1.3) < 1.8) & (p.Z < -3), "241a2e", True)
+    p.put(p.rbox((0, -5.8, -4.4), (3.8, 2.6, 3), 1.6), "fff4dc", True)
+    p.put(p.ell((0, -4.4, -7.4), (1.7, 1.3, 1.2)), "241a2e", True)
+    return m
+
+
+def jar():
+    m, p = new("i", 17, 10)
+    r = np.sqrt(p.X ** 2 + (p.Z * 1.5) ** 2)
+    belly = np.interp(p.Y, [-14, -12, -8, 2, 6, 8], [8.4, 10.6, 11.6, 11.4, 9, 7.6])
+    body = (r < belly) & (p.Y > -14) & (p.Y < 8)
+    p.put(body, "bfeaff", True)
+    fill = 1.4 + np.sin(p.X * .8) * .7
+    p.paint(body & (p.Y < fill) & (np.abs(p.X) < belly - 1.7), "ffc62a", True)
+    for x, y, s in ((-6, -10, 2.6), (0, -11, 2.7), (6, -10, 2.6), (-7.6, -5, 2.4), (-2.6, -5.8, 2.6), (3, -5.4, 2.6), (7.8, -4.6, 2.3), (-5, -.4, 2.5), (.4, -.4, 2.6), (5.6, .2, 2.5)):
+        front = body & (p.Z < 0) & (np.abs(p.X) < belly - 1.5)
+        p.paint(front & disc(p, x, y, s), "e08a0c", True)
+        p.paint(front & disc(p, x, y, s * .68), "fff07a", True)
+    p.paint(body & (p.Z < 0) & (np.abs(p.X + 8.4) < .9) & (p.Y > -8) & (p.Y < 4.6), "ffffff", True)
+    p.put((r < 9.4) & (p.Y >= 8) & (p.Y < 11.4), "ff8a2a", True)
+    p.put((r < 8) & (p.Y >= 11.4) & (p.Y < 13), "ffb84a", True)
+    p.paint((p.Y >= 9.2) & (p.Y < 10.2) & (r > 8.6), "c95a10", True)
+    slab(p, disc(p, 0, -3.6, 6.4), "ffffff", -8.6, -5)
+    slab(p, disc(p, 0, -5, 2.9), "ff5a4d", -9.6, -5)
+    for x, y in ((-3.7, -2.2), (-1.4, .1), (1.6, .1), (3.8, -2.2)):
+        slab(p, disc(p, x, y, 1.35), "ff5a4d", -9.6, -5)
+    return m
+
+
+MAKE = dict(EvEscape=escape, EvJar=jar)
+WILD = list(MAKE)

@@ -80,7 +80,7 @@ function GymBar.show(on: boolean)
 end
 
 function GymBar.rep(gain: number, quick: boolean, color: Color3?)
-	plus.Text = "+" .. (if gain % 1 == 0 then tostring(gain) else string.format("%.1f", gain)) .. " Grip"
+	plus.Text = "+" .. (if gain >= 1000 then Util.short(gain) elseif gain % 1 == 0 then tostring(gain) else string.format("%.1f", gain)) .. " Grip"
 	plus.TextColor3 = color or Theme.Hand
 	plus.Rotation = math.random(-4, 4)
 	Kit.pop(plus, if quick then 0.4 else 0.6, 0.28)

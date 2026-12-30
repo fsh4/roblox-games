@@ -18,6 +18,7 @@ local Rebirth = require(Shared.Rebirth)
 local Stampede = require(Shared.Stampede)
 local Worlds = require(Shared.Worlds)
 local Boards = require(script.Parent.Boards)
+local Calls = require(script.Parent.Calls)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
 local Naps = require(script.Parent.Naps)
@@ -319,28 +320,30 @@ acts.Wipe = { Do = function(player, who, word): any
 	return string.format("FULL DATA RESET %s (%d)", name, id)
 end }
 
-local server: { [string]: (Player, any, any) -> any } = {}
+local server: { [string]: (Player, any, any, any) -> any } = {}
 
-local PawJar = require(script.Parent.PawJar)
-function server.Jar(_, seconds, cap): any
-	return PawJar.open(seconds, cap)
-end
-
-function server.Event(_, which, seconds): any
-	local index, span = whole(which, 0, #Stampede.Kinds), whole(seconds, 5, 1800)
-	if not index or not span or index == 9 then
+function server.Event(_, which, seconds, wide): any
+	local index, span = whole(which, 1, #Stampede.Kinds), whole(seconds, 30, 1800)
+	if not index or not span or type(wide) ~= "boolean" or not Calls.begin(index, span, wide) then
 		return nil
 	end
-	PawJar.stop()
-	workspace:SetAttribute("WildKind", index)
-	workspace:SetAttribute("WildTill", workspace:GetServerTimeNow() + span)
-	return if index == 0 then "events off for " .. span .. " s" else Stampede.Kinds[index].Name .. " for " .. span .. " s"
+	return Stampede.Kinds[index].Name .. " for " .. span .. " s" .. (if wide then " in all servers" else "")
 end
 
-function server.Clear(_): any
-	PawJar.stop()
-	workspace:SetAttribute("WildTill", nil)
-	return "events back to normal"
+function server.EventStop(_, which, wide): any
+	local index = whole(which, 1, #Stampede.Kinds)
+	if not index or type(wide) ~= "boolean" or not Calls.stop(index, wide) then
+		return nil
+	end
+	return Stampede.Kinds[index].Name .. " stopped" .. (if wide then " in all servers" else "")
+end
+
+function server.Quiet(_, wide): any
+	return if type(wide) == "boolean" and Calls.quiet(wide) then "no events for 15 min" .. (if wide then " in all servers" else "") else nil
+end
+
+function server.Clear(_, wide): any
+	return if type(wide) == "boolean" and Calls.normal(wide) then "events back to the calendar" .. (if wide then " in all servers" else "") else nil
 end
 
 function server.AllLuck(_, times, minutes): any
@@ -435,7 +438,7 @@ function Admin.act(player: Player, name: any, target: any, a: any, b: any, c: an
 	local wide = server[name]
 	local act = acts[name]
 	if wide then
-		done = wide(player, a, b)
+		done = wide(player, a, b, c)
 	elseif act then
 		local list: { Player } = {}
 		if target == "All" and act.All then

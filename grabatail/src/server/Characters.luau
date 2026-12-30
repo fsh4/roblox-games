@@ -18,7 +18,7 @@ function Characters.spot(): CFrame
 end
 
 local LIMBS = { "HumanoidRootPart", "LowerTorso", "UpperTorso", "Head", "RightUpperArm", "RightLowerArm", "RightHand", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperLeg", "RightLowerLeg", "RightFoot", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot" }
-local WORN = 6
+local AGAIN = { 5, 15, 45, 120 }
 
 function Characters.fit(look: HumanoidDescription): HumanoidDescription
 	look.HeightScale = math.clamp(look.HeightScale, 0.9, 1.05)
@@ -30,9 +30,6 @@ function Characters.fit(look: HumanoidDescription): HumanoidDescription
 	return look
 end
 
-
--- R15 package meshes may have offset or invisible parts. Their bounding
--- boxes do not describe the player's standing height.
 local function usable(character: Model): boolean
 	local h = character:FindFirstChildOfClass("Humanoid")
 	if not h or h.RigType ~= Enum.HumanoidRigType.R15 then return false end
@@ -47,7 +44,6 @@ local function place(character: Model, at: CFrame)
 	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local h = character:FindFirstChildOfClass("Humanoid")
 	if not root or not h then return end
-	-- Both the lobby and pen markers use a 3.2 stud root offset.
 	local clearance = h.HipHeight + root.Size.Y * 0.5
 	if not (clearance > 0 and clearance < 12) then clearance = 3.2 end
 	character.PrimaryPart = root
@@ -56,12 +52,22 @@ local function place(character: Model, at: CFrame)
 	root.AssemblyAngularVelocity = Vector3.zero
 end
 
-function Characters.trim(character: Model)
-	for _, item in character:GetChildren() do
-		local handle = if item:IsA("Accessory") then item:FindFirstChild("Handle") :: BasePart? else nil
-		if handle and math.max(handle.Size.X, handle.Size.Y, handle.Size.Z) > WORN then
-			item:Destroy()
-		end
+local waits: { [Player]: number } = {}
+local function later(player: Player)
+	local turn = (waits[player] or 0) + 1
+	waits[player] = turn
+	if AGAIN[turn] then
+		task.delay(AGAIN[turn], function()
+			local busy = player:GetAttribute("Running") or player:GetAttribute("Training") or player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow")
+			if player.Parent ~= Players or looks[player.UserId] then
+				return
+			elseif busy then
+				waits[player] = turn - 1
+				later(player)
+			else
+				Characters.spawn(player)
+			end
+		end)
 	end
 end
 
@@ -82,6 +88,7 @@ local function description(player: Player): HumanoidDescription
 		task.wait(0.5)
 	end
 	if not found then
+		later(player)
 		return Characters.fit(Instance.new("HumanoidDescription"))
 	end
 	local look = Characters.fit(found)
@@ -103,7 +110,7 @@ local function buildCharacter(player: Player)
 	if not ok or not model or not usable(model) then
 		if ok and model then model:Destroy() end
 		looks[player.UserId] = nil
-		-- Retry the same equipped parts at neutral proportions first.
+		later(player)
 		local retry = look:Clone()
 		retry.HeightScale, retry.WidthScale, retry.DepthScale, retry.HeadScale = 1, 1, 1, 1
 		retry.BodyTypeScale, retry.ProportionScale = 0, 0
@@ -124,7 +131,6 @@ local function buildCharacter(player: Player)
 	end
 	local character = model :: Model
 	character.Name = player.Name
-	Characters.trim(character)
 	local old = character:FindFirstChild("Animate")
 	if old then
 		old:Destroy()
@@ -233,7 +239,7 @@ function Characters.start()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		looks[player.UserId] = nil
-		fresh[player] = nil
+		fresh[player], waits[player] = nil, nil
 	end)
 end
 

@@ -145,10 +145,10 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 		if index == 2 and luck.Gold == name then
 			odds *= 5
 		end
-		if luck.Stampede and Stampede.Luck[luck.Wild or 1] then
+		if Stampede.lucky(luck.Wild) then
 			odds *= 3
 		end
-		if luck.Stampede and Stampede.Look[luck.Wild or 1] == index then
+		if Stampede.hot(luck.Wild, index) then
 			odds *= Stampede.Times
 		end
 		if Worlds.List[world].Lucky then

@@ -329,7 +329,7 @@ function Sim.pay(self: Sim, amount: number, why: string)
 		gain *= Config.Rush.Coins
 	end
 	gain *= self.Extra
-	if why == "Coin" and self.Luck.Stampede and Stampede.Coins[self.Luck.Wild or 1] then
+	if why == "Coin" and Stampede.coins(self.Luck.Wild) then
 		gain *= 3
 	end
 	self.Coins += gain

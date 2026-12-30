@@ -15,8 +15,7 @@ local profile = World.server("Data").get(p)
 profile.Runs, profile.Best, profile.Trained = 9, 70000, 9000000
 World.server("Runs").offer(p)
 local workspace = World.game:GetService("Workspace")
-workspace:SetAttribute("WildKind", 0)
-workspace:SetAttribute("WildTill", workspace:GetServerTimeNow() + 1000)
+workspace:SetAttribute("EventCalls", "0,0,9999999999,0,1")
 World.run(1)
 World.within(ctx, function()
 	World.module(ctx, "Store").Profile.Runs = 9

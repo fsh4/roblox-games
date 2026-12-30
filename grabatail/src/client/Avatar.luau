@@ -262,6 +262,17 @@ local function play(name: string, speed: number)
 	end
 end
 
+local BULK = 6
+local function slim(player: Player, model: Model?)
+	local veil = if player:GetAttribute("Running") then 1 else 0
+	for _, item in if model then model:GetChildren() else {} do
+		local handle = if item:IsA("Accessory") then item:FindFirstChild("Handle") else nil
+		if handle and handle:IsA("BasePart") and math.max(handle.Size.X, handle.Size.Y, handle.Size.Z) > BULK then
+			handle.LocalTransparencyModifier = veil
+		end
+	end
+end
+
 function Avatar.start()
 	local function lose(model: Model)
 		bodies[model] = nil
@@ -281,6 +292,7 @@ function Avatar.start()
 				return
 			end
 			dress(player, model)
+			slim(player, model)
 			shades[model] = Shade.new(3.6, 3.6, Workspace)
 			if player == me then
 				walk(model)
@@ -295,6 +307,9 @@ function Avatar.start()
 		if player.Character then
 			task.spawn(character, player.Character)
 		end
+		player:GetAttributeChangedSignal("Running"):Connect(function()
+			slim(player, player.Character)
+		end)
 		for _, key in { "Worn", "Glove" } do
 			player:GetAttributeChangedSignal(key):Connect(function()
 				if player.Character then

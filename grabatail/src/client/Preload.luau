@@ -227,7 +227,13 @@ function Preload.start()
 		end)
 		rush(first, true)
 		ready()
-		for _, list in { pets, world(1), props() } do
+		local got = { [1] = true }
+		local lists = { pets, world(1), props() }
+		for index = math.max(2, Worlds.at(Store.Profile.Best) - 1), Worlds.at(Store.Profile.Best) do
+			got[index] = true
+			table.insert(lists, world(index))
+		end
+		for _, list in lists do
 			rush(list, false)
 		end
 		load(Audio.songs("Meadow"))
@@ -237,7 +243,12 @@ function Preload.start()
 		calm(Audio.everything())
 		calm(lates(1))
 		load(Audio.songs("Stampede"))
-		local got = { [1] = true }
+		for index in got do
+			if index > 1 then
+				load(Audio.songs(Worlds.List[index].Name))
+				calm(lates(index))
+			end
+		end
 		while true do
 			local best = Worlds.at(Store.Profile.Best)
 			for index = 2, math.min(best + 1, #Worlds.List) do

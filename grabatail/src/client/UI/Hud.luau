@@ -45,7 +45,7 @@ local hereIcon = Kit.icon(top, "Cow:N", 100, UDim2.fromOffset(76, 110), nil, 6)
 local nextIcon = Kit.icon(top, "Lock", 100, UDim2.fromOffset(544, 110), nil, 6)
 local nextText = Kit.text(track.Root, { Text = "", Size = 36, Z = 5 })
 
-local held = Kit.group("Held", Vector2.new(1, 0), UDim2.new(1, -22, 0, 14), 470, 150)
+local held = Kit.group("Held", Vector2.new(1, 0), UDim2.new(1, -22, 0, 14), 470, 150, "Held")
 local heldRays = Kit.art(held, "Rays", 190, UDim2.fromOffset(396, 76), Theme.White, 0.35, 2)
 Shine.spin(heldRays, 0)
 local heldIcon = Kit.icon(held, "Pig:N", 168, UDim2.fromOffset(396, 74), nil, 5)
@@ -80,7 +80,7 @@ local hintText = Kit.text(hintBox, { Text = "", Size = 56, Rich = true })
 hintBox.Visible = false
 
 local function shelf(out: boolean): UDim2
-	return UDim2.new(1, if out then 520 else -20, 0, 20 + 276 * Kit.size("Hud"))
+	return UDim2.new(1, if out then 520 else -20, 0, 20 + 276 * Kit.size("Held"))
 end
 local news = Kit.group("NewTail", Vector2.new(1, 0), shelf(true), 430, 134)
 local newsCard = Kit.card(news, Theme.White, 20, 6, { Size = UDim2.fromScale(1, 1) })
@@ -104,7 +104,7 @@ leapButton.Root.InputBegan:Connect(function(input)
 	end
 end)
 
-local home = Kit.group("GoHome", Vector2.new(0, 1), UDim2.new(0, 8, 1, -2), 112, 44, "Bar", Kit.Bar)
+local home = Kit.group("GoHome", Vector2.new(0, 1), UDim2.new(0, 8, 1, -2), 112, 44, "Home", Kit.Bar)
 local homeButton = Kit.button(home, { W = 112, H = 44, Paint = "Orange", Text = "Home", TextSize = 24, TextAt = UDim2.fromOffset(42, -1), TextBox = UDim2.new(1, -50, 1, 0), Icon = "Home", IconSize = 34, IconAt = UDim2.fromOffset(24, 20), Name = "Home", Lip = 4, Radius = 22, Line = 2.5, Plain = true }, function()
 	local fn = Hud.Home
 	if fn then

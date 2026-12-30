@@ -6,9 +6,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Bubbles = require(Shared.Bubbles)
 local Catch = require(Shared.Catch)
-local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local Net = require(script.Parent.Parent.Net)
+local AdminEvents = require(script.Parent.AdminEvents)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
@@ -22,7 +22,7 @@ local W, H = 1470, 830
 local panel = Modal.new("Admin", "Admin", "Crown", W, H)
 local target: any = me.UserId
 local tab = "Player"
-local animal, skin, size, minutes, times, span = "Reindeer", 1, 1, 5, 5, 120
+local animal, skin, size, minutes, times = "Reindeer", 1, 1, 5, 5
 local state: any = { Players = {}, Log = {} }
 
 local crowd: ScrollingFrame = Kit.scroll(panel.Body, { Name = "Crowd", Size = UDim2.new(1, 0, 0, 104), ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0 })
@@ -31,9 +31,17 @@ Kit.pad(crowd, 8, 6, 8, 6)
 
 local pages: { [string]: Frame } = {}
 local function page(name: string): Frame
-	local frame = Kit.new("Frame", { Name = name, Position = UDim2.fromOffset(0, 116), Size = UDim2.new(1, 0, 1, -116), Visible = false, ZIndex = 4, Parent = panel.Body })
+	local top = if name == "Event" or name == "Log" then 4 else 116
+	local frame = Kit.new("Frame", { Name = name, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -top), Visible = false, ZIndex = 4, Parent = panel.Body })
 	pages[name] = frame
 	return frame
+end
+
+local function show()
+	for name, frame in pages do
+		frame.Visible = name == tab
+	end
+	crowd.Visible = tab ~= "Event" and tab ~= "Log"
 end
 
 local function act(name: string, ...: any)
@@ -216,52 +224,7 @@ for index, kind in Bubbles.Kinds do
 	end)
 end
 
-local event = page("Event")
-label(event, "Seconds", 8, 0, 200)
-choice(event, { { 30, "30" }, { 60, "60" }, { 120, "120" }, { 300, "300" }, { 600, "600" }, { 1800, "1800" } }, 220, 0, 150, "Blue", function(value)
-	span = value
-end, 120)
-local LOOKS = { "Lime", "Yellow", "Pink", "Purple", "Orange", "Blue", "Dark", "Orange" }
-local jarCap = Kit.input(event, "JarCap", "100M", 250, 76, UDim2.fromOffset(1116, 342), 44)
-jarCap.Text = "100M"
-label(event, "Jar cap", 925, 350, 180)
-for index, kind in Stampede.Kinds do
-	if index == 9 then
-		push(event, "Jar", "Yellow", 716, 340, 180, function()
-			local cap = number(jarCap.Text)
-			if cap and cap >= 1 and cap <= 1e12 and cap % 1 == 0 then
-				act("Jar", span, cap)
-			else
-				jarCap.Text = ""
-				jarCap.PlaceholderText = "1 to 1T"
-			end
-		end, 74)
-		continue
-	end
-	push(event, if index == 8 then kind.Name else (string.match(kind.Name, "^%a+") or kind.Name), LOOKS[index], 8 + (index - 1) * 174, 100, 166, function()
-		act("Event", index, span)
-	end, 118)
-end
-push(event, "Stop events", "Red", 8, 236, 452, function()
-	act("Event", 0, span)
-end, 90)
-push(event, "Back to normal", "Dark", 474, 236, 452, function()
-	act("Clear")
-end, 90)
-push(event, "Release", "Teal", 940, 236, 220, function()
-	act("Release")
-end, 90)
-push(event, "Sleeper", "Blue", 1170, 236, 220, function()
-	act("Nap")
-end, 90)
-label(event, "Message to everyone", 8, 356, 645)
-local message = Kit.input(event, "Message", "Write here", 1100, 90, UDim2.fromOffset(8, 430), 44)
-push(event, "Send", "Lime", 1130, 430, 256, function()
-	if #message.Text > 0 then
-		act("Say", string.sub(message.Text, 1, 160))
-		message.Text = ""
-	end
-end, 90)
+AdminEvents.build(page("Event"), { act = act, push = push, choice = choice })
 
 local logs = page("Log")
 local lines: ScrollingFrame = Kit.scroll(logs, { Name = "Lines" })
@@ -320,9 +283,7 @@ local tabs = Tabs.new(panel.Root, {
 	{ Key = "Log", Text = "Log", Icon = "Book", Paint = "Blue" },
 }, function(key)
 	tab = key
-	for name, frame in pages do
-		frame.Visible = name == key
-	end
+	show()
 end)
 
 Net.on("Admin", function(data)
@@ -337,9 +298,7 @@ end)
 
 function Admin.open()
 	tabs.Set(tab)
-	for name, frame in pages do
-		frame.Visible = name == tab
-	end
+	show()
 	face()
 	fill()
 	panel.Open()

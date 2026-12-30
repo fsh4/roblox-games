@@ -51,7 +51,7 @@ for _, luck in { 1, 8, 30 } do
 	print("luck " .. luck, table.concat(line, "  "))
 end
 for kind, look in Stampede.Look do
-	local plain, hot = rolls(4, nil, 400000)[look], rolls(4, look, 400000)[look]
+	local plain, hot = rolls(4, nil, 400000)[look], rolls(4, 2 ^ (kind - 1), 400000)[look]
 	print("event " .. kind, Animals.Variants[look].Name, plain, hot, string.format("%.1fx", hot / plain))
 	check("event look comes about five times as often", hot / plain > 3.2 and hot / plain < 7, hot / plain)
 end

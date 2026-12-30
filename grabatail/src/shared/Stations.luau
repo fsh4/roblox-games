@@ -3,23 +3,23 @@ export type Tier = { Name: string, Kind: string, Model: string, Arm: string?, Co
 export type Beat = { Slow: number, Quick: number }
 
 local list: { Tier } = {
-	{ Name = "Farm bar", Kind = "Bar", Model = "Bar1", Color = "5cd62a", Gain = 2, Price = 0 },
-	{ Name = "Safari bar", Kind = "Bar", Model = "Bar2", Color = "ffb02e", Gain = 4, Price = 1200 },
-	{ Name = "Bell rope", Kind = "Rope", Model = "GymRope", Color = "ff8a3c", Gain = 6, Price = 12000 },
-	{ Name = "Jungle bar", Kind = "Bar", Model = "Bar3", Color = "4fd06a", Gain = 9, Price = 75000 },
-	{ Name = "Climbing wall", Kind = "Wall", Model = "GymWall", Color = "8fd0ff", Gain = 13, Price = 450000 },
-	{ Name = "Ice bar", Kind = "Bar", Model = "Bar4", Color = "9fe4ff", Gain = 18, Price = 3000000 },
-	{ Name = "Spinning tail", Kind = "Spin", Model = "GymSpin", Arm = "GymTail", Color = "ff7ab8", Gain = 24, Price = 20000000 },
-	{ Name = "Dino bar", Kind = "Bar", Model = "Bar5", Color = "ff7a3c", Gain = 32, Price = 110000000 },
-	{ Name = "Golden rope", Kind = "Rope", Model = "GymGold", Color = "ffd23c", Gain = 42, Price = 700000000 },
-	{ Name = "Moon bar", Kind = "Bar", Model = "Bar6", Color = "b9a6ff", Gain = 55, Price = 4500000000 },
-	{ Name = "Dragon spin", Kind = "Spin", Model = "GymFire", Arm = "GymDragon", Color = "ff6a1f", Gain = 72, Price = 35000000000 },
+	{ Name = "Farm bar", Kind = "Bar", Model = "Bar1", Color = "5cd62a", Gain = 3, Price = 0 },
+	{ Name = "Safari bar", Kind = "Bar", Model = "Bar2", Color = "ffb02e", Gain = 6, Price = 1200 },
+	{ Name = "Bell rope", Kind = "Rope", Model = "GymRope", Color = "ff8a3c", Gain = 11, Price = 12000 },
+	{ Name = "Jungle bar", Kind = "Bar", Model = "Bar3", Color = "4fd06a", Gain = 20, Price = 75000 },
+	{ Name = "Climbing wall", Kind = "Wall", Model = "GymWall", Color = "8fd0ff", Gain = 37, Price = 450000 },
+	{ Name = "Ice bar", Kind = "Bar", Model = "Bar4", Color = "9fe4ff", Gain = 67, Price = 3000000 },
+	{ Name = "Spinning tail", Kind = "Spin", Model = "GymSpin", Arm = "GymTail", Color = "ff7ab8", Gain = 120, Price = 20000000 },
+	{ Name = "Dino bar", Kind = "Bar", Model = "Bar5", Color = "ff7a3c", Gain = 215, Price = 110000000 },
+	{ Name = "Golden rope", Kind = "Rope", Model = "GymGold", Color = "ffd23c", Gain = 390, Price = 700000000 },
+	{ Name = "Moon bar", Kind = "Bar", Model = "Bar6", Color = "b9a6ff", Gain = 700, Price = 4500000000 },
+	{ Name = "Dragon spin", Kind = "Spin", Model = "GymFire", Arm = "GymDragon", Color = "ff6a1f", Gain = 1260, Price = 35000000000 },
 }
 local last = list[#list]
 for level = 2, 9 do
 	local tier = table.clone(last)
 	tier.Name = last.Name .. " " .. level
-	tier.Gain = math.floor(last.Gain * 1.25 ^ (level - 1) + 0.5)
+	tier.Gain = math.floor(last.Gain * 1.5 ^ (level - 1) / 10 + 0.5) * 10
 	tier.Price = last.Price * 12 ^ (level - 1)
 	table.insert(list, tier)
 end

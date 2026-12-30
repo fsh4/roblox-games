@@ -22,6 +22,7 @@ local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
 local Bubbles = require(script.Parent.UI.Bubbles)
 local GymBar = require(script.Parent.UI.GymBar)
+local Nudge = require(script.Parent.UI.Nudge)
 local Theme = require(script.Parent.UI.Theme)
 
 type Rack = { Index: number, Tier: number, Owner: number, Part: MeshPart?, Arm: MeshPart?, Turn: number, Folder: Folder, Name: TextLabel, Gain: TextLabel, Next: TextLabel, Sign: BillboardGui }
@@ -157,7 +158,7 @@ local function sync()
 			dress(item, tier, grew)
 			if tier > 0 then
 				item.Name.Text = Stations.at(tier).Name
-				item.Gain.Text = "+" .. Config.Train.Gain[tier] .. " Grip"
+				item.Gain.Text = "+" .. Util.short(Config.Train.Gain[tier]) .. " Grip"
 			end
 		end
 		item.Sign.Enabled = id == me.UserId and not Gym.On and not Gym.Hush
@@ -382,6 +383,7 @@ function Gym.step(dt: number)
 	if checked > 0.25 then
 		checked = 0
 		sync()
+		Nudge.check(not Gym.On and not me:GetAttribute("Running"))
 		if Gym.On then
 			GymBar.fill()
 		end

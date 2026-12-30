@@ -1,237 +1,336 @@
---!nonstrict
--- All movement, hold validation, exclusivity and payouts are owned by this server.
+--!strict
 local Players = game:GetService("Players")
-local RS = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Stampede = require(Shared.Stampede)
+local Util = require(Shared.Util)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
 local Tell = require(script.Parent.Tell)
+
+type Hold = { Pet: any, At: number, Root: BasePart, Ended: number?, Done: boolean? }
+type Pet = { Part: Part, Prompt: ProximityPrompt, Holds: number, User: Player?, Root: BasePart?, At: number, Paid: boolean, Spot: Vector3, Way: Vector3, Turn: number, Bounce: number? }
+
 local Escape = {}
+local HOLD, RANGE, COUNT = 1.2, 9, 12
+local AGAIN, STEP = 9, 0.1
+local HIT, FREE, BACK = 94 / 30, 5.5, 5.6
+local WALK, FLEE, SCARED = 4.5, 8.5, 17
+local LEAST, SECONDS = 40, 15
+local HIGH = Vector3.yAxis * 1.25
 local rng = Random.new()
-local HOLD, RANGE, COUNT = 2, 8, 18
-local pets, pending, busy, cooldown, attempts = {}, {}, {}, {}, {}
-local folder, map
-local function active()
-	return workspace:GetAttribute("WildKind") == 8 and (workspace:GetAttribute("WildTill") or 0) > workspace:GetServerTimeNow()
+local map = RaycastParams.new()
+local pets: { Pet } = {}
+local holds: { [Player]: Hold } = {}
+local busy: { [Player]: Pet } = {}
+local rest: { [Player]: number } = {}
+local tries: { [Player]: number } = {}
+local folder: Folder?
+
+local function on(): boolean
+	return Stampede.find(workspace:GetServerTimeNow(), Stampede.Escape) ~= nil
 end
-local function flat(p)
-	return Vector3.new(p.X,0,p.Z)
+
+local function clear(a: Vector3, b: Vector3): boolean
+	return (a - b).Magnitude < 0.05 or not workspace:Raycast(a, b - a, map)
 end
-local function clear(a,b)
-	return (a-b).Magnitude < 0.05 or not workspace:Raycast(a,b-a,map)
-end
-local function safe(v)
-	if math.abs(v.X)>98 or v.Z<49 or v.Z>181 or (v-Vector3.new(-38,0,70)).Magnitude<10 then return false end
-	for _,d in {Vector3.xAxis, Vector3.zAxis, -Vector3.xAxis, -Vector3.zAxis} do
-		if not clear(v+Vector3.yAxis*1.3,v+Vector3.yAxis*1.3+d*2) then return false end
+
+local function safe(at: Vector3): boolean
+	if math.abs(at.X) > 98 or at.Z < 49 or at.Z > 181 or (at - Vector3.new(-38, 0, 70)).Magnitude < 10 then
+		return false
+	end
+	for _, side in { Vector3.xAxis, Vector3.zAxis, -Vector3.xAxis, -Vector3.zAxis } do
+		if not clear(at + HIGH, at + HIGH + side * 2) then
+			return false
+		end
 	end
 	return true
 end
-local function root(p)
-	local c=p.Character
-	local h=c and c:FindFirstChildOfClass("Humanoid")
-	local r=c and c:FindFirstChild("HumanoidRootPart")
-	if h and h.Health>0 and not p:GetAttribute("JarThrow") and not h.Sit and r and not r.Anchored and not p:GetAttribute("Running") and not p:GetAttribute("Training") then return r end
-	return nil
-end
-local function ready(p)
-	return Data.live(p) or (RS:IsStudio() and Data.get(p)~=nil)
-end
-local function valid(p,t)
-	local r=root(p)
-	if not r or busy[p] or t.user or not active() or not t.part.Parent or not t.prompt.Enabled or (cooldown[p] or 0)>os.clock() then return false end
-	return (r.Position-t.part.Position).Magnitude<=RANGE+.6 and clear(r.Position,t.part.Position) and ready(p)
-end
-local function cancel(p)
-	local a=pending[p]
-	if a then
-		a.pet.holds-=1
-		pending[p]=nil
+
+local function standing(player: Player): BasePart?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not humanoid or not root or humanoid.Health <= 0 or humanoid.Sit or root.Anchored then
+		return nil
 	end
-end
-local function release(t)
-	local p=t.user
-	if p and busy[p]==t then
-		busy[p]=nil
-		p:SetAttribute("PetThrow",nil)
-		if t.root and t.root.Parent and not p:GetAttribute("Running") then
-			t.root.Anchored=false
+	for _, key in { "JarThrow", "Running", "Training" } do
+		if player:GetAttribute(key) then
+			return nil
 		end
 	end
+	return root
 end
-local function reset(t)
-	for p,a in pending do if a.pet==t then cancel(p) end end
-	release(t)
-	t.user=nil
-	local v
-	for i=1,35 do
-		v=Vector3.new(rng:NextNumber(-87,87),0,rng:NextNumber(54,172))
-		if safe(v) then break end
-		v=Vector3.new(0,0,83)
+
+local function valid(player: Player, pet: Pet): boolean
+	local root = standing(player)
+	if not root or busy[player] or pet.User or not on() or not pet.Part.Parent or not pet.Prompt.Enabled or (rest[player] or 0) > os.clock() then
+		return false
 	end
-	t.pos=v
-	t.dir=Vector3.new(1,0,0)
-	t.turn=0
-	t.part.CFrame=CFrame.lookAt(v+Vector3.yAxis*1.25,v+Vector3.yAxis*1.25+t.dir)
-	t.part:SetAttribute("Generation",(t.part:GetAttribute("Generation") or -1)+1)
-	t.part:SetAttribute("Start",nil)
-	t.part:SetAttribute("Thrower",nil)
-	t.prompt.Enabled=true
+	return (root.CFrame.Position - pet.Part.CFrame.Position).Magnitude <= RANGE + 0.6 and clear(root.CFrame.Position, pet.Part.CFrame.Position) and Data.live(player)
 end
-local function commit(p,a)
-	if pending[p]~=a then return end
-	local t=a.pet
-	if not valid(p,t) or root(p)~=a.root or os.clock()-a.at<HOLD then cancel(p); return end
-	for other,b in pending do if b.pet==t then cancel(other) end end
-	local r=a.root
-	t.user=p
-	busy[p]=t
-	t.root=r
-	t.at=workspace:GetServerTimeNow()
-	t.paid=false
-	t.prompt.Enabled=false
-	cooldown[p]=os.clock()+9
-	p:SetAttribute("PetThrow",true)
-	r.Anchored=true
-	local target=Vector3.new(0,r.Position.Y,7)
-	r.CFrame=CFrame.lookAt(r.Position,target)
-	t.part:SetAttribute("Origin",r.CFrame)
-	t.part:SetAttribute("Thrower",p.UserId)
-	t.part:SetAttribute("Start",t.at)
+
+local function drop(player: Player)
+	local hold = holds[player]
+	if hold then
+		hold.Pet.Holds -= 1
+		holds[player] = nil
+	end
 end
-local function make(i)
-	local part=Instance.new("Part")
-	part.Name="EscapeFox"..i
-	part.Size=Vector3.one
-	part.Transparency=1
-	part.Anchored=true
-	part.CanCollide=false
-	part.CanTouch=false
-	part.CanQuery=false
-	part.CastShadow=false
-	local prompt=Instance.new("ProximityPrompt")
-	prompt.Name="PetEscapeThrow"
-	prompt.ActionText="Throw"
-	prompt.ObjectText="Escaped Pet"
-	prompt.HoldDuration=HOLD
-	prompt.MaxActivationDistance=RANGE
-	prompt.RequiresLineOfSight=false
-	prompt.KeyboardKeyCode=Enum.KeyCode.E
-	prompt.GamepadKeyCode=Enum.KeyCode.ButtonX
-	prompt.Parent=part
-	local t={part=part,prompt=prompt,holds=0}
-	reset(t)
-	prompt.PromptButtonHoldBegan:Connect(function(p)
-		local now=os.clock()
-		if now<(attempts[p] or 0) then return end
-		attempts[p]=now+.16
-		if valid(p,t) then
-			cancel(p)
-			pending[p]={pet=t,at=now,root=root(p)}
-			t.holds+=1
+
+local function release(pet: Pet)
+	local player = pet.User
+	if player and busy[player] == pet then
+		busy[player] = nil
+		player:SetAttribute("PetThrow", nil)
+		if pet.Root and pet.Root.Parent and not player:GetAttribute("Running") then
+			pet.Root.Anchored = false
 		end
-	end)
-	prompt.PromptButtonHoldEnded:Connect(function(p)
-		local a=pending[p]
-		if a and a.pet==t and not a.done then
-			if os.clock()-a.at<1.85 then cancel(p) else a.ended=os.clock() end
-		end
-	end)
-	prompt.Triggered:Connect(function(p)
-		local a=pending[p]
-		if not a or a.pet~=t or a.done then return end
-		local left=HOLD-(os.clock()-a.at)
-		if left>.15 or not valid(p,t) then cancel(p); return end
-		a.done=true
-		task.delay(math.max(0,left),commit,p,a)
-	end)
-	part.Parent=folder
-	table.insert(pets,t)
+	end
 end
-local function update(t,dt,players)
-	if t.user then
-		local p=t.user
-		local age=workspace:GetServerTimeNow()-t.at
-		if not t.paid and (p.Character~=t.root.Parent or not t.root.Parent or not t.root.Anchored or p:GetAttribute("Running") or not ready(p) or not p.Character:FindFirstChildOfClass("Humanoid") or p.Character:FindFirstChildOfClass("Humanoid").Health<=0) then reset(t); return end
-		if age>=94/30 and not t.paid then
-			t.paid=true
-			if Data.live(p) then
-				local amount=math.max(25,math.floor(Money.rate(p)*5))
-				Money.add(p,amount,"PetEscape")
-				Money.tell(p)
-				Tell.to(p,"Toast","Pet Escape! +"..amount.." coins")
-			else
-				Tell.to(p,"Toast","Pet Escape! Studio preview • no data saved")
-			end
+
+local function forget(pet: Pet)
+	for player, hold in holds do
+		if hold.Pet == pet then
+			drop(player)
 		end
-		if age>=5.5 then release(t) end
-		if age>=5.6 then reset(t) end
+	end
+end
+
+local function reset(pet: Pet)
+	forget(pet)
+	release(pet)
+	pet.User = nil
+	local spot = Vector3.new(0, 0, 83)
+	for _ = 1, 35 do
+		local at = Vector3.new(rng:NextNumber(-87, 87), 0, rng:NextNumber(54, 172))
+		if safe(at) then
+			spot = at
+			break
+		end
+	end
+	pet.Spot, pet.Way, pet.Turn = spot, Vector3.xAxis, 0
+	pet.Part.CFrame = CFrame.lookAlong(spot + HIGH, pet.Way)
+	pet.Part:SetAttribute("Generation", ((pet.Part:GetAttribute("Generation") :: any) or -1) + 1)
+	pet.Part:SetAttribute("Start", nil)
+	pet.Part:SetAttribute("Thrower", nil)
+	pet.Prompt.Enabled = true
+end
+
+local function commit(player: Player, hold: Hold)
+	if holds[player] ~= hold then
 		return
 	end
-	if t.holds>0 then return end
-	local closest,away=17,nil
-	for _,p in players do
-		local r=root(p)
-		if r then
-			local delta=t.pos-flat(r.Position)
-			if delta.Magnitude<closest and delta.Magnitude>.01 then closest=delta.Magnitude; away=delta.Unit end
-		end
+	local pet: Pet = hold.Pet
+	if not valid(player, pet) or standing(player) ~= hold.Root or os.clock() - hold.At < HOLD then
+		drop(player)
+		return
 	end
-	t.turn-=dt
-	if t.turn<=0 then
-		local a=rng:NextNumber(0,2*math.pi)
-		t.dir=Vector3.new(math.sin(a),0,math.cos(a))
-		t.turn=rng:NextNumber(1.3,3.8)
-	end
-	if away and not t.bounce then t.dir=away end
-	local v=t.pos+t.dir*dt*(if away then 8.5 else 4.5)
-	if safe(v) and clear(t.part.Position,v+Vector3.yAxis*1.25) then
-		t.pos=v
-		local point=v+Vector3.yAxis*1.25
-		t.part.CFrame=CFrame.lookAt(point,point+t.dir)
-		if t.bounce and os.clock()>t.bounce then t.bounce=nil end
-	else
-		t.dir=(Vector3.new(0,0,109)-t.pos+Vector3.new(rng:NextNumber(-24,24),0,0)).Unit
-		t.bounce=os.clock()+.7
-		t.turn=1
-	end
+	forget(pet)
+	local root = hold.Root
+	pet.User, pet.Root, pet.Paid = player, root, false
+	pet.At = workspace:GetServerTimeNow()
+	pet.Prompt.Enabled = false
+	busy[player] = pet
+	rest[player] = os.clock() + AGAIN
+	player:SetAttribute("PetThrow", true)
+	root.Anchored = true
+	root.CFrame = CFrame.lookAt(root.CFrame.Position, Vector3.new(0, root.CFrame.Position.Y, 7))
+	pet.Part:SetAttribute("Origin", root.CFrame)
+	pet.Part:SetAttribute("Thrower", player.UserId)
+	pet.Part:SetAttribute("Start", pet.At)
 end
-function Escape.start()
-	map=RaycastParams.new()
-	map.FilterType=Enum.RaycastFilterType.Include
-	map.FilterDescendantsInstances={workspace:WaitForChild("Walk")}
-	map.RespectCanCollide=true
-	Players.PlayerRemoving:Connect(function(p)
-		cancel(p)
-		if busy[p] then reset(busy[p]) end
-		attempts[p],cooldown[p]=nil,nil
-	end)
-	local dt=0
-	RS.Heartbeat:Connect(function(step)
-		dt+=step
-		if dt<.1 then return end
-		local delta=math.min(dt,.2)
-		dt=0
-		if not active() then
-			if folder then
-				for p in pending do cancel(p) end
-				for _,t in pets do release(t) end
-				folder:Destroy()
-				folder=nil
-				table.clear(pets)
-			end
+
+local function make(index: number)
+	local part = Instance.new("Part")
+	part.Name = "EscapePet" .. index
+	part.Size = Vector3.one
+	part.Transparency = 1
+	part.Anchored = true
+	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "PetEscapeThrow"
+	prompt.ActionText = "Throw"
+	prompt.ObjectText = "Escaped Pet"
+	prompt.HoldDuration = HOLD
+	prompt.MaxActivationDistance = RANGE
+	prompt.RequiresLineOfSight = false
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+	prompt.Parent = part
+	local pet: Pet = { Part = part, Prompt = prompt, Holds = 0, At = 0, Paid = false, Spot = Vector3.zero, Way = Vector3.xAxis, Turn = 0 }
+	reset(pet)
+	prompt.PromptButtonHoldBegan:Connect(function(player)
+		local now = os.clock()
+		if now < (tries[player] or 0) then
 			return
 		end
-		if not folder then
-			folder=Instance.new("Folder")
-			folder.Name="PetEscape"
-			folder.Parent=workspace
-			for i=1,COUNT do make(i) end
+		tries[player] = now + 0.16
+		if valid(player, pet) then
+			drop(player)
+			holds[player] = { Pet = pet, At = now, Root = standing(player) :: BasePart }
+			pet.Holds += 1
 		end
-		for p,a in pending do
-			if os.clock()-a.at>3 or (a.ended and not a.done and os.clock()-a.ended>.14) or root(p)~=a.root or not valid(p,a.pet) then cancel(p) end
+	end)
+	prompt.PromptButtonHoldEnded:Connect(function(player)
+		local hold = holds[player]
+		if hold and hold.Pet == pet and not hold.Done then
+			if os.clock() - hold.At < HOLD - STEP * 1.5 then
+				drop(player)
+			else
+				hold.Ended = os.clock()
+			end
 		end
-		local players=Players:GetPlayers()
-		for _,t in pets do update(t,delta,players) end
+	end)
+	prompt.Triggered:Connect(function(player)
+		local hold = holds[player]
+		if not hold or hold.Pet ~= pet or hold.Done then
+			return
+		end
+		local left = HOLD - (os.clock() - hold.At)
+		if left > 0.15 or not valid(player, pet) then
+			drop(player)
+			return
+		end
+		hold.Done = true
+		task.delay(math.max(0, left), commit, player, hold)
+	end)
+	part.Parent = folder
+	table.insert(pets, pet)
+end
+
+local function pay(player: Player)
+	if Data.live(player) then
+		local amount = math.max(LEAST, math.floor(Money.rate(player) * SECONDS))
+		Money.add(player, amount, "PetEscape")
+		Money.tell(player)
+		Tell.to(player, "Toast", "Nice throw! +" .. Util.short(amount) .. " coins")
+	end
+end
+
+local function flying(pet: Pet, player: Player)
+	local age = workspace:GetServerTimeNow() - pet.At
+	local root = pet.Root
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not pet.Paid and (not root or not root.Parent or root.Parent ~= character or not root.Anchored or player:GetAttribute("Running") or not humanoid or humanoid.Health <= 0) then
+		reset(pet)
+		return
+	end
+	if age >= HIT and not pet.Paid then
+		pet.Paid = true
+		pay(player)
+	end
+	if age >= FREE then
+		release(pet)
+	end
+	if age >= BACK then
+		reset(pet)
+	end
+end
+
+local function wander(pet: Pet, dt: number)
+	if pet.Holds > 0 then
+		return
+	end
+	local closest, away = SCARED, nil :: Vector3?
+	for _, player in Players:GetPlayers() do
+		local root = standing(player)
+		if root then
+			local gap = (pet.Spot - root.CFrame.Position) * Vector3.new(1, 0, 1)
+			if gap.Magnitude < closest and gap.Magnitude > 0.01 then
+				closest, away = gap.Magnitude, gap.Unit
+			end
+		end
+	end
+	pet.Turn -= dt
+	if pet.Turn <= 0 then
+		local angle = rng:NextNumber(0, 2 * math.pi)
+		pet.Way = Vector3.new(math.sin(angle), 0, math.cos(angle))
+		pet.Turn = rng:NextNumber(1.3, 3.8)
+	end
+	if away and not pet.Bounce then
+		pet.Way = away
+	end
+	local to = pet.Spot + pet.Way * dt * (if away then FLEE else WALK)
+	if safe(to) and clear(pet.Part.CFrame.Position, to + HIGH) then
+		pet.Spot = to
+		pet.Part.CFrame = CFrame.lookAlong(to + HIGH, pet.Way)
+		if pet.Bounce and os.clock() > pet.Bounce then
+			pet.Bounce = nil
+		end
+	else
+		pet.Way = (Vector3.new(rng:NextNumber(-24, 24), 0, 109) - pet.Spot).Unit
+		pet.Bounce = os.clock() + 0.7
+		pet.Turn = 1
+	end
+end
+
+local function close()
+	for player in holds do
+		drop(player)
+	end
+	for _, pet in pets do
+		release(pet)
+	end
+	table.clear(pets);
+	(folder :: Folder):Destroy()
+	folder = nil
+end
+
+local function step(dt: number)
+	local live = on()
+	if not live then
+		if folder then
+			close()
+		end
+		return
+	end
+	if not folder then
+		local made = Instance.new("Folder")
+		made.Name = "PetEscape"
+		made.Parent = workspace
+		folder = made
+		for index = 1, COUNT do
+			make(index)
+		end
+	end
+	for player, hold in holds do
+		if os.clock() - hold.At > HOLD + 1 or (hold.Ended and not hold.Done and os.clock() - hold.Ended > 0.14) or standing(player) ~= hold.Root or not valid(player, hold.Pet) then
+			drop(player)
+		end
+	end
+	for _, pet in pets do
+		if pet.User then
+			flying(pet, pet.User)
+		else
+			wander(pet, dt)
+		end
+	end
+end
+
+function Escape.start()
+	map.FilterType = Enum.RaycastFilterType.Include
+	map.FilterDescendantsInstances = { workspace:WaitForChild("Walk") }
+	map.RespectCanCollide = true
+	Players.PlayerRemoving:Connect(function(player)
+		drop(player)
+		if busy[player] then
+			reset(busy[player])
+		end
+		tries[player], rest[player] = nil, nil
+	end)
+	local since = 0
+	RunService.Heartbeat:Connect(function(dt)
+		since += dt
+		if since >= STEP then
+			local time = math.min(since, 0.2)
+			since = 0
+			step(time)
+		end
 	end)
 end
+
 return Escape

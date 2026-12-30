@@ -37,8 +37,7 @@ local function check(name, ok, note)
 	end
 	print(if ok then "ok" else "FAIL", name, note or "")
 end
-space:SetAttribute("WildKind", 0)
-space:SetAttribute("WildTill", space:GetServerTimeNow() + 4000)
+space:SetAttribute("EventCalls", "0,0,9999999999,0,1")
 World.run(1)
 local shots = 0
 local function snap()

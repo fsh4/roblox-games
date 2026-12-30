@@ -1,4 +1,3 @@
--- PawJar.blend | native geometry and animation samples at 30 fps
 return {Pieces={
 {"Foot",0,-3.17,0.23,1.87629,0.69,0.46,"17254b",0,0,0},
 {"Foot",1.585,-2.7453,0.23,1.87629,0.69,0.46,"17254b",0.5236,0,0},

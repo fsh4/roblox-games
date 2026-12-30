@@ -505,6 +505,20 @@ method("MessagingService", "SubscribeAsync", function(_, topic, fn)
 		Engine.Topics[topic] = nil
 	end }
 end)
+Engine.Shelf = {}
+method("MemoryStoreService", "GetHashMap", function(_, name)
+	Engine.Shelf[name] = Engine.Shelf[name] or {}
+	local rows = Engine.Shelf[name]
+	return {
+		GetAsync = function(_, key)
+			return rows[key]
+		end,
+		UpdateAsync = function(_, key, fn)
+			rows[key] = fn(rows[key])
+			return rows[key]
+		end,
+	}
+end)
 local guids = 0
 method("HttpService", "GenerateGUID", function()
 	guids += 1

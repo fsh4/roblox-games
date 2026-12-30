@@ -21,7 +21,7 @@ return {
 		Honey = 0.3,
 		Bonk = 0.13,
 		Miss = 0.22,
-		PerMetre = 0.022,
+		PerMetre = 0.009,
 		TrainPower = 0.46,
 		Tire = 0.0135,
 		HitchSave = 0.03,

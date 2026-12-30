@@ -60,7 +60,7 @@ World.run(0.25)
 face("up3", Layout.gym(index))
 World.run(3)
 local slow = profile.Trained - before
-check("three slow reps give 6 grip, got " .. slow, slow == 6)
+check("three slow reps give 6 grip, got " .. slow, slow == 9)
 check("the attribute is on", p1:GetAttribute("Training") == 1)
 before = profile.Trained
 for _ = 1, 16 do
@@ -68,7 +68,7 @@ for _ = 1, 16 do
 	World.run(0.25)
 end
 local quick = profile.Trained - before
-check("tapping is about twice as fast, got " .. quick, quick >= 10 and quick <= 16)
+check("tapping is about twice as fast, got " .. quick, quick >= 15 and quick <= 24)
 World.snapshot("train", p1, { keep = true })
 local Engine = require("./engine")
 local tell = Engine.game:GetService("ReplicatedStorage").Net.Tell

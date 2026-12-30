@@ -28,8 +28,7 @@ if what == "nap" then
 		World.server("Naps").now()
 	end)
 elseif what == "meteor" then
-	World.game:GetService("Workspace"):SetAttribute("WildKind", 4)
-	World.game:GetService("Workspace"):SetAttribute("WildTill", World.game:GetService("Workspace"):GetServerTimeNow() + 400)
+	World.game:GetService("Workspace"):SetAttribute("EventCalls", "4,0,9999999999,1,0")
 end
 local ctx = World.client(p)
 World.run(1)

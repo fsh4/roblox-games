@@ -38,15 +38,15 @@ end)
 local Layout = World.within(ctx, function()
 	return World.Engine.require(shared.Pens)
 end)
-workspace:SetAttribute("WildKind", 0)
-workspace:SetAttribute("WildTill", workspace:GetServerTimeNow() + 240)
+workspace:SetAttribute("EventCalls", "0,0,9999999999,0,1")
 World.run(1)
-check("no icon before the event", find("Stampede") and not find("Stampede").Visible)
+check("no icon before the event", find("Wild1") and not find("Wild1").Visible)
 for index, world in Worlds.List do
 	profile.Best = world.From + 10
 	World.server("Runs").offer(p)
 	World.server("Money").tell(p, { Best = profile.Best })
 	World.run(1.2)
+	profile.Rebirths = 20
 	local tab = find("ROAD")
 	local press = if tab:IsA("GuiButton") then tab else tab:FindFirstChildWhichIsA("GuiButton", true)
 	press.Activated:Fire()

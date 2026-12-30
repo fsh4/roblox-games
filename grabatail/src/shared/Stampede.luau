@@ -1,77 +1,225 @@
 --!strict
-local EVERY, LAST, SKY, NTH = 480, 90, 180, 12
-local WEEK, SATURDAY, LONG = 604800, 2 * 86400 + 17 * 3600, 1800
+export type Kind = { Name: string, Line: string, Color: string, Icon: string, Lane: string, Rate: number, Long: number }
+export type Live = { Kind: number, Left: number, Till: number, Id: number, Called: boolean }
+export type Call = { Kind: number, From: number, Till: number, Id: number, Mute: boolean }
+type Lane = { Every: number, Shift: number, Seed: number }
 
-local Stampede = { Every = EVERY, Last = LAST }
+local WEEK, SATURDAY, PARTY = 604800, 2 * 86400 + 17 * 3600, 5
+local RIDES = 7
+
+local Stampede = {}
+Stampede.Attribute = "EventCalls"
+Stampede.Times = 5
+Stampede.Lanes = {
+	Road = { Every = 480, Shift = 0, Seed = 11 },
+	Sky = { Every = 1200, Shift = 60, Seed = 23 },
+	Lobby = { Every = 1800, Shift = 240, Seed = 37 },
+} :: { [string]: Lane }
 
 Stampede.Kinds = {
-	{ Name = "Lucky Stampede", Line = "3x rare looks", Color = "8dff3a", Icon = "EvLucky" },
-	{ Name = "Golden Stampede", Line = "3x road coins", Color = "ffcf2e", Icon = "EvGold" },
-	{ Name = "Giant Stampede", Line = "3x big animals", Color = "ff5fa2", Icon = "EvGiant" },
-	{ Name = "Meteor Shower", Line = "Catch the glowing one", Color = "9a6bff", Icon = "EvMeteor" },
-	{ Name = "Saturday Stampede", Line = "Everything at once", Color = "ff9a2e", Icon = "EvParty" },
-	{ Name = "Thunder Storm", Line = "5x Shocked pets", Color = "ffd21f", Icon = "EvStorm" },
-	{ Name = "Black Hole", Line = "5x Void pets", Color = "c04bff", Icon = "EvHole" },
-	{ Name = "Pet Escape", Line = "Hold Throw for 2s in the lobby!", Color = "ff9427", Icon = "EscapeBadge" },
-	{ Name = "Jar", Line = "Donate at the paw. Everyone shares the pot!", Color = "ffbe33", Icon = "CoinPile" },
-}
-local skies = { [3] = 6, [7] = 4, [11] = 7 }
-Stampede.Luck = { true, false, false, false, true, false, false, false, false } :: { boolean }
-Stampede.Coins = { false, true, false, false, true, false, false, false, false } :: { boolean }
-Stampede.Look = { [6] = 9, [7] = 11 } :: { [number]: number }
-Stampede.Times = 5
-Stampede.Giant = { false, false, true, false, true, false, false, false, false } :: { boolean }
+	{ Name = "Lucky Stampede", Line = "3x rare looks", Color = "8dff3a", Icon = "EvLucky", Lane = "Road", Rate = 40, Long = 90 },
+	{ Name = "Golden Stampede", Line = "3x road coins", Color = "ffcf2e", Icon = "EvGold", Lane = "Road", Rate = 35, Long = 90 },
+	{ Name = "Giant Stampede", Line = "3x big animals", Color = "ff5fa2", Icon = "EvGiant", Lane = "Road", Rate = 25, Long = 90 },
+	{ Name = "Meteor Shower", Line = "Catch the glowing one", Color = "9a6bff", Icon = "EvMeteor", Lane = "Sky", Rate = 40, Long = 180 },
+	{ Name = "Saturday Stampede", Line = "Everything at once", Color = "ff9a2e", Icon = "EvParty", Lane = "Admin", Rate = 0, Long = 1800 },
+	{ Name = "Thunder Storm", Line = "5x Shocked pets", Color = "ffd21f", Icon = "EvStorm", Lane = "Sky", Rate = 35, Long = 180 },
+	{ Name = "Black Hole", Line = "5x Void pets", Color = "c04bff", Icon = "EvHole", Lane = "Sky", Rate = 25, Long = 180 },
+	{ Name = "Pet Escape", Line = "Throw them back on the road!", Color = "ff9427", Icon = "EvEscape", Lane = "Lobby", Rate = 100, Long = 120 },
+	{ Name = "Coin Jar", Line = "Fill it together, everyone earns!", Color = "ffbe33", Icon = "EvJar", Lane = "Admin", Rate = 0, Long = 120 },
+} :: { Kind }
+Stampede.Escape, Stampede.Jar, Stampede.Meteor = 8, 9, 4
 
-local function called(now: number): (number?, number)
-	local till = workspace:GetAttribute("WildTill")
-	if type(till) == "number" and now < till then
-		return workspace:GetAttribute("WildKind") :: any, till - now
+local LUCKY = { [1] = true, [PARTY] = true }
+local COINS = { [2] = true, [PARTY] = true }
+local GIANT = { [3] = true, [PARTY] = true }
+Stampede.Look = { [6] = 9, [7] = 11 } :: { [number]: number }
+
+local text: string?
+local calls: { Call } = {}
+local pools: { [string]: { number } } = {}
+for index, kind in Stampede.Kinds do
+	if Stampede.Lanes[kind.Lane] and kind.Rate > 0 then
+		pools[kind.Lane] = pools[kind.Lane] or {}
+		table.insert(pools[kind.Lane], index)
 	end
-	return nil, 0
+end
+
+function Stampede.pack(list: { Call }): string
+	local out = {}
+	for _, call in list do
+		table.insert(out, string.format("%d,%.2f,%.2f,%d,%d", call.Kind, call.From, call.Till, call.Id, if call.Mute then 1 else 0))
+	end
+	return table.concat(out, "|")
+end
+
+function Stampede.unpack(line: string): { Call }
+	local out: { Call } = {}
+	for row in string.gmatch(line, "[^|]+") do
+		local kind, from, till, id, mute = string.match(row, "^(%d+),([%d%.]+),([%d%.]+),(%d+),([01])$")
+		local k = tonumber(kind)
+		if k and (Stampede.Kinds[k] or (k == 0 and mute == "1")) then
+			table.insert(out, { Kind = k, From = tonumber(from) :: number, Till = tonumber(till) :: number, Id = tonumber(id) :: number, Mute = mute == "1" })
+		end
+	end
+	return out
+end
+
+local function called(): { Call }
+	local line = workspace:GetAttribute(Stampede.Attribute)
+	if line ~= text then
+		text = line :: any
+		calls = if type(line) == "string" then Stampede.unpack(line) else {}
+	end
+	return calls
+end
+
+local function roll(lane: string, round: number): (number, number)
+	local rng = Random.new(Stampede.Lanes[lane].Seed * 1000003 + round)
+	rng:NextNumber()
+	local first, second = rng:NextNumber(), rng:NextNumber()
+	local function pick(dice: number, skip: number?): number
+		local sum = 0
+		for _, index in pools[lane] do
+			sum += if index == skip then 0 else Stampede.Kinds[index].Rate
+		end
+		local edge = 0
+		for _, index in pools[lane] do
+			edge += if index == skip then 0 else Stampede.Kinds[index].Rate
+			if dice * sum < edge then
+				return index
+			end
+		end
+		return pools[lane][1]
+	end
+	local main = pick(first)
+	return main, if #pools[lane] > 1 then pick(second, main) else main
+end
+
+local picked: { [string]: { Round: number, Kind: number } } = {}
+function Stampede.pick(lane: string, round: number): number
+	local old = picked[lane]
+	if old and old.Round == round then
+		return old.Kind
+	end
+	local main, other = roll(lane, round)
+	local kind = if main == roll(lane, round - 1) then other else main
+	picked[lane] = { Round = round, Kind = kind }
+	return kind
 end
 
 function Stampede.weekend(now: number): number
 	return (now - SATURDAY) % WEEK
 end
 
-local function sky(round: number): number?
-	return skies[round % NTH]
-end
-
-function Stampede.at(now: number): (boolean, number)
-	local kind, left = called(now)
-	if kind then
-		return kind > 0, left
+local seen = { At = -1, Text = nil :: string?, List = {} :: { Live } }
+function Stampede.live(now: number): { Live }
+	local rows = called()
+	if seen.At == now and seen.Text == text then
+		return seen.List
+	end
+	local best: { [number]: Live } = {}
+	local muted: { [number]: number } = {}
+	for _, call in rows do
+		if call.Mute and now >= call.From and now < call.Till then
+			muted[call.Kind] = math.max(muted[call.Kind] or 0, call.Id)
+		end
+	end
+	local function put(kind: number, till: number, id: number, byHand: boolean)
+		local mute = math.max(muted[0] or -1, muted[kind] or -1)
+		if (if byHand then id >= mute else mute < 0) and (not best[kind] or best[kind].Till < till) then
+			best[kind] = { Kind = kind, Left = till - now, Till = till, Id = id, Called = byHand }
+		end
+	end
+	for lane, info in Stampede.Lanes do
+		local t = now - info.Shift
+		local round = t // info.Every
+		local kind = Stampede.pick(lane, round)
+		local from = round * info.Every + info.Shift
+		if now - from < Stampede.Kinds[kind].Long then
+			put(kind, from + Stampede.Kinds[kind].Long, from, false)
+		end
 	end
 	local since = Stampede.weekend(now)
-	if since < LONG then
-		return true, LONG - since
+	if since < Stampede.Kinds[PARTY].Long then
+		put(PARTY, now - since + Stampede.Kinds[PARTY].Long, math.floor(now - since + 0.5), false)
 	end
-	local t = now % EVERY
-	local last = if sky(now // EVERY) then SKY else LAST
-	if t < last then
-		return true, last - t
+	for _, call in rows do
+		if not call.Mute and now >= call.From and now < call.Till then
+			put(call.Kind, call.Till, call.Id, true)
+		end
 	end
-	return false, math.min(EVERY - t, WEEK - since)
+	local list: { Live } = {}
+	for kind = 1, #Stampede.Kinds do
+		if best[kind] then
+			table.insert(list, best[kind])
+		end
+	end
+	seen = { At = now, Text = text, List = list }
+	return list
 end
 
-function Stampede.kind(now: number): number
-	local kind = called(now)
-	if kind and kind > 0 then
-		return kind
+function Stampede.find(now: number, kind: number): Live?
+	for _, item in Stampede.live(now) do
+		if item.Kind == kind then
+			return item
+		end
 	end
-	local since = Stampede.weekend(now)
-	local wild, left = Stampede.at(now)
-	if since < LONG or (not wild and WEEK - since <= left + 0.001) then
-		return 5
-	end
-	local round = now // EVERY + (if wild then 0 else 1)
-	return sky(round) or round % 3 + 1
+	return nil
 end
 
-function Stampede.round(now: number): number
-	local till = workspace:GetAttribute("WildTill")
-	return if type(till) == "number" and now < till then math.floor(till) else now // EVERY
+function Stampede.next(now: number, lane: string): (number, number)
+	local info = Stampede.Lanes[lane]
+	local round = (now - info.Shift) // info.Every + 1
+	local main, other = roll(lane, round)
+	return if main == roll(lane, round - 1) then other else main, round * info.Every + info.Shift - now
+end
+
+function Stampede.mask(now: number): number
+	local value = 0
+	for _, item in Stampede.live(now) do
+		if item.Kind <= RIDES then
+			value += 2 ^ (item.Kind - 1)
+		end
+	end
+	return value
+end
+
+function Stampede.has(mask: number?, kind: number): boolean
+	return mask ~= nil and (mask // 2 ^ (kind - 1)) % 2 == 1
+end
+
+local function any(mask: number?, set: { [number]: boolean }): boolean
+	if mask and mask > 0 then
+		for kind in set do
+			if Stampede.has(mask, kind) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function Stampede.lucky(mask: number?): boolean
+	return any(mask, LUCKY)
+end
+
+function Stampede.coins(mask: number?): boolean
+	return any(mask, COINS)
+end
+
+function Stampede.giant(mask: number?): boolean
+	return any(mask, GIANT)
+end
+
+function Stampede.hot(mask: number?, look: number): boolean
+	if mask and mask > 0 then
+		for kind, index in Stampede.Look do
+			if index == look and Stampede.has(mask, kind) then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 return Stampede

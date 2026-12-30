@@ -101,7 +101,7 @@ end
 local starts, was = 0, nil
 for minute = 0, 14 * 24 * 60 - 1, 5 do
 	local now = 1766534400 + minute * 60 + 30
-	local on = Stampede.at(now) and Stampede.kind(now) == 5
+	local on = Stampede.find(now, 5) ~= nil
 	if on and not was then
 		starts += 1
 		local date = os.date("!*t", now)
@@ -110,10 +110,32 @@ for minute = 0, 14 * 24 * 60 - 1, 5 do
 	was = on
 end
 check("one Saturday Stampede a week", starts == 2, starts)
-local seen = {}
-for round = 0, 27 do
-	local kind = Stampede.kind(round * Stampede.Every + 1766534400 + 5)
-	seen[kind] = (seen[kind] or 0) + 1
+local seen, both, same, last = {}, 0, 0, {}
+local from = 1766534400
+for second = 0, 7 * 86400, 10 do
+	local list = Stampede.live(from + second)
+	local rides = 0
+	for _, item in list do
+		seen[item.Kind] = (seen[item.Kind] or 0) + 10
+		rides += if item.Kind <= 7 then 1 else 0
+	end
+	both += if rides > 1 then 1 else 0
 end
-check("a meteor shower comes twice in 28 rounds", seen[4] == 2, seen[4])
+for round = 1, 200 do
+	for lane in Stampede.Lanes do
+		local kind = Stampede.pick(lane, round)
+		same += if lane ~= "Lobby" and last[lane] == kind then 1 else 0
+		last[lane] = kind
+	end
+end
+local line = {}
+for kind, info in Stampede.Kinds do
+	table.insert(line, info.Name .. " " .. math.floor((seen[kind] or 0) / 60) .. "m")
+end
+print("a week of events", table.concat(line, ", "), "together " .. both * 10 // 60 .. "m")
+check("events overlap", both > 100, both)
+check("the jar never comes by itself", seen[9] == nil)
+check("rates hold", seen[1] > seen[3] and seen[4] > seen[7], seen[3])
+check("the same event does not repeat often", same < 60, same)
+check("the pick is the same in every server", Stampede.pick("Sky", 99) == Stampede.pick("Sky", 99))
 Suite.finish()

@@ -36,7 +36,7 @@ local function roll(rng: Random, skins: boolean, luck: number, world: number, ho
 	local order = if skins then Animals.Ladder else ALL
 	local dice, edge = rng:NextNumber(), 0
 	for step = #order, 2, -1 do
-		edge += Catch.share(skins, step, luck * (if skins and order[step] == hot then Stampede.Times else 1), world)
+		edge += Catch.share(skins, step, luck * (if skins and Stampede.hot(hot, order[step]) then Stampede.Times else 1), world)
 		if dice < edge then
 			return order[step]
 		end

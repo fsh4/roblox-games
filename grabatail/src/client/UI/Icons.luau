@@ -26,6 +26,7 @@ sheet("Gear2", 4, { "GloveOven", "GloveDiver", "GlovePuppet", "GloveRobot", "Glo
 sheet("More", 4, { "", "", "", "", "", "", "Tag", "Crate", "Friends", "", "Flag", "", "", "", "", "Spark" })
 sheet("Extra", 4, { "PowerMagnet", "PowerPurse", "PowerHelmet", "PowerBalloon", "LuckyChest", "Trolley", "GoldCrate", "Shoe", "Dice", "Dumbbell", "Bell", "Globe", "Rush", "Show", "StarGold", "PullUp" })
 sheet("Event", 4, { "EvLucky", "EvGold", "EvGiant", "EvParty", "EvMeteor", "EvHole", "EvStorm", "Sleep", "Cursor", "Upgrade", "Toxic", "Shocked", "YinYang", "BarnIn", "BarnOut", "Medal" })
+sheet("Wild", 4, { "EvEscape", "EvJar" })
 sheet("Gloss", 4, { "Shop", "Book", "Paw", "Gift", "Cog", "Trophy", "Crown", "Clover", "Cash", "Swap", "SoundOn", "MusicOn", "Bolt", "Target", "Stats", "Rocket" })
 sheet("Gloss2", 4, { "Check", "Cross", "Hand", "Leap", "Coin", "SoundOff", "MusicOff", "Barn", "Road", "Lock", "Up", "Fence", "Home", "Tails", "Grip", "Bull" })
 sheet("Toy", 4, { "TailPig", "TailLion", "TailZebra", "TailDino", "TailFox", "TailCow", "TailTiger", "TailUnicorn", "Gifts", "PawHeart", "CoinPile", "Clock", "Cup", "Gear", "Group", "Thumb" })
@@ -51,52 +52,6 @@ for _, variant in Animals.Variants do
 end
 
 function Icons.set(image: ImageLabel, name: string)
-	local old = image:FindFirstChild("EscapeBadge")
-	if old then old:Destroy() end
-	if name == "EscapeBadge" then
-		image.Image = ""
-		image:SetAttribute("Icon", name)
-		local badge = Instance.new("Frame")
-		badge.Name = "EscapeBadge"
-		badge.Size = UDim2.fromScale(1,1)
-		badge.BackgroundTransparency = 1
-		badge.ZIndex = image.ZIndex
-		badge.Parent = image
-		local ink: { [string]: string } = { X="251936", O="ff7326", W="fff7db", G="ffbc37", P="ffad82" }
-		for y,line in {
-			"..XX.......XX..",
-			".XOOX.....XOOX.",
-			".XPGOXXXXXOGPX.",
-			".XPPGOOOOOGPPX.",
-			".XOOOOOOOOOOOX.",
-			".XOOOGGGGGOOOX.",
-			"XOOXXOOOOOXXOOX",
-			"XWOWXOOOOOXWOWX",
-			"XWWXXOWWWOXXWWX",
-			".XWWWWXXXWWWWX.",
-			"..XXWWWXWWWXX..",
-			"....XXWWWXX....",
-			"......XXX......",
-		} do
-			local x = 1
-			while x <= #line do
-				local id = line:sub(x,x)
-				local last = x
-				while line:sub(last+1,last+1) == id do last += 1 end
-				if ink[id] then
-					local px = Instance.new("Frame")
-					px.BorderSizePixel = 0
-					px.Position = UDim2.fromScale((x-1)/15,y/15)
-					px.Size = UDim2.fromScale((last-x+1)/15,1/15)
-					px.BackgroundColor3 = Color3.fromHex(ink[id])
-					px.ZIndex = image.ZIndex
-					px.Parent = badge
-				end
-				x = last + 1
-			end
-		end
-		return
-	end
 	local spot = spots[name]
 	if spot then
 		image.Image = Assets.Images[spot.Sheet] or ""

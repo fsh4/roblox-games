@@ -46,8 +46,14 @@ local function same(a, b)
 	return if #bad == 0 then "same" else "DIFFERENT " .. table.concat(bad, " ")
 end
 local function call(which, time)
-	workspace:SetAttribute("WildKind", which)
-	workspace:SetAttribute("WildTill", workspace:GetServerTimeNow() + time)
+	local till, id = workspace:GetServerTimeNow() + time, math.floor(workspace:GetServerTimeNow())
+	local line = string.format("0,0,%.2f,0,1", till)
+	for one in string.gmatch(tostring(which), "%d") do
+		if one ~= "0" then
+			line ..= string.format("|%s,0,%.2f,%d,0", one, till, id)
+		end
+	end
+	workspace:SetAttribute("EventCalls", line)
 end
 call(0, 1000)
 World.run(4)

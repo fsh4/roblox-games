@@ -78,7 +78,6 @@ try("everyone keeps their own body", function()
 		local wide = look.WidthScale
 		local model = Players:CreateHumanoidModelFromDescriptionAsync(Characters.fit(look), Enum.HumanoidRigType.R15)
 		local box = model:GetExtentsSize()
-		Characters.trim(model)
 		local joints = Pose.joints(model)
 		local own = Pose.own(joints)
 		assert(own and #own == 15, id .. " joints")

@@ -34,6 +34,7 @@ type Place = { Lobby: boolean, Road: Road.Road?, S: number, V: number, Zone: str
 
 local LOOPS = { "Hum", "Rainfall", "Vortex" }
 local METEOR, STORM, HOLE = 4, 6, 7
+local FIRST = { HOLE, STORM, 5, METEOR, 3, 2, 1 }
 local FLASH, SHEET, RUMBLE = 0.26, 0.1, 520
 local Weather = { Kind = 0 }
 local me = Players.LocalPlayer
@@ -44,7 +45,8 @@ local center = false
 local drip: ParticleEmitter = nil :: any
 local flash: ColorCorrectionEffect = nil :: any
 local loop: string?
-local lit, wait, far, hero, call = 0, 0, 0, 0, 0
+local lit, wait, bolt, far, hero, call = 0, 0, 0, 0, 0, 0
+local mask = 0
 local levels: { [string]: number } = {}
 local worn = ""
 local HUB, ROAD = Vector3.new(0.34, 0.31, 1).Unit, Vector3.new(-0.56, 0.22, -1).Unit
@@ -250,17 +252,17 @@ local function thunder(at: Vector3, eye: CFrame)
 end
 
 local function storm(place: Place, eye: CFrame, dt: number)
-	wait -= dt
+	bolt -= dt
 	far -= dt
 	if far <= 0 then
 		far = 9 + math.random() * 6
 		beat(SHEET)
 		Audio.play("Rumble", 0.9 + math.random() * 0.2, 0.7)
 	end
-	if wait > 0 then
+	if bolt > 0 then
 		return
 	end
-	wait = 2.4 + math.random() * 2.2
+	bolt = 2.4 + math.random() * 2.2
 	local at: Vector3?
 	if place.Road then
 		local side = if math.random() < 0.5 then -1 else 1
@@ -284,7 +286,6 @@ local function change(kind: number)
 	local mood = Moods[kind]
 	Sky.mood(mood, 2.6)
 	loop = if mood then mood.Loop else nil
-	wait, far, hero = 2.8, 4, if kind == METEOR then 1.6 else 0
 end
 
 local function wear(place: Place?)
@@ -326,11 +327,26 @@ end
 
 local function step(dt: number)
 	local now = Workspace:GetServerTimeNow()
-	local on = Intro.on(Store.Profile, "Storm") and Stampede.at(now)
-	local kind = if on then Stampede.kind(now) else 0
+	local goal = if Intro.on(Store.Profile, "Storm") then Stampede.mask(now) else 0
+	local kind = 0
+	for _, index in FIRST do
+		if Stampede.has(goal, index) then
+			kind = index
+			break
+		end
+	end
 	local place = here()
-	if not Cosmos.On and not Crate.On and me:GetAttribute("Loaded") == 1 and kind ~= Weather.Kind then
-		change(kind)
+	if not Cosmos.On and not Crate.On and me:GetAttribute("Loaded") == 1 and goal ~= mask then
+		if Stampede.has(goal, METEOR) and not Stampede.has(mask, METEOR) then
+			wait, hero = 2.8, 1.6
+		end
+		if Stampede.has(goal, STORM) and not Stampede.has(mask, STORM) then
+			bolt, far = 2.8, 4
+		end
+		mask = goal
+		if kind ~= Weather.Kind then
+			change(kind)
+		end
 	end
 	wear(place)
 	local live = place ~= nil and Weather.Kind > 0
@@ -351,11 +367,13 @@ local function step(dt: number)
 			box.CFrame = if center then CFrame.new(middle) else CFrame.new(middle + Vector3.new((side * 2 - 3) * (OPEN + BROAD / 2), 0, 0))
 		end;
 		(drip.Parent :: Part).CFrame = CFrame.new(eye.Position.X + flat.X * 34, floor + 0.2, eye.Position.Z + flat.Z * 34)
-		if Weather.Kind == METEOR then
+		if Stampede.has(mask, METEOR) then
 			meteors(place, eye, dt)
-		elseif wet then
+		end
+		if Stampede.has(mask, STORM) then
 			storm(place, eye, dt)
-		elseif Weather.Kind == HOLE then
+		end
+		if Weather.Kind == HOLE then
 			way = if place.Lobby then HUB else ROAD
 			layers[1][1].Acceleration, layers[2][1].Acceleration = way * 15, way * 15
 		end

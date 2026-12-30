@@ -98,6 +98,7 @@ function Engine.Body()
 	humanoid.PlatformStand = false
 	humanoid.MoveDirection = Vector3.zero
 	humanoid.RigType = roblox.Enum.HumanoidRigType.R15
+	humanoid.Sit = false
 	Instance.new("Animator").Parent = humanoid
 	local made = { HumanoidRootPart = root }
 	for _, r in {

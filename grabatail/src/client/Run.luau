@@ -1039,7 +1039,9 @@ function Run.stage(show: () -> ()): boolean
 end
 
 function Run.begin(index: number, quick: boolean?): boolean
-	if me:GetAttribute("PetThrow") or me:GetAttribute("JarThrow") then return false end
+	if me:GetAttribute("PetThrow") or me:GetAttribute("JarThrow") then
+		return false
+	end
 	local offers = Store.Offers
 	if (Run.State ~= "Hub" and Run.State ~= "Result") or not offers or not offers[index] then
 		return false
@@ -1128,7 +1130,7 @@ function Run.follow(id: number)
 end
 
 function Run.music()
-	Audio.song(if Intro.on(Store.Profile, "Storm") and Stampede.at(Workspace:GetServerTimeNow()) then "Stampede" else "Fair")
+	Audio.song(if Intro.on(Store.Profile, "Storm") and Stampede.mask(Workspace:GetServerTimeNow()) > 0 then "Stampede" else "Fair")
 end
 
 local function arrive()

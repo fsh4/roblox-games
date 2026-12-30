@@ -17,7 +17,7 @@ local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
 
 export type Now = { On: boolean, Left: number, Color: string?, Icon: string?, Text: string?, Calm: boolean?, Card: Banner.Row? }
-type Event = { Root: Frame, Icon: ImageLabel, Glow: ImageLabel, Time: TextLabel, Read: (number) -> Now?, State: Now?, Was: boolean, Face: string }
+type Event = { Root: Frame, Icon: ImageLabel, Glow: ImageLabel, Time: TextLabel, Read: (number) -> Now?, State: Now?, Was: boolean, Face: string, Key: string }
 
 local Events = { Place = "" }
 local WIDE, SLOT = 112, 134
@@ -37,6 +37,10 @@ function Events.clock(left: number): string
 	return string.format("%d:%02d", left // 60, math.floor(left % 60))
 end
 
+function Events.key(kind: number?, name: string?): string
+	return if name == "Nap" then "Nap" elseif kind and kind >= Stampede.Escape then "Shop" else "Events"
+end
+
 function Events.add(name: string, icon: string, read: (number) -> Now?, tap: ((Now) -> ())?, sign: string?)
 	local root = Kit.new("Frame", { Name = name, AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(SLOT, WIDE), Visible = false, Parent = shelf })
 	local glow = Kit.art(root, "Glow", WIDE * 1.7, UDim2.fromScale(0.5, 0.42), Theme.White, 0.4, 1)
@@ -46,7 +50,7 @@ function Events.add(name: string, icon: string, read: (number) -> Now?, tap: ((N
 		Kit.icon(root, sign, WIDE * 0.5, UDim2.fromScale(0.82, 0.14), nil, 4)
 	end
 	local clock = Kit.text(root, { Text = "", Size = 42, At = UDim2.new(0, 0, 1, -44), Box = UDim2.new(1, 0, 0, 44), Z = 5, Name = "Time" })
-	local event: Event = { Root = root, Icon = art, Glow = glow, Time = clock, Read = read, State = nil, Was = false, Face = icon }
+	local event: Event = { Root = root, Icon = art, Glow = glow, Time = clock, Read = read, State = nil, Was = false, Face = icon, Key = Events.key(tonumber(string.match(name, "^Wild(%d+)$")), name) }
 	local press = Kit.new("TextButton", { Name = "Press", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 8, Parent = root })
 	press.Activated:Connect(function()
 		local state = event.State
@@ -92,7 +96,7 @@ function Events.step(all: boolean?)
 	local now = Workspace:GetServerTimeNow()
 	local x = 0
 	for _, event in list do
-		local state = if (event.Root.Name == "Stampede" and (Workspace:GetAttribute("WildKind") == 8 or Workspace:GetAttribute("WildKind") == 9) and ((Workspace:GetAttribute("WildTill") or 0) :: number) > now) or Intro.on(Store.Profile, if event.Root.Name == "Nap" then "Nap" else "Events") then event.Read(now) else nil
+		local state = if Intro.on(Store.Profile, event.Key) then event.Read(now) else nil
 		local open = state ~= nil and ((state.On and not state.Calm) or Events.Place == "Hub")
 		event.State = state
 		event.Root.Visible = open
@@ -119,28 +123,24 @@ function Events.step(all: boolean?)
 	end
 end
 
-local told = -1
-Events.add("Stampede", "EvLucky", function(now)
-	local on, left = Stampede.at(now)
-	local kind = Stampede.Kinds[Stampede.kind(now)]
-	local card: Banner.Row = {
-		Line = "Happening now!", Title = kind.Name, Icon = kind.Icon, Color = kind.Color,
-		Tag = kind.Line, Sound = "Bell", Rank = 1e12,
-	}
-	local round = Stampede.round(now)
-	if on and told ~= round and Events.Place ~= "" then
-		if told ~= -1 or left > 20 then
-			Banner.show(card)
+local told: { [number]: number } = {}
+local came = os.clock()
+for index, kind in Stampede.Kinds do
+	Events.add("Wild" .. index, kind.Icon, function(now)
+		local live = Stampede.find(now, index)
+		if not live or (index == Stampede.Jar and (not Workspace:GetAttribute("JarId") or Workspace:GetAttribute("JarLaunch"))) then
+			return nil
 		end
-		told = round
-	elseif not on and told == -1 then
-		told = -2
-	end
-	if not on then
-		return nil
-	end
-	return { On = true, Left = left, Color = kind.Color, Icon = kind.Icon, Card = card }
-end)
+		local card: Banner.Row = { Line = "Happening now!", Title = kind.Name, Icon = kind.Icon, Color = kind.Color, Tag = kind.Line, Sound = "Bell", Rank = 1e12, Key = Events.key(index) }
+		if (told[index] or 0) < live.Id and Events.Place ~= "" then
+			told[index] = live.Id
+			if live.Left > 20 or os.clock() - came > 60 then
+				Banner.show(card)
+			end
+		end
+		return { On = true, Left = live.Left, Color = kind.Color, Icon = kind.Icon, Card = card }
+	end)
+end
 
 Events.add("Season", "Reindeer:N", function(now)
 	local season = Season.on(now)
