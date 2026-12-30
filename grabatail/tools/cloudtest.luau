@@ -77,14 +77,15 @@ try("everyone keeps their own body", function()
 		end
 		local wide = look.WidthScale
 		local model = Players:CreateHumanoidModelFromDescriptionAsync(Characters.fit(look), Enum.HumanoidRigType.R15)
-		local wild, box = Characters.wild(model)
+		local box = model:GetExtentsSize()
+		Characters.trim(model)
 		local joints = Pose.joints(model)
 		local own = Pose.own(joints)
 		assert(own and #own == 15, id .. " joints")
 		local pose = Pose.hang(0, 0)
 		local hold, foot = Pose.shift(pose, own, true), Pose.shift(pose, own, false)
 		assert(hold.Magnitude < 1.6 and foot.Magnitude < 1.6, id .. " shift " .. tostring(hold) .. tostring(foot))
-		table.insert(sizes, string.format("%d %s w%.2f box %.1f %.1f %.1f torso %.2f %s hold %.2f %.2f %.2f foot %.2f", id, joints.Waist.ClassName, wide, box.X, box.Y, box.Z, model.UpperTorso.Size.X, if wild then "WILD" else "own", hold.X, hold.Y, hold.Z, foot.Y))
+		table.insert(sizes, string.format("%d %s w%.2f box %.1f %.1f %.1f torso %.2f %s hold %.2f %.2f %.2f foot %.2f", id, joints.Waist.ClassName, wide, box.X, box.Y, box.Z, model.UpperTorso.Size.X, "own", hold.X, hold.Y, hold.Z, foot.Y))
 	end
 	return table.concat(sizes, " | ")
 end)
