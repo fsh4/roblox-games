@@ -495,7 +495,7 @@ Owner: offline earnings are far too high, even for free players. The 2x luck pas
 
 Last zone, looks from a block: luck 1 Rainbow 0.30% Galaxy 0.08%; luck 2 0.51% and 0.14%; luck 8.5 (about the best lasting luck) 1.13% and 0.34%; luck 100 1.71% and 0.56%.
 
-## Version 38 (place version PLACEVER)
+## Version 38 (place version 72)
 Owner: a glove needs the one before it, loading logo rework, a store description like the popular games, new Savanna music, tutorial rework (road twice, then training or gloves, then the pen, the egg nest last), trading at Rebirth 3, Grab prompt from further away, more grip for beginners.
 
 | Part | Change |

@@ -18,6 +18,7 @@ local Kit = require(script.Parent.UI.Kit)
 local Menu = require(script.Parent.UI.Menu)
 local Modal = require(script.Parent.UI.Modal)
 local Pointer = require(script.Parent.UI.Pointer)
+local Raise = require(script.Parent.UI.Raise)
 local Theme = require(script.Parent.UI.Theme)
 local Toast = require(script.Parent.UI.Toast)
 
@@ -178,7 +179,7 @@ end
 function Guide.step(at: Vector3?, dt: number)
 	local profile = Store.Profile
 	local open = Modal.Current
-	if not at or not profile or not profile.Learn or (not open and not Menu.free()) then
+	if not at or not profile or not profile.Learn or Raise.up() or (not open and not Menu.free()) then
 		Guide.hide()
 		return
 	end

@@ -43,6 +43,7 @@ pb.SpareAt -= 25 * 3600
 check("VIP gets a free jump each day", Spares.read(a, pa).Count == 0 and Spares.read(b, pb).Count == 1)
 pa.Gift.Day, pb.Gift.Day, pa.Best, pb.Best = 0, 0, 0, 0
 pa.Pets, pb.Pets = {}, {}
+pa.Runs, pb.Runs = 5, 5
 act(a, "Gift")
 act(b, "Gift")
 check("VIP daily gift is double", lb.Patch_Won == la.Patch_Won * 2, tostring(la.Patch_Won) .. " " .. tostring(lb.Patch_Won))

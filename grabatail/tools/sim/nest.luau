@@ -11,6 +11,7 @@ World.join(2, "Mia")
 World.run(0.4)
 local profile = World.server("Data").get(p1)
 profile.Runs, profile.Best, profile.Coins = 9, 5200, 48200
+profile.Rebirths = 1
 for index = 1, if draw then 3 else 22 do
 	table.insert(profile.Pets, { Id = index, Name = ({ "Lion", "Cow", "Chicken", "TRex", "Giraffe", "Penguin", "Pig", "Elephant" })[index % 8 + 1], Variant = 1, Size = 1 + index % 3, Odds = 10, Barn = index > 6 })
 end

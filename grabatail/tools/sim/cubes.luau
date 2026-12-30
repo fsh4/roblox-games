@@ -7,6 +7,9 @@ local Road, Curio, Catch, Cart, Animals = Suite.shared("Road"), Suite.shared("Cu
 local road = Road.new(Runs.Road)
 local a, la, pa = Suite.arrive(11, "Ada")
 pa.Runs = 4
+World.within(World.serverContext, function()
+	Runs.offer(a)
+end)
 act(a, "Start", 1)
 local run = Runs.Live[a]
 World.run(3)
