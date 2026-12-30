@@ -171,6 +171,9 @@ function Shop.start()
 			return
 		end
 		if not profile.Gloves[id] then
+			if not Data.live(player) or not Gloves.open(profile.Gloves, id) then
+				return
+			end
 			if not Money.take(player, glove.Price, id) then
 				return
 			end

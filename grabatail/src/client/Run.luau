@@ -82,7 +82,7 @@ local full: Sim.Sim? = nil
 local stop = 0
 local sent = 0
 local clock = 0
-local lesson = 0
+local lesson, read = 0, 0
 local ended = false
 local turn, seed = 0, 0
 local asked = false
@@ -214,7 +214,7 @@ local WORDS: { [string]: { Touch: string, Pad: string, Keys: string, Time: numbe
 	Aim = { Touch = "<y>Tap</y> when the glove is on <g>green</g>!", Pad = "Press <y>A</y> when the glove is on <g>green</g>!", Keys = "<y>Click</y> when the glove is on <g>green</g>!", Time = 9 },
 	Steer = { Touch = "<y>Slide your thumb</y> to steer", Pad = "Steer with the <y>left stick</y>", Keys = "Steer with <y>A</y> and <y>D</y>", Time = 3.5 },
 	Leap = { Touch = "<y>Tap</y> to leap to the next <g>tail</g>!", Pad = "Press <y>A</y> to leap to the next <g>tail</g>!", Keys = "Press <y>Space</y> to leap to the next <g>tail</g>!", Time = 9 },
-	Grip = { Touch = "Leap again before your <p>grip</p> runs out", Pad = "Leap again before your <p>grip</p> runs out", Keys = "Leap again before your <p>grip</p> runs out", Time = 3.5 },
+	Grip = { Touch = "This is your <p>grip</p>. Leap before it runs out!", Pad = "This is your <p>grip</p>. Leap before it runs out!", Keys = "This is your <p>grip</p>. Leap before it runs out!", Time = 3.4 },
 	Fall = { Touch = "<y>Tap</y> to grab a <g>tail</g>!", Pad = "Press <y>A</y> to grab a <g>tail</g>!", Keys = "Press <y>Space</y> to grab a <g>tail</g>!", Time = 6 },
 	Low = { Touch = "Grip is low! <y>Tap</y> to swap <g>tails</g>", Pad = "Grip is low! Press <y>A</y> to swap <g>tails</g>", Keys = "Grip is low! Press <y>Space</y> to swap <g>tails</g>", Time = 2.4 },
 	Back = { Touch = "You're back! Hold on to the <g>tail</g>", Pad = "You're back! Hold on to the <g>tail</g>", Keys = "You're back! Hold on to the <g>tail</g>", Time = 2 },
@@ -222,6 +222,7 @@ local WORDS: { [string]: { Touch: string, Pad: string, Keys: string, Time: numbe
 }
 
 local QUIET = 2
+local READ = 3.2
 local covered = false
 
 local function hint(kind: string)
@@ -759,7 +760,8 @@ local function step(dt: number)
 			Guard.run("Event", handle, self, event)
 		end
 	end
-	Keep.step(self, Store.Profile.Runs, dt, Hud.under())
+	read += if lesson == 4 then dt else 0
+	Keep.step(self, Store.Profile.Runs, dt, Hud.under(), self.Luck.First == true and lesson > 0 and (lesson < 4 or read < READ))
 	if Keep.On and not covered then
 		Hud.hint("", 0)
 	end
@@ -1059,7 +1061,7 @@ function Run.begin(index: number, quick: boolean?): boolean
 		leave()
 		release()
 		ended, asked = false, false
-		rate, want, stop, lesson, slow = 1, 1, 0, 0, false
+		rate, want, stop, lesson, read, slow = 1, 1, 0, 0, 0, false
 		falls = if profile.Runs > 12 then FALLS else 0
 		ease:start(profile.Runs)
 		Dive.stop()

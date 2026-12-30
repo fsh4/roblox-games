@@ -1,6 +1,7 @@
 --!strict
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local StarterGui = game:GetService("StarterGui")
 
 if not game:IsLoaded() then
@@ -60,7 +61,7 @@ table.insert(Run.Changed, function(state)
 end)
 
 ContextActionService:BindAction("TailAsk", function(_, state)
-	if state == Enum.UserInputState.Begin and Run.State == "Hub" and not PetEscape.near() and not JarDonation.near() and not game:GetService("Players").LocalPlayer:GetAttribute("JarThrow") and not game:GetService("Players").LocalPlayer:GetAttribute("PetThrow") then
+	if state == Enum.UserInputState.Begin and Run.State == "Hub" and not PetEscape.near() and not JarDonation.near() and not Players.LocalPlayer:GetAttribute("JarThrow") and not Players.LocalPlayer:GetAttribute("PetThrow") then
 		Menu.press()
 	end
 	return Enum.ContextActionResult.Pass

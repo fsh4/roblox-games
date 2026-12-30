@@ -472,6 +472,6 @@ function Hud.helped(name: string, item: string)
 	Hud.word(name .. ": " .. (ITEMS :: any)[item][2] .. "!", "7fd6ff", 1, 1.1)
 end
 
-Hud.LeapButton, Hud.HomeButton = leapButton.Root, homeButton.Root
+Hud.LeapButton, Hud.HomeButton, Hud.GripBar = leapButton.Root, homeButton.Root, bar
 
 return Hud

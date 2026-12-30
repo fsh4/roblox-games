@@ -49,7 +49,7 @@ function Keep.won(sim: Sim.Sim)
 	Kit.pop(box, 1.2, 0.3)
 end
 
-function Keep.step(sim: Sim.Sim, runs: number, dt: number, y: number)
+function Keep.step(sim: Sim.Sim, runs: number, dt: number, y: number, wait: boolean)
 	box.Position = UDim2.new(0.5, 0, 0, y)
 	if stay > 0 then
 		stay -= dt
@@ -57,6 +57,11 @@ function Keep.step(sim: Sim.Sim, runs: number, dt: number, y: number)
 			stay = 0
 			open(false)
 		end
+		return
+	end
+	if wait then
+		held = 0
+		open(false)
 		return
 	end
 	local mount = sim.Mount

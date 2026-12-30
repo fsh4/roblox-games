@@ -24,7 +24,7 @@ local Toast = require(script.Parent.UI.Toast)
 local Guide = { Step = "" }
 
 local PRAISE, REST, ANEW = 1.3, 0.35, 9
-local WORDS: { [string]: string } = { Glove = "Strong gloves!", Train = "You got stronger! Walk away to stop", Bar = "Double pulls!", Pen = "More room!", Sell = "Nice trade!", Album = "Gift claimed!", Rebirth = "Welcome back!" }
+local WORDS: { [string]: string } = { Glove = "Strong gloves!", Train = "You got stronger! Walk away to stop", Bar = "Double pulls!", Pen = "More room!", Sell = "Nice trade!", Album = "Gift claimed!" }
 local COUNT, GAP, SPEED, FROM, SHORT = 9, 6, 8, 4, 6
 local GOLD = Util.hex("ffe03a")
 local away = CFrame.new(0, -4000, 0)
@@ -58,6 +58,7 @@ local runs = -1
 local now: Lessons.Lesson? = nil
 local cheer, calm, shutting = 0, 0, 0
 local asked: { [string]: number } = {}
+local taught = false
 
 local function door(at: Vector3): Vector3?
 	local mine = Pen.mine()
@@ -137,7 +138,7 @@ function Guide.hide()
 end
 
 local function due(lesson: Lessons.Lesson, profile: any): boolean
-	return (spent[lesson.Key] or 0) < lesson.Long and lesson.Due(profile)
+	return not (lesson.Big and taught) and (spent[lesson.Key] or 0) < lesson.Long and lesson.Due(profile)
 end
 
 local function finish(lesson: Lessons.Lesson, profile: any)
@@ -150,6 +151,7 @@ end
 local function won(lesson: Lessons.Lesson)
 	local word = WORDS[lesson.Key]
 	calm = REST
+	taught = taught or lesson.Big == true
 	if not word then
 		return
 	end
@@ -185,6 +187,7 @@ function Guide.step(at: Vector3?, dt: number)
 	if profile.Runs ~= runs then
 		runs = profile.Runs
 		spent = { Pet = spent.Pet or 0 }
+		taught = false
 	end
 	local last = now
 	if last and last.Won and last.Won(profile) then

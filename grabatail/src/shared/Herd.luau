@@ -8,7 +8,7 @@ local Worlds = require(script.Parent.Worlds)
 local Herd = {}
 
 export type Entry = { Name: string, Weight: number, Rank: number }
-export type Luck = { Boost: number, Gold: string?, First: boolean?, Shut: { [string]: boolean }?, Stampede: boolean?, Wild: number?, Treat: number?, Guest: string?, Meteor: number? }
+export type Luck = { Boost: number, Gold: string?, First: boolean?, Shut: { [string]: boolean }?, Ease: number?, Stampede: boolean?, Wild: number?, Treat: number?, Guest: string?, Meteor: number? }
 
 local HARD = 0.1
 local BEFORE, AFTER, SECRET, OWN, GUEST, SERPENT = 0.22, 0.05, 1 / 1500, 2.6, 1 / 90, 1 / 900

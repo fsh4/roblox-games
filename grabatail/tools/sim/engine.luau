@@ -158,6 +158,9 @@ local events = {
 	MarketplaceService = { "PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished" },
 	DataModel = { "Loaded" },
 	BasePart = { "Touched" },
+	TextChatCommand = { "Triggered" },
+	ProximityPromptService = { "PromptShown", "PromptHidden", "PromptTriggered" },
+	ProximityPrompt = { "Triggered", "TriggerEnded", "PromptButtonHoldBegan", "PromptButtonHoldEnded" },
 	Instance = { "DescendantAdded", "AncestryChanged", "Destroying" },
 }
 for class, list in events do
@@ -818,6 +821,7 @@ local function adapt(source)
 	source = string.gsub(source, "home%.DescendantRemoving", "home:GetPropertyChangedSignal('Name')")
 	source = string.gsub(source, "%.AbsolutePosition", ":SimSpot()")
 	source = string.gsub(source, "%.AbsoluteSize", ":SimSpan()")
+	source = string.gsub(source, "logo%.IsLoaded", "true")
 	source = string.gsub(source, "%.IsPlaying", ":GetAttribute('Playing')")
 	return source
 end

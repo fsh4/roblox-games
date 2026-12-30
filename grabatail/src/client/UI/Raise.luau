@@ -38,6 +38,10 @@ local function times(value: number): string
 	return string.format("%.4gx", math.floor(value * 100 + 0.5) / 100)
 end
 
+function Raise.up(): boolean
+	return box.Visible
+end
+
 function Raise.show(count: number)
 	turn += 1
 	local mine = turn

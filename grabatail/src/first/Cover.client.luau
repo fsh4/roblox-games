@@ -14,6 +14,7 @@ local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeig
 local TILE, DRIFT = 150, 14
 local SKIP, LAST = 5, 90
 local SETTLE, FRAMES, FADE = 0.15, 6, 0.3
+local POP, SWAY = 0.35, 1.2
 
 local function make(class: string, props: { [string]: any }): any
 	local item = Instance.new(class)
@@ -46,6 +47,7 @@ end)
 
 local started, shown = os.clock(), 0
 local asked: number?
+local ready: number?
 
 local function loaded(): number
 	local value = player:GetAttribute("Loaded")
@@ -83,8 +85,16 @@ local running = RunService.PreRender:Connect(function(dt)
 		asked = asked or os.clock()
 	end
 	shown += (math.max(value, math.min(t * 0.02, 0.1)) - shown) * math.min(1, dt * 7)
-	local wide = math.min(w * 0.46, h * 1.05)
+	if logo.IsLoaded then
+		ready = ready or t
+	end
+	local age = if ready then math.min(1, (t - ready) / POP) else 0
+	local grown = 1 - (1 - age) ^ 3 * math.cos(age * 5) * 0.35
+	local wide = math.min(w * 0.54, h * 1.2) * grown
 	logo.Size = UDim2.fromOffset(wide, wide * 0.45)
+	logo.ImageTransparency = 1 - age
+	logo.Rotation = math.sin(t * 1.5) * SWAY
+	logo.Position = UDim2.new(0.5, 0, 0.41, math.sin(t * 2.1) * h * 0.006)
 	local bar, tall = math.min(w * 0.4, h * 0.85), math.max(10, h * 0.022)
 	track.Size = UDim2.fromOffset(bar, tall)
 	fill.Size = UDim2.new(0, math.max(tall, bar * shown), 1, 0)
@@ -119,7 +129,7 @@ while os.clock() - go < FADE do
 	local mix = (os.clock() - go) / FADE
 	stage.BackgroundTransparency = mix
 	paws.ImageTransparency = 0.9 + mix * 0.1
-	logo.ImageTransparency = mix
+	logo.ImageTransparency = math.max(logo.ImageTransparency, mix)
 	track.BackgroundTransparency = 0.55 + mix * 0.45
 	fill.BackgroundTransparency = mix
 	label.TextTransparency = mix

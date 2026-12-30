@@ -203,7 +203,7 @@ local function stage(profile: any)
 	questTile.Root.Visible = Intro.on(profile, "Quests")
 	swapTile.Root.Visible = Intro.on(profile, "Trade")
 	local step = Rises.step(0) :: Rises.Step
-	riseTile.Root.Visible = profile.Rebirths > 0 or (Intro.on(profile, "Pen") and profile.Best >= Worlds.List[step.World].From)
+	riseTile.Root.Visible = profile.Rebirths > 0 or profile.Best >= Worlds.List[step.World].From
 	local sell = Intro.on(profile, "Sell")
 	tabs.SELL.Button.Root.Visible, tabs.SELL.Tail.Visible = sell, sell
 	local scale = top:FindFirstChildOfClass("UIScale")
@@ -292,13 +292,8 @@ local function offers(profile: any, coins: number)
 	local price = Layout.price(profile.Slots)
 	local bar = Config.Train.Price[(profile.Bar or 1) + 1]
 	lure("PEN", (price ~= nil and coins >= price) or (bar ~= nil and coins >= bar) or Menu.Ripe())
-	local gift = false
-	for _, glove in Gloves.List do
-		if not profile.Gloves[glove.Id] and coins >= glove.Price then
-			gift = true
-		end
-	end
-	lure("SHOP", gift)
+	local glove = Gloves.next(profile.Gloves)
+	lure("SHOP", glove ~= nil and coins >= glove.Price)
 	lure("SELL", Pets.spare() >= 8)
 end
 

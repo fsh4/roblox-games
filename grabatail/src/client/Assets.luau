@@ -102,7 +102,7 @@ return {
 		LavaFloor = "rbxassetid://130077854479310",
 		Leaf = "rbxassetid://133024812713496",
 		Lines = "rbxassetid://83342841240656",
-		Logo = "rbxassetid://99032924914410",
+		Logo = "rbxassetid://134093381205010",
 		Moon = "rbxassetid://120416511409153",
 		Moonface = "rbxassetid://115591107164866",
 		More = "rbxassetid://107189862815265",

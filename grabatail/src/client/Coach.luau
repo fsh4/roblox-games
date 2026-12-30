@@ -13,10 +13,11 @@ local AIMS, FALLS, STUCK = 3, 12, 2.6
 local STEERED, STEER_MOST, HOME_MOST = 0.7, 4.5, 8
 local TAP, THUMB, KEYS = UDim2.fromScale(0.61, 0.7), UDim2.fromScale(0.2, 0.76), UDim2.fromScale(0.5, 0.74)
 
-local steered, steering, homing, stuck = 0, 0, 0, 0
+local steered, steering, homing, stuck, reading = 0, 0, 0, 0, 0
+local READ = 3.2
 
 function Coach.reset()
-	steered, steering, homing, stuck = 0, 0, 0, 0
+	steered, steering, homing, stuck, reading = 0, 0, 0, 0, 0
 	Pointer.set(nil)
 end
 
@@ -61,7 +62,10 @@ function Coach.step(self: Sim.Sim, lesson: number, runs: number, dt: number)
 		return
 	end
 	stuck = if self.Phase == "Drag" and self.Lock and self.Cool == 0 then stuck + dt else 0
-	if lesson >= 5 and homing < HOME_MOST and self.Phase == "Drag" then
+	if lesson == 4 and runs == 0 and reading < READ and self.Phase == "Drag" then
+		reading += dt
+		Pointer.set({ Item = Hud.GripBar }, "Grip")
+	elseif lesson >= 5 and homing < HOME_MOST and self.Phase == "Drag" then
 		homing += dt
 		Pointer.set({ Item = Hud.HomeButton }, "Home")
 	elseif lesson >= 3 and stuck > STUCK then

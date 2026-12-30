@@ -32,13 +32,16 @@ local b, lb, pb = arrive(62, "Ben")
 World.run(1)
 
 act(a, "TradeAsk", 62)
-check("weak players cannot trade", lb.TradeAsk == nil and a:GetAttribute("TradeOpen") == false)
-pa.Trained = Config.Trade.Grip
+check("players before rebirth 3 cannot trade", lb.TradeAsk == nil and a:GetAttribute("TradeOpen") == false)
+pa.Open, pa.Runs, pa.Trained, pa.Rebirths = true, 500, 1e9, 2
 World.run(4)
-check("the button opens with enough grip", a:GetAttribute("TradeOpen") == true)
+check("two rebirths are not enough, not even for old players", a:GetAttribute("TradeOpen") == false)
+pa.Rebirths = 3
+World.run(4)
+check("the button opens at rebirth 3", a:GetAttribute("TradeOpen") == true)
 act(a, "TradeAsk", 62)
-check("both sides need the grip", lb.TradeAsk == nil and la.Toast and string.find(la.Toast[1], "needs") ~= nil)
-pb.Trained = Config.Trade.Grip
+check("both sides need the rebirths", lb.TradeAsk == nil and la.Toast and string.find(la.Toast[1], "Rebirth 3") ~= nil)
+pb.Rebirths = 3
 World.run(4)
 
 local function names(list)

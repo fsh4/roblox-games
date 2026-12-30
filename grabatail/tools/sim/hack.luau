@@ -98,8 +98,27 @@ World.run(0.5)
 check("coins stay near what the road can pay", la.Result[1].Coins < 60000, la.Result[1].Coins)
 act(a, "Home")
 
-pa.Coins = 1e6
+pa.Coins = 1e15
 pa.Pets = {}
+World.run(5)
+for _, id in { "Phoenix", "King", "Oven", "Cowboy", "Nope", 3, "1", "garden", "__index" } do
+	act(a, "Buy", id)
+	World.run(0.4)
+end
+local count = 0
+for _ in pa.Gloves do
+	count += 1
+end
+check("no glove can be skipped", count == 1 and pa.Glove == "Bare" and pa.Coins >= 1e15, count)
+pa.Gloves.Boxing = true
+act(a, "Buy", "King")
+World.run(0.4)
+check("an old later glove opens only the one after it", pa.Gloves.King == nil)
+act(a, "Buy", "Goo")
+World.run(0.4)
+check("the one after it can be bought", pa.Gloves.Goo == true and pa.Glove == "Goo")
+pa.Gloves, pa.Glove = { Bare = true }, "Bare"
+pa.Coins = 1e6
 World.run(5)
 local told = la.n.Patch
 for _ = 1, 200 do

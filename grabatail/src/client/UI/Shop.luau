@@ -23,6 +23,7 @@ local me = Players.LocalPlayer
 local panel = Modal.new("Shop", "Shop", "Shop", 1240, 790)
 local list: ScrollingFrame = Kit.scroll(panel.Body, { Name = "List", Size = UDim2.new(1, 14, 1, 0) })
 local page = "Gloves"
+local DIM = Color3.fromHex("56607a")
 local TITLES = { Gloves = "Glove Shop", Passes = "Passes", Coins = "Coins" }
 local LOOKS = { Bare = "Grey", Garden = "Lime", Oven = "Red", Cowboy = "Orange", Boxing = "Red", Goo = "Teal", Diver = "Yellow", Claw = "Blue", Puppet = "Lime", King = "Yellow", Robot = "Teal", Rainbow = "Purple", Astro = "Blue", Dragon = "Purple", Phoenix = "Orange" }
 Modal.purse(panel)
@@ -56,15 +57,33 @@ local function gloves(profile: any)
 		local has = profile.Gloves[glove.Id] == true
 		local on = profile.Glove == glove.Id
 		local rich = Store.coins() >= glove.Price
+		local shut = not Gloves.open(profile.Gloves, glove.Id)
 		local card = face(LOOKS[glove.Id], index, glove.Id)
 		Shine.spin(Kit.art(card, "Rays", 250, UDim2.fromOffset(136, 122), Theme.White, 0.55, 2), index)
-		Kit.icon(card, "Glove" .. glove.Id, 168, UDim2.fromOffset(136, 124), nil, 3)
+		local art = Kit.icon(card, "Glove" .. glove.Id, 168, UDim2.fromOffset(136, 124), nil, 3)
+		if shut then
+			art.ImageColor3 = DIM
+			Kit.icon(card, "Lock", 84, UDim2.fromOffset(136, 126), nil, 4)
+		end
 		Kit.text(card, { Text = glove.Name, Size = 34, At = UDim2.fromOffset(4, 8), Box = UDim2.new(1, -8, 0, 36), Z = 5 })
 		if glove.Save > 0 then
-			Kit.text(card, { Text = "+" .. math.floor(glove.Save * 100 + 0.5) .. "% Grip", Size = 32, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(16, 176), Box = UDim2.new(1, -20, 0, 32), Z = 5 })
+			Kit.text(card, { Text = "+" .. math.floor(glove.Save * 100 + 0.5) .. "% Grip", Size = 32, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(16, 172), Box = UDim2.new(1, -20, 0, 32), Z = 5 })
 		end
 		if glove.Luck > 0 then
-			Kit.text(card, { Text = "+" .. math.floor(glove.Luck * 100 + 0.5) .. "% Luck", Size = 32, Color = Theme.Clover, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(16, 206), Box = UDim2.new(1, -20, 0, 32), Z = 5 })
+			Kit.text(card, { Text = "+" .. math.floor(glove.Luck * 100 + 0.5) .. "% Luck", Size = 32, Color = Theme.Clover, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(16, 200), Box = UDim2.new(1, -20, 0, 32), Z = 5 })
+		end
+		if shut then
+			local wall = Kit.button(card, {
+				W = 240, H = 68, Paint = "Grey", Text = "Buy previous glove first", TextSize = 29, TextBox = UDim2.new(1, -40, 1, 0), TextAt = UDim2.fromOffset(20, -2), At = UDim2.new(0.5, 0, 1, -20), Anchor = Vector2.new(0.5, 1), Quiet = true,
+			}, function()
+				Audio.play("No")
+				local need = Gloves.next(profile.Gloves)
+				Toast.say("Buy " .. (if need then need.Name else "the previous glove") .. " first", true)
+			end)
+			if wall.Label then
+				wall.Label.TextWrapped = true
+			end
+			continue
 		end
 		local button = Kit.button(card, {
 			W = 240, H = 68, Paint = if on then "White" elseif has then "Blue" elseif rich then "Lime" else "Grey", Text = if on then "Wearing" elseif has then "Wear" else Util.short(glove.Price), TextSize = 44,

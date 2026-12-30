@@ -114,7 +114,7 @@ local function offer(player: Player)
 	end
 	local list = {}
 	local wild = Intro.on(profile, "Storm") and Stampede.at(workspace:GetServerTimeNow())
-	local luck: Herd.Luck = { Boost = (if player:GetAttribute("Luck") then 2 else 1) * Perks.luck(player), Gold = Runs.gold(), First = profile.Runs == 0, Shut = Intro.shut(profile), Stampede = wild, Wild = if wild then Stampede.kind(workspace:GetServerTimeNow()) else nil, Treat = if profile.Runs == 3 then 6 else nil, Guest = Season.now(os.time()) }
+	local luck: Herd.Luck = { Boost = (if player:GetAttribute("Luck") then 2 else 1) * Perks.luck(player), Gold = Runs.gold(), First = profile.Runs == 0, Shut = Intro.shut(profile), Ease = Intro.ease(profile), Stampede = wild, Wild = if wild then Stampede.kind(workspace:GetServerTimeNow()) else nil, Treat = if profile.Runs == 3 then 6 else nil, Guest = Season.now(os.time()) }
 	local now = workspace:GetServerTimeNow()
 	if wild and luck.Wild == 4 and showers[player] ~= Stampede.round(now) then
 		luck.Meteor = math.random(16, 30)

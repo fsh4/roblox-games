@@ -13,11 +13,17 @@ local mod, lm, pm = Suite.arrive(22, "Mod")
 local thief, lt, pt = Suite.arrive(23, "Thief")
 local dark, ld = Suite.arrive(24, "Dark")
 World.run(1)
-send(boss, "AdminDoor")
-send(mod, "AdminDoor")
-send(thief, "AdminDoor")
+local command = Suite.Game:GetService("TextChatService"):FindFirstChild("AdminMenuCommand", true)
+local function menu(id, text)
+	Engine.signal(command, "Triggered"):Fire({ UserId = id }, text or ";menu")
+	World.run(0.3)
+end
+for id = 21, 24 do
+	menu(id)
+end
+menu(99)
 World.run(0.5)
-check("only the admin gets the door", lb.AdminDoor and lb.AdminDoor[1] == true and lm.AdminDoor == nil and lt.AdminDoor == nil and ld.AdminDoor == nil)
+check("only the admin gets the menu", lb.OpenAdminMenu ~= nil and lm.OpenAdminMenu == nil and lt.OpenAdminMenu == nil and ld.OpenAdminMenu == nil)
 
 Engine.Kicked = nil
 act(mod, "Admin", "Coins", 22, 1e6)
@@ -107,13 +113,15 @@ Money.settle(mod)
 before = pm.Coins
 send(boss, "Admin", "SetCoins", 22, 7)
 World.run(0.2)
-check("a lost role closes the panel", lb.AdminDoor[1] == false and pm.Coins >= before and Engine.Kicked == nil, pm.Coins)
+lb.OpenAdminMenu = nil
+menu(21)
+check("a lost role shuts the menu", lb.OpenAdminMenu == nil and pm.Coins >= before and Engine.Kicked == nil, pm.Coins)
 
 local function pet(profile, id, name)
 	table.insert(profile.Pets, { Id = id, Name = name, Variant = 1, Size = 1, Odds = 5 })
 	profile.NextId = math.max(profile.NextId, id + 1)
 end
-pt.Trained, pb.Trained = Config.Trade.Grip, Config.Trade.Grip
+pt.Rebirths, pb.Rebirths = 3, 3
 pet(pt, 500, "Lion")
 pet(pt, 501, "Pig")
 pet(pb, 600, "Cow")
@@ -173,6 +181,7 @@ act(thief, "Home")
 
 local kid, lk, pk = Suite.arrive(31, "Kid")
 check("three quests a day", lk.Patch_Quest and #lk.Patch_Quest.Rows == 3)
+pk.Runs = 20
 local quest = pk.Quest.Rows[1]
 act(kid, "Quest", 1)
 check("an open quest pays nothing", pk.Coins == 0)

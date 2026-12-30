@@ -18,6 +18,8 @@ local Tricks = require(script.Parent.Tricks)
 local Util = require(script.Parent.Util)
 local Worlds = require(script.Parent.Worlds)
 
+local EASY = Worlds.List[2].From
+
 export type Mount = {
 	K: number,
 	Name: string,
@@ -1181,7 +1183,7 @@ function Sim.step(self: Sim, dt: number, steer: number)
 		end
 		self:touch(before, from)
 		if self.Phase == "Drag" then
-			self.Grip -= (if boost then 0 else 1) * Grip.drain(self.S, m.Name, self.Glove.Id, #self.Hitch, self.Tired) * Config.Kinds[info.Kind].Drain * (if m.Mad then 2.8 else 1) * (if self.Y > 6 then 0.5 else 1) * dt
+			self.Grip -= (if boost then 0 else 1) * Grip.drain(self.S, m.Name, self.Glove.Id, #self.Hitch, self.Tired) * Config.Kinds[info.Kind].Drain * (if m.Mad then 2.8 else 1) * (if self.Y > 6 then 0.5 else 1) * (if self.S < EASY then self.Luck.Ease or 1 else 1) * dt
 			if self.Grip <= 0 and self.Rise then
 				self.Rise, self.Risen = false, true
 				self.Grip = self.Max * 0.5

@@ -24,4 +24,28 @@ for index, glove in list do
 	Gloves.ByName[glove.Id] = glove
 	Gloves.Index[glove.Id] = index
 end
+
+function Gloves.before(id: string): Glove?
+	return list[(Gloves.Index[id] or 0) - 1]
+end
+
+function Gloves.reached(owned: { [string]: boolean }): number
+	local top = 1
+	for index, glove in list do
+		if owned[glove.Id] then
+			top = index
+		end
+	end
+	return top
+end
+
+function Gloves.next(owned: { [string]: boolean }): Glove?
+	return list[Gloves.reached(owned) + 1]
+end
+
+function Gloves.open(owned: { [string]: boolean }, id: string): boolean
+	local index = Gloves.Index[id]
+	return index ~= nil and (owned[id] == true or index <= Gloves.reached(owned) + 1)
+end
+
 return Gloves

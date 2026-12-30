@@ -34,8 +34,8 @@ Recordings.Songs = {
 		{ Id = 9039812474, Loud = -10.2, From = 0, Till = 151 },
 	},
 	Savanna = {
-		{ Id = 1845522694, Loud = -11.4, From = 0.38, Till = 148.5 },
-		{ Id = 9045673111, Loud = -12.7, From = 0.25, Till = 87 },
+		{ Id = 1837465056, Loud = -20.6, From = 0.55, Till = 157.4 },
+		{ Id = 1845513632, Loud = -18.6, From = 0.1, Till = 167 },
 	},
 	Jungle = { { Id = 9043054071, Loud = -15.4, From = 46.55, Till = 135.25, Back = 76.07 } },
 	Snow = {

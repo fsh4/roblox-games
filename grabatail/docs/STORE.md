@@ -6,27 +6,28 @@ Grab a Tail
 
 ## Description
 
-Grab a sleeping animal by the tail. It wakes up. It runs. You do not let go.
+🐾 Welcome to Grab a Tail! 🐾
 
-Hold on long enough and it is yours: it hops into your cart. Go home before your grip is gone. Fall, and only the best one stays with you.
+Grab a sleeping animal by the tail, hold on while it runs, and bring it home to your pen!
 
-HOW TO PLAY
-- Walk up to an animal and grab its tail
-- Dodge rocks, take coins, leap from tail to tail
-- Longer rides give better luck
-- Open your crates. Big? Huge? TITANIC?
-- Hatch 7 eggs while you play, every day
+🎮 How to Play:
+🐷 Grab a sleeping animal's tail
+💨 Dodge rocks and leap from tail to tail
+🏠 Tap Home before your grip runs out
+📦 Open crates for bigger and rarer pets
+💰 Pets earn coins, even while you are away
+🧤 Buy better gloves and train your grip
+👑 Rebirth to go further and unlock more
 
-WHAT IS IN HERE
-- 88 animals in 10 worlds, from chickens to a World Serpent
-- 5 sizes, 7 looks. Mix 3 pets into a better one
-- Your own pen: animals make coins every second
-- Train your grip on bars, ropes, a climbing wall and a dragon
-- A Stampede every 8 minutes
-- Wear up to 9 tails: every tail makes you stronger
-- Trading, daily quests and rebirth
-- +10% coins for every friend in your server
-- Winter only: the Reindeer
+✨ Features:
+🌍 11 worlds: Meadow, City, Savanna, Jungle, Snow, Moon and more
+🐯 96 animals, from Common pigs to the Yeti and the Dragon
+🌈 11 looks and 5 sizes, up to TITANIC
+🥚 Eggs, quests and trading as you Rebirth
+⚡ World events and a Stampede every 8 minutes
+🤝 +10% coins for every friend in your server
 
-All crate odds are in the game: Tail Index > Odds.
-Works on phone, tablet, PC and gamepad.
+👍 Like the game and join the group for more updates!
+
+🎲 All crate odds are in the game: Tail Index > Odds
+📱 Supports Mobile, Tablet, PC and controller players

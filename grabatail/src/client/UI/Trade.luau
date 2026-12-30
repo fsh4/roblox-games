@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
+local Intro = require(Shared.Intro)
 local Util = require(Shared.Util)
 local Net = require(script.Parent.Parent.Net)
 local Audio = require(script.Parent.Parent.Sound)
@@ -166,7 +167,7 @@ local function list()
 			Kit.round(Kit.new("ImageLabel", { Name = "Head", Size = UDim2.fromScale(1, 1), Image = "rbxthumb://type=AvatarHeadShot&id=" .. player.UserId .. "&w=150&h=150", ZIndex = 4, Parent = face }), 14)
 			local name = player.DisplayName
 			Kit.text(root, { Text = name, Size = math.min(38, 420 / math.max(#name, 1)), X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(96, 0), Box = UDim2.new(0, 260, 1, 0) })
-			Kit.button(root, { W = 158, H = 72, Paint = if can then "Lime" else "Grey", Text = if can then "Trade" elseif not strong then Util.short(Config.Trade.Grip) else "Off", TextSize = 38, Icon = if can then nil else (if strong then nil else "Grip"), IconSize = 50, IconAt = UDim2.fromOffset(32, 32), TextAt = if can or strong then nil else UDim2.fromOffset(46, -1), TextBox = if can or strong then nil else UDim2.new(1, -52, 1, 0), At = UDim2.new(1, -11, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Ask" }, function()
+			Kit.button(root, { W = 158, H = 72, Paint = if can then "Lime" else "Grey", Text = if can then "Trade" elseif not strong then tostring(Intro.births("Trade")) else "Off", TextSize = 38, Icon = if can then nil else (if strong then nil else "Crown"), IconSize = 50, IconAt = UDim2.fromOffset(32, 32), TextAt = if can or strong then nil else UDim2.fromOffset(46, -1), TextBox = if can or strong then nil else UDim2.new(1, -52, 1, 0), At = UDim2.new(1, -11, 0.5, 0), Anchor = Vector2.new(1, 0.5), Name = "Ask" }, function()
 				if can then
 					Net.send("TradeAsk", player.UserId)
 				else
@@ -184,7 +185,7 @@ end
 function Trade.open()
 	if me:GetAttribute("TradeOpen") ~= true then
 		Audio.play("No")
-		Toast.say("Trading opens at " .. Util.comma(Config.Trade.Grip) .. " grip", true)
+		Toast.say("Trading opens at Rebirth " .. Intro.births("Trade"), true)
 		return
 	end
 	list()

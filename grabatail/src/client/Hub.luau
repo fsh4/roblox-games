@@ -61,10 +61,11 @@ local Wipe = require(script.Parent.UI.Wipe)
 
 local Hub = { Fine = false }
 local me = Players.LocalPlayer
-local GRAB = 11
+local GRAB, SHUT, CLOSE = 22, 13, 11
 local LINE = Data.Hub.line
 local told = 0
 local WAIT = 3.2
+local RISE = 3.4
 local ROAD = CFrame.new(0, 3.2, 47)
 local FACE = CFrame.new(0, 3.2, 1.5)
 local STAND = Lobby.spot("Podium")[6]
@@ -238,7 +239,7 @@ local function choose()
 	if pick then
 		asking = "Gate" .. pick.World
 		local index = pick.World
-		stood = if Store.Profile.Runs == 0 then stood + 0.1 else 0
+		stood = if Store.Profile.Runs == 0 and near(pick.At.Position) < CLOSE then stood + 0.1 else 0
 		if stood > WAIT then
 			stood = 0
 			Run.begin(index)
@@ -251,7 +252,7 @@ local function choose()
 		return
 	end
 	for _, gate in gates do
-		if gate.Shut and near(gate.At.Position) < GRAB then
+		if gate.Shut and near(gate.At.Position) < SHUT then
 			asking = ""
 			local lock = Rifts.locked(gate.World)
 			local far = Worlds.List[gate.World].From
@@ -662,6 +663,10 @@ function Hub.start()
 		refresh()
 	end)
 	Store.watch(function(_, keys)
+		if keys.Rebirths and ready and Run.State == "Hub" then
+			task.delay(RISE, Unlocks.home)
+			Goal.show(true)
+		end
 		if keys.All then
 			local r = Run.road()
 			RoadView.reset(r, 0)

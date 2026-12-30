@@ -19,15 +19,16 @@ local Menu = require(script.Parent.UI.Menu)
 local Modal = require(script.Parent.UI.Modal)
 local Pets = require(script.Parent.UI.Pets)
 local Pointer = require(script.Parent.UI.Pointer)
+local Raise = require(script.Parent.UI.Raise)
 local Rebirth = require(script.Parent.UI.Rebirth)
 
 export type Say = { Text: string, Goal: Vector3?, Point: Pointer.Aim? }
-export type Lesson = { Key: string, Long: number, Won: ((any) -> boolean)?, Due: (any) -> boolean, Aim: (any, Vector3) -> Say, Panel: ((any, Frame) -> Pointer.Aim?)? }
+export type Lesson = { Key: string, Long: number, Won: ((any) -> boolean)?, Big: boolean?, Due: (any) -> boolean, Aim: (any, Vector3) -> Say, Panel: ((any, Frame) -> Pointer.Aim?)? }
 
 local Lessons = { Reps = 5 }
 local ROAD = Vector3.new(0, 0, 32)
 local CLOSE, FAR = 11, 46
-local RIDES, FRESH, LATE, SOON, PETS = 3, 14, 60, 16, 4
+local RIDES, FRESH, LATE, SOON, TWO = 5, 16, 60, 16, 2
 
 local GATES: { [string]: string } = { Glove = "Shop", Album = "Book" }
 
@@ -68,15 +69,12 @@ local function toward(at: Vector3, goal: Vector3, tab: string, far: string, near
 end
 
 local function wanted(profile: any): (Gloves.Glove?, number)
-	local pick, owned = nil :: Gloves.Glove?, 0
-	for _, glove in Gloves.List do
-		if profile.Gloves[glove.Id] then
-			owned += 1
-		elseif Store.coins() >= glove.Price and (not pick or glove.Price > (pick :: Gloves.Glove).Price) then
-			pick = glove
-		end
+	local owned = 0
+	for _ in profile.Gloves do
+		owned += 1
 	end
-	return pick, owned
+	local pick = Gloves.next(profile.Gloves)
+	return if pick and Store.coins() >= pick.Price then pick else nil, owned
 end
 
 local function new(profile: any, key: string): boolean
@@ -109,11 +107,27 @@ local list: { Lesson } = {
 		end,
 	},
 	{
+		Key = "Rebirth",
+		Long = 18,
+		Won = function(profile: any): boolean
+			return profile.Rebirths > 0
+		end,
+		Due = function(profile: any): boolean
+			return profile.Learn.Rebirth ~= true and profile.Runs <= LATE and not Gym.On and profile.Rebirths == 0 and Rebirth.Ready and Menu.find("Rebirth") ~= nil and (Menu.find("Rebirth") :: GuiObject).Visible
+		end,
+		Aim = function(): Say
+			return { Text = "<y>Rebirth</y>! Get <g>more coins</g> and an <p>egg nest</p>", Point = item("Rebirth") }
+		end,
+		Panel = function(_: any, root: Frame): Pointer.Aim?
+			return if root.Name == "Rebirth" then press(root, "Go") else nil
+		end,
+	},
+	{
 		Key = "Egg",
 		Long = 40,
 		Due = function(profile: any): boolean
 			local left = Eggs.left()
-			return Intro.on(profile, "Nest") and not Gym.On and left ~= nil and left < SOON and not profile.Egg.First and Nest.goal() ~= nil
+			return Intro.on(profile, "Nest") and not Gym.On and not Raise.up() and left ~= nil and left < SOON and not profile.Egg.First and Nest.goal() ~= nil
 		end,
 		Aim = function(_: any, at: Vector3): Say
 			local goal = Nest.goal() :: Vector3
@@ -125,6 +139,7 @@ local list: { Lesson } = {
 	},
 	{
 		Key = "Glove",
+		Big = true,
 		Long = 45,
 		Won = function(profile: any): boolean
 			local _, owned = wanted(profile)
@@ -132,7 +147,7 @@ local list: { Lesson } = {
 		end,
 		Due = function(profile: any): boolean
 			local pick, owned = wanted(profile)
-			return new(profile, "Glove") and pick ~= nil and owned < 2
+			return new(profile, "Glove") and profile.Runs >= TWO and pick ~= nil and owned < 2
 		end,
 		Aim = function(_: any, at: Vector3): Say
 			return toward(at, SHOP, "SHOP", "Buy stronger <y>gloves</y> in the <p>Shop</p>!", "Open the <p>Shop</p>!")
@@ -145,6 +160,7 @@ local list: { Lesson } = {
 	},
 	{
 		Key = "Train",
+		Big = true,
 		Long = 30,
 		Won = function(_: any): boolean
 			return Gym.On and Gym.Reps >= Lessons.Reps
@@ -176,13 +192,14 @@ local list: { Lesson } = {
 	},
 	{
 		Key = "Pen",
+		Big = true,
 		Long = 30,
 		Won = function(profile: any): boolean
 			return profile.Slots > Config.Pen.First
 		end,
 		Due = function(profile: any): boolean
 			local price = Layout.price(profile.Slots)
-			return new(profile, "Pen") and not Gym.On and Pen.mine() ~= nil and profile.Slots == Config.Pen.First and #profile.Pets >= PETS and price ~= nil and Store.coins() >= price
+			return new(profile, "Pen") and not Gym.On and Pen.mine() ~= nil and profile.Slots == Config.Pen.First and price ~= nil and Store.coins() >= price
 		end,
 		Aim = function(_: any, at: Vector3): Say
 			local goal = Layout.sign(Pen.mine() :: number)
@@ -195,6 +212,7 @@ local list: { Lesson } = {
 	},
 	{
 		Key = "Album",
+		Big = true,
 		Long = 18,
 		Won = function(profile: any): boolean
 			return next(profile.Album) ~= nil
@@ -211,6 +229,7 @@ local list: { Lesson } = {
 	},
 	{
 		Key = "Sell",
+		Big = true,
 		Long = 22,
 		Won = function(_: any): boolean
 			return Pets.spare() == 0
@@ -227,22 +246,6 @@ local list: { Lesson } = {
 			end
 			local side = root:FindFirstChild("Side", true)
 			return (if side then press(side, "Sell") else nil) or press(root, "Weak")
-		end,
-	},
-	{
-		Key = "Rebirth",
-		Long = 18,
-		Won = function(profile: any): boolean
-			return profile.Rebirths > 0
-		end,
-		Due = function(profile: any): boolean
-			return profile.Learn.Rebirth ~= true and profile.Runs <= LATE and not Gym.On and profile.Rebirths == 0 and Rebirth.Ready
-		end,
-		Aim = function(): Say
-			return { Text = "<y>Rebirth</y>! Start again with <g>more coins</g>", Point = item("Rebirth") }
-		end,
-		Panel = function(_: any, root: Frame): Pointer.Aim?
-			return if root.Name == "Rebirth" then press(root, "Go") else nil
 		end,
 	},
 	{

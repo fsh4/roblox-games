@@ -494,3 +494,18 @@ Owner: offline earnings are far too high, even for free players. The 2x luck pas
 | Tests | `cubes.luau` checks the curve for every zone up to 1000x, `hack.luau` the repeated Hello, `passes.luau` the new rates |
 
 Last zone, looks from a block: luck 1 Rainbow 0.30% Galaxy 0.08%; luck 2 0.51% and 0.14%; luck 8.5 (about the best lasting luck) 1.13% and 0.34%; luck 100 1.71% and 0.56%.
+
+## Version 38 (place version PLACEVER)
+Owner: a glove needs the one before it, loading logo rework, a store description like the popular games, new Savanna music, tutorial rework (road twice, then training or gloves, then the pen, the egg nest last), trading at Rebirth 3, Grab prompt from further away, more grip for beginners.
+
+| Part | Change |
+|---|---|
+| Live version 71 | Pet Escape, Paw Jar and the `;menu` command, made outside this repo, were imported first so nothing was lost |
+| Glove order (`shared/Gloves.luau`, `server/Shop.luau`, `UI/Shop.luau`) | `Gloves.open` decides on the server. Locked cards say "Buy previous glove first". Who already owns a later glove goes on from there, skipped ones stay buyable. New gloves: append to `Gloves.List`, `tools/sim/gloves.luau` checks price steps (4 to 13 times) and grip steps (3 to 16%) |
+| Lessons (`client/Lessons.luau`, `Guide.luau`, `Run.luau`) | Road: steer, leap, grip, and only then the keep card. Home: two rides, glove or training, the pen when there are coins, one big lesson per visit. The Rebirth lesson waits for a visible button, the egg lesson for the nest |
+| Unlocks (`shared/Intro.luau`) | Step type has `Births` and `Strict`. Nest at Rebirth 1 (who already hatched keeps it), trading at Rebirth 3 for everybody, checked on the server |
+| Beginner grip (`Config.Ease`) | Grip drains at 0.5, 0.5, 0.55, 0.65, 0.75, 0.88 of the normal speed on the first six rides, first zone only, off after a Rebirth. The server sends it with the ride and checks with the same number |
+| Grab prompt (`client/Hub.luau`) | From 22 studs, was 13. Auto start still needs 11 |
+| Logo (`tools/vox/logo.py`, `first/Cover.client.luau`) | Finer brick letters, a tiger holding the L, its tail comes out of the word. Pops in and sways a little |
+| Savanna music | Two busy songs (6 to 7 hits a second) out. Marimba Paradise and Romancing The Kwela in (about 4 hits a second, major key) |
+| Store text (`docs/STORE.md`) | Welcome line, how to play in short lines, features, like and join |

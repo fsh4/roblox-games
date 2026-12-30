@@ -28,7 +28,7 @@ local asked: { [Player]: number } = {}
 
 function Trade.open(player: Player): boolean
 	local profile = Data.get(player)
-	return Intro.on(profile, "Trade") and profile ~= nil and (profile.Rebirths > 0 or Runs.max(player) >= Rules.Grip)
+	return Intro.on(profile, "Trade")
 end
 
 local function mark(player: Player)
@@ -247,7 +247,7 @@ function Trade.start()
 		end
 		asked[player] = now
 		if not Trade.open(other) then
-			Tell.to(player, "Toast", other.DisplayName .. (if Intro.on(Data.get(other), "Trade") then " needs " .. Rules.Grip .. " grip to trade" else " can't trade yet"), true)
+			Tell.to(player, "Toast", other.DisplayName .. " can trade from Rebirth " .. Intro.births("Trade"), true)
 			return
 		end
 		if not free(other) then
