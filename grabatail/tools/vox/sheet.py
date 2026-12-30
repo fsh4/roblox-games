@@ -7,7 +7,7 @@ import sys
 import vox
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TMP = os.environ.get("GAT_TMP", "/tmp/claude-0/s/948013194697/scratchpad/gat")
+TMP = os.environ.get("GAT_TMP", os.environ.get("SP", "/tmp/gatwork") + "/gat")
 sys.path.insert(0, HERE)
 
 

@@ -2,7 +2,7 @@
 # play scenarios offline and draw their frames as one sheet
 # tools/shots.sh "first:hub ride leap" "panels:shop book"      (PHONE=1 for a phone screen, NOBUILD=1 to skip the build)
 cd "$(dirname "$0")/.." || exit 1
-SP=${SP:-/tmp/claude-0/s/948013194697/scratchpad}
+SP=${SP:-/tmp/gatwork}
 OUT=$SP/gat/${OUT:-shots}
 mkdir -p "$OUT"
 ALL=""

@@ -1,5 +1,8 @@
 import re,sys,json,urllib.request,urllib.error,os
-k=open(os.environ['RBX_KEY_FILE']).read().strip()
+import os,sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import cloud
+k=cloud.api_key()
 B='https://apis.roblox.com/game-passes/v1/universes/6019046692/game-passes'
 def call(u,m='GET',d=None,h={}):
     try:

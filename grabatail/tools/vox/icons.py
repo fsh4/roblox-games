@@ -613,7 +613,7 @@ def fx():
     d.ellipse([34 * k, 36 * k, 52 * k, 50 * k], fill=(255, 190, 208, 255))
     save(im, "Heart")
 
-    font = ImageFont.truetype(os.environ.get("FREDOKA", "/tmp/claude-0/s/948013194697/scratchpad/mock/Fredoka.ttf"), 110 * k)
+    font = ImageFont.truetype(os.environ.get("FREDOKA", os.environ.get("SP", "/tmp/gatwork") + "/mock/Fredoka.ttf"), 110 * k)
     try:
         font.set_variation_by_axes([700, 100])
     except Exception:

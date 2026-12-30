@@ -10,13 +10,17 @@ PLACE = os.environ.get("RBX_PLACE", "17581720949")
 BASE = "https://apis.roblox.com"
 
 
+# a network secret of the environment replaces this header value on the way out
+PROXY = "set-by-network-secret"
+
+
 def api_key():
     key = os.environ.get("RBX_KEY")
     if key:
         return key.strip()
     path = os.environ.get("RBX_KEY_FILE")
     if not path or not os.path.exists(path):
-        sys.exit("RBX_KEY or RBX_KEY_FILE is required")
+        return PROXY
     with open(path) as handle:
         return handle.read().strip()
 

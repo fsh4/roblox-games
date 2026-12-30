@@ -18,7 +18,7 @@ import check
 import skins
 import vox
 
-TMP = os.environ.get("GAT_TMP", "/tmp/claude-0/s/948013194697/scratchpad/gat") + "/glb"
+TMP = os.environ.get("GAT_TMP", os.environ.get("SP", "/tmp/gatwork") + "/gat") + "/glb"
 IDS = ROOT + "/assets/ids.json"
 CREATOR = "273225384"
 

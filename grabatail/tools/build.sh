@@ -1,7 +1,7 @@
 #!/bin/bash
 # build the place file and type-check the code
 cd "$(dirname "$0")/.." || exit 1
-SP=${SP:-/tmp/claude-0/s/948013194697/scratchpad}
+SP=${SP:-/tmp/gatwork}
 mkdir -p build
 lune run tools/hub_build.luau || exit 1
 ~/.cargo/bin/rojo sourcemap default.project.json -o sourcemap.json >/dev/null || exit 1
