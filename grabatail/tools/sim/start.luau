@@ -77,10 +77,10 @@ World.run(1)
 check("after eight rides index and quests", seen() == "SHOP SELL Pets Index Gift Quests", seen())
 check("many rides alone never open the nest or trading", not hatch() and Nest.goal() == nil and p1:GetAttribute("TradeOpen") == false)
 local title = Goal.Root:FindFirstChild("Title", true)
-Data.get(p1).Goal = 7
+Data.get(p1).Goal = 8
 World.run(1.5)
-check("rebirth goal asks for the city first", title.Text == "Reach City", title.Text)
-give({ Best = 3200, Coins = 500 })
+check("rebirth goal asks for the Savanna first", title.Text == "Reach Savanna", title.Text)
+give({ Best = 6700, Coins = 500 })
 World.run(2)
 check("then for the coins", title.Text == "Save 10K coins", title.Text)
 check("the rebirth button is there now", string.find(seen(), "Rebirth") ~= nil, seen())

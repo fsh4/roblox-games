@@ -548,3 +548,22 @@ Owner: training must matter for the whole game (balance study of a public refere
 | Grip gate (`Grip.gate`, `Runs.start`) | A player tester found that falling at once in Snow Peaks paid better than a real ride. A far zone now needs a quarter of its suggested grip to start in, checked on the server |
 | Tester fixes | First leap lesson no longer leaves the ride in slow motion, event news on the road is one small line, jar text only in the lobby, event banner under the gym bar, Rebirth panel shows the next number, goal news waits for open panels, first pet that follows is explained |
 | Tests | `events` (27 attacks and rules), `hack` (33), `festival`, `nudge`, `missed`, `coach` updated to one hint at a time |
+
+## Version 41 (place version 75, saved, not published yet)
+Owner: rebirth opened zones that made no sense (Moon while still in the Savanna), a last look at training and every income source, pass prices.
+
+| Rebirth | Needs | Opens | Normal player, minutes |
+|---|---|---|---|
+| 1 | Savanna, 10K | Jungle | 8 to 12 |
+| 2 | Jungle, 150K | Coral Reef | 20 to 24 |
+| 3 | Coral Reef, 2M | Snow Peaks | 39 to 41 |
+| 4 | Snow Peaks, 40M | Dino Valley (Toy Box is free after it) | 74 to 77 |
+| 5 | Toy Box, 1.5B | Moon | 153 to 157 |
+| 6 | Moon, 15B | Myth Temple | 204 to 225 |
+| 7 | Myth Temple, 250B | Crystal Rift | 362 to 422 |
+| 8 to 11 | Myth Temple, 4 times more each | Only coins and training | |
+
+- Old saves keep every zone they reached. Crystal Rift stays open for a save with 6 rebirths that has been there.
+- Income in the long run: pen 66 to 78%, ride pay 13 to 25%, goals up to 30% early, road coins under 5%. Training gives about 80% of trained grip in the first hours and about half at the end.
+- Passes: 2x Coins 249 (was 149), 2x Grip 249 (199), Lucky Herd 299 (249), VIP 349 (299), Auto Train 149 (129). Big Trailer 199 and Night Shift 99 stay. The live price is set with `tools/run/prices.py set` at the moment of publishing, the shop text comes from `Products.luau`.
+- New test `ladder`. Release tools moved to `tools/run`, handoff in `CLAUDE.md`.
