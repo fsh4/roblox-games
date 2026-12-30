@@ -22,7 +22,7 @@ Eggs.List = {
 	{ Key = "EggCosmic", Show = "Cosmic Egg", At = 2700, Least = 4, Ahead = 0, Skin = 1, Luck = 1.5 },
 	{ Key = "EggRainbow", Show = "Rainbow Egg", At = 4200, Least = 4, Ahead = 0, Skin = 2, Luck = 2 },
 } :: { Egg }
-Eggs.Dream = { Key = "EggDream", Show = "Dream Egg", At = 0, Least = 4, Ahead = 1, Skin = 2, Luck = 3 } :: Egg
+Eggs.Dream = { Key = "EggDream", Show = "Dream Egg", At = 0, Least = 5, Ahead = 1, Skin = 2, Luck = 3 } :: Egg
 
 function Eggs.now(state: State): Egg?
 	return if state.First then Eggs.List[state.Step] else Eggs.First

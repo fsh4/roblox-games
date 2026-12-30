@@ -181,15 +181,53 @@ local function fill()
 	list.CanvasPosition = y
 end
 
+local sought = 0
+local function seek()
+	list.CanvasPosition = Vector2.zero
+	sought += 1
+	local mine = sought
+	if page ~= "Gloves" then
+		return
+	end
+	local own = Store.Profile.Gloves
+	local goal = 0
+	for index, glove in Gloves.List do
+		if own[glove.Id] ~= true then
+			goal = index
+			break
+		end
+	end
+	if goal == 0 then
+		return
+	end
+	task.spawn(function()
+		task.wait(0.4)
+		local last = math.huge
+		for _ = 1, 40 do
+			local card = list:FindFirstChild(Gloves.List[goal].Id) :: Frame?
+			if mine ~= sought or not card or not panel.Shown then
+				return
+			end
+			local low = card.AbsolutePosition.Y + card.AbsoluteSize.Y * 1.08 - list.AbsolutePosition.Y - list.AbsoluteSize.Y
+			if low < 2 or low >= last then
+				return
+			end
+			last = low
+			list.CanvasPosition += Vector2.new(0, math.max(low * 0.3, 1))
+			task.wait()
+		end
+	end)
+end
+
 local tabs = Tabs.new(panel.Root, {
 	{ Key = "Gloves", Text = "Gloves", Icon = "GloveCowboy", Paint = "Orange" },
 	{ Key = "Passes", Text = "Passes", Icon = "PassLuck", Paint = "Lime" },
 	{ Key = "Coins", Text = "Coins", Icon = "CoinPile", Paint = "Yellow" },
 }, function(key)
 	page = key
-	list.CanvasPosition = Vector2.zero
 	panel.Title(TITLES[key])
 	fill()
+	seek()
 	Kit.cascade(list)
 end)
 
@@ -201,6 +239,7 @@ function Shop.open(key: string?)
 	panel.Title(TITLES[page])
 	fill()
 	panel.Open()
+	seek()
 	Kit.cascade(list)
 end
 

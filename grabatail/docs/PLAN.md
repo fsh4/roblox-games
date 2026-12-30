@@ -510,6 +510,28 @@ Owner: a glove needs the one before it, loading logo rework, a store description
 | Savanna music | Two busy songs (6 to 7 hits a second) out. Marimba Paradise and Romancing The Kwela in (about 4 hits a second, major key) |
 | Store text (`docs/STORE.md`) | Welcome line, how to play in short lines, features, like and join |
 
+## Version 40 (place version 74)
+Owner: a flatter and calmer ride camera that fits the animal, offline pay lower and by power, a full balance and logic scan before release with at least 100 sources. Seven reviewers read 226 pages and every source file.
+
+| Part | Change |
+|---|---|
+| Camera (`Run.lead`) | 4 to 6 degrees flatter, set by the size of the animal. Shake and roll stay off with Reduced Motion |
+| Offline pay (`Grip.share`, `Config.Pen`) | 4% (8% with Night Shift) times 0.35 to 1 by grip against the best zone |
+| Ride pay (`Config.Ride`) | A ride also pays half of the pen income for its honest time, limited by distance, so standing still pays nothing |
+| Luck | The tenth crate is at least Golden. Dream Egg is at least Legendary. Road looks have a cap per step (`Herd` CAPS) |
+| Rebirth | First one gives 1.5x, 10% of trained grip stays after each later one, last steps cost 4 times more each (was 20) |
+| Training | Every tenth rep counts double with sound and sparks. Late machines cost 4 times more each (was 12) |
+| Goals and shop | Shorter late goals, quests use the new map, the shop scrolls to the next glove |
+| Road button | Sends to a zone the player can hold: twice the grip for the first seven rides, full grip later |
+| Gifts | Daily gift 3 times bigger, third invite pet smaller (it paid 100 times an early pen) |
+| Saves | Unknown pets are parked, not lost. A failed load kicks with a clear message. Boards never hold up a save |
+| Purchases | A second chance that is confirmed late is no longer lost |
+| Phone | Far signs 1.4 times bigger, first lesson wakes up after 4 s, the jar has its name for new players, the toast moves away from the training bar |
+| Fair odds | Odds window shows 5 digits, crate reel no longer shows fake near misses |
+| Tests | New `mend`, `ridepay`, `late`, `taps`, `view`, `oddslook`, `shopnext` |
+
+Open: nothing to buy between long steps after hour 3, Secret Unicorn pays less than late Commons, real phone test, traded strong pets skip hours.
+
 ## Version 39 (place version 73)
 Owner: training must matter for the whole game (balance study of a public reference place), clean up the friend's events without deleting them, events overlap, have spawn rates, some admin only, same on every server, better lighting and colours, avatars keep their accessories, small "you can upgrade" note, bigger animal card and Home button on PC, two young play testers.
 
