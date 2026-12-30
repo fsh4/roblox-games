@@ -3,17 +3,24 @@
 Roblox game, universe 6019046692, place 17581720949. Reply in Turkish, in-game text in English. Phone first, PC and gamepad too.
 
 ## Before you start
-- Read only this file, then the last section of `docs/PLAN.md` (`tail -60`). The full plan is long: search it, do not print it.
+- Fresh machine: `bash tools/setup.sh` once (seconds), then `bash tools/build.sh`. Work folder is `$SP`, by default `/tmp/gatwork`.
+- Read this file and `docs/HANDOFF.md` (map of the code, events, decisions, taste of the owner). Then `tail -60 docs/PLAN.md`. The full plan is long: search it, do not print it.
+- Private notes and the owner's skills are in the vault, not here: this repository is public.
 - Never print the `props = {` line of `src/shared/Data/World.luau`, `ids.json` or `media.json`.
 - No subagents unless the owner asks. Keep tool output short. Run the full suite once per release, single tests while working.
+
+## Roblox key
+The key is a network secret of the cloud environment (host `apis.roblox.com`, header `x-api-key`). The scripts send a dummy value and the environment puts in the real one. Check: `python3 tools/run/vers.py`. On 401 the secret is missing: tell the owner where to add it, never ask for the key in chat. If a key file exists instead, set `RBX_KEY_FILE`.
 
 ## Commands (run in this folder)
 - Build: `bash tools/build.sh`, must end with `lint lines: 0`
 - One test or some: `bash tools/run/par.sh "zonedots" "extras"`
 - Full suite (about 8 minutes, in background): `bash tools/run/all.sh`, log in `$SP/v40/all.log`
 - Long balance run: `lune run tools/sim/life.luau <skill 0.6> <hours> <seed from> <seed to>`
+- Models for renders: `bash tools/run/models.sh` (minutes, in background)
+- Commit and push: `bash tools/run/ship.sh "message" "trailer"`, stops if it sees a key
 - Render: `ONLY="regex" node tools/view/shoot.js <json> <outdir> 1`
-- Versions, pass prices, save, publish: `tools/run/vers.py`, `tools/run/prices.py [set]`, `tools/cloud.py`, all with `RBX_KEY_FILE`
+- Versions, pass prices, save, publish: `tools/run/vers.py`, `tools/run/prices.py [set]`, `tools/cloud.py`
 - Known harmless: `reveals` and `weather` problems 1, `ropes` and `sights` need arguments, `blank` faults 2, `curio phone skin` sometimes misses once
 
 ## Release
