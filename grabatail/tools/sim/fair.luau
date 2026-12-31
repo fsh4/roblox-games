@@ -28,7 +28,7 @@ for _, player in list do
 end
 World.run(4)
 local at = space:GetServerTimeNow()
-local kind = if part == "race" then 11 else 12
+local kind = if part == "race" then 12 else 13
 space:SetAttribute("EventCalls", string.format("0,0,%.2f,0,1|%d,0,%.2f,%d,0", at + 9000, kind, at + 400, math.floor(at) + 1))
 World.run(4)
 local tag = part .. (if phone then "_ph_" else "_pc_")

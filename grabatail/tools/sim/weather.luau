@@ -48,7 +48,7 @@ end
 local function call(which, time)
 	local till, id = workspace:GetServerTimeNow() + time, math.floor(workspace:GetServerTimeNow())
 	local line = string.format("0,0,%.2f,0,1", till)
-	for one in string.gmatch(tostring(which), "%d") do
+	for one in string.gmatch(tostring(which), if which >= 10 and which <= 11 then "%d+" else "%d") do
 		if one ~= "0" then
 			line ..= string.format("|%s,0,%.2f,%d,0", one, till, id)
 		end

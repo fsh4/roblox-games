@@ -7,6 +7,7 @@ local Animals = require(Shared.Animals)
 local Cart = require(Shared.Cart)
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
+local Conga = require(Shared.Conga)
 local Crew = require(Shared.Crew)
 local Curio = require(Shared.Curio)
 local Intro = require(Shared.Intro)
@@ -73,6 +74,9 @@ export type Run = {
 	Gate: number?,
 	Lit: number,
 	Rang: number,
+	Line: number,
+	LineK: number,
+	Danced: boolean,
 	Echo: number,
 }
 
@@ -161,7 +165,7 @@ local function begin(player: Player, world: number, lead: Player?): Run?
 		Seed = o.Seed, World = world, Start = o.Start, Luck = o.Luck, At = os.clock(), S = o.Start, Top = o.Start, Coins = 0, Grabs = 0, Hitch = 0, New = {}, Seen = {}, Fair = Fair.new(o.Start, Runs.max(player), if lead then nil else Rebirth.gate(o.Start, profile.Rebirths, profile.Best)), Glove = profile.Glove, Heard = false,
 		Lead = lead, Joined = 0, Chance = false, Over = false, Pulls = 0, PullAt = 0, Pay = multiplier(player, profile),
 		Held = held, Log = { [0] = held }, Cart = {}, Pack = {}, Bare = true, Perfects = 0, Safe = false, First = profile.Runs == 0, Big = player:GetAttribute("Trailer") == true, Crew = 0, Seat = 1, Extra = {}, Cubes = {},
-		Gate = if lead then nil else Rebirth.gate(o.Start, profile.Rebirths, profile.Best), Lit = 0, Rang = 0, Echo = 700000,
+		Gate = if lead then nil else Rebirth.gate(o.Start, profile.Rebirths, profile.Best), Lit = 0, Rang = 0, Echo = 700000, Line = 0, LineK = -1, Danced = false,
 	}
 	live[player] = run
 	for _, fn in Runs.Began do
@@ -520,6 +524,20 @@ function Runs.show(player: Player)
 	end
 end
 
+local function dance(player: Player, profile: Data.Profile, run: Run, world: number)
+	run.Danced = true
+	local log = run.Held
+	local value = Curio.roll(dice, "Skin", world, Curio.luck(run.Luck.Boost, Gloves.ByName[run.Glove].Luck))
+	local size, variant = Curio.apply("Skin", value, log.Size or 1, log.Variant)
+	log.Skin = log.Skin or log.Variant
+	log.Variant, log.Sure = variant, true
+	if Runs.own(player, log.Name, variant) then
+		table.insert(run.New, { log.Name, variant })
+	end
+	Track.event(player, "Conga", variant)
+	Tell.to(player, "Conga", log.K, size, variant)
+end
+
 function Runs.start()
 	local function ring(player: Player, profile: Data.Profile, run: Run, at: number, now: number)
 		run.Lit += 1
@@ -608,6 +626,12 @@ function Runs.start()
 			Track.step(player, "Landed")
 		end
 		learn(player, profile, run, name, variant)
+		if Stampede.conga(run.Luck.Wild) and not Worlds.List[world].Own then
+			run.Line, run.LineK = Conga.count(run.Line, run.LineK, k, how)
+			if run.Line >= Conga.Need and not run.Danced then
+				dance(player, profile, run, world)
+			end
+		end
 	end)
 	Tell.on("Cube", function(player, key: any, k: any)
 		local run = live[player]

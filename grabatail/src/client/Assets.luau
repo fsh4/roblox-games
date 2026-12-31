@@ -181,7 +181,7 @@ return {
 		Toy = "rbxassetid://94522784445181",
 		WaveFloor = "rbxassetid://74260395151765",
 		Way = "rbxassetid://111020653573000",
-		Wild = "rbxassetid://92102447300642",
+		Wild = "rbxassetid://100837420372234",
 		Zed = "rbxassetid://82799768921193",
 	} :: { [string]: string },
 	Sounds = {

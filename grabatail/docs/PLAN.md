@@ -582,3 +582,11 @@ Owner: first three fixes, then the events Tail Tug, Conga Line and Rainbow Rise 
 | Tests | `soon`, `tug` new, `hack` 7 more, `ridepay` 2 more. Pictures: `heave.luau phone duo 3` |
 
 Published after the full suite (same known results as version 41), the cloud test (21 ok) and the approved icon sheet. `rescue` prints 34 dead on version 41 as well: its shop check is out of date. Conga Line and the thicker tail come after this version.
+
+## Version 43 (ready, not published)
+- Tail Tug: flowers and bush moved out of the front view, `BigTail.luau` draws a thick curved tail, camera follows it.
+- Conga Line (kind 11, Road lane, rate 35, 90 s). From animal 4 the herd walks one snake (`Conga.lane`), spacing 27, party hats, tails linked. 8 clean leaps in one ride = one shiny pet, safe in the cart, once per ride. A scramble halves the count. The server counts from its own accepted grabs and rolls the look; no new client message. The same animal twice counts once.
+- Kind helpers: use `Stampede.rides(kind)`, never `kind <= 7`.
+- Measured with bots: 1.2x to 1.4x leaps, prize 15/15 on early roads, 4 to 12 of 15 from Savanna on. Seven hours: rebirths within about 5% (one seed's seventh came 44 minutes earlier).
+- Tests: `conga`, `conga phone`, 5 new cases in `hack`, `congaride` for numbers.
+- Left: `Wild.png` upload (now 4 icons, `EvConga` is the fourth, the live one has 3), full suite, cloud test, publish, then restart old servers.

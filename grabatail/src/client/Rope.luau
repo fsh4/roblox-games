@@ -26,7 +26,7 @@ function Rope.new(parent: Instance)
 		part.Parent = parent
 		parts[index] = part
 	end
-	return setmetatable({ Parts = parts, Long = 0, Thick = 1, Shown = false, Wave = 0, Tuft = 1 }, Rope)
+	return setmetatable({ Parts = parts, Long = 0, Thick = 1, Shown = false, Wave = 0, Tuft = 1, Tail = "" }, Rope)
 end
 
 export type Rope = typeof(Rope.new(workspace))

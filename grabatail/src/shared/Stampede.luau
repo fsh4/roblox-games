@@ -5,7 +5,6 @@ export type Call = { Kind: number, From: number, Till: number, Id: number, Mute:
 type Lane = { Every: number, Shift: number, Seed: number }
 
 local WEEK, SATURDAY, PARTY = 604800, 2 * 86400 + 17 * 3600, 5
-local RIDES = 7
 
 local Stampede = {}
 Stampede.Attribute = "EventCalls"
@@ -27,11 +26,12 @@ Stampede.Kinds = {
 	{ Name = "Pet Escape", Line = "Throw them back on the road!", Color = "ff9427", Icon = "EvEscape", Lane = "Lobby", Rate = 22, Long = 120 },
 	{ Name = "Coin Jar", Line = "Fill it together, everyone earns!", Color = "ffbe33", Icon = "EvJar", Lane = "Admin", Rate = 0, Long = 120 },
 	{ Name = "Tail Tug", Line = "Pull it out together!", Color = "ff7a4a", Icon = "EvTug", Lane = "Lobby", Rate = 22, Long = 120 },
+	{ Name = "Conga Line", Line = "8 leaps in a row = shiny pet", Color = "ff6fd0", Icon = "EvConga", Lane = "Road", Rate = 35, Long = 90 },
 	{ Name = "Pet Race", Line = "Race your own pet!", Color = "39c8ff", Icon = "EvRace", Lane = "Lobby", Rate = 32, Long = 120 },
 	{ Name = "Sleeping Giant", Line = "Sneak past it, grab an egg!", Color = "a58bff", Icon = "EvGiantNap", Lane = "Lobby", Rate = 24, Long = 120 },
 } :: { Kind }
-Stampede.Escape, Stampede.Jar, Stampede.Meteor, Stampede.Tug = 8, 9, 4, 10
-Stampede.Race, Stampede.Heist = 11, 12
+Stampede.Escape, Stampede.Jar, Stampede.Meteor, Stampede.Tug, Stampede.Conga = 8, 9, 4, 10, 11
+Stampede.Race, Stampede.Heist = 12, 13
 
 local LUCKY = { [1] = true, [PARTY] = true }
 local COINS = { [2] = true, [PARTY] = true }
@@ -111,6 +111,10 @@ function Stampede.pick(lane: string, round: number): number
 	return kind
 end
 
+function Stampede.rides(kind: number): boolean
+	return Stampede.Kinds[kind].Lane ~= "Lobby" and kind ~= Stampede.Jar
+end
+
 function Stampede.weekend(now: number): number
 	return (now - SATURDAY) % WEEK
 end
@@ -181,7 +185,7 @@ end
 function Stampede.mask(now: number): number
 	local value = 0
 	for _, item in Stampede.live(now) do
-		if item.Kind <= RIDES then
+		if Stampede.rides(item.Kind) then
 			value += 2 ^ (item.Kind - 1)
 		end
 	end
@@ -213,6 +217,10 @@ end
 
 function Stampede.giant(mask: number?): boolean
 	return any(mask, GIANT)
+end
+
+function Stampede.conga(mask: number?): boolean
+	return Stampede.has(mask, Stampede.Conga)
 end
 
 function Stampede.hot(mask: number?, look: number): boolean

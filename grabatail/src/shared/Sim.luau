@@ -4,6 +4,7 @@ local Buck = require(script.Parent.Buck)
 local Cart = require(script.Parent.Cart)
 local Catch = require(script.Parent.Catch)
 local Config = require(script.Parent.Config)
+local Conga = require(script.Parent.Conga)
 local Curio = require(script.Parent.Curio)
 local Gloves = require(script.Parent.Gloves)
 local Grip = require(script.Parent.Grip)
@@ -55,6 +56,7 @@ export type Mount = {
 	Nap: number?,
 	Called: boolean?,
 	Tiny: number?,
+	Line: boolean?,
 }
 
 export type Options = { Big: boolean?,
@@ -203,6 +205,10 @@ function Sim.new(o: Options)
 		RoarAt = 0,
 		Roars = 0,
 		Called = 0,
+		Conga = Stampede.conga(o.Luck.Wild),
+		Line = 0,
+		LineK = -1,
+		Danced = false,
 	}, Sim)
 	self.ThiefAt = Thief.next(self.Dice, o.Start, true)
 	self:fill()
@@ -282,11 +288,16 @@ function Sim.still(self: Sim): boolean
 	return self.Phase == "Aim" or self.Phase == "Wake"
 end
 
+function Sim.party(self: Sim, s: number): boolean
+	return self.Conga and not Worlds.List[Worlds.at(s)].Own
+end
+
 function Sim.fill(self: Sim)
 	while true do
 		local final = self.Final
+		local line = final ~= nil and self.K >= Conga.From - 1 and self:party(final.S)
 		local rng = Random.new(self.Seed + (self.K + 1) * 71)
-		local edge = if final then final.S + (if self.K < 3 then 38 else rng:NextNumber(Config.Herd.Near, Config.Herd.Far) * (1 + Config.Pace.Gap * self:far())) else self.Start + 38
+		local edge = if line then (final :: Mount).S + Conga.Step elseif final then final.S + (if self.K < 3 then 38 else rng:NextNumber(Config.Herd.Near, Config.Herd.Far) * (1 + Config.Pace.Gap * self:far())) else self.Start + 38
 		if edge > self.S + Config.Herd.Sight or (self.Gate and math.max(edge, self.S + Config.Herd.Sight - 90) > self.Gate - 45) then
 			break
 		end
@@ -294,7 +305,7 @@ function Sim.fill(self: Sim)
 			edge = self.S + Config.Herd.Sight - rng:NextNumber(0, 20)
 		end
 		self.K += 1
-		if self.K % Config.Wild.Chase == 0 and self.Phase == "Drag" and not self.Thief and self:open("Chase") then
+		if self.K % Config.Wild.Chase == 0 and self.Phase == "Drag" and not line and not self.Thief and self:open("Chase") then
 			chaser(self)
 			self.K += 1
 		end
@@ -311,7 +322,12 @@ function Sim.fill(self: Sim)
 		local mount = Sim.mount(self.K, name, variant, edge, lane, home)
 		mount.Close = rng:NextNumber(Config.Herd.Slow, Config.Herd.Fast)
 		mount.V = if self:still() then 0 else self.Flow - mount.Close
-		whim(self, mount)
+		if line then
+			mount.Line, mount.Close, mount.Lane = true, Conga.Close, Conga.lane(edge)
+			mount.U = mount.Lane
+		else
+			whim(self, mount)
+		end
 		self.Final = mount
 		table.insert(self.Herd, mount)
 	end
@@ -354,11 +370,11 @@ function Sim.swap(self: Sim, part: number, most: number, chance: number): boolea
 	return false
 end
 
-function Sim.tame(self: Sim, mount: Mount)
+function Sim.tame(self: Sim, mount: Mount, sure: boolean?)
 	mount.Tame = true
 	local cargo = Cart.cargo(mount.K, mount.Name, mount.Variant, mount.World, mount.Size)
 	table.insert(self.Cart, cargo)
-	cargo.Sure = if mount.Nap then true else nil
+	cargo.Sure = if mount.Nap or sure then true else nil
 	local lost = Cart.stow(self.Cart, self.Room)
 	self:emit("Tame", mount, cargo, lost)
 end
@@ -463,7 +479,7 @@ local function learn(self: Sim, mount: Mount)
 end
 
 local function buck(self: Sim, mount: Mount, dt: number, steer: number)
-	if not self:open("Buck") then
+	if not self:open("Buck") or self:party(mount.S) then
 		return
 	end
 	local rule = Buck.at(self.World)
@@ -568,6 +584,21 @@ function Sim.grow(self: Sim, k: number, size: number, variant: number, same: boo
 	return found
 end
 
+function Sim.prize(self: Sim, k: number, size: number, variant: number): Mount?
+	self.Danced = true
+	local found = self:grow(k, size, variant, false)
+	for _, cargo in self.Cart do
+		if cargo.K == k then
+			cargo.Sure = true
+			return found
+		end
+	end
+	if found and self.Phase ~= "Over" then
+		self:tame(found, true)
+	end
+	return found
+end
+
 local function thief(self: Sim, dt: number)
 	for index = #self.Drops, 1, -1 do
 		local drop = self.Drops[index]
@@ -579,7 +610,7 @@ local function thief(self: Sim, dt: number)
 	local now = self.Thief
 	local mount = self.Mount
 	if not now then
-		if self.S > self.ThiefAt and mount and self.Phase == "Drag" and self.Boost <= 0 and self.Cool == 0 and self.Buck == 0 and self.Dust == 0 and self:open("Thief") then
+		if self.S > self.ThiefAt and not self:party(self.S) and mount and self.Phase == "Drag" and self.Boost <= 0 and self.Cool == 0 and self.Buck == 0 and self.Dust == 0 and self:open("Thief") then
 			local made = Thief.new(self.Dice, mount.S + Thief.Ahead, mount.U)
 			made.V = mount.V
 			self.Thief = made
@@ -705,6 +736,13 @@ function Sim.grab(self: Sim, mount: Mount, how: string, miss: number)
 			self:pay(20 * PREY, "Prey")
 		end
 		self:pay((if perfect then 8 else 3) * Animals.Variants[mount.Variant].Coins, if perfect then "Perfect" else "Land")
+	end
+	if self:party(mount.S) then
+		self.Line, self.LineK = Conga.count(self.Line, self.LineK, mount.K, how)
+		if how == "Land" and self.Line > Conga.Need then
+			self:pay(Conga.Pay, "Line")
+		end
+		self:emit("Line", self.Line, how == "Land")
 	end
 	learn(self, mount)
 	if mount.Nap then
@@ -1038,11 +1076,11 @@ function Sim.herd(self: Sim, dt: number)
 		other.S += other.V * dt
 		local before = other.U
 		if other.Wait == nil or other.Wait > Config.Wild.Jump then
-			local lane = if other.Weave then math.sin(other.Beat * 1.15) * 15 else other.Lane + math.sin(other.Beat * 1.3) * 1.2
+			local lane = if other.Line then Conga.lane(other.S) elseif other.Weave then math.sin(other.Beat * 1.15) * 15 else other.Lane + math.sin(other.Beat * 1.3) * 1.2
 			other.U = Util.approach(other.U, lane, if other.Wait then 2 else 3, dt)
 		end
 		other.VU = (other.U - before) / math.max(dt, 1e-3)
-		other.Y = if other.Info.Fly then Util.approach(other.Y, 7 + math.sin(other.Beat * 3), 3, dt) else 0
+		other.Y = if other.Info.Fly then Util.approach(other.Y, 7 + math.sin(other.Beat * 3), 3, dt) elseif other.Line and not self:still() then Conga.hop(self.Clock, other.K) else 0
 		if other.S < self.S - (if self.Phase == "Tumble" then 120 else 70) or (self.Gate and other.S + other.Front > self.Gate - 3 and other ~= self.Lock) then
 			table.remove(self.Herd, index)
 			self:emit("Gone", other)

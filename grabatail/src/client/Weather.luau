@@ -34,7 +34,7 @@ type Place = { Lobby: boolean, Road: Road.Road?, S: number, V: number, Zone: str
 
 local LOOPS = { "Hum", "Rainfall", "Vortex" }
 local METEOR, STORM, HOLE = 4, 6, 7
-local FIRST = { HOLE, STORM, 5, METEOR, 3, 2, 1 }
+local FIRST = { HOLE, STORM, 5, METEOR, 11, 3, 2, 1 }
 local FLASH, SHEET, RUMBLE = 0.26, 0.1, 520
 local Weather = { Kind = 0 }
 local me = Players.LocalPlayer
