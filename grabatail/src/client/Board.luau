@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Data = require(Shared.Data.World) :: any
 local Util = require(Shared.Util)
+local Week = require(Shared.Week)
 local Net = require(script.Parent.Net)
 local Store = require(script.Parent.Store)
 local Signs = require(script.Parent.Signs)
@@ -20,12 +21,12 @@ local ROWS = 8
 local PX = 34
 type Line = { Back: Frame, Rank: TextLabel, Who: TextLabel, Value: TextLabel }
 local me = Players.LocalPlayer
-type Face = { Lines: { Line } }
+type Face = { Lines: { Line }, Left: TextLabel? }
 local faces: { [string]: { Face } } = {}
 local MEDAL = { "ffc928", "cfd8ea", "e8935a" }
 
 local kinds = {
-	{ Key = "Best", Prop = "LedgerBest", Title = "Farthest Rides", Icon = "Road", Show = function(value: number): string
+	{ Key = "Week", Prop = "LedgerBest", Title = "Farthest This Week", Icon = "Road", Show = function(value: number): string
 		return Util.comma(value) .. " m"
 	end },
 	{ Key = "Luck", Prop = "LedgerLuck", Title = "Luckiest Catch", Icon = "Clover", Show = function(value: number): string
@@ -51,7 +52,9 @@ local function face(at: CFrame, kind: any, scale: number, parent: Instance): Fac
 	Kit.studs(head, 40, 0.72, 1)
 	local icon = Kit.new("ImageLabel", { Size = UDim2.fromOffset(92, 92), Position = UDim2.fromOffset(10, -5), ZIndex = 4, Parent = head })
 	Icons.set(icon, kind.Icon)
-	label(head, kind.Title, 54, Theme.White, UDim2.fromOffset(104, 0), UDim2.new(1, -112, 1, 0), Enum.TextXAlignment.Center)
+	local weekly = kind.Key == "Week"
+	label(head, kind.Title, if weekly then 46 else 54, Theme.White, UDim2.fromOffset(104, 0), UDim2.new(1, -112, if weekly then 0.62 else 1, 0), Enum.TextXAlignment.Center)
+	local left = if weekly then label(head, "", 26, Theme.Gold, UDim2.new(0, 104, 0.58, 0), UDim2.new(1, -112, 0.4, 0), Enum.TextXAlignment.Center) else nil
 	local lines = {}
 	for index = 1, ROWS do
 		local back = Kit.new("Frame", { BackgroundColor3 = if index % 2 == 0 then Color3.fromHex("d6ecff") else Color3.fromHex("f2f8ff"), Size = UDim2.fromOffset(w - 28, 44), Position = UDim2.fromOffset(14, 92 + (index - 1) * 48), Parent = gui })
@@ -64,12 +67,12 @@ local function face(at: CFrame, kind: any, scale: number, parent: Instance): Fac
 			Value = label(back, "", 32, Theme.Gold, UDim2.new(1, -206, 0, 0), UDim2.new(0, 196, 1, 0), Enum.TextXAlignment.Right),
 		}
 	end
-	return { Lines = lines }
+	return { Lines = lines, Left = left }
 end
 
 local function own(key: string): number
 	local profile = Store.Profile
-	return if not profile then 0 elseif key == "Best" then profile.Best or 0 elseif key == "Luck" then profile.Luckiest or 0 else Catch.total(profile.Pets)
+	return if not profile then 0 elseif key == "Week" then Week.best(profile.Week, Workspace:GetServerTimeNow()) elseif key == "Luck" then profile.Luckiest or 0 else Catch.total(profile.Pets)
 end
 
 local function fill(kind: any, rows: { any })
@@ -79,6 +82,9 @@ local function fill(kind: any, rows: { any })
 	end
 	local last = rows[ROWS] ~= nil and not top and value >= 1
 	for _, item in faces[kind.Key] do
+		if item.Left then
+			item.Left.Text = Week.show(Workspace:GetServerTimeNow())
+		end
 		for index, line in item.Lines do
 			local row = rows[index]
 			line.Who.Text = if row then row[1] else ""

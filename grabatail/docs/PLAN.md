@@ -656,3 +656,8 @@ Published as place version 77 after the full suite (same known results as versio
 - `Sim.bonk` and a missed jump could push the grip under zero and show a number like -46,028,028. Both stop at zero now.
 - Rebirth pace not changed. `life.luau`: free player about 13 h to Rebirth 9 and more than 14 h to 10; with strong luck and coin boosts Rebirth 10 comes in 4 to 7 h.
 - Tests: `secret`, `secretlook`.
+
+## Version 49
+- Farthest board is weekly now (`shared/Week`, `profile.Week = { Id, Best }`, store `tails_v1_Week<id>`): a new week starts on Monday 00:00 UTC, the time left is on the board. Only the server writes it, at the end of a ride with the same checked distance as `Best`. The lifetime record (`profile.Best`, store `tails_v1_Best`) is untouched and still written. Luck and Pen boards do not reset.
+- Potion Lab moved from the lawn behind SHOP to its own corner at the east wall, across from the boards: back to the wall, frame in front, two lanterns, sign readable from the street. The hay, oak, bush and flowers there moved aside (`Hub.props`, `Hub.solids`, `hub.py`). At the old spot a meteor could land inside the stand.
+- Tests: `weekly`, `weeklook`, `labspot`.

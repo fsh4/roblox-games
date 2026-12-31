@@ -21,6 +21,7 @@ local Road = require(Shared.Road)
 local Season = require(Shared.Season)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
+local Week = require(Shared.Week)
 local Worlds = require(Shared.Worlds)
 local Badges = require(script.Parent.Badges)
 local Characters = require(script.Parent.Characters)
@@ -397,6 +398,10 @@ local function close(player: Player, profile: Data.Profile, run: Run, quiet: boo
 	if record then
 		profile.Best = math.floor(top)
 	end
+	local now = os.time()
+	if not run.Lead and top > Week.best(profile.Week, now) then
+		profile.Week = { Id = Week.at(now), Best = math.floor(top) }
+	end
 	if run.Lead and top - from >= 100 then
 		profile.Friends += 1
 	end
@@ -427,7 +432,7 @@ local function close(player: Player, profile: Data.Profile, run: Run, quiet: boo
 	Tell.others(player, "Stop", player.UserId)
 	Tell.to(player, "Result", {
 		Top = math.floor(top), Best = profile.Best, Before = bestBefore, Record = record, Coins = coins, New = run.New, Grip = Runs.max(player), Was = before, World = run.World, Seed = if run.Lead then nil else run.Seed, Safe = run.Safe, Catch = if prize then prize[#prize] else nil, List = prize, Crates = profile.Crates,
-		Profile = { Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Tails = profile.Tails, Runs = profile.Runs, Crates = profile.Crates, Max = Runs.max(player) },
+		Profile = { Coins = profile.Coins, Trained = profile.Trained, Best = profile.Best, Week = profile.Week, Tails = profile.Tails, Runs = profile.Runs, Crates = profile.Crates, Max = Runs.max(player) },
 	})
 end
 

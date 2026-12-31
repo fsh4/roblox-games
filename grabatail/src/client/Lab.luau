@@ -12,7 +12,7 @@ local Store = require(script.Parent.Store)
 local Theme = require(script.Parent.UI.Theme)
 
 local Lab = {}
-local FLASK, HUSH = 0.62, 70
+local FLASK, HUSH = 0.62, 110
 local flask: MeshPart?
 local line: TextLabel?
 local clock, puff, turn = 0, 0, 0
@@ -50,7 +50,7 @@ function Lab.start(parent: Folder)
 	body.CanCollide, body.CastShadow = false, true
 	body.Parent = parent
 	flask = Models.take("PotionFlask", parent, FLASK)
-	local gui = Signs.bill(Rules.Site * Vector3.new(0, 18.4, -2), 11, 3.2, 84, parent, nil, 50)
+	local gui = Signs.bill(Rules.Site * Vector3.new(0, 18.4, -2), 11, 3.2, 130, parent, nil, 50)
 	Signs.line(gui, 0, 0.56, Theme.White).Text = "Potion Lab"
 	line = Signs.line(gui, 0.54, 0.44, Theme.Gold)
 end

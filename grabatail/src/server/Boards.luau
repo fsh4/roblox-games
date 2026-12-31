@@ -6,16 +6,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Catch = require(Shared.Catch)
+local Week = require(Shared.Week)
 local Data = require(script.Parent.Data)
 local Tell = require(script.Parent.Tell)
 
 local Boards = {}
+local SHOWN = { "Week", "Luck", "Pen" }
 local latest: { [string]: { any } } = {}
+local shown = Week.at(os.time())
 local names: { [number]: string } = {}
 
 local function store(key: string): OrderedDataStore?
 	local ok, result = pcall(function()
-		return DataStoreService:GetOrderedDataStore(Config.BoardKey .. "_" .. key)
+		return DataStoreService:GetOrderedDataStore(Config.BoardKey .. "_" .. (if key == "Week" then "Week" .. Week.at(os.time()) else key))
 	end)
 	return if ok then result else nil
 end
@@ -41,7 +44,7 @@ local function push(player: Player)
 	if not profile or not Data.live(player) or player.UserId <= 0 or player:GetAttribute("Wiped") then
 		return
 	end
-	local rows: { [string]: number } = { Best = profile.Best, Luck = profile.Luckiest, Pen = Catch.total(profile.Pets) }
+	local rows: { [string]: number } = { Best = profile.Best, Week = Week.best(profile.Week, os.time()), Luck = profile.Luckiest, Pen = Catch.total(profile.Pets) }
 	local id = tostring(player.UserId)
 	task.spawn(function()
 		for key, value in rows do
@@ -56,7 +59,7 @@ local function push(player: Player)
 end
 
 function Boards.forget(id: number)
-	for _, key in { "Best", "Luck", "Pen" } do
+	for _, key in { "Best", "Week", "Luck", "Pen" } do
 		local s = store(key)
 		if s then
 			pcall(function()
@@ -67,7 +70,11 @@ function Boards.forget(id: number)
 end
 
 local function read()
-	for _, key in { "Best", "Luck", "Pen" } do
+	local week = Week.at(os.time())
+	if week ~= shown then
+		shown, latest.Week = week, {}
+	end
+	for _, key in SHOWN do
 		local s = store(key)
 		if s then
 			local ok, pages = pcall(function()

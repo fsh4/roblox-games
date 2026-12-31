@@ -8,8 +8,8 @@ local Potions = {}
 
 Potions.Most, Potions.Need, Potions.Births = 99, 3, 10
 Potions.Every, Potions.Long, Potions.Least = 1800, 180, 400
-Potions.Reach = 12
-Potions.Site = CFrame.new(-88, 0, 57) * CFrame.Angles(0, math.rad(-140), 0)
+Potions.Reach = 21
+Potions.Site = CFrame.new(205.5, 0, 64) * CFrame.Angles(0, math.rad(90), 0)
 
 local function rows(list: { { any } }): { Row }
 	local out = {}

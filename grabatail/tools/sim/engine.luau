@@ -685,6 +685,12 @@ local function storeObject(name)
 		end
 		values[key] = value
 	end
+	function object:RemoveAsync(key)
+		if Engine.StoreDown then
+			error("DataStore down")
+		end
+		values[key] = nil
+	end
 	function object:GetSortedAsync(_, count)
 		if Engine.StoreDown then
 			error("DataStore down")
