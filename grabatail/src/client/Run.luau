@@ -853,13 +853,13 @@ local function step(dt: number)
 			local spot = r:frame(mount.S, mount.U, mount.Y)
 			if wait then
 				local out = math.sign(mount.Lane)
-				if wait == 0 then
+				if wait == 0 and not mount.Doze then
 					Hide.put(mount, spot)
 				end
 				local turned = 1 - math.clamp((wait - 0.12) / 0.4, 0, 1)
 				spot *= CFrame.Angles(0, out * 2.35 * turned * turned * (3 - 2 * turned), 0)
 				beast.Jump = if wait > 0 and wait < 0.42 then math.sin(wait / 0.42 * math.pi) * (2 + beast.Tall * 0.25) else 0
-				beast:face(if wait == 0 then "Idle" elseif wait < 0.42 then "Wake" else "Run")
+				beast:face(if wait == 0 then (if mount.Doze or mount.Nap then "Sleep" else "Idle") elseif wait < 0.42 then "Wake" else "Run")
 			else
 				beast.Jump = 0
 				beast:face(if self:still() then "Idle" elseif mount.Mad then "Mad" else "Run")

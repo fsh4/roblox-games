@@ -10,12 +10,13 @@ type Extra = { Name: string, Scale: number, Part: MeshPart? }
 type Idol = { Model: string, Scale: number, Glow: Color3, Halo: number, Move: string, Extra: { Extra }, Part: MeshPart?, Up: number }
 
 local Idols = {}
-local FAR = 470
+local FAR = 300
+local HUB, ROAD = Vector3.new(-0.02, 0.44, 1).Unit, Vector3.new(-0.42, 0.34, -1).Unit
 local away = CFrame.new(0, -4000, 0)
 local LIST: { [number]: Idol } = {
-	[14] = { Model = "SkyDuo", Scale = 3, Glow = Color3.fromRGB(214, 200, 255), Halo = 420, Move = "Spin", Extra = { { Name = "KoiYin", Scale = 4.6 }, { Name = "KoiYang", Scale = 4.6 } }, Up = 0 },
-	[15] = { Model = "SkyPower", Scale = 2.6, Glow = Color3.fromRGB(255, 196, 84), Halo = 330, Move = "Lift", Extra = {}, Up = 0 },
-	[16] = { Model = "SkyMoon", Scale = 2.9, Glow = Color3.fromRGB(255, 232, 170), Halo = 360, Move = "Rock", Extra = {}, Up = 0 },
+	[14] = { Model = "SkyDuo", Scale = 2.1, Glow = Color3.fromRGB(214, 200, 255), Halo = 290, Move = "Spin", Extra = { { Name = "KoiYin", Scale = 2.4 }, { Name = "KoiYang", Scale = 2.4 } }, Up = 0 },
+	[15] = { Model = "SkyPower", Scale = 2.7, Glow = Color3.fromRGB(255, 196, 84), Halo = 260, Move = "Lift", Extra = {}, Up = 0 },
+	[16] = { Model = "SkyMoon", Scale = 2.5, Glow = Color3.fromRGB(255, 232, 170), Halo = 260, Move = "Rock", Extra = {}, Up = 0 },
 }
 local halo: Cosmos.Panel = nil :: any
 local zeds: { Cosmos.Panel } = {}
@@ -40,16 +41,16 @@ local function put(part: MeshPart, name: string, at: CFrame, scale: number)
 end
 
 local function swim(idol: Idol, face: CFrame, k: number)
-	local reach = 27 * 1.1 * idol.Scale * 1.42
+	local reach = 27 * 1.1 * idol.Scale * 1.25
 	for index, row in idol.Extra do
 		if Low.On and row.Part then
 			Mover.put(row.Part, away)
 		elseif not Low.On then
 			local fish = row.Part or make(row.Name, row.Scale)
 			row.Part = fish
-			local angle = clock * 0.42 + index * math.pi
+			local angle = -clock * 0.42 + index * math.pi
 			local ring = face * CFrame.new(math.cos(angle) * reach, math.sin(angle) * reach, -12)
-			put(fish, row.Name, ring * CFrame.Angles(0, 0, angle) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.Angles(0, math.sin(clock * 3 + index) * 0.16, 0), row.Scale * k)
+			put(fish, row.Name, ring * CFrame.Angles(0, 0, angle) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, math.sin(clock * 3 + index) * 0.16, 0), row.Scale * k)
 		end
 	end
 end
@@ -60,13 +61,14 @@ local function doze(face: CFrame, k: number)
 		zeds[index] = panel
 		local t = (clock * 0.22 + index / 3) % 1
 		local fade = math.min(t * 5, (1 - t) * 2.4, 1) * k
-		Cosmos.show(panel, if fade > 0.02 then face * CFrame.new(-62 - t * 46 - math.sin(t * 7) * 8, -6 + t * 96, -14) * CFrame.Angles(0, 0, math.sin(t * 6) * 0.2) else nil, 18 + t * 22, 1 - fade * 0.9)
+		Cosmos.show(panel, if fade > 0.02 then face * CFrame.new(-44 - t * 34 - math.sin(t * 7) * 6, 2 + t * 74, -14) * CFrame.Angles(0, 0, math.sin(t * 6) * 0.2) else nil, 15 + t * 18, 1 - fade * 0.9)
 	end
 end
 
 function Idols.step(dt: number, kind: number, eye: Vector3, way: Vector3)
 	clock += dt
 	local lit = false
+	way = if way.Z > 0 then HUB else ROAD
 	for index, idol in LIST do
 		local was = idol.Up
 		idol.Up = math.clamp(was + (if index == kind then dt / 1.6 else -dt / 0.9), 0, 1)
@@ -76,7 +78,7 @@ function Idols.step(dt: number, kind: number, eye: Vector3, way: Vector3)
 			local k = 1 - (1 - idol.Up) ^ 3
 			local at = eye + way * FAR + Vector3.new(0, math.sin(clock * 0.8) * 5 - (1 - k) * 160, 0)
 			local face = CFrame.lookAt(at, eye)
-			local turn = if idol.Move == "Spin" then CFrame.Angles(0, 0, clock * 0.3) elseif idol.Move == "Rock" then CFrame.Angles(0, 0, math.sin(clock * 0.9) * 0.07) else CFrame.Angles(0, clock * 0.5, 0) * CFrame.Angles(0, 0, 0.22)
+			local turn = if idol.Move == "Spin" then CFrame.Angles(0, 0, clock * 0.3) elseif idol.Move == "Rock" then CFrame.Angles(0, 0, math.sin(clock * 0.9) * 0.07) else CFrame.Angles(0, math.sin(clock * 0.6) * 0.55, 0) * CFrame.Angles(0, 0, 0.3 + math.sin(clock * 1.7) * 0.06)
 			put(part, idol.Model, face * turn, idol.Scale * k)
 			halo = halo or Cosmos.panel("Burst", Enum.NormalId.Front)
 			Cosmos.show(halo, face * CFrame.new(0, 0, 40) * CFrame.Angles(0, 0, clock * 0.04), idol.Halo * k, 0.4, idol.Glow)

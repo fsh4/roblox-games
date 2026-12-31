@@ -48,7 +48,7 @@ end
 local function call(which, time)
 	local till, id = workspace:GetServerTimeNow() + time, math.floor(workspace:GetServerTimeNow())
 	local line = string.format("0,0,%.2f,0,1", till)
-	for one in string.gmatch(tostring(which), if which >= 10 and which <= 11 then "%d+" else "%d") do
+	for one in string.gmatch(tostring(which), if which >= 10 and which <= 16 then "%d+" else "%d") do
 		if one ~= "0" then
 			line ..= string.format("|%s,0,%.2f,%d,0", one, till, id)
 		end
@@ -114,6 +114,7 @@ local function watch(time, tag)
 		if t > 5 then
 			shot(tag .. "mood")
 			if tag == "l" then
+				shot("lsky", { cf = roblox.CFrame.lookAt(roblox.Vector3.new(0, 30, 60), roblox.Vector3.new(0, 74, 160)) })
 				shot("lwide", { cf = roblox.CFrame.lookAt(roblox.Vector3.new(0, 9, 40), roblox.Vector3.new(30, 26, 140)) })
 			end
 		end

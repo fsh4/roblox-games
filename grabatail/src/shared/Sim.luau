@@ -54,6 +54,7 @@ export type Mount = {
 	Weave: boolean?,
 	Chase: boolean?,
 	Nap: number?,
+	Doze: boolean?,
 	Called: boolean?,
 	Tiny: number?,
 	Line: boolean?,
@@ -262,7 +263,8 @@ local function whim(self: Sim, mount: Mount)
 	end
 	local roll = Random.new(self.Seed * 7 + mount.K * 97):NextNumber()
 	local rare = mount.Info.Rarity >= 4 or mount.Variant > 1
-	if Herd.dozes(mount.K, self.Luck) or roll < (if rare then Config.Wild.Rare elseif mount.Info.Rarity == 3 then Config.Wild.Some else 0) then
+	mount.Doze = if Herd.dozes(mount.K, self.Luck) then true else nil
+	if mount.Doze or roll < (if rare then Config.Wild.Rare elseif mount.Info.Rarity == 3 then Config.Wild.Some else 0) then
 		mount.Wait = 0
 		mount.V = 0
 		mount.U = if mount.Lane > 0 then Config.Half + 1.5 else -Config.Half - 1.5
@@ -1045,7 +1047,7 @@ function Sim.herd(self: Sim, dt: number)
 			other.V = 0
 		elseif other.Wait == 0 then
 			other.V = 0
-			if other.S - self.S < Config.Wild.See then
+			if other.S - self.S < (if other.Doze then Config.Wild.Doze else Config.Wild.See) then
 				other.Wait = dt
 				self:emit("Startle", other)
 			end

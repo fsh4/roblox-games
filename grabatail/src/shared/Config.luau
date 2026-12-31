@@ -30,7 +30,7 @@ return {
 	Leap = { Time = 0.95, Slow = 0.93, Ahead = 19, AlongReach = 9.5, SideReach = 8.5, Perfect = 2.4, Steer = 27, Cool = 0.9, Near = 4, Past = 11, Side = 16, Short = 0.68, Hop = 0.12 },
 	Power = { Gate = 0.25, Ready = 2.5, Hold = 4, Ample = 5.5, Fail = 0.7, Early = 1500, Kind = 1.7, Rest = 2.2, Least = 0.3, Tire = 8, From = 4, Full = 64, Fast = 0.6, Smash = 24 },
 	Swap = { Land = 0.55, Perfect = 0.75, New = 0.72, Hop = 0.22, Lucky = 0.05, Sweet = 0.12, Mercy = 0.35 },
-	Wild = { See = 108, Jump = 0.45, Calm = 2.4, Rare = 0.5, Some = 0.25, Weave = 0.78, Chase = 9 },
+	Wild = { See = 108, Doze = 72, Jump = 0.45, Calm = 2.4, Rare = 0.5, Some = 0.25, Weave = 0.78, Chase = 9 },
 	Kinds = { Short = { Drain = 1.18, Coins = 1.4, Fast = 1 }, Long = { Drain = 0.87, Coins = 1, Fast = 1 }, Fan = { Drain = 0.92, Coins = 1.1, Fast = 0.94 }, Plain = { Drain = 1, Coins = 1, Fast = 1 } } :: { [string]: { Drain: number, Coins: number, Fast: number } },
 	Dust = { After = 6.5, Time = 4, Fast = 0.13 },
 	Current = 11,

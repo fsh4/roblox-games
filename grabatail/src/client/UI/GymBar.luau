@@ -31,7 +31,7 @@ local offer = Kit.button(box, { W = 236, H = 96, Paint = "Lime", Text = "", Text
 		Net.send("Bar")
 	end
 end)
-local crowd = Kit.new("Frame", { Name = "Party", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -8), Size = UDim2.fromOffset(440, 48), BackgroundTransparency = 1, Parent = box })
+local crowd = Kit.new("Frame", { Name = "Party", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 74), Size = UDim2.fromOffset(440, 48), BackgroundTransparency = 1, Parent = box })
 local share = Kit.bar(crowd, 440, 44, UDim2.fromOffset(0, 2), Util.hex("ffb02e"))
 local many = Kit.text(share.Root, { Text = "", Size = 34, Z = 5 })
 Kit.icon(crowd, "EvPower", 84, UDim2.fromOffset(0, 22), nil, 7)
@@ -105,6 +105,7 @@ function GymBar.party(row: { Text: string, Share: number, Full: boolean, Times: 
 	end
 	if crowd.Visible ~= (row ~= nil) then
 		crowd.Visible = row ~= nil
+		plus.Position = UDim2.fromOffset(0, if row then 124 else 74)
 		if row then
 			Kit.pop(crowd, 0.6)
 		end

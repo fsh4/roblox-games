@@ -715,6 +715,7 @@ function Hub.start()
 			Menu.ridden()
 		end
 		Menu.show(state == "Hub" and ready)
+		Invite.step()
 		Goal.show(state == "Hub" and ready)
 		if state == "Hub" and ready then
 			Unlocks.home()

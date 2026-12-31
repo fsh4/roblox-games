@@ -129,8 +129,8 @@ function Wilds.step(self: Sim.Sim, road: Road.Road, dt: number)
 	for _, other in self.Herd do
 		if other.K == self.Luck.Meteor and other.K > 0 and other.S > self.S then
 			glow = road:point(other.S, other.U, 0)
-		elseif other.Nap then
-			sleep = road:point(other.S, other.U, 0)
+		elseif other.Nap or other.Doze then
+			sleep = if other.Nap then road:point(other.S, other.U, 0) else sleep
 			if other.Wait == 0 and other.S - self.S < 320 then
 				zed -= dt
 				if zed <= 0 then
