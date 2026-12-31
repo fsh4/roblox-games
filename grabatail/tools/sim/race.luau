@@ -70,7 +70,7 @@ while now() < space:GetAttribute("RaceGo") + 0.5 do
 end
 for turn = 1, 4 do
 	World.run(1.2)
-	act(a, "RaceTurn", id, turn % 5 + 1, step() + 1)
+	act(a, "RaceTurn", id, if turn % 2 == 0 then 0 else 4, step() + 1)
 end
 World.run(3)
 act(b, "RaceOut")
@@ -118,3 +118,29 @@ check("a new event takes entries", space:GetAttribute("RaceMany") == 1)
 World.leave(a)
 World.run(1)
 check("a player who left is not counted", space:GetAttribute("RaceMany") == 0, space:GetAttribute("RaceMany"))
+do
+	local course = Rules.course(77)
+	local turns = Rules.bot(77, 2, course, 1, 0.7)
+	local whole = Rules.start(2, 1)
+	Rules.run(whole, course, turns, 1500)
+	local seen, safe, live = {}, Rules.start(2, 1), Rules.start(2, 1)
+	local at = 1
+	for now = 1, 1500 do
+		while turns[at] and turns[at].Step + (at * 7) % 13 <= now do
+			local old = turns[at].Step <= live.Step
+			seen[at] = turns[at]
+			if old then
+				if turns[at].Step <= safe.Step then
+					safe = Rules.start(2, 1)
+				end
+				live = table.clone(safe)
+			end
+			at += 1
+		end
+		Rules.run(safe, course, seen, now - 45)
+		Rules.run(live, course, seen, now)
+	end
+	check("late turns end on the same spot everywhere", live.S == whole.S and live.U == whole.U and live.Done == whole.Done, string.format("%.3f %.3f", live.S, whole.S))
+	check("a rider at full skill still needs a fair time", (whole.Done or 0) * Rules.Step > 30, (whole.Done or 0) * Rules.Step)
+end
+Suite.finish()

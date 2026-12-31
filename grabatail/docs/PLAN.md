@@ -598,3 +598,13 @@ Published after the full suite (same known results as version 41), the cloud tes
 - Tests: `race`, `heist`, `worn`, `fair`, 5 more in `hack`. Fairness numbers: `racebal`.
 
 Published as place version 77 after the full suite (same known results as version 42), the cloud test (21 ok, 0 fail) and the approved `Wild` sheet (6 icons). Servers restarted because the event calendar changed.
+
+## Version 44 (not published yet)
+- Pet Race rebuilt. The lanes and the flat road of version 43 are gone. The pet runs in front, the player sits in a red kart tied to its tail.
+- Track: one 3200 stud road, `Data/RaceMap` (centre line, height, gaps) and `Data/RaceLand` (parts, props) written by `tools/vox/track.py` from `tools/vox/trackline.py`. Meadow, canyon, river jump, crystal tunnel, lava spiral with a bridge over the road, big jump, stands and finish. Model `W_Race` (50 parts, 165k triangles) and `P_15` (kart, wheels, items, scenery). Look at it: `python3 track.py shots <out>`.
+- Physics `shared/Race`: 30 steps a second, only plus, minus, times and divide, so server and clients agree. Steering in 5 levels, drift with two charges (0.65 s, 1.5 s), hop, ramps, trick in the air, slime, barrels, arrows, rolling blob.
+- The client only sends its input code (0 to 9) and the step. The server runs the race itself, clamps old steps, refuses early ones, at most 900 changes a race, `RaceFix` at most once a second.
+- Client: `Kart` (body, wheels), `RaceInput` (keys, stick, phone wheel and drift button, own send limit), `RaceRun` (one racer: kart, pet, rider, effects), `RaceTrack` (world), `PetRace` (start, camera, hints, end). Late turns of others are run again from a safe copy 45 steps back.
+- Pick screen: big preview, trick, green "Selected!", check mark and green ring on the card, the others are dimmed.
+- Bots think again every 5 steps (`Race.brain`), skill 0.15 to 0.6. `racebal`: no skill 50 s, middle 42 s, good 38 s, best 36 s.
+- Tests: `race` now prints its result (the end line was missing), late turns, `hack` with 4 more bad messages. `fair phone race` drives a whole race with the bot brain and takes pictures.

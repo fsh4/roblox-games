@@ -29,15 +29,21 @@ end)
 local mid = Kit.group("RaceMid", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.38), 900, 240)
 local big = Kit.text(mid, { Text = "", Size = 170, Box = UDim2.new(1, 0, 0, 180), Z = 8 })
 local small = Kit.text(mid, { Text = "", Size = 50, At = UDim2.fromOffset(0, 172), Box = UDim2.new(1, 0, 0, 60), Z = 8 })
-local touch = Kit.group("RaceTouch", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -30), 10, 10)
-local arrows = {}
-for index, side in { -1, 1 } do
-	local item = Kit.group("Arrow" .. index, Vector2.new(if side < 0 then 0 else 1, 1), UDim2.new(if side < 0 then 0 else 1, -side * 60, 1, -50), 150, 150)
-	Kit.card(item, Theme.White, 75, 6, { Name = "Disc", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.45, ZIndex = 3 })
-	Kit.text(item, { Text = if side < 0 then "<" else ">", Size = 120, At = UDim2.fromOffset(0, -8), Z = 5 })
-	arrows[index] = item
-end
-touch.Visible = false
+local tip = Kit.group("RaceTip", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 122), 900, 60)
+local tipText = Kit.text(tip, { Text = "", Size = 50, Z = 8 })
+local PAD, KNOB = 400, 116
+local wheel = Kit.group("RaceWheel", Vector2.new(0.5, 1), UDim2.new(0.17, 0, 1, -56), PAD, 150)
+Kit.card(wheel, Theme.White, 75, 6, { Name = "Lane", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.6, ZIndex = 3 })
+Kit.text(wheel, { Text = "<", Size = 104, At = UDim2.fromOffset(8, -6), Box = UDim2.fromOffset(110, 150), Z = 4 })
+Kit.text(wheel, { Text = ">", Size = 104, At = UDim2.fromOffset(PAD - 118, -6), Box = UDim2.fromOffset(110, 150), Z = 4 })
+local knob = Kit.card(wheel, Theme.Gold, KNOB / 2, 6, { Name = "Knob", AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(KNOB, KNOB), Position = UDim2.fromScale(0.5, 0.5), ZIndex = 5 })
+Kit.round(Kit.studs(knob, 40, 0.7, 5), KNOB / 2)
+local slide = Kit.group("RaceDrift", Vector2.new(1, 1), UDim2.new(1, -90, 1, -50), 216, 216)
+local disc = Kit.card(slide, Theme.Tail, 108, 7, { Name = "Disc", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), ZIndex = 3 })
+Kit.round(Kit.studs(disc, 40, 0.7, 3), 108)
+local press = Kit.new("UIScale", { Parent = disc })
+Kit.text(slide, { Text = "DRIFT", Size = 58, At = UDim2.fromOffset(0, 58), Box = UDim2.new(1, 0, 0, 60), Z = 6 })
+Kit.text(slide, { Text = "tap to jump", Size = 30, At = UDim2.fromOffset(0, 114), Box = UDim2.new(1, 0, 0, 36), Z = 6 })
 local sheet = Kit.group("RaceEnd", Vector2.new(0.5, 0.5), UDim2.fromScale(0.68, 0.52), 760, 560)
 local paper = Kit.card(sheet, Theme.Sheet, 24, 6, { Name = "Sheet", Size = UDim2.fromScale(1, 1), ZIndex = 3 })
 Kit.round(Kit.studs(paper, 40, 0.86, 3), 24)
@@ -48,7 +54,7 @@ local gift = Kit.text(sheet, { Text = "", Size = 44, Color = Theme.Clover, At = 
 local bar = Kit.bar(sheet, 640, 54, UDim2.new(0, 60, 1, -112), Theme.Gold)
 local points = Kit.text(bar.Root, { Text = "", Size = 36, Z = 6 })
 Kit.icon(sheet, "EggGolden", 96, UDim2.new(0, 704, 1, -88), nil, 8)
-local groups: { any } = { top, spot, quit, mid, arrows[1], arrows[2], sheet }
+local groups: { any } = { top, spot, quit, mid, tip, wheel, slide, sheet }
 local heads: { [number]: ImageLabel } = {}
 for _, item in groups do
 	item.Visible = false
@@ -60,13 +66,13 @@ function RaceBar.show(rows: { Race.Row }?)
 		item.Visible = on and item ~= sheet
 	end
 	if not UserInputService.TouchEnabled then
-		arrows[1].Visible, arrows[2].Visible = false, false
+		wheel.Visible, slide.Visible = false, false
 	end
 	for _, item in heads do
 		item:Destroy()
 	end
 	table.clear(heads)
-	big.Text, small.Text, place.Text = "", "", ""
+	big.Text, small.Text, place.Text, tipText.Text = "", "", "", ""
 	for _, row in rows or {} do
 		local mine = row.Id == Players.LocalPlayer.UserId
 		heads[row.Seat] = Kit.icon(top, Icons.animal(row.Name, row.Variant), if mine then 96 else 66, UDim2.fromOffset(0, 50), nil, if mine then 9 else 5)
@@ -77,6 +83,30 @@ function RaceBar.far(seat: number, share: number)
 	local item = heads[seat]
 	if item then
 		item.Position = UDim2.fromOffset(math.clamp(share, 0, 1) * WIDE, 50)
+	end
+end
+
+function RaceBar.pad(x: number, held: boolean, way: number)
+	if wheel.Visible then
+		knob.Position = UDim2.new(0.5, x * (PAD - KNOB) * 0.46, 0.5, 0)
+		knob.BackgroundColor3 = if way ~= 0 then Theme.Cash else Theme.Gold
+		press.Scale = if held then 0.88 else 1
+		disc.BackgroundColor3 = if held then Theme.Gold else Theme.Tail
+	end
+end
+
+function RaceBar.rest()
+	wheel.Visible, slide.Visible = false, false
+	RaceBar.hint("")
+end
+
+function RaceBar.hint(text: string, color: string?)
+	if tipText.Text ~= text then
+		tipText.Text = text
+		tipText.TextColor3 = Util.hex(color or "ffffff")
+		if text ~= "" then
+			Kit.pop(tipText, 0.6, 0.2)
+		end
 	end
 end
 
@@ -118,7 +148,7 @@ function RaceBar.finish(rows: { Race.Row }, order: { number }, paid: boolean, to
 	end
 	local prize = Race.prize(mine)
 	head.Text = if mine == 1 then "You won!" else PLACES[mine] .. " place!"
-	gift.Text = if paid then string.format("2x %s %d min%s", prize.Boost, prize.Minutes, if prize.Egg then " + an egg!" else "") else "Change lanes a few times to earn a prize"
+	gift.Text = if paid then string.format("2x %s %d min%s", prize.Boost, prize.Minutes, if prize.Egg then " + an egg!" else "") else "Steer your kart to earn a prize"
 	local into = total % Race.Track
 	bar.Set(math.max(if egg then 1 else into / Race.Track, 0.03))
 	points.Text = if egg then "Race egg!" elseif paid then string.format("+%d  (%d of %d points)", prize.Points, into, Race.Track) else string.format("%d of %d points", into, Race.Track)

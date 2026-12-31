@@ -487,6 +487,76 @@ return {
 		},
 	},
 	Props = {
+		RaceGoo = {
+			size = Vector3.new(7.5, 1, 6),
+			centre = Vector3.new(0.25, 0.5, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RacePad = {
+			size = Vector3.new(8, 0.5, 8),
+			centre = Vector3.new(0, 0.25, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RaceBlock = {
+			size = Vector3.new(6.4, 3.2, 3.2),
+			centre = Vector3.new(0, 1.6, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RaceRamp = {
+			size = Vector3.new(12, 3, 12),
+			centre = Vector3.new(0, 1.5, 6),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RaceArrowL = {
+			size = Vector3.new(9.8, 9.1, 1.4),
+			centre = Vector3.new(0, 4.55, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RaceArrowR = {
+			size = Vector3.new(9.8, 9.1, 1.4),
+			centre = Vector3.new(0, 4.55, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RaceStand = {
+			size = Vector3.new(32, 24, 17.6),
+			centre = Vector3.new(0, 12, 1.6),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RaceFinish = {
+			size = Vector3.new(52.8, 31.2, 6.4),
+			centre = Vector3.new(0, 15.6, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RaceStart = {
+			size = Vector3.new(52.8, 31.2, 6.4),
+			centre = Vector3.new(0, 15.6, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		RaceKart_WheelBL = {
+			size = Vector3.new(1.2, 2.1, 2.4),
+			centre = Vector3.new(-0.06, 0, 0.06),
+			pivot = Vector3.new(-2.64, 1.05, 2.64),
+		},
+		RaceKart_WheelBR = {
+			size = Vector3.new(1.2, 2.1, 2.4),
+			centre = Vector3.new(0.06, 0, 0.06),
+			pivot = Vector3.new(2.64, 1.05, 2.64),
+		},
+		RaceKart_WheelFL = {
+			size = Vector3.new(0.9, 1.8, 2.1),
+			centre = Vector3.new(0.03, 0.03, 0.03),
+			pivot = Vector3.new(-2.58, 0.87, -2.58),
+		},
+		RaceKart_WheelFR = {
+			size = Vector3.new(0.9, 1.8, 2.1),
+			centre = Vector3.new(-0.03, 0.03, 0.03),
+			pivot = Vector3.new(2.58, 0.87, -2.58),
+		},
+		RaceKart = {
+			size = Vector3.new(6, 3.6, 9),
+			centre = Vector3.new(0, 2.4, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
 		Oak = {
 			size = Vector3.new(26.25, 28.75, 22.5),
 			centre = Vector3.new(-0.625, 14.375, 1.25),

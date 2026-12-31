@@ -46,6 +46,7 @@ function Buddy.new(who: number, parent: Instance)
 		Core = away,
 		Shade = Shade.new(2.6, 2.6, folder),
 		Kind = "",
+		Seated = false,
 		Now = nil :: Mini.Pose?,
 		From = nil :: Mini.Pose?,
 		Since = 0,
@@ -85,7 +86,9 @@ function Buddy.step(self: Buddy, feet: CFrame, kind: string, dt: number, speed: 
 			part.LocalTransparencyModifier = hazy
 		end
 	end
-	Shade.put(self.Shade, Vector3.new(feet.X, 0, feet.Z), 0, math.max(feet.Y, 0))
+	if not self.Seated then
+		Shade.put(self.Shade, Vector3.new(feet.X, 0, feet.Z), 0, math.max(feet.Y, 0))
+	end
 	for name, at in Mini.place(feet, pose) do
 		Mover.put(self.Parts[name], at * self.Fit[name])
 	end

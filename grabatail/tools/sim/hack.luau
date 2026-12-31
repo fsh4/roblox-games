@@ -301,6 +301,10 @@ do
 		send(a, "RaceTurn", id, 99, step + 1)
 		send(a, "RaceTurn", id, 1, -step)
 		send(a, "RaceTurn", id, 0 / 0, 0 / 0)
+		send(a, "RaceTurn", id, -1, step + 1)
+		send(a, "RaceTurn", id, 10, step + 1)
+		send(a, "RaceTurn", id, 2.5, step + 1)
+		send(a, "RaceTurn", id, "4", {})
 		World.run(0.02)
 	end
 	limit = 0

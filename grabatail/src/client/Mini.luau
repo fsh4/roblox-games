@@ -68,6 +68,30 @@ function poses.Sit(t: number, _: number): Pose
 	}
 end
 
+function poses.Drive(t: number, way: number): Pose
+	local shake = sin(t * 19) * 0.02
+	return {
+		Body = CFrame.new(0, 2 * BRICK + abs(shake), 0) * A(0.1, 0, -way * 0.14),
+		Head = A(-0.04, -way * 0.3, -way * 0.08),
+		ArmR = A(1.3 - way * 0.3 + shake, 0, -0.16),
+		ArmL = A(1.3 + way * 0.3 - shake, 0, 0.16),
+		LegR = A(1.5, -0.16, 0),
+		LegL = A(1.5, 0.16, 0),
+	}
+end
+
+function poses.Cheer(t: number, _: number): Pose
+	local k = t * 8
+	return {
+		Body = CFrame.new(0, 2 * BRICK + abs(sin(k)) * 0.25, 0) * A(0, 0, sin(k * 0.5) * 0.08),
+		Head = A(0.14, 0, sin(k * 0.5) * 0.12),
+		ArmR = A(2.9, 0, 0.25 + sin(k * 2) * 0.35),
+		ArmL = A(2.9, 0, -0.25 + sin(k * 2) * 0.35),
+		LegR = A(1.5, -0.24, 0),
+		LegL = A(1.5, 0.24, 0),
+	}
+end
+
 function poses.Wave(t: number, _: number): Pose
 	local k = t * 8
 	local jump = abs(sin(k * 0.5))

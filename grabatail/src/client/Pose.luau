@@ -156,6 +156,18 @@ function Pose.sit(t: number): Pose
 	)
 end
 
+function Pose.drive(t: number, way: number): Pose
+	local shake = sin(t * 23) * 0.02
+	return make(
+		A(-0.06, 0, -way * 0.12),
+		A(0.04 + shake, -way * 0.3, 0),
+		{ Swing = 0.92 - way * 0.16, Out = -0.12, Bend = 0.62 + shake },
+		{ Swing = 0.92 + way * 0.16, Out = -0.12, Bend = 0.62 - shake },
+		{ Swing = 1.5, Out = -0.06, Knee = 0.3, Toe = 0.1 },
+		{ Swing = 1.5, Out = -0.06, Knee = 0.3, Toe = 0.1 }
+	)
+end
+
 function Pose.eager(t: number): Pose
 	local b = sin(t * 9)
 	return make(

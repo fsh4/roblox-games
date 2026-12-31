@@ -27,6 +27,14 @@ for _, player in list do
 	World.client(player)
 end
 World.run(4)
+local function within(player, fn)
+	World.within(World.Clients[player], fn)
+end
+if part == "race" then
+	within(list[2], function()
+		World.module(World.Clients[list[2]], "PetRace").step = function() end
+	end)
+end
 local at = space:GetServerTimeNow()
 local kind = if part == "race" then 12 else 13
 space:SetAttribute("EventCalls", string.format("0,0,%.2f,0,1|%d,0,%.2f,%d,0", at + 9000, kind, at + 400, math.floor(at) + 1))
@@ -34,9 +42,6 @@ World.run(4)
 local tag = part .. (if phone then "_ph_" else "_pc_")
 local function snap(name, extra)
 	World.snapshot(tag .. name, p, extra or { keep = true })
-end
-local function within(player, fn)
-	World.within(World.Clients[player], fn)
 end
 local function send(player, ...)
 	local args = { ... }
@@ -51,7 +56,12 @@ if part == "race" then
 	within(p, function()
 		World.module(World.Clients[p], "UI.RacePick").open(2)
 	end)
-	World.run(1)
+	World.run(0.6)
+	snap("pick0")
+	within(p, function()
+		World.module(World.Clients[p], "UI.RacePick").open(1)
+	end)
+	World.run(0.6)
 	snap("pick")
 	while not p:GetAttribute("Racing") do
 		World.run(0.2)
@@ -62,19 +72,33 @@ if part == "race" then
 	while space:GetServerTimeNow() < go + 1 do
 		World.run(0.1)
 	end
-	local lane = 1
-	for shot = 1, 6 do
-		World.run(3.4)
-		lane = lane % 5 + 1
-		send(p, "RaceTurn", id, lane, math.floor((space:GetServerTimeNow() - go) * 30) + 1)
-		World.run(0.5)
+	local Rules = World.shared and World.shared("Race")
+	within(p, function()
+		Rules = require("./engine").require(World.game:GetService("ReplicatedStorage").Shared.Race)
+		local item = World.module(World.Clients[p], "RaceInput")
+		local seat = p:GetAttribute("Racing")
+		local think = Rules.brain(5, seat, 0.85)
+		local race = World.module(World.Clients[p], "PetRace")
+		local code, last = 2, 0
+		item.step = function()
+			local mine = race.mine()
+			if mine and mine.Racer.Step >= last + 5 then
+				last = mine.Racer.Step
+				code = think(mine.Racer, mine.Course)
+			end
+			item.Way, item.Held, item.Thumb = code % 5 - 2, code >= 5, (code % 5 - 2) / 2
+			return code
+		end
+	end)
+	for shot = 1, 15 do
+		World.run(2.4)
 		snap("run" .. shot)
 	end
 	local spent = 0
 	while p:GetAttribute("Racing") and spent < 45 do
 		World.run(0.5)
 		spent += 0.5
-		if spent >= 26 and spent % 2 == 0 then
+		if spent % 1.5 == 0 then
 			snap("late" .. spent)
 		end
 	end

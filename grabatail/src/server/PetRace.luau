@@ -14,7 +14,7 @@ local Perks = require(script.Parent.Perks)
 local Tell = require(script.Parent.Tell)
 
 type Item = { Player: Player, Entry: { Name: string, Variant: number, At: number } }
-type Rider = { Player: Player?, Name: string, Variant: number, Seat: number, Trait: number, Racer: Race.Racer, Turns: { Race.Turn }, Root: BasePart?, Moved: number }
+type Rider = { Player: Player?, Name: string, Variant: number, Seat: number, Trait: number, Racer: Race.Racer, Turns: { Race.Turn }, Root: BasePart?, Moved: number, Fixed: number }
 type Event = { Id: string, Seed: number, Go: number, Open: boolean, Entries: { [Player]: { Name: string, Variant: number, At: number } }, Riders: { Rider }, Course: Race.Course }
 
 local PetRace = {}
@@ -61,6 +61,14 @@ local function loose(player: Player, root: BasePart?)
 	player:SetAttribute("Racing", nil)
 	if root and root.Parent and not player:GetAttribute("Running") then
 		root.Anchored = false
+	end
+end
+
+local function tell(event: Event, ...: any)
+	for _, item in event.Riders do
+		if item.Player and item.Player.Parent == Players then
+			Tell.to(item.Player, ...)
+		end
 	end
 end
 
@@ -123,26 +131,27 @@ local function out(player: Player)
 	if mine then
 		mine.Player = nil
 		loose(player, mine.Root)
-		Tell.all("RaceGone", event.Id, mine.Seat)
+		tell(event, "RaceGone", event.Id, mine.Seat)
 	end
 end
 
-local function turn(player: Player, id: any, lane: any, step: any)
+local function turn(player: Player, id: any, code: any, step: any)
 	local event = active
 	local mine = if event then rider(event, player) else nil
 	if not event or event.Open or id ~= event.Id or not mine or mine.Racer.Done then
 		return
 	end
 	local at = stepOf(event)
-	if at < 0 or #mine.Turns > 400 then
+	if at < 0 or #mine.Turns >= Race.Most then
 		return
 	end
-	local fixed = Race.accept(mine.Turns, mine.Racer.Lane, lane, step, at, mine.Racer.Step + 1)
+	local fixed = Race.accept(mine.Turns, code, step, at, mine.Racer.Step + 1)
 	if fixed then
 		table.insert(mine.Turns, fixed)
 		mine.Moved += 1
-		Tell.all("RaceTurn", event.Id, mine.Seat, #mine.Turns, fixed.Lane, fixed.Step)
-	else
+		tell(event, "RaceTurn", event.Id, mine.Seat, #mine.Turns, fixed.Code, fixed.Step)
+	elseif os.clock() - mine.Fixed > 1 then
+		mine.Fixed = os.clock()
 		Tell.to(player, "RaceFix", event.Id, mine.Seat, mine.Turns)
 	end
 end
@@ -161,7 +170,7 @@ local function grid(event: Event): boolean
 	local function add(player: Player?, name: string, variant: number, root: BasePart?)
 		seat += 1
 		local trait = Race.trait(name)
-		event.Riders[seat] = { Player = player, Name = name, Variant = variant, Seat = seat, Trait = trait, Racer = Race.start(seat, trait), Turns = {}, Root = root, Moved = 0 }
+		event.Riders[seat] = { Player = player, Name = name, Variant = variant, Seat = seat, Trait = trait, Racer = Race.start(seat, trait), Turns = {}, Root = root, Moved = 0, Fixed = 0 }
 	end
 	for _, item in list do
 		local player = item.Player
@@ -191,7 +200,7 @@ local function grid(event: Event): boolean
 	end
 	event.Go = now() + Race.Ready
 	workspace:SetAttribute("RaceGo", event.Go)
-	Tell.all("RaceGrid", event.Id, event.Seed, event.Go, rows)
+	tell(event, "RaceGrid", event.Id, event.Seed, event.Go, rows)
 	return true
 end
 

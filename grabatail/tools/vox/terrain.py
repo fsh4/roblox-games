@@ -72,7 +72,7 @@ class Field:
         return int(self.H[i, k])
 
     def mesh(self, name, sides, tile=8.0, edges=True, rim=(0, 0, 0, 0)):
-        """sides: list of palettes; palette(i, k, y0) -> packed colour of the 2-stud high side brick. rim: skip border walls (x-,x+,z-,z+)"""
+        """sides: list of palettes; palette(i, k, y0) -> packed colour of the 2-stud high side brick. rim: skip border walls (x-,x+,z-,z+), or the heights behind them"""
         H, T = self.H, self.top
         out = []
         nx, nz = H.shape
@@ -96,21 +96,21 @@ class Field:
             if ax == 0:
                 if sg > 0:
                     nb[:-1] = H[1:]
-                    if rim[1]:
-                        nb[-1] = H[-1]
+                    if not isinstance(rim[1], int) or rim[1]:
+                        nb[-1] = H[-1] if isinstance(rim[1], int) else rim[1]
                 else:
                     nb[1:] = H[:-1]
-                    if rim[0]:
-                        nb[0] = H[0]
+                    if not isinstance(rim[0], int) or rim[0]:
+                        nb[0] = H[0] if isinstance(rim[0], int) else rim[0]
             else:
                 if sg > 0:
                     nb[:, :-1] = H[:, 1:]
-                    if rim[3]:
-                        nb[:, -1] = H[:, -1]
+                    if not isinstance(rim[3], int) or rim[3]:
+                        nb[:, -1] = H[:, -1] if isinstance(rim[3], int) else rim[3]
                 else:
                     nb[:, 1:] = H[:, :-1]
-                    if rim[2]:
-                        nb[:, 0] = H[:, 0]
+                    if not isinstance(rim[2], int) or rim[2]:
+                        nb[:, 0] = H[:, 0] if isinstance(rim[2], int) else rim[2]
             lines = range(nx) if ax == 0 else range(nz)
             for a in lines:
                 h1 = H[a] if ax == 0 else H[:, a]
