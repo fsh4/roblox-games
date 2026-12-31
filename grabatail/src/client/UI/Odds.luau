@@ -70,12 +70,6 @@ local function times(): number
 	return (me:GetAttribute("LuckX") :: any) or 1
 end
 
-local function cube(): number
-	local profile = Store.Profile
-	local glove = Gloves.ByName[profile.Glove]
-	return Curio.luck((if profile.Passes.Luck then 2 else 1) * times(), if glove then glove.Luck else 0)
-end
-
 local function luck(): number
 	local profile = Store.Profile
 	local glove = Gloves.ByName[profile.Glove]
@@ -93,7 +87,7 @@ local function block(kind: string, world: number, value: number): { [number]: nu
 end
 
 local function fill()
-	local value = if not mine then 1 elseif blocks then cube() else luck()
+	local value = if mine then luck() else 1
 	local world = Worlds.at(Store.Profile.Best or 0)
 	local skins = if blocks then block("Skin", world, value) else Catch.chances(true, value, world)
 	local bodies = if blocks then block("Size", world, value) else Catch.chances(false, value, world)
@@ -119,9 +113,9 @@ local function fill()
 	end
 	toggle.Say(if mine then "My luck" else "Base luck")
 	toggle.Paint(if mine then "Lime" else "Grey")
-	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. (if blocks then " on Curiosity Blocks" else " before a ride starts") elseif blocks then "A Curiosity Block rolls one look or one size" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
+	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. " before a ride starts" elseif blocks then "A Curiosity Block rolls one look or one size" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
 	foot.Text ..= ". Numbers are rounded."
-	tip.Text = if blocks then "Your pass, gloves, album and boosts all count. The rarest looks have a top limit." else "Far zones hold rarer looks. Long rides, perfect leaps, gloves and friends add luck."
+	tip.Text = if blocks then "Blocks use the luck you see on the ride. Rarer pets add up to x2.5. The rarest looks have a top limit." else "Far zones hold rarer looks. Long rides, perfect leaps, gloves and friends add luck."
 end
 
 source = Kit.button(body, { W = 290, H = 82, Paint = "Purple", Text = "Crates", TextSize = 48, At = UDim2.new(1, -316, 1, 0), Anchor = Vector2.new(1, 1), Name = "Source" }, function()

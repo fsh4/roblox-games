@@ -18,7 +18,7 @@ local Curio = {
 
 local SCALE = { 1, 1.4, 1.85, 2.4, 3.1 }
 local TALL, LONG = 19, 30
-local GLOVE = 0.5
+local CHARM = { 1, 1.1, 1.2, 1.35, 1.5, 1.75, 2, 2.5 }
 
 Curio.Rows = {
 	Size = {
@@ -38,8 +38,12 @@ Curio.Rows = {
 	},
 } :: { [string]: { Row } }
 
-function Curio.luck(boost: number, glove: number): number
-	return math.max(boost, 1) * (1 + glove * GLOVE)
+function Curio.charm(name: string): number
+	return CHARM[Animals.ByName[name].Rarity]
+end
+
+function Curio.luck(ride: number, name: string): number
+	return math.max(ride, 1) * Curio.charm(name)
 end
 
 local function lift(base: number, cap: number, luck: number): number

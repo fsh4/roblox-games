@@ -575,7 +575,9 @@ local function handle(self: Sim.Sim, event: { any })
 	end
 end
 
-local size = 5
+local FLAT = Vector3.new(1, 0, 1)
+local size, lift = 5, 0
+local OVER, RISE, ROOM = 62, 24, 4
 local function lead(dt: number): (Vector3, Vector3, number)
 	local self = sim :: Sim.Sim
 	local r = getRoad()
@@ -587,9 +589,18 @@ local function lead(dt: number): (Vector3, Vector3, number)
 	local u = if mount then self.U * 0.45 + mount.U * 0.4 else self.U * 0.85
 	local gap = ahead - self.S
 	local giant = if mount then math.max(tall * (1 - 1 / mount.Scale), math.min(tall - 10, 16) * 0.75) else 0
-	local high = 9.6 + tall * 0.5 + gap * 0.08 + giant * 0.8
+	local high = 11.2 + tall * 0.5 + gap * 0.08 + giant * 0.8
 	local eye = r:point(self.S - 18.4 - big * 0.42 - gap * 0.2 - giant * 0.5, u * 0.86, high + self.Y * 0.45)
 	local aim = r:point(ahead + 7.5 + big * 0.2 + giant * 0.6, u * 0.74, 0.7 + tall * 0.24 + self.Y * 0.4)
+	local need = 0
+	if mount then
+		local head = r:point(ahead + math.max(mount.Front, 0), u, tall + 1)
+		local seen = r:point(ahead + OVER + tall * ROOM, u, 0)
+		local back = (head - eye) * FLAT
+		need = head.Y + (head.Y - seen.Y) * back.Magnitude / math.max(((seen - head) * FLAT).Magnitude, 1) - eye.Y
+	end
+	lift = Util.approach(lift, math.clamp(need, 0, RISE), 2.2, dt)
+	eye += Vector3.new(0, lift, 0)
 	local fov = 65 + math.clamp(self.VS / 100, 0, 1) * 6 + (if Dive.On then -13 elseif self.Phase == "Leap" then 6 elseif self.Boost > 0 then 5 + self.Power * 9 else 0)
 	return eye, Dive.look(aim, herd), fov
 end

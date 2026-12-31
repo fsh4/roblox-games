@@ -525,10 +525,15 @@ function Runs.show(player: Player)
 	end
 end
 
+local function fortune(player: Player, run: Run, name: string): number
+	local metres = math.max(math.min(run.Top, limit(run)) - run.Start, 0)
+	return Curio.luck(Catch.luck(Runs.count(player, metres, math.min(run.Perfects, run.Grabs), run.Luck.Stampede == true, false, run.Glove)), name)
+end
+
 local function dance(player: Player, profile: Data.Profile, run: Run, world: number)
 	run.Danced = true
 	local log = run.Held
-	local value = Curio.roll(dice, "Skin", world, Curio.luck(run.Luck.Boost, Gloves.ByName[run.Glove].Luck))
+	local value = Curio.roll(dice, "Skin", world, fortune(player, run, log.Name))
 	local size, variant = Curio.apply("Skin", value, log.Size or 1, log.Variant)
 	log.Skin = log.Skin or log.Variant
 	log.Variant, log.Sure = variant, true
@@ -652,7 +657,7 @@ function Runs.start()
 			if item.Key == key and item.Kind == "Cube" and item.S > run.Start and item.S < limit(run) and math.abs(item.S - run.S) < Curio.Reach then
 				run.Cubes[key] = true
 				local kind = if item.Name == "CubeSize" then "Size" else "Skin"
-				local value = Curio.roll(dice, kind, Worlds.at(item.S), Curio.luck(run.Luck.Boost, Gloves.ByName[run.Glove].Luck))
+				local value = Curio.roll(dice, kind, Worlds.at(item.S), fortune(player, run, log.Name))
 				local was, skin = log.Size or 1, log.Variant
 				local size, variant = Curio.apply(kind, value, was, skin)
 				log.Skin = log.Skin or skin

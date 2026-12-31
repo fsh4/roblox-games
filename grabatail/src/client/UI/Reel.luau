@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Curio = require(Shared.Curio)
 local Util = require(Shared.Util)
+local Cards = require(script.Parent.Cards)
 local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
@@ -36,6 +37,7 @@ local mark = Kit.new("Frame", { Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.
 Kit.round(mark, 20)
 local rim = Kit.stroke(mark, 8, Theme.Gold, true)
 local mine = Kit.text(group, { Text = "", Size = 38, Color = Theme.Clover, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(18, HIGH - 14), Box = UDim2.fromOffset(240, 42), Z = 10 })
+local pet = Kit.text(group, { Text = "", Size = 34, X = Enum.TextXAlignment.Right, At = UDim2.new(1, -378, 0, HIGH - 13), Box = UDim2.fromOffset(360, 42), Z = 10 })
 local light = Kit.new("Frame", { Name = "Light", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.White, BackgroundTransparency = 1, ZIndex = 8, Parent = mark })
 Kit.round(light, 18)
 
@@ -108,6 +110,10 @@ function Reel.spin(kind: string, animal: string, variant: number, rows: { Curio.
 	light.BackgroundTransparency = 1
 	mine.Text = "Luck x" .. string.format(if luck < 10 then "%.1f" else "%.0f", luck)
 	mine.Visible = luck > 1.04
+	local charm, rank = Curio.charm(animal), Cards.rank(animal)
+	pet.Text = rank.Name .. " pet x" .. string.format("%.3g", charm)
+	pet.TextColor3 = Util.hex(rank.Top)
+	pet.Visible = charm > 1
 	mark.Size = UDim2.fromOffset(TILE + 6, HIGH + 12)
 	group.Position = UDim2.new(0.5, 0, 0, 6 + 156 * Kit.size("Hud"))
 	group.Visible = true
