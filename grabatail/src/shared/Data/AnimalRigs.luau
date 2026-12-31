@@ -6690,4 +6690,61 @@ return {
 			TailPivot = Vector3.new(0, 10.75, 5),
 		},
 	},
+	Mystery = {
+		brick = 0.5,
+		parts = {
+			Body = {
+				size = Vector3.new(18, 20, 16.5),
+				centre = Vector3.new(0, 1, 0.75),
+				pivot = Vector3.new(0, 14.5, 0),
+				parent = nil,
+				tris = 9786,
+			},
+			Head = {
+				size = Vector3.new(12, 12, 3),
+				centre = Vector3.new(0.03, 0.03, -6.44),
+				pivot = Vector3.new(0, 14.5, 0),
+				parent = "Body",
+				tris = 1344,
+			},
+			Iris = {
+				size = Vector3.new(10, 10, 16),
+				centre = Vector3.new(0, 0, 0),
+				pivot = Vector3.new(0, 14.5, 0),
+				parent = "Head",
+				tris = 2928,
+			},
+			EyesOpen = {
+				size = Vector3.new(6, 6, 2.5),
+				centre = Vector3.new(0, 0, -7.75),
+				pivot = Vector3.new(0, 14.5, 0),
+				parent = "Head",
+				tris = 168,
+			},
+			EyesMad = {
+				size = Vector3.new(6, 6, 2.5),
+				centre = Vector3.new(0, 0, -7.75),
+				pivot = Vector3.new(0, 14.5, 0),
+				parent = "Head",
+				tris = 148,
+			},
+			EyesShut = {
+				size = Vector3.new(15, 15, 4),
+				centre = Vector3.new(0, 0, -7.5),
+				pivot = Vector3.new(0, 14.5, 0),
+				parent = "Head",
+				tris = 3588,
+			},
+			Tail = {
+				size = Vector3.new(4, 7.5, 13),
+				centre = Vector3.new(0, 1.25, 5.5),
+				pivot = Vector3.new(0, 0, 0),
+				parent = nil,
+				tris = 1150,
+			},
+		},
+		marks = {
+			TailPivot = Vector3.new(0, 14.5, 8.5),
+		},
+	},
 } :: { [string]: any }

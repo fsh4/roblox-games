@@ -12,7 +12,7 @@ local list: { Rank } = {
 	{ Name = "Eternal", Weight = 0, Pay = 800, Top = "fff3c4", Low = "ff7a3c", Dark = "5a1230" },
 }
 
-local Rarity = { List = list, Index = {} :: { [string]: number } }
+local Rarity = { List = list, Hidden = { Name = "???", Weight = 0, Pay = 1, Top = "ffb3f2", Low = "6a35d9", Dark = "1f1038" } :: Rank, Index = {} :: { [string]: number } }
 for index, rank in list do
 	Rarity.Index[rank.Name] = index
 end

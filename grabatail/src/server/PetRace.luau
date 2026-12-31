@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
 local EggRules = require(Shared.Eggs)
 local Intro = require(Shared.Intro)
@@ -90,7 +91,7 @@ local function enter(player: Player, id: any, pet: any)
 	if pet ~= 0 then
 		local found: Catch.Pet?
 		for _, item in profile.Pets do
-			if item.Id == pet then
+			if item.Id == pet and not Animals.hidden(item.Name) then
 				found = item
 				break
 			end

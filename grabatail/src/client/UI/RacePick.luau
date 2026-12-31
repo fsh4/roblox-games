@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
+local Layout = require(Shared.Pens)
 local Race = require(Shared.Race)
 local Util = require(Shared.Util)
 local Audio = require(script.Parent.Parent.Sound)
@@ -103,7 +104,7 @@ end
 
 function RacePick.best(): number
 	local best, id = -1, 0
-	for _, pet in if Store.Profile then Store.Profile.Pets else {} do
+	for _, pet in if Store.Profile then Layout.known(Store.Profile.Pets) else {} do
 		local value = Catch.income(pet)
 		if value > best and Animals.ByName[pet.Name] then
 			best, id = value, pet.Id
@@ -115,7 +116,7 @@ end
 function RacePick.open(id: number)
 	Kit.clear(field)
 	table.clear(cells)
-	local pets, seen, order = table.clone(Store.Profile.Pets), {} :: { [string]: boolean }, 0
+	local pets, seen, order = Layout.known(Store.Profile.Pets), {} :: { [string]: boolean }, 0
 	table.sort(pets, function(a, b)
 		if (a.Id == id) ~= (b.Id == id) then
 			return a.Id == id

@@ -37,7 +37,7 @@ local function sheet(side: Instance, pet: Catch.Pet, price: boolean): Frame
 	local label = Cards.title(card, pet, if long then 42 else math.min(54, 640 / #title), UDim2.fromOffset(6, 232), UDim2.new(1, -12, 0, if long then 88 else 56), nil, 5)
 	label.TextWrapped = long
 	local y = if long then 322 else 292
-	Kit.text(card, { Text = Cards.odds(pet.Odds), Size = 40, At = UDim2.fromOffset(6, y), Box = UDim2.new(1, -12, 0, 42), Z = 5 })
+	Kit.text(card, { Text = Cards.chance(pet), Size = 40, At = UDim2.fromOffset(6, y), Box = UDim2.new(1, -12, 0, 42), Z = 5 })
 	Kit.text(card, { Text = if price then Util.short(Catch.price(pet)) else Cards.rate(Catch.income(pet)), Size = 60, Color = if price then Theme.Gold else Theme.Cash, At = UDim2.fromOffset(6, y + 40), Box = UDim2.new(1, -12, 0, 62), Z = 5 })
 	return card
 end
@@ -49,8 +49,8 @@ function PetSide.show(side: Instance, pet: Catch.Pet?, profile: any, sure: boole
 		return
 	end
 	local card = sheet(side, pet, false)
-	local pour = acts.Potion
-	if pour then
+	local pour, secret = acts.Potion, Animals.hidden(pet.Name)
+	if pour and not secret then
 		Kit.button(card, { W = 78, H = 78, Paint = "Purple", Icon = "PotionMutation", IconSize = 66, IconAt = UDim2.fromOffset(39, 35), At = UDim2.new(1, -90, 0, 12), Name = "Potion", Z = 7 }, function()
 			pour(pet)
 		end)
@@ -58,7 +58,7 @@ function PetSide.show(side: Instance, pet: Catch.Pet?, profile: any, sure: boole
 	local next = Fuse.next(pet.Variant)
 	local mates = #Fuse.mates(profile.Pets, pet)
 	local able = mates >= Fuse.Need
-	Kit.button(card, { W = 332, H = 76, Paint = if able then "Yellow" else "Grey", Text = if not next then "Best skin!" elseif able then "Mix 3 pets" else "Mix " .. mates .. "/" .. Fuse.Need, TextSize = 46, Icon = "CrateMix", IconSize = 92, IconAt = UDim2.fromOffset(46, 34), TextAt = UDim2.fromOffset(84, -1), TextBox = UDim2.new(1, -96, 1, 0), At = UDim2.new(0.5, 0, 1, -110), Anchor = Vector2.new(0.5, 1), Name = "Mix" }, function()
+	local _ = not secret and Kit.button(card, { W = 332, H = 76, Paint = if able then "Yellow" else "Grey", Text = if not next then "Best skin!" elseif able then "Mix 3 pets" else "Mix " .. mates .. "/" .. Fuse.Need, TextSize = 46, Icon = "CrateMix", IconSize = 92, IconAt = UDim2.fromOffset(46, 34), TextAt = UDim2.fromOffset(84, -1), TextBox = UDim2.new(1, -96, 1, 0), At = UDim2.new(0.5, 0, 1, -110), Anchor = Vector2.new(0.5, 1), Name = "Mix" }, function()
 		if able and next then
 			acts.Mix(pet)
 		else

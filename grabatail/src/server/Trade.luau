@@ -129,7 +129,7 @@ local function room(side: Side, gain: number, bag: Bag): boolean
 			return false
 		end
 	end
-	return profile ~= nil and #profile.Pets - #side.Ids + gain <= profile.Slots + Layout.hold(profile.Slots)
+	return profile ~= nil and #Layout.known(profile.Pets) - #side.Ids + gain <= profile.Slots + Layout.hold(profile.Slots)
 end
 
 local function pull(profile: Data.Profile, ids: { number })
@@ -142,10 +142,7 @@ end
 
 local function push(profile: Data.Profile, rows: { Catch.Pet }, own: boolean)
 	for _, pet in rows do
-		local inside = 0
-		for _, other in profile.Pets do
-			inside += if other.Barn then 0 else 1
-		end
+		local inside = Layout.placed(profile.Pets)
 		local id = pet.Id
 		if not own then
 			id = profile.NextId
@@ -331,7 +328,7 @@ function Trade.start()
 			table.remove(mine.Ids, index)
 		else
 			local has = false
-			for _, pet in profile.Pets do
+			for _, pet in Layout.known(profile.Pets) do
 				has = has or pet.Id == id
 			end
 			if not has or #mine.Ids + kinds(mine.Bag) >= Rules.Most then

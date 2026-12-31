@@ -117,7 +117,7 @@ local function save()
 end
 
 local function kind(name: any, variant: any): (string?, number)
-	if type(name) ~= "string" or not Animals.ByName[name] then
+	if type(name) ~= "string" or not Animals.ByName[name] or Animals.hidden(name) then
 		return nil, 1
 	end
 	return name, whole(variant, 1, #Animals.Variants) or 1
@@ -201,11 +201,7 @@ acts.SetSlots = { Do = function(_, who, amount): any
 	if not value or not profile then
 		return nil
 	end
-	local out = 0
-	for _, pet in profile.Pets do
-		out += if pet.Barn then 0 else 1
-	end
-	value = math.max(value, out)
+	value = math.max(value, Layout.placed(profile.Pets))
 	local slots = Config.Pen.First
 	while slots < value and Layout.price(slots) do
 		slots = Layout.grow(slots)
@@ -248,7 +244,30 @@ acts.Boost = { All = true, Do = function(_, who, name, minutes): any
 	return "2x " .. name .. " for " .. m .. " min"
 end }
 
+local function secret(who: Player): any
+	local profile = Data.get(who)
+	if not profile or profile.Held then
+		return nil
+	end
+	local info = Animals.Secret
+	for _, pet in profile.Pets do
+		if pet.Name == info.Name then
+			return nil
+		end
+	end
+	local best, caught = profile.Luckiest, profile.Caught
+	Pens.add(who, { Id = profile.NextId, Name = info.Name, Variant = 1, Size = 1, Odds = 2 })
+	profile.Luckiest, profile.Caught = best, caught
+	profile.NextId += 1
+	refresh(who)
+	Tell.to(who, "Toast", "You got a " .. info.Show .. "!")
+	return "pet " .. info.Name
+end
+
 acts.Pet = { All = true, Do = function(_, who, name, variant, size): any
+	if name == Animals.Secret.Name then
+		return secret(who)
+	end
 	local animal, skin = kind(name, variant)
 	local big, profile = whole(size, 1, #Catch.Sizes), Data.get(who)
 	if not animal or not big or not profile then

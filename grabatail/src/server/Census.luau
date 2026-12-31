@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
+local Layout = require(Shared.Pens)
 local Data = require(script.Parent.Data)
 local Tell = require(script.Parent.Tell)
 
@@ -48,7 +49,7 @@ local function count(player: Player)
 		return
 	end
 	local now: Book, home: { [string]: number } = {}, {}
-	for _, pet in profile.Pets do
+	for _, pet in Layout.known(profile.Pets) do
 		local name = key(pet.Name, pet.Variant, pet.Size)
 		now[name] = (now[name] or 0) + 1
 		home[name] = shard(pet.Name)
@@ -117,7 +118,7 @@ function Census.start()
 	table.insert(Data.Leaving, count)
 	Data.Ready:Connect(count)
 	Tell.on("Exist", function(player, name: any, variant: any, size: any)
-		if type(name) ~= "string" or not Animals.ByName[name] or type(variant) ~= "number" or not Animals.Variants[variant] or type(size) ~= "number" or not Catch.Sizes[size] then
+		if type(name) ~= "string" or not Animals.ByName[name] or Animals.hidden(name) or type(variant) ~= "number" or not Animals.Variants[variant] or type(size) ~= "number" or not Catch.Sizes[size] then
 			return
 		end
 		pull(shard(name))

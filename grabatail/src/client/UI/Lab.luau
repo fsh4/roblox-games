@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
+local Layout = require(Shared.Pens)
 local Intro = require(Shared.Intro)
 local Rules = require(Shared.Potions)
 local Util = require(Shared.Util)
@@ -157,7 +158,7 @@ fill = function()
 		item.Brew.Root.Visible = Rules.next(kind.Key) ~= nil
 		item.Brew.Paint(if count >= Rules.Need then "Yellow" else "Grey")
 	end
-	local rows: { any } = table.clone(profile.Pets)
+	local rows: { any } = Layout.known(profile.Pets)
 	table.sort(rows, function(a: any, b: any): boolean
 		local x: number, y: number = Catch.income(a), Catch.income(b)
 		return if x == y then (a.Id :: number) < (b.Id :: number) else x > y

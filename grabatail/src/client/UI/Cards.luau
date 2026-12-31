@@ -13,7 +13,7 @@ local Theme = require(script.Parent.Theme)
 local Cards = {}
 
 function Cards.rank(name: string): Rarity.Rank
-	return Rarity.List[Animals.ByName[name].Rarity]
+	return if Animals.hidden(name) then Rarity.Hidden else Rarity.List[Animals.ByName[name].Rarity]
 end
 
 function Cards.rate(value: number): string
@@ -22,6 +22,10 @@ end
 
 function Cards.odds(value: number): string
 	return "1 in " .. Util.short(value)
+end
+
+function Cards.chance(pet: Catch.Pet): string
+	return if Animals.hidden(pet.Name) then "1 in ???" else Cards.odds(pet.Odds)
 end
 
 function Cards.plate(parent: Instance, rank: Rarity.Rank, radius: number, props: { [string]: any }): Frame
@@ -48,7 +52,7 @@ end
 
 function Cards.title(parent: Instance, pet: Catch.Pet, size: number, at: UDim2, box: UDim2, x: Enum.TextXAlignment?, z: number?): TextLabel
 	local label = Kit.text(parent, { Text = Catch.title(pet), Size = size, At = at, Box = box, X = x, Z = z })
-	if pet.Variant > 1 then
+	if pet.Variant > 1 or Animals.hidden(pet.Name) then
 		Cards.dye(label, pet)
 	end
 	return label
@@ -70,7 +74,7 @@ function Cards.dye(label: TextLabel, pet: Catch.Pet)
 	if old then
 		old:Destroy()
 	end
-	local dye = DYES[pet.Variant]
+	local dye = if Animals.hidden(pet.Name) then DYES[4] else DYES[pet.Variant]
 	if dye then
 		local keys = {}
 		for index, hex in dye do

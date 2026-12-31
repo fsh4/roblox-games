@@ -1,4 +1,5 @@
 --!strict
+local Animals = require(script.Parent.Animals)
 local Catch = require(script.Parent.Catch)
 local Config = require(script.Parent.Config)
 local World = require(script.Parent.Data.World) :: any
@@ -50,9 +51,27 @@ end
 function Pens.stored(pets: { Catch.Pet }): number
 	local count = 0
 	for _, pet in pets do
-		count += if pet.Barn then 1 else 0
+		count += if pet.Barn and not Animals.hidden(pet.Name) then 1 else 0
 	end
 	return count
+end
+
+function Pens.placed(pets: { Catch.Pet }): number
+	local count = 0
+	for _, pet in pets do
+		count += if pet.Barn or Animals.hidden(pet.Name) then 0 else 1
+	end
+	return count
+end
+
+function Pens.known(pets: { any }): { any }
+	local rows: { any } = {}
+	for _, pet in pets do
+		if not Animals.hidden(pet.Name) then
+			table.insert(rows, pet)
+		end
+	end
+	return rows
 end
 
 function Pens.price(slots: number): number?

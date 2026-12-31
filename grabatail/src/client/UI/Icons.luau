@@ -39,6 +39,9 @@ for name, spot in spots do
 end
 sheet("Eggs", 4, { "EggLucky", "EggSpotty", "EggStripe", "EggCandy", "EggGolden", "EggCrystal", "EggCosmic", "EggRainbow", "EggDream", "CrateMix" })
 sheet("Bubbles", 4, { "Bubble1", "Bubble2", "Bubble3", "Bubble4", "Bubble5" })
+local SECRET = Animals.Secret.Name .. ":N"
+sheet("Mystery", 4, { SECRET })
+spots[SECRET].Size = 256
 for _, variant in Animals.Variants do
 	for page = 1, math.ceil(#Animals.List / 16) do
 		local list = {}
@@ -73,7 +76,7 @@ function Icons.page(name: string, variant: number): string?
 end
 
 function Icons.animal(name: string, variant: number): string
-	return name .. ":" .. Animals.Variants[variant].Id
+	return if Animals.hidden(name) then SECRET else name .. ":" .. Animals.Variants[variant].Id
 end
 
 return Icons

@@ -107,6 +107,7 @@ return {
 		Moon = "rbxassetid://120416511409153",
 		Moonface = "rbxassetid://115591107164866",
 		More = "rbxassetid://107189862815265",
+		Mystery = "rbxassetid://129285789225569",
 		Nebula = "rbxassetid://86528718433856",
 		Point = "rbxassetid://100532913785335",
 		Puff = "rbxassetid://140701953121070",

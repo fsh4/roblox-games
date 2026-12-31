@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
+local Layout = require(Shared.Pens)
 local Config = require(Shared.Config)
 local Intro = require(Shared.Intro)
 local Potions = require(Shared.Potions)
@@ -162,7 +163,7 @@ local function fill()
 	end
 	ours.Check.Visible, others.Check.Visible = now.Ready, now.Other
 	Kit.clear(pets)
-	local rows = table.clone(profile.Pets)
+	local rows = Layout.known(profile.Pets)
 	table.sort(rows, function(a, b)
 		return Catch.income(a) > Catch.income(b)
 	end)

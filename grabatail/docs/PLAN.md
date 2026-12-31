@@ -648,3 +648,11 @@ Published as place version 77 after the full suite (same known results as versio
 - Balance: Rebirth 5 is 600M (was 1.5B), 6 is 9B (15B), 7 is 120B (250B). 8 stays 1T.
 - After a fall with too little grip the goal bar says what to train. On phones the name over the next animal hides while a hint is on the screen.
 - Tests: `potions`, `lab`, `labfar`; potion cases in `trade`; potions and the shared counter in the cloud test (store `ExistTest`).
+
+## Version 48 (place version 83)
+- Secret pet `Mystery`, shown as "???" (`Animals.Secret`, `Info.Hidden`, index 999): only the admin panel can give it, one for each player. It is not in `Animals.List`, so no road, egg, crate, daily gold, index page or event can pick it. $1/s, sells for 45, takes no pen slot, has no tail power.
+- Refused by the server for this pet: start and road spawns, trade, potion, fusing, Pet Race, the "Exist" number. `Best`, `Slot` and the weak list skip it. Skin and size in the admin call are ignored.
+- Look (`tools/vox/secret.py`): a floating eye about 18 studs wide, skin made of the ten mutation textures. `Pen.stare` hangs it 8 studs over the other pets, turned to the camera of each player. About 16k triangles, like Star Stag.
+- `Sim.bonk` and a missed jump could push the grip under zero and show a number like -46,028,028. Both stop at zero now.
+- Rebirth pace not changed. `life.luau`: free player about 13 h to Rebirth 9 and more than 14 h to 10; with strong luck and coin boosts Rebirth 10 comes in 4 to 7 h.
+- Tests: `secret`, `secretlook`.

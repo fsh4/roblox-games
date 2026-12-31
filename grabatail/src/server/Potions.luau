@@ -61,7 +61,7 @@ local function use(player: Player, key: any, id: any)
 		end
 	end
 	local kind = Rules.ByKey[key]
-	if not pet or Rules.chance(kind, pet.Variant) <= 0 or not Potions.add(profile, key, -1) then
+	if not pet or Animals.hidden(pet.Name) or Rules.chance(kind, pet.Variant) <= 0 or not Potions.add(profile, key, -1) then
 		return
 	end
 	local look = Rules.roll(kind, dice:NextNumber())

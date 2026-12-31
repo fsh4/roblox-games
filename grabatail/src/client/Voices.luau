@@ -102,4 +102,5 @@ return {
 	AuroraRay = v("Whalesong Swish", 1.25),
 	AmberRaptor = v("Shriek Raptor", 0.95),
 	StarStag = v("Yak Harp", 0.85),
+	Mystery = v("Harp", 0.6),
 } :: { [string]: Voice }

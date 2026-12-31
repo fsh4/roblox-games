@@ -28,6 +28,7 @@ export type Info = {
 	Called: number?,
 	Wag: boolean?,
 	Trick: string?,
+	Hidden: boolean?,
 	Kind: string,
 	Tail: { string },
 	Line: string,
@@ -178,10 +179,25 @@ local list: { Info } = {
 	a("StarStag", "Star Stag", "Rift", 108, 18, 1.55, 320, 11, "Gallop", { "3a3c8c", "ffe9a8" }, "Older than the road. It let you hold on.", { Smash = true, Coins = true, Hop = 2.2, Rare = true, Called = 1 / 20000, Home = "Rift" }),
 }
 
-local Animals = { List = list, ByName = {} :: { [string]: Info }, Index = {} :: { [string]: number } }
+-- the gift that only an admin can hand out: known by name, never part of the list that rolls, shops and books read
+local SECRET = 999
+rankOf.Mystery = 1
+local secret: Info = a("Mystery", "???", "Any", 90, 10, 1, 0, 8, "Roll", { "3a2466", "ff7fe0" }, "It looks back.", { Hidden = true })
+secret.Income = 1
+
+local Animals = { List = list, Secret = secret, ByName = {} :: { [string]: Info }, Index = {} :: { [string]: number } }
 for index, info in list do
 	Animals.ByName[info.Name] = info
 	Animals.Index[info.Name] = index
+end
+Animals.ByName[secret.Name], Animals.Index[secret.Name] = secret, SECRET
+
+function Animals.at(index: number): Info?
+	return if index == SECRET then secret else list[index]
+end
+
+function Animals.hidden(name: string): boolean
+	return name == secret.Name
 end
 
 Animals.Variants = {

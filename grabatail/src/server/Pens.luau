@@ -59,13 +59,7 @@ end
 Pens.changed = changed
 
 local function placed(profile: Data.Profile): number
-	local count = 0
-	for _, pet in profile.Pets do
-		if not pet.Barn then
-			count += 1
-		end
-	end
-	return count
+	return Layout.placed(profile.Pets)
 end
 
 local function find(profile: Data.Profile, id: any): (Catch.Pet?, number)
@@ -81,7 +75,7 @@ end
 
 local function weakest(profile: Data.Profile, barn: boolean): Catch.Pet?
 	local found: Catch.Pet?
-	for _, pet in profile.Pets do
+	for _, pet in Layout.known(profile.Pets) do
 		if (pet.Barn == true) == barn and (not found or Catch.income(pet) < Catch.income(found)) then
 			found = pet
 		end
@@ -105,7 +99,7 @@ function Pens.add(player: Player, pet: Catch.Pet): string
 	end
 	Money.settle(player)
 	local how = "Pen"
-	if placed(profile) >= profile.Slots then
+	if placed(profile) >= profile.Slots and not Animals.hidden(pet.Name) then
 		local low = weakest(profile, false)
 		if low and Catch.income(low) < Catch.income(pet) then
 			low.Barn = true
@@ -178,7 +172,7 @@ function Pens.start()
 		profile.Slots = Layout.grow(profile.Slots)
 		for _ = 1, profile.Slots - placed(profile) do
 			local best: Catch.Pet?
-			for _, pet in profile.Pets do
+			for _, pet: Catch.Pet in Layout.known(profile.Pets) do
 				if pet.Barn and (not best or Catch.income(pet) > Catch.income(best)) then
 					best = pet
 				end
@@ -198,12 +192,12 @@ function Pens.start()
 		end
 		local pet = find(profile, id)
 		local inside = placed(profile)
-		if not pet or (pet.Barn == true) == barn or (barn and #profile.Pets - inside >= Layout.hold(profile.Slots)) then
+		if not pet or (pet.Barn == true) == barn or (barn and not Animals.hidden(pet.Name) and Layout.stored(profile.Pets) >= Layout.hold(profile.Slots)) then
 			changed(player)
 			return
 		end
 		Money.settle(player)
-		if not barn and inside >= profile.Slots then
+		if not barn and inside >= profile.Slots and not Animals.hidden(pet.Name) then
 			local low = weakest(profile, false)
 			if low then
 				low.Barn = true
@@ -218,7 +212,7 @@ function Pens.start()
 			return
 		end
 		Money.settle(player)
-		local list = table.clone(profile.Pets)
+		local list = Layout.known(profile.Pets)
 		table.sort(list, function(a, b)
 			local x, y = Catch.income(a), Catch.income(b)
 			return if x == y then a.Id < b.Id else x > y

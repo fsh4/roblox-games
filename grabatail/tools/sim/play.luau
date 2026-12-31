@@ -9,7 +9,7 @@ local Curio = shared("Curio")
 function Play.run(seed, skill, profile, start, first)
 	local road = Road.new(seed)
 	local pool = Herd.Pools[Worlds.at(start)]
-	local sim = Sim.new({ Road = road, Seed = seed * 17 + 3, Start = start, Name = if start == 0 then "Chicken" else pool[1].Name, Variant = 1, Max = Grip.max(profile.trained, profile.tails, false, Grip.best(profile.tails)), Glove = profile.glove, Luck = { Boost = 1, First = first, Treat = profile.treat, Wild = profile.wild }, Tails = profile.tails, Gate = shared("Rebirth").gate(start, profile.births or 0, profile.best or 0) })
+	local sim = Sim.new({ Road = road, Seed = seed * 17 + 3, Start = start, Name = if start == 0 then "Chicken" else pool[1].Name, Variant = 1, Max = Grip.max(profile.trained, profile.tails, profile.strong == true, Grip.best(profile.tails)), Glove = profile.glove, Luck = { Boost = 1, First = first, Treat = profile.treat, Wild = profile.wild }, Tails = profile.tails, Gate = shared("Rebirth").gate(start, profile.births or 0, profile.best or 0) })
 	local rng = Random.new(seed * 3)
 	local dt = if first then 1 / 30 else 1 / 20
 	local react = 0

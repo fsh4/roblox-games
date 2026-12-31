@@ -23,6 +23,7 @@ local Audio = require(script.Parent.Sound)
 local Cards = require(script.Parent.UI.Cards)
 local Theme = require(script.Parent.UI.Theme)
 
+local FLOAT = 8
 type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Goal: Vector3?, Rest: number, Act: string, Round: number, Speed: number, Turn: number, Span: number, Fall: number?, Calm: number?, Pats: number? }
 type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Pets: TextLabel, Count: TextLabel, Levels: TextLabel, Costs: TextLabel, Plate: BillboardGui, Face: ImageLabel, Names: TextLabel, Rates: TextLabel, Call: PenButton.Button?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
 
@@ -138,8 +139,8 @@ end
 
 local function count(yard: Yard): number
 	local sum = 0
-	for _ in yard.Rows do
-		sum += 1
+	for _, row in yard.Rows do
+		sum += if row[2] == Animals.Index[Animals.Secret.Name] then 0 else 1
 	end
 	return sum
 end
@@ -177,8 +178,9 @@ end
 
 local function tag(guest: Guest, high: number, parent: Instance): BillboardGui
 	local pet = guest.Pet
-	local gui = Signs.bill(Vector3.zero, 6, 2, 40, parent)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, high + 1.3, 0)
+	local secret = Animals.hidden(pet.Name)
+	local gui = Signs.bill(Vector3.zero, if secret then 13 else 6, if secret then 4.4 else 2, if secret then 110 else 40, parent)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, high + (if secret then FLOAT + 2.6 else 1.3), 0)
 	local top = Signs.line(gui, 0, 0.52, Theme.White)
 	top.Text = Catch.title(pet)
 	Cards.dye(top, pet)
@@ -188,6 +190,9 @@ local function tag(guest: Guest, high: number, parent: Instance): BillboardGui
 end
 
 local function size(pet: Catch.Pet): number
+	if Animals.hidden(pet.Name) then
+		return 1
+	end
 	local even = Fit.scale(pet.Name, 8.4, 8.2, 7)
 	return math.min(even ^ 0.6 * SHOW[pet.Size], Fit.scale(pet.Name, 14.5, 13.5, 10.5))
 end
@@ -233,8 +238,9 @@ local function fill(yard: Yard)
 		local id = row[1]
 		if not (yard.Owner == me.UserId and Pen.Hide[id]) then
 			seen[id] = true
-			if not yard.Guests[id] then
-				local pet: Catch.Pet = { Id = id, Name = Animals.List[row[2]].Name, Variant = row[3], Size = row[4], Odds = 2 }
+			local info = Animals.at(row[2])
+			if not yard.Guests[id] and info then
+				local pet: Catch.Pet = { Id = id, Name = info.Name, Variant = row[3], Size = row[4], Odds = 2 }
 				local beast = Beast.new(pet.Name, pet.Variant, yard.Folder, size(pet))
 				beast:face("Idle")
 				beast.Stroll = true
@@ -385,6 +391,26 @@ local function crowd(yard: Yard, guest: Guest, dt: number): boolean
 	return stopped
 end
 
+-- the secret pet hangs above the other animals and every player sees it stare at them
+local function stare(yard: Yard, guest: Guest, eye: Vector3, dt: number)
+	local beast = guest.Beast
+	guest.Fall = nil
+	guest.Rest -= dt
+	if guest.Rest < 0 then
+		beast:face("Idle")
+	end
+	guest.At = Layout.keep(yard.Index, yard.Slots, Layout.at(yard.Index) * Vector3.new(0, 0, Layout.deep(yard.Slots) * 0.45), 5)
+	local gap = eye - guest.At - Vector3.new(0, beast.Base.Y + FLOAT, 0)
+	guest.Yaw += bend(guest.Yaw, math.atan2(-gap.X, -gap.Z)) * (1 - math.exp(-3.5 * dt))
+	guest.Hop = math.max(0, guest.Hop - dt)
+	beast.Pitch = Util.approach(beast.Pitch, math.clamp(math.atan2(gap.Y, (gap * FLAT).Magnitude), -0.8, 0.5), 4, dt)
+	beast.Jump = FLOAT + math.sin(os.clock() * 1.1) * 0.7 + math.sin(math.clamp(guest.Hop / 0.42, 0, 1) * math.pi) * 1.3
+	beast:pose(CFrame.new(guest.At) * CFrame.Angles(0, guest.Yaw, 0), 0, 0, 0, dt)
+	beast:fade(if stage ~= nil or beast:gap(eye) < 2.5 then 1 else 0, dt)
+	guest.Tag.Enabled = beast.Ghost < 0.5
+	;(guest.Tag.Parent :: BasePart).CFrame = CFrame.new(guest.At)
+end
+
 local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
 	local beast = guest.Beast
 	guest.Rest -= dt
@@ -484,7 +510,7 @@ local function under(x: number, y: number): Guest?
 	for _, yard in yards do
 		for _, guest: Guest in yard.Guests do
 			local beast = guest.Beast
-			local to = guest.At + Vector3.new(0, beast.High * 0.5, 0) - ray.Origin
+			local to = (if beast.Info.Hidden then beast.Core.Position else guest.At + Vector3.new(0, beast.High * 0.5, 0)) - ray.Origin
 			local along = to:Dot(ray.Direction)
 			local miss = (to - ray.Direction * along).Magnitude / math.max(beast.High * 0.6, beast.Long * 0.45, along * 0.035)
 			if along > 0 and along < TAP and miss < near then
@@ -503,6 +529,12 @@ function Pen.pat(x: number, y: number): boolean
 	end
 	local beast = guest.Beast
 	local top = guest.At + Vector3.new(0, beast.Tall + 0.6, 0)
+	if beast.Info.Hidden then
+		guest.Calm, guest.Rest, guest.Hop = now + 1.6, 1.3, 0.42
+		beast:face("Mad")
+		Audio.call(beast.Name, top, 90, 0.7)
+		return true
+	end
 	local pats = (guest.Pats or guest.Id) + 1
 	guest.Calm, guest.Pats, guest.Goal = now + 0.45, pats, nil
 	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position - guest.At
@@ -547,7 +579,11 @@ function Pen.step(dt: number)
 			yard.Rest = 0
 			local friend = if root and index == mine and not Pen.Quiet and Layout.inside(index, yard.Slots, root.CFrame.Position) then root.CFrame.Position * FLAT else nil
 			for _, guest: Guest in yard.Guests do
-				move(yard, guest, friend, rest)
+				if guest.Beast.Info.Hidden then
+					stare(yard, guest, eye, rest)
+				else
+					move(yard, guest, friend, rest)
+				end
 			end
 		end
 		if far < 90 and next(yard.Guests) then

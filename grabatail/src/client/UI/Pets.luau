@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
 local Fuse = require(Shared.Fuse)
 local Grip = require(Shared.Grip)
@@ -58,11 +59,7 @@ local function power(profile: any): number
 end
 
 local function counts(profile: any): (number, number)
-	local placed = 0
-	for _, pet: Catch.Pet in profile.Pets do
-		placed += if pet.Barn then 0 else 1
-	end
-	return placed, #profile.Pets - placed
+	return Layout.placed(profile.Pets), Layout.stored(profile.Pets)
 end
 
 local function find(profile: any, id: number): Catch.Pet?
@@ -100,7 +97,7 @@ end
 
 function Pets.best()
 	local profile = Store.Profile
-	local rows: { Catch.Pet } = table.clone(profile.Pets)
+	local rows: { Catch.Pet } = Layout.known(profile.Pets)
 	table.sort(rows, function(a, b)
 		local x, y = Catch.income(a), Catch.income(b)
 		return if x == y then a.Id < b.Id else x > y
@@ -160,10 +157,11 @@ local function move(pet: Catch.Pet)
 		return
 	end
 	local placed, barn = counts(profile)
+	local secret = Animals.hidden(pet.Name)
 	if pet.Barn then
-		if placed >= profile.Slots then
+		if not secret and placed >= profile.Slots then
 			local low: Catch.Pet?
-			for _, other in profile.Pets do
+			for _, other in Layout.known(profile.Pets) do
 				if not other.Barn and (not low or Catch.income(other) < Catch.income(low)) then
 					low = other
 				end
@@ -172,7 +170,7 @@ local function move(pet: Catch.Pet)
 				Toast.say(Catch.title(low) .. " went to the barn")
 			end
 		end
-	elseif barn >= Layout.hold(profile.Slots) then
+	elseif not secret and barn >= Layout.hold(profile.Slots) then
 		Audio.play("No")
 		Toast.say("Your barn is full! Sell some animals", true)
 		return

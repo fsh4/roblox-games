@@ -16,13 +16,13 @@ local Mover = require(script.Parent.Mover)
 local Spray = require(script.Parent.Spray)
 
 type Air = { Image: string, Rate: number, Life: { number }, Speed: { number }, Size: { number }, Clear: { number }, Colors: { string }, Fall: number?, Glow: number?, Spin: number?, Drag: number?, Low: boolean?, Soft: boolean?, Suck: boolean? }
-type Star = { Model: string, Size: number, Lean: number?, Tail: string? }
+type Star = { From: string?, Model: string, Size: number, Lean: number?, Tail: string? }
 type Look = { Air: { Air }, Stars: { Star }, Rate: number, Wide: number, Tilt: number, Wave: number, Tumble: number, Disc: { Image: string, Color: string, Clear: number, Size: number, Spin: number }?, Ribbons: { string }?, Arcs: number? }
 type Arc = { Bars: { Part }, Due: number, Till: number }
 type Orb = { Part: MeshPart, Lean: CFrame, Size: Vector3, Tail: Trail? }
 export type Aura = { Variant: number, Box: Part, Air: { ParticleEmitter }, Low: Part, Orbs: { Orb }, Disc: Part?, Rails: { Trail }, Sides: { Attachment }, Arcs: { Arc }, Seen: number, Level: number, Clock: number, At: Vector3, Wide: number, High: number, Long: number, Scale: number, Free: boolean, Fast: boolean, Road: boolean, Near: boolean, Plain: boolean }
 
-local Aura = {}
+local Aura = { Secret = 12 }
 local AWAY = CFrame.new(0, -4000, 0)
 local RAINBOW = { "ff5a5a", "ffa63d", "ffe14a", "62e06a", "4ab8ff", "b07bff" }
 local TWINKLE = "rbxassetid://17062452122"
@@ -128,6 +128,15 @@ local looks: { [number]: Look } = {
 		Disc = { Image = "DiscVoid", Color = "ffffff", Clear = 0, Size = 1.55, Spin = -1.6 },
 		Ribbons = { "160826", "7a22dc", "ff5ce0", "ff5ce0", "7a22dc", "160826" },
 	},
+	[12] = {
+		Rate = 0.45, Wide = -0.05, Tilt = 0.12, Wave = 0.5, Tumble = 0.6,
+		Air = {
+			{ Image = TWINKLE, Rate = 7, Life = { 0.5, 1.1 }, Speed = { 0, 0.3 }, Size = { 0.05, 0.55, 0.05 }, Clear = { 0, 0 }, Colors = RAINBOW, Glow = 1, Spin = 40 },
+			{ Image = "Star", Rate = 4, Life = { 1, 1.8 }, Speed = { 0.1, 0.4 }, Size = { 0.08, 0.28, 0.05 }, Clear = { 0, 0 }, Colors = { "ff7fe0", "ffd21f", "4fd2ff" }, Fall = 0.5, Glow = 0.4, Spin = 90 },
+		},
+		Stars = { { From = "A_Mystery", Model = "QueryA", Size = 0.5 }, { From = "A_Mystery", Model = "QueryB", Size = 0.5 }, { From = "A_Mystery", Model = "QueryC", Size = 0.5 } },
+		Disc = { Image = "Galaxy", Color = "ffffff", Clear = 0.05, Size = 1.05, Spin = 0.4 },
+	},
 }
 
 local folder = Instance.new("Folder")
@@ -222,7 +231,7 @@ local function ribbon(a: Attachment, b: Attachment, color: string, life: number,
 end
 
 local function orb(star: Star): Orb
-	local part = Models.children("A_Charms")[star.Model]:Clone()
+	local part = Models.children(star.From or "A_Charms")[star.Model]:Clone()
 	part.Anchored = true
 	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
 	part.CFrame = AWAY

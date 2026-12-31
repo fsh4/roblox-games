@@ -36,13 +36,14 @@ try("shared counter", function()
 end)
 try("models", function()
 	local rigs, n, bad = require(Shared.Data.AnimalRigs), 0, {}
+	local Animals = require(Shared.Animals)
 	for name, rig in rigs do
 		local folder = RS.Models:FindFirstChild("A_" .. name)
 		for key in rig.parts do
 			n += 1
 			for _, suffix in { "", "_G", "_D", "_R", "_C", "_L", "_X" } do
 				local mesh = folder and folder:FindFirstChild(key .. suffix)
-				if not mesh and (suffix == "" or string.sub(key, 1, 4) ~= "Eyes") then
+				if not mesh and (suffix == "" or string.sub(key, 1, 4) ~= "Eyes" and not Animals.hidden(name)) then
 					table.insert(bad, name .. "." .. key .. suffix)
 				end
 			end

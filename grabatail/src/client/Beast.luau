@@ -88,7 +88,7 @@ function Beast.new(name: string, variant: number, parent: Instance, scale: numbe
 			Skin = part.TextureID,
 		}
 	end
-	for _, slot in { "Body", "Head", "Jaw", "EyesOpen", "EyesShut", "EyesMad", "WingR", "WingL", "EarR", "EarL", "Hind", "Hind2", "Spin", "SpinF", "Tail" } do
+	for _, slot in { "Body", "Head", "Jaw", "EyesOpen", "EyesShut", "EyesMad", "WingR", "WingL", "EarR", "EarL", "Hind", "Hind2", "Spin", "SpinF", "Tail", "Iris" } do
 		add(slot, slot, 1)
 	end
 	add("LegFR", "LegF", 1)
@@ -518,6 +518,9 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 			Mover.put(eyes.Part, head * CFrame.new(eyes.Pivot - joints.Head.Pivot) * eyes.Centre)
 		end
 	end
+	if joints.Iris then
+		Mover.put(joints.Iris.Part, head * CFrame.new(joints.Iris.Pivot - joints.Head.Pivot) * CFrame.Angles(0, 0, t * 0.35) * joints.Iris.Centre)
+	end
 	if joints.Jaw then
 		Mover.put(joints.Jaw.Part, head * CFrame.new(joints.Jaw.Pivot - joints.Head.Pivot) * CFrame.Angles(-jaw, 0, 0) * joints.Jaw.Centre)
 	end
@@ -604,11 +607,11 @@ function Beast.pose(self: Beast, at: CFrame, speed: number, turn: number, air: n
 			Mover.put(joints.Tail.Part, tail * CFrame.Angles(sin(p * 0.5 + 1) * 0.15 * go, (sin(t * (if info.Wag then 13 else 7)) * (if info.Wag then 0.55 elseif FLOAT[gait] then 0.08 else 0.2 + 0.2 * go) + wag) * (1 - self.Fold), 0) * joints.Tail.Centre)
 		end
 	end
-	local lit = self.Variant > 1 and not self.Dark and self.Ghost < 0.5
+	local lit = (self.Variant > 1 or info.Hidden) and not self.Dark and self.Ghost < 0.5
 	local glow = self.Glow
 	if lit then
 		if not glow then
-			glow = Aura.new(self.Variant, self.Joints.Body.Part.Size.X, self.High, self.Long)
+			glow = Aura.new(if info.Hidden then Aura.Secret else self.Variant, self.Joints.Body.Part.Size.X, self.High, self.Long)
 			self.Glow = glow
 		end
 		if glow then

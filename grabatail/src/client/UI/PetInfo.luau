@@ -54,15 +54,16 @@ function PetInfo.show(pet: Catch.Pet, from: GuiObject)
 	local title = Catch.title(pet)
 	Cards.title(head, pet, math.min(42, 600 / #title), UDim2.fromOffset(6, 2), UDim2.new(1, -12, 0, 48), nil, 5)
 	Kit.text(head, { Text = rank.Name, Size = 30, Color = Util.hex(rank.Top), At = UDim2.fromOffset(6, 46), Box = UDim2.new(1, -12, 0, 34), Z = 5 })
+	local secret = Animals.hidden(pet.Name)
 	local look, size = Animals.Variants[pet.Variant], Catch.Sizes[pet.Size]
 	row(card, 1, "Earns", Cards.rate(Catch.income(pet)), Theme.Cash)
-	row(card, 2, "Look", if pet.Variant == 1 then "Normal" else look.Name .. " x" .. look.Pay, if pet.Variant == 1 then Theme.White else Util.hex(look.Color))
-	row(card, 3, "Size", if pet.Size == 1 then "Normal" else size.Name .. " x" .. size.Pay, Util.hex(size.Color))
-	row(card, 4, "Chance", Cards.odds(pet.Odds), Theme.White)
+	row(card, 2, "Look", if secret then "???" elseif pet.Variant == 1 then "Normal" else look.Name .. " x" .. look.Pay, if pet.Variant == 1 then Theme.White else Util.hex(look.Color))
+	row(card, 3, "Size", if secret then "???" elseif pet.Size == 1 then "Normal" else size.Name .. " x" .. size.Pay, Util.hex(size.Color))
+	row(card, 4, "Chance", Cards.chance(pet), Theme.White)
 	shown = key(pet.Name, pet.Variant, pet.Size)
 	local old = seen[shown]
-	many = row(card, 5, "Exist", if old then tell(old.Count) else "...", Theme.Gold)
-	if not old or os.clock() - old.At > AGAIN then
+	many = row(card, 5, "Exist", if secret then "???" elseif old then tell(old.Count) else "...", Theme.Gold)
+	if not secret and (not old or os.clock() - old.At > AGAIN) then
 		Net.send("Exist", pet.Name, pet.Variant, pet.Size)
 	end
 	local screen = Kit.Top.AbsoluteSize

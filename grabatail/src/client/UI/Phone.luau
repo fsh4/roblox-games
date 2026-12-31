@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
+local Layout = require(Shared.Pens)
 local Audio = require(script.Parent.Parent.Sound)
 local Store = require(script.Parent.Parent.Store)
 local GymBar = require(script.Parent.GymBar)
@@ -44,7 +45,7 @@ local pick: () -> ()
 local menu: () -> ()
 
 local function pets(): { string }
-	local rows: { any } = table.clone(Store.Profile.Pets)
+	local rows: { any } = Layout.known(Store.Profile.Pets)
 	table.sort(rows, function(a: any, b: any): boolean
 		return Catch.income(a) > Catch.income(b)
 	end)

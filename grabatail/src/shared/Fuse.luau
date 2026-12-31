@@ -16,7 +16,7 @@ end
 
 function Fuse.mates(pets: { Catch.Pet }, pet: Catch.Pet): { Catch.Pet }
 	local rows: { Catch.Pet } = {}
-	if not Fuse.next(pet.Variant) then
+	if not Fuse.next(pet.Variant) or Animals.hidden(pet.Name) then
 		return rows
 	end
 	for _, other in pets do

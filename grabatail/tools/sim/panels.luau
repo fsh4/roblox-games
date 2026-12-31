@@ -112,7 +112,7 @@ local function tell(...)
 end
 tell("TradeAsk", 2, "Mia")
 shot("tradeask")
-tell("Trade", { With = 2, Name = "Mia", Mine = { 101, 104 }, Theirs = Data.get(p2).Pets, Ready = false, Other = true })
+tell("Trade", { With = 2, Name = "Mia", Mine = { 101, 104 }, Theirs = Data.get(p2).Pets, Bag = { Mutation = 2 }, Bottles = {}, Ready = false, Other = true })
 shot("deal")
 tell("Trade", nil, "Trade done!", true)
 tell("AdminDoor", true)

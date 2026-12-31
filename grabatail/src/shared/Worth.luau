@@ -10,7 +10,7 @@ function Worth.mark(power: number): number
 end
 
 function Worth.dear(pet: Catch.Pet, power: number): boolean
-	return Animals.ByName[pet.Name].Season == true or Catch.income(pet) >= Worth.mark(power)
+	return Animals.hidden(pet.Name) or Animals.ByName[pet.Name].Season == true or Catch.income(pet) >= Worth.mark(power)
 end
 
 function Worth.weak(pets: { Catch.Pet }, power: number): { Catch.Pet }

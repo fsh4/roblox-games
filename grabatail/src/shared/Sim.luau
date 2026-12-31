@@ -857,7 +857,7 @@ function Sim.tumble(self: Sim, why: string)
 	local free = self.Fall
 	self.Fall = false
 	if not free then
-		self.Grip -= self.Max * Config.Grip.Miss
+		self.Grip = math.max(0, self.Grip - self.Max * Config.Grip.Miss)
 	end
 	self:emit("Tumble", why, free)
 	if self.Grip <= 0 then
@@ -928,7 +928,7 @@ function Sim.bonk(self: Sim, item: Road.Item)
 		self:emit("Helmet", item)
 		return
 	end
-	self.Grip -= self.Max * Config.Grip.Bonk * self.Glove.Soft
+	self.Grip = math.max(0, self.Grip - self.Max * Config.Grip.Bonk * self.Glove.Soft)
 	self.VY = 24
 	self.Bonks += 1
 	local lost = table.remove(self.Hitch)

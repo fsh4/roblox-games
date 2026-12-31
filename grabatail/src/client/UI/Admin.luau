@@ -192,14 +192,14 @@ local title = Kit.text(spawns, { Text = "", Size = 48, At = UDim2.fromOffset(920
 local tiles: { [string]: { Frame: Frame, Icon: ImageLabel } } = {}
 local function face()
 	Icons.set(shown, Icons.animal(animal, skin))
-	title.Text = Animals.title(animal, skin)
+	title.Text = Animals.title(animal, if Animals.hidden(animal) then 1 else skin)
 	title.TextSize = math.min(48, 800 / #title.Text)
 	for name, item in tiles do
 		item.Frame.BackgroundColor3 = if name == animal then Theme.Cash else Theme.Empty
 		Icons.set(item.Icon, Icons.animal(name, skin))
 	end
 end
-for index, info in Animals.List do
+local function tile(index: number, info: Animals.Info)
 	local spot = Kit.new("TextButton", { Name = info.Name, Text = "", AutoButtonColor = false, LayoutOrder = index, ZIndex = 4, Parent = zoo })
 	local card = Kit.card(spot, Theme.Empty, 14, 4, { Size = UDim2.fromScale(1, 1), ZIndex = 4 })
 	tiles[info.Name] = { Frame = card, Icon = Kit.icon(card, info.Name .. ":N", 108, UDim2.fromScale(0.5, 0.5), nil, 5) }
@@ -208,6 +208,10 @@ for index, info in Animals.List do
 		face()
 	end)
 end
+for index, info in Animals.List do
+	tile(index, info)
+end
+tile(0, Animals.Secret)
 local skins = {}
 for index, variant in Animals.Variants do
 	skins[index] = { index, if index == 1 then "Plain" else variant.Name }
