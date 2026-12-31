@@ -649,7 +649,7 @@ Published as place version 77 after the full suite (same known results as versio
 - After a fall with too little grip the goal bar says what to train. On phones the name over the next animal hides while a hint is on the screen.
 - Tests: `potions`, `lab`, `labfar`; potion cases in `trade`; potions and the shared counter in the cloud test (store `ExistTest`).
 
-## Version 48 (place version 83)
+## Version 48 (place version 82)
 - Secret pet `Mystery`, shown as "???" (`Animals.Secret`, `Info.Hidden`, index 999): only the admin panel can give it, one for each player. It is not in `Animals.List`, so no road, egg, crate, daily gold, index page or event can pick it. $1/s, sells for 45, takes no pen slot, has no tail power.
 - Refused by the server for this pet: start and road spawns, trade, potion, fusing, Pet Race, the "Exist" number. `Best`, `Slot` and the weak list skip it. Skin and size in the admin call are ignored.
 - Look (`tools/vox/secret.py`): a floating eye about 18 studs wide, skin made of the ten mutation textures. `Pen.stare` hangs it 8 studs over the other pets, turned to the camera of each player. About 16k triangles, like Star Stag.
