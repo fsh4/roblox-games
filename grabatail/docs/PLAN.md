@@ -568,7 +568,7 @@ Owner: rebirth opened zones that made no sense (Moon while still in the Savanna)
 - Passes: 2x Coins 249 (was 149), 2x Grip 249 (199), Lucky Herd 299 (249), VIP 349 (299), Auto Train 149 (129). Big Trailer 199 and Night Shift 99 stay. The live price is set with `tools/run/prices.py set` at the moment of publishing, the shop text comes from `Products.luau`.
 - New test `ladder`. Release tools moved to `tools/run`, handoff in `CLAUDE.md`.
 
-## Version 42 (in work, not published)
+## Version 42 (place version 76)
 Owner: first three fixes, then the events Tail Tug, Conga Line and Rainbow Rise one after the other, each after a yes. Rewards may not pass the pen income, the ride checks stay as strict as they are.
 
 | Part | Change |
@@ -581,4 +581,4 @@ Owner: first three fixes, then the events Tail Tug, Conga Line and Rainbow Rise 
 | Balance (`life.luau`, 7 hours, three seeds, `NOEVENTS=1` switches events off) | Tail Tug pays 2.1 to 2.2% of pen and ride pay |
 | Tests | `soon`, `tug` new, `hack` 7 more, `ridepay` 2 more. Pictures: `heave.luau phone duo 3` |
 
-Before publishing: upload `assets/images/Wild.png` (new icon `EvTug`, the first two are unchanged). `rescue` prints 34 dead on version 41 as well: its shop check is out of date. The calendar changed, so old servers must be restarted.
+Published after the full suite (same known results as version 41), the cloud test (21 ok) and the approved icon sheet. `rescue` prints 34 dead on version 41 as well: its shop check is out of date. Conga Line and the thicker tail come after this version.
