@@ -42,7 +42,6 @@ local OPEN, BROAD, DRAG = 36, 64, 0.35
 local clouds: { Part } = {}
 local layers: { { ParticleEmitter } } = { {}, {} }
 local center = false
-local drip: ParticleEmitter = nil :: any
 local flash: ColorCorrectionEffect = nil :: any
 local loop: string?
 local lit, wait, bolt, far, hero, call = 0, 0, 0, 0, 0, 0
@@ -79,7 +78,6 @@ local function build()
 			table.insert(LOOPS, zone.Loop)
 		end
 	end
-	local floor = cloud:Clone()
 	clouds = { cloud, cloud:Clone() }
 	for side, box in clouds do
 		for index = 1, 2 do
@@ -89,21 +87,6 @@ local function build()
 		end
 		box.Parent = Workspace
 	end
-	floor.Name = "Floor"
-	floor.Size = Vector3.new(70, 0.2, 70)
-	drip = spray("Drip")
-	drip.Texture = Assets.Images.Bit
-	drip.EmissionDirection = Enum.NormalId.Top
-	drip.Rate = 120
-	drip.Lifetime = NumberRange.new(0.16, 0.26)
-	drip.Speed = NumberRange.new(7, 13)
-	drip.SpreadAngle = Vector2.new(46, 46)
-	drip.Acceleration = Vector3.new(0, -60, 0)
-	drip.Size = NumberSequence.new(0.34, 0.1)
-	drip.Color = ColorSequence.new(Util.hex("dff0ff"))
-	drip.Transparency = NumberSequence.new(0.35, 1)
-	drip.Parent = floor
-	floor.Parent = Workspace
 	flash = Instance.new("ColorCorrectionEffect")
 	flash.Name = "Flash"
 	flash.Enabled = false
@@ -111,7 +94,7 @@ local function build()
 end
 
 local function dress(emitter: ParticleEmitter, air: Moods.Air)
-	local half = if Input.Kind ~= "Touch" then 1 elseif air.Image == "Rain" then 0.7 else 0.5
+	local half = if Input.Kind ~= "Touch" then 1 else 0.5
 	half *= if center then 1 else 0.3
 	local list = {}
 	for index, tone in air.Colors do
@@ -132,20 +115,17 @@ local function dress(emitter: ParticleEmitter, air: Moods.Air)
 	emitter.EmissionDirection = if air.Rise then Enum.NormalId.Top else Enum.NormalId.Bottom
 	emitter.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.15, if air.Image == "Rain" then 0.62 else 0.2),
-		NumberSequenceKeypoint.new(0.8, if air.Image == "Rain" then 0.66 else 0.35),
+		NumberSequenceKeypoint.new(0.15, 0.2),
+		NumberSequenceKeypoint.new(0.8, 0.35),
 		NumberSequenceKeypoint.new(1, 1),
 	})
 end
 
 local function suit(list: { Moods.Air }, run: boolean)
-	local wet = list[1] ~= nil and list[1].Image == "Rain"
-	center = wet or not run
+	center = not run
 	for side, box in clouds do
-		box.Size = if wet then Vector3.new(66, 1, 66) elseif center then Vector3.new(100, 30, 170) else Vector3.new(BROAD, 30, 170)
-		layers[side][1].LockedToPart = wet
+		box.Size = if center then Vector3.new(100, 30, 170) else Vector3.new(BROAD, 30, 170)
 	end
-	drip.Rate = if Input.Kind == "Touch" then 60 else 120
 	for side, pair in layers do
 		for index, layer in pair do
 			if list[index] and (side == 1 or not center) then
@@ -356,17 +336,13 @@ local function step(dt: number)
 			layer.Enabled = place ~= nil and layer.Rate > 0 and worn ~= ""
 		end
 	end
-	drip.Enabled = live and Weather.Kind == STORM
 	if place then
-		local wet = Weather.Kind == STORM
 		local flat = eye.LookVector * Vector3.new(1, 0, 1)
-		local floor = if place.Road then place.Road:point(place.S, 0, 0).Y else 0
-		local lead = if place.Road then if wet then 40 else 84 + place.V * 0.4 elseif wet then 40 else 26
-		local middle = eye.Position + flat * lead + Vector3.new(0, if wet then 26 else 4, 0)
+		local lead = if place.Road then 84 + place.V * 0.4 else 26
+		local middle = eye.Position + flat * lead + Vector3.new(0, 4, 0)
 		for side, box in clouds do
 			box.CFrame = if center then CFrame.new(middle) else CFrame.new(middle + Vector3.new((side * 2 - 3) * (OPEN + BROAD / 2), 0, 0))
-		end;
-		(drip.Parent :: Part).CFrame = CFrame.new(eye.Position.X + flat.X * 34, floor + 0.2, eye.Position.Z + flat.Z * 34)
+		end
 		if Stampede.has(mask, METEOR) then
 			meteors(place, eye, dt)
 		end

@@ -17,11 +17,11 @@ local Icons = require(script.Parent.Icons)
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
 
-export type Now = { On: boolean, Left: number, Color: string?, Icon: string?, Text: string?, Calm: boolean?, Card: Banner.Row? }
+export type Now = { On: boolean, Dim: boolean?, Left: number, Color: string?, Icon: string?, Text: string?, Calm: boolean?, Card: Banner.Row? }
 type Event = { Root: Frame, Icon: ImageLabel, Glow: ImageLabel, Time: TextLabel, Read: (number) -> Now?, State: Now?, Was: boolean, Face: string, Key: string }
 
-local Events = { Place = "" }
-local WIDE, SLOT = 112, 134
+local Events = { Place = "", Held = nil :: (() -> number?)? }
+local WIDE, SLOT, SOON = 112, 134, 25
 local list: { Event } = {}
 local touch = UserInputService.TouchEnabled
 
@@ -102,11 +102,11 @@ function Events.step(all: boolean?)
 		event.State = state
 		event.Root.Visible = open
 		if open and state then
-			local lit = state.On and not state.Calm
+			local lit = state.On and not state.Calm and not state.Dim
 			event.Root.Position = UDim2.new(1, -x, 1, 0)
 			x += SLOT
 			event.Time.Text = state.Text or Events.clock(state.Left)
-			event.Time.TextColor3 = if state.On then Util.hex(state.Color or "8dff3a") else Theme.White
+			event.Time.TextColor3 = if state.On and not state.Dim then Util.hex(state.Color or "8dff3a") else Theme.White
 			local face = state.Icon or event.Face
 			if face ~= event.Face then
 				event.Face = face
@@ -124,6 +124,10 @@ function Events.step(all: boolean?)
 	end
 end
 
+local function next(kind: number): boolean
+	return Events.Place == "Ride" and kind < Stampede.Escape and Events.Held ~= nil and not Stampede.has(Events.Held(), kind)
+end
+
 local told: { [number]: number } = {}
 local came = os.clock()
 for index, kind in Stampede.Kinds do
@@ -132,18 +136,23 @@ for index, kind in Stampede.Kinds do
 		if not live or (index >= Stampede.Escape and Events.Place == "Ride") or (index == Stampede.Jar and (not Workspace:GetAttribute("JarId") or Workspace:GetAttribute("JarLaunch"))) then
 			return nil
 		end
-		local card: Banner.Row = { Line = "Happening now!", Title = kind.Name, Icon = kind.Icon, Color = kind.Color, Tag = kind.Line, Sound = "Bell", Rank = 1e12, Key = Events.key(index) }
+		local later = next(index)
+		local card: Banner.Row = { Line = if later then "From your next ride" else "Happening now!", Title = kind.Name, Icon = kind.Icon, Color = kind.Color, Tag = kind.Line, Sound = "Bell", Rank = 1e12, Key = Events.key(index) }
 		if (told[index] or 0) < live.Id and Events.Place ~= "" then
 			told[index] = live.Id
 			if live.Left > 20 or os.clock() - came > 60 then
 				if Events.Place == "Ride" and Intro.on(Store.Profile, Events.key(index)) then
-					Hud.word(kind.Name .. "! " .. kind.Line, kind.Color, 3, 2.2)
+					if not later then
+						Hud.word(kind.Name .. "! " .. kind.Line, kind.Color, 3, 2.2)
+					elseif live.Left > SOON then
+						Hud.word("Next ride: " .. kind.Line, kind.Color, 3, 2.2)
+					end
 				else
 					Banner.show(card)
 				end
 			end
 		end
-		return { On = true, Left = live.Left, Color = kind.Color, Icon = kind.Icon, Card = card }
+		return { On = true, Dim = later, Left = live.Left, Color = kind.Color, Icon = kind.Icon, Card = card }
 	end)
 end
 

@@ -1059,7 +1059,7 @@ function Run.stage(show: () -> ()): boolean
 end
 
 function Run.begin(index: number, quick: boolean?): boolean
-	if me:GetAttribute("PetThrow") or me:GetAttribute("JarThrow") then
+	if me:GetAttribute("PetThrow") or me:GetAttribute("JarThrow") or me:GetAttribute("Tugging") then
 		return false
 	end
 	local offers = Store.Offers
@@ -1228,7 +1228,7 @@ end
 local function settle()
 	local character = me.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
-	if not humanoid or (Run.Held and Run.Held()) or me:GetAttribute("PetThrow") or me:GetAttribute("JarThrow") then
+	if not humanoid or (Run.Held and Run.Held()) or me:GetAttribute("PetThrow") or me:GetAttribute("JarThrow") or me:GetAttribute("Tugging") then
 		return
 	end
 	if humanoid.WalkSpeed < Config.Walk then

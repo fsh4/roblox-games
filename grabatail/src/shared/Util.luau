@@ -57,4 +57,8 @@ function Util.clean(value: any, low: number, high: number): number?
 	return math.clamp(value, low, high)
 end
 
+function Util.article(name: string): string
+	return (if string.find("AEIOU", string.sub(name, 1, 1), 1, true) then "an " else "a ") .. name
+end
+
 return Util

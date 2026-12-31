@@ -11,6 +11,13 @@ local gloves = shared("Gloves").List
 local skill, hours, from, to = tonumber(args[1]), tonumber(args[2]), tonumber(args[3]), tonumber(args[4])
 local loud = args[5] == "loud"
 local env = require("@lune/process").env
+local Stampede, Tug = shared("Stampede"), shared("Tug")
+local EPOCH = 1766534400
+local function golden(at)
+	local lane = Stampede.Lanes.Road
+	local t = EPOCH + at - lane.Shift
+	return env.NOEVENTS == nil and t % lane.Every < Stampede.Kinds[2].Long and Stampede.pick("Road", t // lane.Every) == 2
+end
 local work = tonumber(env.TRAIN) or 25
 if env.GAIN then
 	for index, value in string.split(env.GAIN, ",") do
@@ -65,12 +72,26 @@ for seed = from, to do
 		end
 		p.gym = (p.gym or 0) + train * Config.Train.Gain[p.bar] / Stations.beat(p.bar).Slow * 1.3 * Rebirth.train(p.births)
 		p.trained += train * Config.Train.Gain[p.bar] / Stations.beat(p.bar).Slow * 1.3 * Rebirth.train(p.births)
-		local ride = Catch.total(p.pets) * Config.Ride.Share * math.min(sim.Clock, (sim.Top - start) / Config.Ride.Pace)
+		local ride = Catch.total(p.pets) * Config.Ride.Share * (if golden(total - spent) then Config.Ride.Gold else 1) * math.min(sim.Clock, (sim.Top - start) / Config.Ride.Pace)
 		p.from = p.from or { 0, 0, 0, 0 }
 		p.from[1] += sim.Coins * lift
 		p.from[2] += ride * lift
 		p.from[3] += Catch.total(p.pets) * spent * lift
 		p.coins += (sim.Coins + ride + Catch.total(p.pets) * spent) * lift
+		local lobby = Stampede.Lanes.Lobby
+		local turn = (EPOCH + total - lobby.Shift) // lobby.Every
+		if env.NOEVENTS == nil and p.turn and turn ~= p.turn and Stampede.pick("Lobby", turn) == Stampede.Tug then
+			for index in Tug.Rounds do
+				p.tug = (p.tug or 0) + Tug.pay(Catch.total(p.pets) * lift, index)
+				p.coins += Tug.pay(Catch.total(p.pets) * lift, index)
+			end
+			total += Stampede.Kinds[Stampede.Tug].Long
+			p.coins += Catch.total(p.pets) * lift * Stampede.Kinds[Stampede.Tug].Long
+			p.from[3] += Catch.total(p.pets) * lift * Stampede.Kinds[Stampede.Tug].Long
+			p.tugs = (p.tugs or 0) + 1
+		end
+		p.turn = turn
+		p.made = (p.made or 0) + (ride + Catch.total(p.pets) * spent) * lift
 		p.best = math.max(p.best, sim.Top)
 		if p.best >= 100000 and not p.heart then
 			p.heart = true
@@ -184,4 +205,5 @@ for seed = from, to do
 			mark += 1
 		end
 	end
+	print(string.format("T tail tug %d times, %.1f%% of pen and ride pay", p.tugs or 0, 100 * (p.tug or 0) / math.max(p.made or 1, 1)))
 end

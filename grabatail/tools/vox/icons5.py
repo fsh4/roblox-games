@@ -52,5 +52,22 @@ def jar():
     return m
 
 
-MAKE = dict(EvEscape=escape, EvJar=jar)
+def tug():
+    m, p = new("i", 17, 10)
+    r = np.sqrt(((p.X - 4.5) / 1.1) ** 2 + ((p.Y + 5) / 1.05) ** 2)
+    p.put((r < 10) & (p.Y > -13) & (np.abs(p.Z) < 5), "9a6238", True)
+    p.put((r < 10) & (r > 7.6) & (p.Y > 0) & (np.abs(p.Z) < 5.6), "56c83c", True)
+    hole = ((p.X - 4) / 6) ** 2 + ((p.Y + 7) / 5.4) ** 2 < 1
+    slab(p, hole & (p.Y > -12.4), "1d120c", -5.8, -4.6)
+    line = -7 + np.clip(4 - p.X, 0, 40) ** 1.12 * .98
+    wide = np.interp(p.X, [-12, -8.5, -3, 6], [4.4, 6.6, 4.9, 3.8])
+    tail = (np.abs(p.Y - line) < wide) & (p.X > -11.5) & (p.X < 6)
+    slab(p, tail, "ff8a2a", -9.4, -5.8)
+    for x in (-.8, -5.4):
+        slab(p, tail & (np.abs(p.X - x) < 1.35), "ffffff", -9.6, -5.8)
+    slab(p, tail & (p.X < -8.6), "ffffff", -9.6, -5.8)
+    return m
+
+
+MAKE = dict(EvEscape=escape, EvJar=jar, EvTug=tug)
 WILD = list(MAKE)

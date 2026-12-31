@@ -1,3 +1,4 @@
+local CFrame = require("@lune/roblox").CFrame
 local Engine = require("./engine")
 local World = require("./world")
 local Suite = require("./suite")
@@ -217,6 +218,54 @@ do
 	World.run(1)
 	act(a, "Home")
 	pa.Best, pa.Trained, pa.Rebirths, pa.Tails, pa.Worn = table.unpack(kept)
+end
+
+do
+	local space = Suite.Game:GetService("Workspace")
+	local Rules = Suite.shared("Tug")
+	local till = space:GetServerTimeNow() + 600
+	space:SetAttribute("EventCalls", string.format("0,0,9999999999,0,1|10,0,%.2f,%d,0", till, math.floor(till)))
+	World.run(4)
+	local id = space:GetAttribute("TugId")
+	local root = a.Character.HumanoidRootPart
+	root.CFrame = CFrame.new(-80, 3, 170)
+	act(a, "TugIn", id)
+	check("no seat at the tail from across the map", a:GetAttribute("Tugging") == nil)
+	for _ = 1, 30 do
+		send(a, "TugPull", id)
+		World.run(0.05)
+	end
+	check("no pull without a seat", space:GetAttribute("TugFill") == 0)
+	root.CFrame = CFrame.new(33, 3, 71)
+	World.run(3)
+	for _, bad in { 0 / 0, math.huge, -1, 1.5, {}, true, "", "x", string.rep("9", 40) } do
+		act(a, "TugIn", bad)
+		World.run(0.6)
+	end
+	check("a made up event gives no seat", a:GetAttribute("Tugging") == nil)
+	World.run(3)
+	act(a, "TugIn", id)
+	check("an honest player gets one", a:GetAttribute("Tugging") == 1)
+	World.run(1)
+	local before, from = space:GetAttribute("TugFill"), space:GetServerTimeNow()
+	for _ = 1, 240 do
+		send(a, "TugPull", id)
+		World.run(0.02)
+	end
+	local beats = (space:GetServerTimeNow() - from) / Rules.Beat + 1
+	check("a pull script is no faster than the beat", space:GetAttribute("TugFill") - before <= beats / Rules.Rounds[1].Beats + 0.01, space:GetAttribute("TugFill"))
+	local coins = pa.Coins
+	for _ = 1, 20 do
+		send(a, "TugOut")
+		send(a, "TugIn", id)
+		World.run(0.1)
+	end
+	check("in and out pays nothing", pa.Coins - coins < World.server("Money").rate(a) * 5 + 1, pa.Coins - coins)
+	act(a, "TugOut")
+	World.run(1)
+	check("and leaves nobody stuck", a:GetAttribute("Tugging") == nil and not root.Anchored)
+	space:SetAttribute("EventCalls", nil)
+	World.run(2)
 end
 
 Suite.finish()

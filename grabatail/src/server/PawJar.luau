@@ -89,7 +89,7 @@ local function stander(player: Player): BasePart?
 	if not root or not humanoid or humanoid.Health <= 0 or humanoid.Sit or root.Anchored or locks[player] then
 		return nil
 	end
-	for _, key in { "PetThrow", "Running", "Training" } do
+	for _, key in { "PetThrow", "Running", "Training", "Tugging" } do
 		if player:GetAttribute(key) then
 			return nil
 		end

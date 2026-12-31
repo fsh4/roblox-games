@@ -41,7 +41,7 @@ return {
 	Luck = { Metre = 1 / 2000, Perfect = 0.05, Friend = 0.1 },
 	Home = { Metres = 300, Wait = 1.5 },
 	Cart = { Hold = { 2.2, 2.7, 3.6, 4.5, 5.2, 6.3, 7.5, 9 }, Room = 2, Skin = { 0, 0.4, 0.9, 1.4, 0.5, 1.1, 2, 1, 1.6, 1.8, 2.4 }, Tenth = 10, Code = 32 },
-	Ride = { Share = 0.5, Pace = 45 },
+	Ride = { Share = 0.5, Pace = 45, Gold = 2 },
 	Train = { Rest = 900, Every = 10, Big = 2, Gain = Stations.Gain, Price = Stations.Price },
 	Rush = { Time = 2, Long = 3, Fast = 0.22, Coins = 1.5 },
 	Powers = { Magnet = 8, Purse = 10, Double = 2, Balloon = 5, Reach = 24 },

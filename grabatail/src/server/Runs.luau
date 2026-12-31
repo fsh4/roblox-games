@@ -146,7 +146,7 @@ local function multiplier(player: Player, profile: Data.Profile): number
 end
 
 local function begin(player: Player, world: number, lead: Player?): Run?
-	if player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow") then
+	if player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow") or player:GetAttribute("Tugging") then
 		return nil
 	end
 	local profile = Data.get(player)
@@ -380,7 +380,7 @@ local function close(player: Player, profile: Data.Profile, run: Run, quiet: boo
 	trained *= share * Perks.train(player)
 	local coins = math.floor(run.Coins * run.Pay * share * Crew.bonus(run.Crew) + 0.5)
 	if not run.Lead then
-		coins += math.floor(Money.rate(player) * Config.Ride.Share * math.max(math.min(os.clock() - run.At, (top - from) / Config.Ride.Pace), 0))
+		coins += math.floor(Money.rate(player) * Config.Ride.Share * (if Stampede.coins(run.Luck.Wild) then Config.Ride.Gold else 1) * math.max(math.min(os.clock() - run.At, (top - from) / Config.Ride.Pace), 0))
 	end
 	profile.Trained += trained
 	Money.add(player, coins, "Run")

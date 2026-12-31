@@ -132,6 +132,18 @@ function Pose.splat(): Pose
 	)
 end
 
+function Pose.heave(k: number, t: number): Pose
+	local s = sin(t * 5) * 0.03
+	return make(
+		A(-0.3 + k * 0.55 + s, 0, 0),
+		A(0.2 - k * 0.1, 0, 0),
+		{ Swing = 1.15 + k * 0.1, Out = -0.05, Yaw = 0.42, Bend = 0.75 - k * 0.6 },
+		{ Swing = 1.15 + k * 0.1, Out = -0.05, Yaw = 0.42, Bend = 0.75 - k * 0.6 },
+		{ Swing = 0.55 + k * 0.45, Out = -0.12, Knee = 0.7 - k * 0.4, Toe = 0.15 - k * 0.05 },
+		{ Swing = -0.1 + k * 0.4, Out = -0.12, Knee = 0.6 + k * 0.25, Toe = 0.45 }
+	)
+end
+
 function Pose.sit(t: number): Pose
 	local dizzy = sin(t * 3)
 	return make(

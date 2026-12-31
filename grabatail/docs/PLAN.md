@@ -567,3 +567,18 @@ Owner: rebirth opened zones that made no sense (Moon while still in the Savanna)
 - Income in the long run: pen 66 to 78%, ride pay 13 to 25%, goals up to 30% early, road coins under 5%. Training gives about 80% of trained grip in the first hours and about half at the end.
 - Passes: 2x Coins 249 (was 149), 2x Grip 249 (199), Lucky Herd 299 (249), VIP 349 (299), Auto Train 149 (129). Big Trailer 199 and Night Shift 99 stay. The live price is set with `tools/run/prices.py set` at the moment of publishing, the shop text comes from `Products.luau`.
 - New test `ladder`. Release tools moved to `tools/run`, handoff in `CLAUDE.md`.
+
+## Version 42 (in work, not published)
+Owner: first three fixes, then the events Tail Tug, Conga Line and Rainbow Rise one after the other, each after a yes. Rewards may not pass the pen income, the ride checks stay as strict as they are.
+
+| Part | Change |
+|---|---|
+| Event that starts during a ride (`UI/Events.luau`, `Events.Held`) | The luck of a ride is locked at its start on both sides. The road now says "Next ride: 3x rare looks", and nothing when less than 25 s are left. The icon stays grey for that ride |
+| Thunder Storm (`Skies/Moods.luau`, `Weather.luau`) | Rain and splashes in front of the camera are gone. Sky, light, bolts and sound stay |
+| Golden Stampede (`Config.Ride.Gold`, `Runs.close`) | The part of the pen income a ride pays is doubled (0.5 to 1), so it can be felt in late zones and never passes the pen. Road coins stay 3x. Text "2x ride coins" |
+| Tail Tug (kind 10, lane Lobby, shares it 50/50 with Pet Escape; `shared/Tug.luau`, `server/TailTug.luau`, `client/TailTug.luau`, `UI/TugBar.luau`) | A tail hangs out of a burrow at (46, 0, 67). Up to 8 players pull on a beat of 1.2 s. Three tails, each a bigger animal, one time in four the last one is a tiny Chicken. Pays 20, 30 and 40 s of the pen for at least 4 pulls |
+| Messages | `TugIn`, `TugPull`, `TugOut`. The server knows the beat: one pull a beat for each player, so a script is no faster. Seat, distance, event name and state are checked |
+| Balance (`life.luau`, 7 hours, three seeds, `NOEVENTS=1` switches events off) | Tail Tug pays 2.1 to 2.2% of pen and ride pay |
+| Tests | `soon`, `tug` new, `hack` 7 more, `ridepay` 2 more. Pictures: `heave.luau phone duo 3` |
+
+Before publishing: upload `assets/images/Wild.png` (new icon `EvTug`, the first two are unchanged). `rescue` prints 34 dead on version 41 as well: its shop check is out of date. The calendar changed, so old servers must be restarted.

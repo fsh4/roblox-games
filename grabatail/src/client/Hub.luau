@@ -12,6 +12,7 @@ local Grip = require(Shared.Grip)
 local Intro = require(Shared.Intro)
 local Data = require(Shared.Data.World) :: any
 local Layout = require(Shared.Pens)
+local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Beast = require(script.Parent.Beast)
@@ -56,6 +57,7 @@ local Reveal = require(script.Parent.UI.Reveal)
 local Riders = require(script.Parent.UI.Riders)
 local Shop = require(script.Parent.UI.Shop)
 local Theme = require(script.Parent.UI.Theme)
+local TailTug = require(script.Parent.TailTug)
 local Toast = require(script.Parent.UI.Toast)
 local Wipe = require(script.Parent.UI.Wipe)
 
@@ -214,6 +216,16 @@ local function choose()
 	if Gym.On then
 		asking = "Gym"
 		Menu.ask("Pull!", "Orange", "PullUp", Gym.tap)
+		return
+	end
+	if TailTug.On and TailTug.Shown then
+		asking = ""
+		Menu.ask()
+		return
+	end
+	if TailTug.On or TailTug.near() then
+		asking = "Tug"
+		Menu.ask(if TailTug.On then "Heave!" else "Grab the tail", "Orange", "Grip", if TailTug.On then TailTug.tap else TailTug.join)
 		return
 	end
 	local best, pick = GRAB, nil
@@ -375,7 +387,7 @@ local function guide(dt: number)
 		Marks.hide()
 	end
 	local part = root()
-	Guide.step(if Run.State == "Hub" and part then part.CFrame.Position else nil, dt)
+	Guide.step(if Run.State == "Hub" and part and not TailTug.On then part.CFrame.Position else nil, dt)
 end
 
 local function nest(dt: number)
@@ -388,6 +400,7 @@ local function step(dt: number)
 	Guard.run("Pen", Pen.step, dt)
 	Gym.Hush = Guide.Step ~= ""
 	Guard.run("Gym", Gym.step, dt)
+	Guard.run("Tug", TailTug.step, dt)
 	Guard.run("Nest", nest, dt)
 	Guard.run("Goal", Goal.step, dt)
 	Guard.run("Scene", scene, dt)
@@ -421,6 +434,7 @@ local function go(name: string)
 	end
 	jumped = os.clock()
 	Gym.stop()
+	TailTug.leave()
 	local mine = Pen.mine()
 	local goal = door()
 	if name == "PEN" and mine then
@@ -594,11 +608,16 @@ function Hub.sleepers(): number
 end
 
 function Hub.start()
+	Events.Held = function()
+		local now = Run.now()
+		return if now then now.Luck.Wild else Stampede.mask(Workspace:GetServerTimeNow())
+	end
 	Pen.Raise = Pets.build
 	build()
 	Lobby.start()
 	Pen.start()
 	Gym.start()
+	TailTug.start()
 	Board.start()
 	Menu.Go = go
 	Menu.Ripe = function()
@@ -609,7 +628,7 @@ function Hub.start()
 	Goal.start()
 	Goal.Go = lead
 	Eggs.Can = function()
-		return Run.State == "Hub" and not Gym.On
+		return Run.State == "Hub" and not Gym.On and not TailTug.On
 	end
 	Net.on("Hatched", present)
 	Riders.Join = Run.follow
@@ -619,7 +638,7 @@ function Hub.start()
 	Run.Late = late
 	Run.Tidy = tidy
 	Run.Held = function()
-		return Gym.On
+		return Gym.On or TailTug.On
 	end
 	Run.Leave = function()
 		Result.hide()
@@ -649,6 +668,7 @@ function Hub.start()
 		end
 		if state ~= "Hub" then
 			Gym.stop()
+			TailTug.leave()
 			Guide.hide()
 		end
 		for index, gate in gates do
