@@ -637,7 +637,7 @@ Published as place version 77 after the full suite (same known results as versio
 - Settings rows are lower so six fit on a phone. The invite card no longer stays on the screen when a ride starts.
 - Tests: `party`, `lowparty`.
 
-## Version 47 (place version 82)
+## Version 47 (place version 81)
 - Curiosity Block: the odds follow the player's luck, the pet on the tail and the game passes, and the block shows the odds that are really rolled.
 - Road camera: distance and height come from the shape of each animal.
 - Potion Lab (`shared/Potions`, `server/Potions`, `client/Lab`, `UI/Lab`): Rebirth 10. Four ranks (Mutation, Lucky, Ultra, Cosmic), about one bottle in 20 rides, three of a rank brew one of the next, stack limit 99. The server rolls; the odds are on the panel. A weaker look never replaces a better one (`Potions.up`). Not sold for Robux.
