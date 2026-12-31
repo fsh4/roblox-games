@@ -170,7 +170,7 @@ type Tag = { Gui: BillboardGui, Name: TextLabel, Rank: TextLabel, Arrow: ImageLa
 local pool: { Tag } = {}
 
 local function make(): Tag
-	local gui = Signs.bill(Vector3.new(0, -4000, 0), 13, 7.4, 1000, Workspace, 30, 78)
+	local gui = Signs.bill(Vector3.new(0, -4000, 0), 13, 7.4, 1000, Workspace, 30, 50)
 	gui.Name = "Rare"
 	gui.AlwaysOnTop = true
 	local image = Instance.new("ImageLabel")

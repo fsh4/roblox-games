@@ -1,11 +1,14 @@
 --!strict
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Catch = require(Shared.Catch)
 local Data = require(Shared.Data.World) :: any
 local Util = require(Shared.Util)
 local Net = require(script.Parent.Net)
+local Store = require(script.Parent.Store)
 local Signs = require(script.Parent.Signs)
 local Icons = require(script.Parent.UI.Icons)
 local Kit = require(script.Parent.UI.Kit)
@@ -16,6 +19,7 @@ local Board = {}
 local ROWS = 8
 local PX = 34
 type Line = { Back: Frame, Rank: TextLabel, Who: TextLabel, Value: TextLabel }
+local me = Players.LocalPlayer
 type Face = { Lines: { Line } }
 local faces: { [string]: { Face } } = {}
 local MEDAL = { "ffc928", "cfd8ea", "e8935a" }
@@ -63,13 +67,27 @@ local function face(at: CFrame, kind: any, scale: number, parent: Instance): Fac
 	return { Lines = lines }
 end
 
+local function own(key: string): number
+	local profile = Store.Profile
+	return if not profile then 0 elseif key == "Best" then profile.Best or 0 elseif key == "Luck" then profile.Luckiest or 0 else Catch.total(profile.Pets)
+end
+
 local function fill(kind: any, rows: { any })
+	local value, top = math.floor(own(kind.Key)), false
+	for index = 1, ROWS do
+		top = top or (rows[index] ~= nil and rows[index][1] == me.DisplayName)
+	end
+	local last = rows[ROWS] ~= nil and not top and value >= 1
 	for _, item in faces[kind.Key] do
 		for index, line in item.Lines do
 			local row = rows[index]
 			line.Who.Text = if row then row[1] else ""
 			line.Value.Text = if row then kind.Show(row[2]) else ""
 			line.Rank.TextTransparency = if row then 0 else 0.6
+			line.Rank.Text = tostring(index)
+			if index == ROWS and last then
+				line.Rank.Text, line.Who.Text, line.Value.Text = "", "You", kind.Show(value)
+			end
 		end
 	end
 end

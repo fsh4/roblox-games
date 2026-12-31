@@ -219,6 +219,13 @@ method("Camera", "WorldToScreenPoint", function(inst, at)
 	return Vector3.new((x + 1) / 2 * wide, (1 - y) / 2 * high, -spot.Z), spot.Z < 0 and math.abs(x) < 1 and math.abs(y) < 1
 end)
 
+method("Camera", "ScreenPointToRay", function(inst, x, y)
+	local wide, high = Engine.Wide or 1280, Engine.High or 720
+	local tall = math.tan(math.rad(inst.FieldOfView) / 2)
+	local way = Vector3.new((x / wide * 2 - 1) * tall * wide / high, (1 - y / high * 2) * tall, -1)
+	return { Origin = inst.CFrame.Position, Direction = inst.CFrame:VectorToWorldSpace(way).Unit }
+end)
+
 local function rect(item)
 	if item and item.Name == "TailsBar" then
 		return 116, 12, (Engine.Wide or 1280) - 116, 46, 1

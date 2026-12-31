@@ -9,6 +9,7 @@ local Gloves = require(Shared.Gloves)
 local Intro = require(Shared.Intro)
 local Layout = require(Shared.Pens)
 local Gym = require(script.Parent.Gym)
+local Input = require(script.Parent.Input)
 local Nest = require(script.Parent.Nest)
 local Pen = require(script.Parent.Pen)
 local Store = require(script.Parent.Store)
@@ -103,7 +104,7 @@ local list: { Lesson } = {
 		end,
 		Aim = function(profile: any): Say
 			local pet = profile.Pets[#profile.Pets]
-			return { Text = "Your <p>" .. (if pet then Animals.ByName[pet.Name].Show else "pet") .. "</p> lives in your pen and earns <y>coins</y>!" }
+			return { Text = "Your <p>" .. (if pet then Animals.ByName[pet.Name].Show else "pet") .. "</p> lives in your pen and earns <y>coins</y>!" .. (if Input.Kind == "Pad" then "" else " Pet it!") }
 		end,
 	},
 	{
@@ -117,9 +118,6 @@ local list: { Lesson } = {
 		end,
 		Aim = function(): Say
 			return { Text = "<y>Rebirth</y>! Get <g>more coins</g> and an <p>egg nest</p>", Point = item("Rebirth") }
-		end,
-		Panel = function(_: any, root: Frame): Pointer.Aim?
-			return if root.Name == "Rebirth" then press(root, "Go") else nil
 		end,
 	},
 	{

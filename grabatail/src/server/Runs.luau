@@ -80,6 +80,7 @@ export type Run = {
 	Echo: number,
 }
 
+local LEFT = 14
 local Runs = {}
 local HOARD, REFILL = 4, 15
 local IDLE, REST = 6, 75
@@ -757,7 +758,7 @@ function Runs.start()
 		local run = live[player]
 		if run and not run.Lead then
 			local span = math.max(run.Top - run.Start, 0)
-			run.Coins = span / 200 * 6 * Worlds.List[Worlds.at(run.Top)].Coin
+			run.Coins = span / 200 * LEFT * Worlds.List[Worlds.at(run.Top)].Coin
 			for other, theirs in live do
 				if theirs.Lead == player then
 					theirs.Top = run.Top

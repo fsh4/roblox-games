@@ -375,6 +375,11 @@ local function run(quiet: boolean)
 	end
 end
 
+local function rookie(): boolean
+	local profile = Store.Profile
+	return profile ~= nil and (profile.Crates or 0) <= ROOKIE
+end
+
 local function skip()
 	local s = show
 	if not s or s.Finished or s.Clock - s.Tapped < 0.18 then
@@ -387,7 +392,7 @@ local function skip()
 		opened = opened or row.Beats[index].Kind == "Open"
 		shown = shown or row.Beats[index].Kind == "Show"
 	end
-	local goal = if shown then "Next" elseif opened then "Show" else "Open"
+	local goal = if shown then "Next" elseif opened or (row.Tier < 2 and not rookie()) then "Show" else "Open"
 	while s.Beat <= #row.Beats do
 		local beat = row.Beats[s.Beat]
 		if beat.Kind == goal then
@@ -396,6 +401,8 @@ local function skip()
 		end
 		if beat.Kind == "Land" then
 			(s.Boxes[s.Index] :: Box).Landed = true
+		elseif beat.Kind == "Open" then
+			acts.Open(row, beat.Value, true)
 		end
 		s.Beat += 1
 	end
@@ -409,11 +416,6 @@ end
 local function behind(pet: Catch.Pet): boolean
 	local home = Worlds.Index[Animals.ByName[pet.Name].World]
 	return home ~= nil and zone() - home >= BEHIND and pet.Size <= 2 and pet.Odds < SPECIAL and (pet.Variant == 1 or Animals.Variants[pet.Variant].Odds >= 0.01)
-end
-
-local function rookie(): boolean
-	local profile = Store.Profile
-	return profile ~= nil and (profile.Crates or 0) <= ROOKIE
 end
 
 function Crate.sift(list: { any }): { any }

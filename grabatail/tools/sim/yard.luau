@@ -29,5 +29,36 @@ for frame = 1, 6 do
 	local eye = at + side * 13 + Vector3.new(0, 6, 0)
 	World.snapshot("yard" .. frame, a, { cf = CFrame.lookAt(eye, at + Vector3.new(0, 2, 0)), fov = 50 })
 end
+local pen = World.module(ctx, "Pen")
+local failed = 0
+local function check(name, ok, more)
+	print(if ok then "ok  " else "FAIL", name, more or "")
+	failed += if ok then 0 else 1
+end
+local Engine = require("./engine")
+local camera = Engine.camera(ctx)
+local acts = {}
+for step, state in { "Look", "Nap", "Look", "Look", "Look", "Look" } do
+	World.run(1, 60)
+	guest.Act, guest.Goal, guest.Rest, guest.Calm = state, nil, 9, nil
+	guest.Beast:face(if state == "Nap" then "Sleep" else "Idle")
+	local at = guest.At
+	camera.CFrame = CFrame.lookAt(at + CFrame.Angles(0, guest.Yaw, 0) * Vector3.new(4, 6, -13), at + Vector3.new(0, guest.Beast.High * 0.5, 0))
+	local hit, again, sky
+	World.within(ctx, function()
+		hit = pen.pat(640, 360)
+		again = pen.pat(640, 360)
+	end)
+	acts[guest.Act] = true
+	check("pat " .. step .. " from " .. state, hit and not again, guest.Act .. " " .. guest.Beast.Mood)
+	World.run(0.2, 60)
+	World.snapshot("pat" .. step, a, { cf = CFrame.lookAt(at + CFrame.Angles(0, guest.Yaw, 0) * Vector3.new(4, 6, -13), at + Vector3.new(0, 2, 0)), fov = 60 })
+end
+World.within(ctx, function()
+	camera.CFrame = CFrame.new(0, 200, 0) * CFrame.Angles(1.2, 0, 0)
+	check("the sky is nobody", not pen.pat(640, 360))
+end)
+check("reactions differ", acts.Shake and (acts.Play or acts.Look))
+print("failed", failed)
 World.write("build/yard.json")
 print("problems", World.problems())

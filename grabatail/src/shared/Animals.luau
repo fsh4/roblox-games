@@ -37,9 +37,9 @@ export type Info = {
 }
 
 local ranks: { [string]: string } = {
-	Common = "Chicken Pig Horse Cat Dog Pigeon Zebra Crocodile Lemur Clownfish Turtle Penguin Raptor WindUpMouse RockingHorse MoonBunny AstroMonkey",
-	Uncommon = "Duck Sheep Squirrel Raccoon Ostrich Giraffe Capybara RedPanda Seahorse Lobster ArcticFox Moose Walrus Triceratops EggThief RubberShark ToyTrain SpaceCat MoonRover",
-	Rare = "Goat Skunk Rhino Cheetah Peacock Pufferfish PolarBear Ankylosaurus Stegosaurus YoYo RoboDog JellyAlien Basilisk LittleImp QuartzHare GemGecko",
+	Common = "Chicken Pig Horse Cat Pigeon Zebra Crocodile Lemur Clownfish Turtle Penguin Raptor WindUpMouse RockingHorse MoonBunny AstroMonkey",
+	Uncommon = "Duck Sheep Squirrel Dog Ostrich Giraffe Capybara RedPanda Seahorse Lobster ArcticFox Moose Walrus Triceratops EggThief RubberShark ToyTrain SpaceCat MoonRover",
+	Rare = "Goat Skunk Raccoon Rhino Cheetah Peacock Pufferfish PolarBear Ankylosaurus Stegosaurus YoYo RoboDog JellyAlien Basilisk LittleImp QuartzHare GemGecko",
 	Epic = "Cow Scarecrow SkaterDog Lion Hippo Gorilla Chameleon ThresherShark SnowLeopard Spinosaurus BalloonDog GameConsole Axolotl Nekomata Griffin Manticore JadeLion PrismFox GlowRam",
 	Legendary = "GoldenPoodle Elephant Tiger Mermaid Mammoth TRex Brachiosaurus ClawMachine MoonWolf Kitsune Phoenix Hydra OpalPanther",
 	Mythic = "GarbageKing Kraken Yeti Dragon StarWhale CometFox Reindeer AuroraRay",

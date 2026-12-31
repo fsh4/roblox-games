@@ -487,6 +487,46 @@ return {
 		},
 	},
 	Props = {
+		GloveOctopus = {
+			size = Vector3.new(2.24, 2.24, 2.08),
+			centre = Vector3.new(0, -0.96, -0.08),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymStar = {
+			size = Vector3.new(3, 3.75, 1),
+			centre = Vector3.new(0, 1.875, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymGiant = {
+			size = Vector3.new(16, 17.5, 9.5),
+			centre = Vector3.new(0, 8.75, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymComet = {
+			size = Vector3.new(17, 8.5, 4.5),
+			centre = Vector3.new(4, 19.25, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymSky = {
+			size = Vector3.new(15, 16, 15),
+			centre = Vector3.new(0, 8, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymWaffle = {
+			size = Vector3.new(15, 24.5, 9.5),
+			centre = Vector3.new(0, 12.25, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymShark = {
+			size = Vector3.new(16, 16, 9.5),
+			centre = Vector3.new(0, 8, -0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		GymGiraffe = {
+			size = Vector3.new(15, 26.5, 11),
+			centre = Vector3.new(0, 13.25, 0.5),
+			pivot = Vector3.new(0, 0, 0),
+		},
 		RaceGoo = {
 			size = Vector3.new(7.5, 1, 6),
 			centre = Vector3.new(0.25, 0.5, 0),

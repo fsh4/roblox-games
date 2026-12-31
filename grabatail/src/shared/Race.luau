@@ -16,7 +16,7 @@ export type Prize = { Points: number, Boost: string, Minutes: number, Egg: boole
 
 local Race = {}
 Race.Step = 1 / 30
-Race.Speed, Race.Top = 72, 98
+Race.Speed, Race.Top, Race.Slowest = 74, 98, 64
 Race.From, Race.Long, Race.Rest = 60, Map.Long - 190, 96
 Race.Half, Race.Wall = 17, 20
 Race.Wait, Race.Ready, Race.Limit, Race.Show = 25, 3.4, 75, 7
@@ -31,20 +31,20 @@ Race.Gaps = Map.Gaps
 Race.Looks = Map.Looks
 
 local G = 60
-local TURN, LEAN, EASE = 1.95, 0.8, 1.7
-local FOLLOW = 0.62
+local LEAN, SLIDE, ANSWER = 0.4, 0.52, 11
+local PULL, PULLED = 0.16, 0.1
 local PUSH, DRAG = 70, 90
 local HOP, KICK = 15.5, 27
-local SLIME, CRASH, GRASS = 0.55, 0.32, 0.74
-local SLOW, HARD, FAST = 1, 0.75, 1.15
+local SLIME, CRASH, GRASS = 0.68, 0.45, 0.8
+local SLOW, HARD, FAST = 0.8, 0.45, 1.15
 local MINI = { 0.7, 1.35 }
 local LAUNCH = 34
 local HOPPING, FLYING = 1, 2
 
 Race.Traits = {
 	{ Name = "Quick", Line = "Turns sharper", Color = "5fd0ff", Turn = 1.12, Slow = 0.94, Fast = 1.02 },
-	{ Name = "Steady", Line = "Slime slows it less", Color = "8dff5a", Turn = 1, Slow = 0.7, Fast = 1 },
-	{ Name = "Springy", Line = "Boosts last longer", Color = "ffb52e", Turn = 1, Slow = 1, Fast = 1.12 },
+	{ Name = "Steady", Line = "Slime slows it less", Color = "8dff5a", Turn = 1, Slow = 0.6, Fast = 1.04 },
+	{ Name = "Springy", Line = "Boosts last longer", Color = "ffb52e", Turn = 1, Slow = 1, Fast = 1.08 },
 } :: { Trait }
 Race.Prizes = {
 	{ Points = 5, Boost = "Luck", Minutes = 8, Egg = true },
@@ -132,7 +132,7 @@ local LAYOUTS = {
 	{ "Slime", "Slime", "", "Slime", "Boost" },
 }
 local WIDE: { [string]: number } = { Slime = 3.6, Block = 3, Boost = 3.8, Blob = 4, Ramp = 5 }
-local FIRST, GAP, END = 250, { 84, 112 }, 40
+local FIRST, GAP, END = 260, { 100, 128 }, 40
 local CLEAR = { 70, 60 }
 
 function Race.course(seed: number): Course
@@ -190,7 +190,7 @@ local function boost(racer: Racer, time: number)
 end
 
 local function touch(racer: Racer, item: Item, over: number)
-	if math.abs(racer.U - Race.across(item, racer.Step)) > item.Half + (if item.Kind == "Ramp" then 0 else 1.2) then
+	if math.abs(racer.U - Race.across(item, racer.Step)) > item.Half + (if item.Kind == "Block" or item.Kind == "Slime" then 0.5 elseif item.Kind == "Ramp" then 0 else 1.2) then
 		return
 	end
 	if item.Kind == "Boost" then
@@ -240,17 +240,15 @@ end
 
 local function steer(racer: Racer, bend: number, dt: number)
 	local way = racer.Way / 2
-	local rate = TURN * racer.Trait.Turn
+	local goal = way * LEAN * racer.Trait.Turn
 	if racer.Drift ~= 0 then
-		rate *= racer.Drift * (0.78 + 0.5 * way * racer.Drift)
+		goal = racer.Drift * SLIDE * racer.Trait.Turn * (0.5 + 0.5 * way * racer.Drift)
 		racer.Charge += dt * (1 + 0.35 * math.max(0, way * racer.Drift))
-	else
-		rate *= way * (if racer.Air == FLYING then 0.45 else 1)
 	end
-	local follow = if racer.Air == FLYING then 1 elseif way * bend < 0 then 0.25 else FOLLOW
-	racer.W += (rate - bend * racer.V * (1 - follow)) * dt
-	racer.W -= racer.W * (if racer.Air == FLYING then 2.4 elseif way == 0 and racer.Drift == 0 then EASE * 1.6 else EASE) * dt
-	racer.W = math.clamp(racer.W, -LEAN, LEAN)
+	if racer.Air ~= FLYING then
+		goal -= math.clamp(bend * racer.V * PULL, -PULLED, PULLED)
+	end
+	racer.W += (goal - racer.W) * math.min(1, ANSWER * (if racer.Air == FLYING then 0.4 else 1) * dt)
 end
 
 local function walls(racer: Racer)
@@ -294,6 +292,10 @@ local function fly(racer: Racer, dt: number)
 	end
 end
 
+function Race.cruise(s: number): number
+	return Race.Slowest + (Race.Speed - Race.Slowest) * math.clamp(s / Race.Long, 0, 1)
+end
+
 function Race.tick(racer: Racer, course: Course, turns: { Turn })
 	racer.Step += 1
 	local dt = Race.Step
@@ -316,7 +318,8 @@ function Race.tick(racer: Racer, course: Course, turns: { Turn })
 	steer(racer, bend, dt)
 	local gap = Race.gap(racer.S)
 	local grass = math.abs(racer.U) > Race.Half and racer.Air == 0 and racer.Fast == 0
-	local goal = if racer.Hard > 0 then Race.Speed * CRASH elseif racer.Slow > 0 then Race.Speed * SLIME elseif racer.Fast > 0 then Race.Top elseif grass then Race.Speed * GRASS else Race.Speed
+	local cruise = Race.cruise(racer.S)
+	local goal = if racer.Hard > 0 then Race.Speed * CRASH elseif racer.Slow > 0 then Race.Speed * SLIME elseif racer.Fast > 0 then Race.Top else cruise * (if grass then GRASS else 1)
 	if racer.Done then
 		goal = math.min(goal, math.max(0, Race.Long + Race.Rest - racer.S) * 1.3)
 	end
@@ -422,7 +425,7 @@ function Race.brain(seed: number, seat: number, skill: number): (Racer, Course) 
 		end
 		local bend = Race.bend(racer.S + 14)
 		local want = math.clamp((goal - racer.U) * 0.045, -0.5, 0.5)
-		local push = (want - racer.W) * 3.2 + bend * racer.V * (1 - FOLLOW) / TURN + racer.W * EASE / TURN
+		local push = (want + math.clamp(bend * racer.V * PULL, -PULLED, PULLED)) / LEAN
 		local way = math.clamp(math.round(push * 2), -2, 2)
 		local item = course.Items[racer.Next]
 		if held > 0 then

@@ -9,11 +9,11 @@ local RaceInput = { Way = 0, Held = false, Pad = nil :: Vector2?, Thumb = 0, Qui
 local LEFT = { [Enum.KeyCode.A] = true, [Enum.KeyCode.Left] = true, [Enum.KeyCode.DPadLeft] = true }
 local RIGHT = { [Enum.KeyCode.D] = true, [Enum.KeyCode.Right] = true, [Enum.KeyCode.DPadRight] = true }
 local HOLD = { [Enum.KeyCode.Space] = true, [Enum.KeyCode.LeftShift] = true, [Enum.KeyCode.ButtonA] = true, [Enum.KeyCode.ButtonR2] = true, [Enum.KeyCode.ButtonR1] = true }
-local TAP, SPLIT, SOFT, FULL = 0.09, 0.46, 0.16, 0.6
-local MOST, EVERY, KEEP = 6, 0.14, 2
+local SPLIT, SOFT, FULL, REACH = 0.46, 0.18, 0.55, 0.055
+local MOST, EVERY, KEEP = 10, 0.1, 2
 local on = false
 local lefts, rights, holds = {} :: { [Enum.KeyCode]: boolean }, {} :: { [Enum.KeyCode]: boolean }, {} :: { [any]: boolean }
-local stick, since, side = 0, 0, 0
+local stick, middle = 0, 0
 local thumb: InputObject?
 local tokens, filled = MOST, 0
 
@@ -27,7 +27,7 @@ function RaceInput.open()
 	table.clear(lefts)
 	table.clear(rights)
 	table.clear(holds)
-	stick, side, thumb, tokens, filled = 0, 0, nil, MOST, os.clock()
+	stick, thumb, tokens, filled = 0, nil, MOST, os.clock()
 	RaceInput.Way, RaceInput.Held, RaceInput.Thumb = 0, false, 0
 end
 
@@ -38,20 +38,18 @@ end
 
 local function drag(input: InputObject)
 	local wide = (Workspace.CurrentCamera :: Camera).ViewportSize.X
-	local middle = RaceInput.Pad or Vector2.new(wide * 0.17, 0)
-	RaceInput.Thumb = math.clamp((input.Position.X - middle.X) / (wide * 0.1), -1, 1)
+	local far, x = wide * REACH, input.Position.X
+	middle = math.clamp(middle, x - far, x + far)
+	RaceInput.Thumb = (x - middle) / far
 end
 
 function RaceInput.step(): number
 	local keys = (if next(rights) then 1 else 0) - (if next(lefts) then 1 else 0)
-	if keys ~= side then
-		side, since = keys, os.clock()
-	end
 	local way = 0
 	if thumb then
 		way = level(RaceInput.Thumb)
 	elseif keys ~= 0 then
-		way = keys * (if os.clock() - since < TAP then 1 else 2)
+		way = keys * 2
 	else
 		way = level(stick)
 	end
@@ -81,6 +79,7 @@ function RaceInput.start()
 			elseif input.Position.X < (Workspace.CurrentCamera :: Camera).ViewportSize.X * SPLIT then
 				if not thumb then
 					thumb = input
+					middle = if RaceInput.Pad then RaceInput.Pad.X else (Workspace.CurrentCamera :: Camera).ViewportSize.X * 0.17
 					drag(input)
 				end
 			else

@@ -174,7 +174,7 @@ end
 
 local function title(name: string, high: number, top: string, low: string, color: Color3)
 	local row = Lobby.spot(name)
-	local gui = Signs.bill(base(row) * Vector3.new(0, high * row[6], -4 * row[6]), 11, 3.2, 120, folder, nil, 60)
+	local gui = Signs.bill(base(row) * Vector3.new(0, high * row[6], -4 * row[6]), 11, 3.2, 76, folder, nil, 50)
 	local one = Signs.line(gui, 0, 0.56, color)
 	one.Text = top
 	local two = Signs.line(gui, 0.56, 0.4, Theme.White)

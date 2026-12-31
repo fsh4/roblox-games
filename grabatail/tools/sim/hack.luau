@@ -102,7 +102,7 @@ act(a, "Home")
 pa.Coins = 1e15
 pa.Pets = {}
 World.run(5)
-for _, id in { "Phoenix", "King", "Oven", "Cowboy", "Nope", 3, "1", "garden", "__index" } do
+for _, id in { "Octopus", "Phoenix", "King", "Oven", "Cowboy", "Nope", 3, "1", "garden", "__index" } do
 	act(a, "Buy", id)
 	World.run(0.4)
 end
@@ -132,6 +132,22 @@ check("glove spam is cooled down", la.n.Patch - told < 45, la.n.Patch - told)
 World.run(10)
 act(a, "Buy", "Garden")
 check("a normal glove change works", pa.Glove == "Garden")
+local tools = Suite.shared("Stations")
+pa.Bar, pa.Coins = 11, tools.Price[12] - 1
+World.run(5)
+send(a, "Bar", 26)
+World.run(0.4)
+check("a late tool is not given on credit", pa.Bar == 11, pa.Bar)
+pa.Coins = tools.Price[12]
+send(a, "Bar", 26)
+send(a, "Bar", 26)
+World.run(0.4)
+check("one price buys one tool, not the asked one", pa.Bar == 12 and pa.Coins < tools.Price[12] * 0.01, pa.Bar)
+pa.Bar, pa.Coins = #tools.List, 1e300
+send(a, "Bar")
+World.run(0.4)
+check("there is nothing after the last tool", pa.Bar == #tools.List)
+pa.Bar, pa.Coins = 1, 1e6
 act(a, "Start", 1)
 act(a, "Buy", "Oven")
 check("no glove change on the road", pa.Glove == "Garden" and Runs.Live[a].Glove == "Garden")

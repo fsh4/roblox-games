@@ -2,6 +2,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -21,13 +22,14 @@ local Audio = require(script.Parent.Sound)
 local Cards = require(script.Parent.UI.Cards)
 local Theme = require(script.Parent.UI.Theme)
 
-type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Goal: Vector3?, Rest: number, Act: string, Round: number, Speed: number, Turn: number, Span: number, Fall: number? }
+type Guest = { Id: number, Beast: Beast.Beast, At: Vector3, Yaw: number, Tag: BillboardGui, Pet: Catch.Pet, Hop: number, Goal: Vector3?, Rest: number, Act: string, Round: number, Speed: number, Turn: number, Span: number, Fall: number?, Calm: number?, Pats: number? }
 type Yard = { Index: number, Owner: number, Slots: number, Level: number, Folder: Folder, Shell: MeshPart?, Walls: { Part }, Pets: TextLabel, Count: TextLabel, Levels: TextLabel, Costs: TextLabel, Plate: BillboardGui, Face: ImageLabel, Names: TextLabel, Rates: TextLabel, Call: PenButton.Button?, Guests: { [number]: Guest }, Rows: { any }, Rate: number, Rest: number, Coin: number, Cry: number }
 
 local Pen = {}
 local SIGN = CFrame.new(-Layout.Board.x, Layout.Board.y, Layout.Board.z - 0.12)
 Pen.Hide = {} :: { [number]: boolean }
 Pen.Quiet = false
+local TAP, SLIP, QUICK = 75, 14, 0.35
 Pen.Raise = nil :: (() -> ())?
 local me = Players.LocalPlayer
 local folder = Instance.new("Folder")
@@ -475,6 +477,60 @@ local function call(yard: Yard, eye: Vector3)
 	end
 end
 
+local function under(x: number, y: number): Guest?
+	local ray = (Workspace.CurrentCamera :: Camera):ScreenPointToRay(x, y)
+	local pick: Guest?, near = nil, 1
+	for _, yard in yards do
+		for _, guest: Guest in yard.Guests do
+			local beast = guest.Beast
+			local to = guest.At + Vector3.new(0, beast.High * 0.5, 0) - ray.Origin
+			local along = to:Dot(ray.Direction)
+			local miss = (to - ray.Direction * along).Magnitude / math.max(beast.High * 0.6, beast.Long * 0.45, along * 0.035)
+			if along > 0 and along < TAP and miss < near then
+				pick, near = guest, miss
+			end
+		end
+	end
+	return pick
+end
+
+function Pen.pat(x: number, y: number): boolean
+	local guest = under(x, y)
+	local now = os.clock()
+	if not guest or guest.Fall or now < (guest.Calm or 0) then
+		return false
+	end
+	local beast = guest.Beast
+	local top = guest.At + Vector3.new(0, beast.Tall + 0.6, 0)
+	local pats = (guest.Pats or guest.Id) + 1
+	guest.Calm, guest.Pats, guest.Goal = now + 0.45, pats, nil
+	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position - guest.At
+	local loud, pitch = 0.7, 1.06
+	if guest.Act == "Nap" then
+		guest.Act, guest.Rest, guest.Span = "Shake", LENGTH.Shake, LENGTH.Shake
+		beast:face("Mad")
+		Fx.burst("Steam", top, 7)
+		pitch = 0.86
+	elseif pats % 5 == 0 then
+		guest.Act, guest.Rest, guest.Span = "Shake", LENGTH.Shake, LENGTH.Shake
+		Fx.burst("Steam", (beast.Core * CFrame.new(0, 0.5, -beast.Long * 0.5)).Position, 9, nil, CFrame.Angles(0, guest.Yaw, 0).LookVector)
+		pitch = 1.35
+	elseif pats % 3 == 0 then
+		guest.Act, guest.Rest, guest.Span = "Play", LENGTH.Play, LENGTH.Play
+		Fx.burst("Star", top, 9, "ffe36b")
+	else
+		guest.Act, guest.Rest, guest.Hop = "Look", 1.6, 0.42
+		guest.Yaw += math.clamp(bend(guest.Yaw, math.atan2(-eye.X, -eye.Z)), -0.9, 0.9)
+	end
+	if beast.Mood ~= "Mad" then
+		beast:face("Idle")
+		Fx.burst("Heart", top, 5)
+	end
+	beast:roar()
+	Audio.call(beast.Name, top, 90, loud, pitch)
+	return true
+end
+
 function Pen.step(dt: number)
 	turn += 1
 	local eye = (Workspace.CurrentCamera :: Camera).CFrame.Position
@@ -539,6 +595,24 @@ function Pen.start()
 		name(yards[index])
 	end
 	Net.on("Pen", show)
+	local from: Vector3?, at = nil, 0
+	local function press(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1
+	end
+	UserInputService.InputBegan:Connect(function(input, used)
+		if press(input) then
+			from, at = if used then nil else input.Position, os.clock()
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		local first = from
+		if first and press(input) then
+			from = nil
+			if not Pen.Quiet and not me:GetAttribute("Running") and os.clock() - at < QUICK and (input.Position - first).Magnitude < SLIP then
+				Pen.pat(input.Position.X, input.Position.Y)
+			end
+		end
+	end)
 	Net.on("PenGone", empty)
 end
 

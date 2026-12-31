@@ -15,6 +15,7 @@ local Models = require(script.Parent.Models)
 local Pose = require(script.Parent.Pose)
 local Shade = require(script.Parent.Shade)
 local Mover = require(script.Parent.Mover)
+local Audio = require(script.Parent.Sound)
 
 local Avatar = {}
 local me = Players.LocalPlayer
@@ -123,12 +124,27 @@ local function dress(player: Player, character: Model)
 		end
 	end
 	folder.Parent = character
+	if old and old.Glove ~= glove and glove ~= "Bare" and not player:GetAttribute("Running") then
+		for _, side in { "RightHand", "LeftHand" } do
+			local arm = character:FindFirstChild(side) :: BasePart?
+			if arm then
+				Fx.burst("Star", arm.CFrame.Position, 9, "ffe27a")
+				Fx.burst("Glow", arm.CFrame.Position, 6, "ffffff")
+			end
+		end
+		if player == me then
+			Audio.play("New", 1.1, 0.8)
+		end
+	end
 	if old and old.Worn ~= worn and #wear.Tails > 0 and not player:GetAttribute("Running") then
 		local last = string.split(list[#list], ":")
 		local kind = Animals.Variants[tonumber(last[2]) or 1]
 		local at = (torso.CFrame * CFrame.new(0, 0, 1.6)).Position
 		Fx.burst("Glow", at, 12, "ffffff")
 		Fx.burst("Coin", at, 10, if kind and kind.Id ~= "Normal" then kind.Color else "ffd84a")
+		if player == me then
+			Audio.call(last[1], at, 60, 0.6, 1.08)
+		end
 	end
 end
 

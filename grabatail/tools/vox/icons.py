@@ -390,6 +390,22 @@ def x_phoenix(p):
     p.put(p.ell((0, -2.4, -4.6), (1.6, 2, 1.4)), "fff3b0", True)
 
 
+def octopus():
+    m, p = new("i", 15, 6)
+    p.put(p.rbox((0, -2, 0), (8, 6, 3.6), 2.8), "a45cf0", True)
+    for x, h, k in ((-6.4, 7, -1), (-2.2, 10.6, -1), (2.2, 10.8, 1), (6.4, 8, 1)):
+        p.put(p.chain([(x, 0, 0), (x * 1.1, h * .7, 0), (x * 1.1 + k, h, 0), (x * 1.1 + k * 2.8, h + .6, -.4)], (2.2, 1.9, 1.5, 1)), "a45cf0", True)
+        for y in (3, 5.6):
+            p.put(p.ell((x * 1.08, y, -2), (1, .9, .8)), "ffc4e2", True)
+    p.put(p.chain([(7, -5, -1), (11.4, -1, -1), (12.6, 2.6, -1)], (2.2, 1.7, 1)), "8a43d8", True)
+    for s in (-1, 1):
+        p.put(p.ell((s * 3, -2, -3.6), (2.2, 2.5, 1)), "ffffff", True)
+        p.put(p.ell((s * 2.6, -2.2, -4.6), (1.1, 1.4, .8)), "2a2438", True)
+    p.put(p.rbox((0, -10.4, 0), (8.6, 3, 4.8), 1.4), "ff9ac8", True)
+    p.paint((np.abs(p.Y + 10.4) < .6) & (p.Z < -3), "e0679f", True)
+    return m
+
+
 def boxing():
     m, p = new("i", 15, 8)
     p.put(p.rbox((-1, 3, 0), (10, 9, 6.4), 5), "ff3f4f", True)
@@ -454,12 +470,12 @@ def chance():
 
 
 ICONS = ["Coin", "Grip", "Tails", "Shop", "Gift", "Trophy", "Lock", "Home", "Again", "Honey", "SoundOn", "SoundOff", "MusicOn", "MusicOff", "Check", "Leap"]
-GEAR2 = ["GloveOven", "GloveDiver", "GlovePuppet", "GloveRobot", "GloveAstro", "GloveDragon", "GlovePhoenix"]
+GEAR2 = ["GloveOven", "GloveDiver", "GlovePuppet", "GloveRobot", "GloveAstro", "GloveDragon", "GlovePhoenix", "GloveOctopus"]
 GEAR = ["GloveBare", "GloveGarden", "GloveCowboy", "GloveBoxing", "GloveGoo", "GloveClaw", "GloveKing", "GloveRainbow", "PassGrip", "PassCoins", "PassLuck", "Chance", "Coins1", "Coins2", "Coins3", "Heart"]
 MAKE = dict(Coin=coin, Honey=props2.honey, Grip=grip, Tails=tails, Shop=shop, Gift=gift(), Trophy=trophy, Lock=lock, Home=home, Again=again, SoundOn=speaker(True), SoundOff=speaker(False), MusicOn=music(True), MusicOff=music(False), Check=check, Leap=leap,
             GloveBare=hand("ffc78f", "ffd9b0", "e0935c"), GloveGarden=hand("5fc46a", "ffd84a", "3f9a4d", x_garden), GloveCowboy=hand("b5713f", "7d4826", "8a5230", x_cowboy), GloveBoxing=boxing, GloveGoo=hand("5fe04a", "8bf56f", "3cb82f", x_goo), GloveClaw=claw,
             GloveKing=hand("ffd23c", "ffffff", "e59a14", x_king), GloveRainbow=hand("ffffff", "fff4dc", "e8e2f4", x_rainbow), GloveOven=hand("e8402f", "fff2d6", "b52e20", x_oven), GloveDiver=hand("1f8fb0", "ffd23c", "146a86", x_diver), GlovePuppet=hand("ff6a4a", "ffd23c", "d94a2c", x_puppet), GloveRobot=hand("c3cbdc", "59637c", "8d97ad", x_robot),
-            GloveAstro=hand("f4f6fb", "ff8a3c", "c5cddd", x_astro), GloveDragon=hand("1f9d5a", "ffd23c", "14733f", x_dragon), GlovePhoenix=hand("ff5a2c", "e02f2f", "c93a1c", x_phoenix), PassGrip=passgrip, PassCoins=passcoins, PassLuck=luck, Chance=chance, Coins1=coins(1), Coins2=coins(2), Coins3=coins(3), Heart=props2.heart)
+            GloveAstro=hand("f4f6fb", "ff8a3c", "c5cddd", x_astro), GloveDragon=hand("1f9d5a", "ffd23c", "14733f", x_dragon), GloveOctopus=octopus, GlovePhoenix=hand("ff5a2c", "e02f2f", "c93a1c", x_phoenix), PassGrip=passgrip, PassCoins=passcoins, PassLuck=luck, Chance=chance, Coins1=coins(1), Coins2=coins(2), Coins3=coins(3), Heart=props2.heart)
 
 
 MAKE.update(icons2.MAKE)

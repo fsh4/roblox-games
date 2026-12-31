@@ -20,7 +20,7 @@ type Jar = { Left: number, At: number }
 local USUAL: Pace = { Most = 12, Every = 0.1 }
 local PACE: { [string]: Pace } = {
 	JarGive = { Most = 2, Every = 1 }, TugIn = { Most = 3, Every = 1 }, TugPull = { Most = 4, Every = 0.4 }, TugOut = { Most = 4, Every = 0.5 },
-	RaceIn = { Most = 5, Every = 0.5 }, RaceOut = { Most = 3, Every = 1 }, RaceTurn = { Most = 8, Every = 0.12 }, HeistGrab = { Most = 3, Every = 0.5 },
+	RaceIn = { Most = 5, Every = 0.5 }, RaceOut = { Most = 3, Every = 1 }, RaceTurn = { Most = 14, Every = 0.08 }, HeistGrab = { Most = 3, Every = 0.5 },
 	Start = { Most = 5, Every = 5 }, Follow = { Most = 4, Every = 4 }, Hello = { Most = 3, Every = 6 }, Boards = { Most = 3, Every = 5 }, Pens = { Most = 3, Every = 5 }, Nap = { Most = 3, Every = 5 },
 	Reset = { Most = 3, Every = 3 }, Home = { Most = 5, Every = 1 }, Over = { Most = 4, Every = 1 }, Spare = { Most = 5, Every = 1 }, Step = { Most = 10, Every = 1 },
 	Buy = { Most = 5, Every = 0.4 }, Bar = { Most = 4, Every = 0.5 }, Wear = { Most = 6, Every = 0.25 }, WearBest = { Most = 3, Every = 1 }, Gift = { Most = 3, Every = 2 }, Rebirth = { Most = 3, Every = 2 },

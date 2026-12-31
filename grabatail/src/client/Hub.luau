@@ -143,14 +143,14 @@ local function build()
 			at = CFrame.new(mouth * Vector3.new(0, 0, -13)) * CFrame.Angles(0, math.rad(gate.yaw) + math.pi, 0)
 			high = 27 * SCALE
 		end
-		local gui = Signs.bill(if index == 1 then at.Position + Vector3.new(0, high, 0) else mouth * Vector3.new(0, high, -6), 13, 3.9, 96, folder, nil, 58)
+		local gui = Signs.bill(if index == 1 then at.Position + Vector3.new(0, high, 0) else mouth * Vector3.new(0, high, -6), 13, 3.9, 62, folder, nil, 46)
 		Signs.drop(gui, 9 * SCALE)
 		local title = Signs.line(gui, 0, 0.6, Theme.White)
 		local line = Signs.line(gui, 0.6, 0.4, Theme.Gold)
 		gates[index] = { World = index, At = at, Title = title, Line = line, Board = gui, Name = "", Mouth = mouth }
 	end
 	gates[1].Board.Enabled = false
-	local gui = Signs.bill(STATUE.Position + Vector3.new(0, 15.5 * STAND, 0), 10, 2.9, 110, folder, nil, 60)
+	local gui = Signs.bill(STATUE.Position + Vector3.new(0, 15.5 * STAND, 0), 10, 2.9, 66, folder, nil, 46)
 	local top = Signs.line(gui, 0, 0.52, Theme.Gold)
 	top.Text = "Animal of the Day"
 	statueLine = Signs.line(gui, 0.52, 0.42, Theme.White)

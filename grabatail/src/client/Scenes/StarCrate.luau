@@ -98,6 +98,10 @@ function StarCrate.on(): boolean
 end
 
 function StarCrate.press(on: boolean)
+	if held and not on then
+		Reveal.fill(0)
+		Reveal.wait("Hold to skip")
+	end
 	held = if on and StarCrate.on() then clock else nil
 end
 

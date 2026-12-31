@@ -8,6 +8,7 @@ local Assets = require(script.Parent.Assets)
 local Mover = require(script.Parent.Mover)
 
 local ROAD, CALM, SAFE = 0.45, 0.6, 18
+local SLUGGISH = 1 / 34
 local SMALL, SHORT, SLOW, CARRY, JUMP, NEAR = 0.55, 0.6, 0.75, 0.85, 30, 13
 local HUGE = { Flare = true, Shock = true, Crescent = true, Swirl = true, Gust = true, Comet = true, Cloud = true, Geyser = true, Flame = true, Smoke = true }
 local Fx = { Shake = 0, Kick = 0, Floor = 0, Road = false }
@@ -21,6 +22,7 @@ holder.Size = Vector3.one
 holder.CFrame = CFrame.new(0, 0, 0)
 holder.Parent = Workspace
 
+local pace = 1 / 60
 local cart = holder:Clone()
 cart.Name = "FxRoad"
 cart.Parent = Workspace
@@ -132,7 +134,7 @@ function Fx.burst(name: string, at: Vector3, count: number, color: string?, way:
 	item.Spot.CFrame = if way then CFrame.lookAlong(Vector3.zero, way, if math.abs(way.Unit.Y) > 0.98 then Vector3.zAxis else Vector3.yAxis) * CFrame.Angles(-math.pi / 2, 0, 0) else CFrame.identity
 	item.Spot.WorldPosition = at
 	item.Dust.Color = ColorSequence.new(Util.hex(color or spec.Color or "ffffff"))
-	item.Dust:Emit(if road then math.ceil(count * ROAD) else count)
+	item.Dust:Emit(math.ceil(count * (if road then ROAD else 1) * (if pace > SLUGGISH then 0.5 else 1)))
 end
 
 function Fx.clear(at: Vector3): boolean
@@ -192,6 +194,7 @@ local function follow()
 end
 
 function Fx.step(dt: number)
+	pace += (math.min(dt, 0.2) - pace) * math.min(dt, 0.2)
 	follow()
 	Fx.Shake = math.max(0, Fx.Shake - dt * 3.2)
 	for index = #chips, 1, -1 do

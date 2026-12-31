@@ -92,7 +92,7 @@ return {
 		Flow = "rbxassetid://75492366124320",
 		Galaxy = "rbxassetid://72963255546894",
 		Gear = "rbxassetid://121310433030422",
-		Gear2 = "rbxassetid://72238020692867",
+		Gear2 = "rbxassetid://137269095404125",
 		Gloss = "rbxassetid://74711023926436",
 		Gloss2 = "rbxassetid://108603035254660",
 		Glow = "rbxassetid://134606924259259",

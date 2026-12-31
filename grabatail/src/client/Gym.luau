@@ -106,6 +106,13 @@ local function dress(item: Rack, tier: number, grew: boolean)
 		turner.Parent = item.Folder
 		item.Arm = turner
 	end
+	for level = 1, info.Level or 0 do
+		local star = Models.clone("GymStar", SCALE)
+		star.Name = "Block"
+		star.CastShadow = false
+		star.CFrame = at * CFrame.new((level - 1) * 3.4 - ((info.Level :: number) - 1) * 1.7, 0, -7.4) * Models.offset("GymStar", SCALE)
+		star.Parent = item.Folder
+	end
 	local ring = Signs.spot(at * CFrame.new(0, 0.12, 0), item.Folder)
 	ring.Name = "Block"
 	ring.Size = Vector3.new(Layout.Ring * 2, 0.1, Layout.Ring * 2)
