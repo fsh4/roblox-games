@@ -31,7 +31,7 @@ export type Profile = {
 	Open: boolean,
 	Grabs: number,
 	Gift: { Day: number, Streak: number },
-	Set: { Music: boolean, Sound: boolean, Show: number?, Scenes: { [string]: number }? },
+	Set: { Music: boolean, Sound: boolean, Low: boolean?, Show: number?, Scenes: { [string]: number }? },
 	Bought: { [string]: boolean },
 	Seed: number,
 	Chances: number,

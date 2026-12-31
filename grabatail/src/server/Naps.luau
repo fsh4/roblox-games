@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Config = require(Shared.Config)
+local Grip = require(Shared.Grip)
 local Intro = require(Shared.Intro)
 local Mutate = require(Shared.Mutate)
 local Sim = require(Shared.Sim)
@@ -14,7 +15,6 @@ local Runs = require(script.Parent.Runs)
 local Tell = require(script.Parent.Tell)
 
 local Naps = {}
-local SHARE = { 0, 0, 64, 28, 8, 0, 0, 0 }
 local dice = Random.new()
 local nap: Sim.Nap? = nil
 local serial = 500000
@@ -35,7 +35,7 @@ local function animal(world: number): string
 	local sum = 0
 	local pool: { { Name: string, Weight: number } } = {}
 	for _, info in Animals.List do
-		local weight = if info.World == home and not info.Rare then SHARE[info.Rarity] else 0
+		local weight = if info.World == home and not info.Rare then Config.Nap.Share[info.Rarity] else 0
 		if weight > 0 then
 			sum += weight
 			table.insert(pool, { Name = info.Name, Weight = weight })
@@ -56,14 +56,15 @@ local function zone(): number?
 	for _, player in Players:GetPlayers() do
 		local profile = Data.get(player)
 		if profile and Intro.on(profile, "Nap") then
-			table.insert(list, Worlds.at(profile.Best))
+			local top = Worlds.at(profile.Best)
+			table.insert(list, if Runs.max(player) < Grip.need(Worlds.List[top].From) then top - 1 else top)
 		end
 	end
 	if #list == 0 then
 		return nil
 	end
 	local top = list[dice:NextInteger(1, #list)]
-	return math.max(1, top - math.floor(dice:NextNumber() ^ 1.6 * math.min(top, 4)))
+	return math.max(1, if dice:NextNumber() < Config.Nap.Lower then top - 1 else top)
 end
 
 local function give(run: Runs.Run, it: Sim.Nap)

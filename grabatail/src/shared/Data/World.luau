@@ -487,6 +487,31 @@ return {
 		},
 	},
 	Props = {
+		SkyPower = {
+			size = Vector3.new(44.8, 20.8, 20.8),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		SkyMoon = {
+			size = Vector3.new(34.2, 45.9, 14.4),
+			centre = Vector3.new(-0.9, 4.95, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		KoiYang = {
+			size = Vector3.new(8.8, 5.5, 14.85),
+			centre = Vector3.new(0, 0.55, 0.275),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		KoiYin = {
+			size = Vector3.new(8.8, 5.5, 14.85),
+			centre = Vector3.new(0, 0.55, 0.275),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		SkyDuo = {
+			size = Vector3.new(59.4, 59.4, 8.8),
+			centre = Vector3.new(0, 0, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
 		GloveOctopus = {
 			size = Vector3.new(2.24, 2.24, 2.08),
 			centre = Vector3.new(0, -0.96, -0.08),

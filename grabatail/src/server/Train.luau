@@ -7,6 +7,7 @@ local Bubbles = require(Shared.Bubbles)
 local Config = require(Shared.Config)
 local Stations = require(Shared.Stations)
 local Data = require(script.Parent.Data)
+local GymParty = require(script.Parent.GymParty)
 local Money = require(script.Parent.Money)
 local Perks = require(script.Parent.Perks)
 local Quests = require(script.Parent.Quests)
@@ -90,7 +91,7 @@ function Train.start()
 			return
 		end
 		work.Reps += 1
-		profile.Trained += Config.Train.Gain[profile.Bar] * Perks.train(player) * (if now < work.Till then work.Times else 1) * (if work.Reps % Config.Train.Every == 0 then Config.Train.Big else 1)
+		profile.Trained += Config.Train.Gain[profile.Bar] * Perks.train(player) * GymParty.rep(player) * (if now < work.Till then work.Times else 1) * (if work.Reps % Config.Train.Every == 0 then Config.Train.Big else 1)
 		Tell.to(player, "Patch", { Trained = profile.Trained, Max = Runs.max(player) })
 		Quests.bump(player, "Reps", 1)
 		if now >= work.Next then

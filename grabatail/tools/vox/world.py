@@ -21,12 +21,13 @@ import props8
 import props9
 import props10
 import props11
+import props12
 import stands
 import track
 import vox
 from chunks import BIOMES, LEN, WIDE, centre, chunk, rise
 
-PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL, **props6.ALL, **props7.ALL, **props8.ALL, **props9.ALL, **props10.ALL, **props11.ALL, **stands.ALL, **minis.ALL, **crates.ALL, **eggs.ALL}
+PROPS = {**props1.ALL, **props2.ALL, **props3.ALL, **props4.ALL, **props5.ALL, **props6.ALL, **props7.ALL, **props8.ALL, **props9.ALL, **props10.ALL, **props11.ALL, **props12.ALL, **stands.ALL, **minis.ALL, **crates.ALL, **eggs.ALL}
 PIECES = dict(A1=("A", 3), A2=("A", 8), B=("B", 4), C=("C", 6), D=("D", 5))
 # near the road / in the fields / on the cliffs / one landmark: name -> weight, scale range
 DECO = dict(
@@ -144,11 +145,11 @@ def build(pool, tmp, write_rigs):
         data["Pieces"].setdefault(b, {})[p] = d
     for b, ms in by.items():
         vox.write_glb(f"{tmp}/W_{b}.glb", ms)
-    groups = [[] for _ in range(GROUPS + 11)]
+    groups = [[] for _ in range(GROUPS + 12)]
     size = [0] * GROUPS
     late = {n: GROUPS + 2 + i % 2 for i, n in enumerate(props6.ALL)}
     for n, ms, rig in pool.map(prop, list(PROPS)):
-        k = GROUPS + 10 if n in props11.ALL else GROUPS + 9 if n in props10.ALL else GROUPS + 8 if n in props9.ALL else GROUPS + 7 if n in props8.ALL else GROUPS + 6 if n in props7.ALL else GROUPS + 4 if n in crates.ALL else GROUPS + 5 if n in eggs.ALL else late[n] if n in late else GROUPS if n in props5.ALL else GROUPS + 1 if n in minis.ALL else int(np.argmin(size))
+        k = GROUPS + 11 if n in props12.ALL else GROUPS + 10 if n in props11.ALL else GROUPS + 9 if n in props10.ALL else GROUPS + 8 if n in props9.ALL else GROUPS + 7 if n in props8.ALL else GROUPS + 6 if n in props7.ALL else GROUPS + 4 if n in crates.ALL else GROUPS + 5 if n in eggs.ALL else late[n] if n in late else GROUPS if n in props5.ALL else GROUPS + 1 if n in minis.ALL else int(np.argmin(size))
         if k < GROUPS:
             size[k] += sum(len(g["P"]) for g in ms)
         groups[k] += ms

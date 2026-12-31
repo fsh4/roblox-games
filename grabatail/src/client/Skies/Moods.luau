@@ -70,4 +70,19 @@ Moods[11] = {
 	Mix = 0.5, Light = plain, Fog = fog("ff9ee0", "ffc06a", 0.17), Grade = grade("fff2fb", 0.2),
 }
 
+Moods[14] = {
+	Mix = 0.95, Faces = faces("SkyStar"), Light = light("7f7a98", "a39dc4", 1, 0.06), Fog = fog("a79cd0", "3a3258", 0.15), Grade = grade("f4f0ff", -0.06),
+	Air = { Image = "Glow", Rate = 24, Life = { 2.8, 4.2 }, Speed = 4, Size = { 0.7, 0.2 }, Fall = Vector3.new(0, 1.6, 0), Colors = { "ffffff", "c9b8ff" }, Glow = 0.8, Spin = 0, Spread = 70, Rise = true },
+}
+
+Moods[15] = {
+	Mix = 0.55, Light = plain, Fog = fog("ffbf6a", "ff9a4a", 0.17), Grade = grade("fff4e0", 0.18),
+	Air = { Image = "Spark", Rate = 18, Life = { 2, 3.2 }, Speed = 6, Size = { 0.8, 0.2 }, Fall = Vector3.new(0, 2, 0), Colors = { "fff0a8", "ffa02e" }, Glow = 0.8, Spin = 90, Spread = 50, Rise = true },
+}
+
+Moods[16] = {
+	Mix = 0.92, Faces = faces("SkyNight"), Light = light("7476a8", "8c90c8", 1.02, 0.08), Fog = fog("7f8fd8", "3f4aa0", 0.16), Grade = grade("eaf0ff", 0.12),
+	Air = { Image = "Star", Rate = 16, Life = { 3, 4.4 }, Speed = 3, Size = { 0.7, 0.2 }, Fall = Vector3.new(0, -0.8, 0), Colors = { "fff4c0", "b8c8ff" }, Glow = 0.8, Spin = 60, Spread = 60 },
+}
+
 return Moods

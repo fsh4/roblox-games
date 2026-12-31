@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Util = require(Shared.Util)
 local Assets = require(script.Parent.Assets)
+local Low = require(script.Parent.Low)
 local Mover = require(script.Parent.Mover)
 
 local ROAD, CALM, SAFE = 0.45, 0.6, 18
@@ -134,7 +135,7 @@ function Fx.burst(name: string, at: Vector3, count: number, color: string?, way:
 	item.Spot.CFrame = if way then CFrame.lookAlong(Vector3.zero, way, if math.abs(way.Unit.Y) > 0.98 then Vector3.zAxis else Vector3.yAxis) * CFrame.Angles(-math.pi / 2, 0, 0) else CFrame.identity
 	item.Spot.WorldPosition = at
 	item.Dust.Color = ColorSequence.new(Util.hex(color or spec.Color or "ffffff"))
-	item.Dust:Emit(math.ceil(count * (if road then ROAD else 1) * (if pace > SLUGGISH then 0.5 else 1)))
+	item.Dust:Emit(math.ceil(count * (if road then ROAD else 1) * (if Low.On then 0.35 elseif pace > SLUGGISH then 0.5 else 1)))
 end
 
 function Fx.clear(at: Vector3): boolean

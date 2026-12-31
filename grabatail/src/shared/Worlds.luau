@@ -53,15 +53,15 @@ local list: { World } = {
 		Sky = { Clock = 13.4, Expo = 0.06, Ambient = "8c7f86", Outdoor = "c2a594", Bright = 1.69, Haze = "ffb08a", Density = 0.2, Tint = "fffcf0", Sat = 0.14 },
 	},
 	{
-		Name = "Moon", Show = "The Moon", From = 48500, Drain = 34000, Coin = 30, Rocks = 1.1, Gravity = 0.55, Obstacles = { "ObMoon", "ObAlien", "ObMoon" }, Color = "7a86ff", Dust = "d5daea", Lucky = true, Rebirth = 5,
+		Name = "Moon", Show = "The Moon", From = 48500, Drain = 30000, Coin = 30, Rocks = 1.1, Gravity = 0.55, Obstacles = { "ObMoon", "ObAlien", "ObMoon" }, Color = "7a86ff", Dust = "d5daea", Lucky = true, Rebirth = 5,
 		Sky = { Clock = 9.6, Expo = 0.11, Ambient = "787ea5", Outdoor = "949bd6", Bright = 1.76, Haze = "352c86", Density = 0.12, Tint = "fffaf9", Sat = 0.12 },
 	},
 	{
-		Name = "Myth", Show = "Myth Temple", From = 59000, Drain = 330000, Coin = 60, Rocks = 1.2, Gravity = 0.8, Obstacles = { "ObUrn", "ObPillar", "ObIdol" }, Color = "ffb02a", Dust = "ffe3b0", Any = true, Lucky = true, Rebirth = 6,
+		Name = "Myth", Show = "Myth Temple", From = 59000, Drain = 270000, Coin = 60, Rocks = 1.2, Gravity = 0.8, Obstacles = { "ObUrn", "ObPillar", "ObIdol" }, Color = "ffb02a", Dust = "ffe3b0", Any = true, Lucky = true, Rebirth = 6,
 		Sky = { Clock = 16.4, Expo = 0.08, Ambient = "8f7c78", Outdoor = "c99a86", Bright = 1.76, Haze = "ff8a5a", Density = 0.2, Tint = "fffaea", Sat = 0.14 },
 	},
 	{
-		Name = "Rift", Show = "Crystal Rift", From = 75000, Drain = 4200000, Coin = 110, Rocks = 1.3, Gravity = 0.85, Obstacles = { "ObShard", "ObGeode", "ObSpire" }, Color = "35e8d0", Dust = "c9f6ff", Rebirth = 7, Long = 25000, Own = true, Grow = 2.1,
+		Name = "Rift", Show = "Crystal Rift", From = 75000, Drain = 3200000, Coin = 110, Rocks = 1.3, Gravity = 0.85, Obstacles = { "ObShard", "ObGeode", "ObSpire" }, Color = "35e8d0", Dust = "c9f6ff", Rebirth = 7, Long = 25000, Own = true, Grow = 2.1,
 		Sky = { Clock = 14.6, Expo = 0.08, Ambient = "7c7cae", Outdoor = "8fc8d6", Bright = 1.76, Haze = "4a5cc8", Density = 0.2, Tint = "fefaf9", Sat = 0.14 },
 	},
 }

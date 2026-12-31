@@ -8,6 +8,7 @@ local Data = require(Shared.Data.World) :: any
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Assets = require(script.Parent.Assets)
+local Low = require(script.Parent.Low)
 local Beast = require(script.Parent.Beast)
 local Fit = require(script.Parent.Fit)
 local Fx = require(script.Parent.Fx)
@@ -129,6 +130,9 @@ local function air(at: CFrame, size: Vector3, o: Air): ParticleEmitter
 	dust.Shape = Enum.ParticleEmitterShape.Box
 	dust.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 	dust.Parent = holder
+	Low.watch(function(on)
+		dust.Enabled = not on
+	end)
 	return dust
 end
 
@@ -148,6 +152,9 @@ local function weather()
 			light.Brightness = 0.7
 			light.Shadows = false
 			light.Parent = Signs.spot(lamp, folder)
+			Low.watch(function(on)
+				light.Enabled = not on
+			end)
 		elseif string.sub(name, 1, 6) == "Portal" then
 			local world = string.sub(name, 7)
 			local color = "ffffff"
@@ -233,15 +240,19 @@ function Lobby.start()
 end
 
 local sparkle = 0
+local tick = 0
 function Lobby.step(dt: number)
 	clock += dt
 	Veil.step(dt)
 	Lobby.Kick = math.max(0, Lobby.Kick - dt * 1.7)
 	calm = Util.approach(calm, if Lobby.Load > 0 or Lobby.Kick > 0 then 0 else 1, 5, dt)
-	for _, item in spin do
+	tick = (tick + 1) % 3
+	for _, item in if Low.On and tick > 0 then {} else spin do
 		Mover.put(item.Part, item.Step(clock))
 	end
-	Water.step(dt)
+	if not Low.On then
+		Water.step(dt)
+	end
 	local body = if me.Character then me.Character.PrimaryPart else nil
 	local who = if body then body.CFrame.Position else nil
 	for _, keeper in keepers do
@@ -258,7 +269,7 @@ function Lobby.step(dt: number)
 		keeper.Beast:pose(keeper.At, 0, 0, 0, dt)
 	end
 	sparkle -= dt
-	if sparkle < 0 then
+	if sparkle < 0 and not Low.On then
 		sparkle = 0.5
 		for _, ring in rings do
 			Fx.burst("Glow", ring.At + Vector3.new(math.random(-70, 70) / 10, 0, math.random(-40, 40) / 10), 1, "ffffff")

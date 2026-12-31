@@ -31,12 +31,17 @@ local offer = Kit.button(box, { W = 236, H = 96, Paint = "Lime", Text = "", Text
 		Net.send("Bar")
 	end
 end)
+local crowd = Kit.new("Frame", { Name = "Party", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -8), Size = UDim2.fromOffset(440, 48), BackgroundTransparency = 1, Parent = box })
+local share = Kit.bar(crowd, 440, 44, UDim2.fromOffset(0, 2), Util.hex("ffb02e"))
+local many = Kit.text(share.Root, { Text = "", Size = 34, Z = 5 })
+Kit.icon(crowd, "EvPower", 84, UDim2.fromOffset(0, 22), nil, 7)
+crowd.Visible = false
 box.Visible = false
 local rich: boolean? = nil
 
 local NEED: { number } = {}
-for index, world in Worlds.List do
-	NEED[index] = if index == 1 then 0 else Grip.need(world.From)
+for index in Worlds.List do
+	NEED[index] = Grip.ready(index)
 end
 
 function GymBar.fill()
@@ -84,6 +89,26 @@ function GymBar.rep(gain: number, quick: boolean, color: Color3?)
 	plus.TextColor3 = color or Theme.Hand
 	plus.Rotation = math.random(-4, 4)
 	Kit.pop(plus, if quick then 0.4 else 0.6, 0.28)
+end
+
+function GymBar.party(row: { Text: string, Share: number, Full: boolean, Times: number }?)
+	if row then
+		if many.Text ~= row.Text then
+			many.Text = row.Text
+			share.Set(math.max(0.04, row.Share))
+			share.Paint(Util.hex(if row.Full then "6fe04a" else "ffb02e"))
+		end
+	elseif not crowd.Visible then
+		return
+	else
+		many.Text = ""
+	end
+	if crowd.Visible ~= (row ~= nil) then
+		crowd.Visible = row ~= nil
+		if row then
+			Kit.pop(crowd, 0.6)
+		end
+	end
 end
 
 GymBar.Root = box

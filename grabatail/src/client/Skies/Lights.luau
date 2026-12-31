@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Road = require(Shared.Road)
 local Util = require(Shared.Util)
 local Input = require(script.Parent.Parent.Input)
+local Low = require(script.Parent.Parent.Low)
 
 export type Shaft = { Color: string, Clear: number, Wide: number, Lean: number }
 export type Spec = { Shaft: Shaft?, Streak: string? }
@@ -66,7 +67,7 @@ end
 local function wear(spec: Spec?)
 	worn = spec
 	local shaft = spec and spec.Shaft
-	local most = if Input.Kind == "Touch" then 4 else MOST
+	local most = if Low.On then 0 elseif Input.Kind == "Touch" then 4 else MOST
 	for index, ray in rays do
 		ray.Beam.Enabled = shaft ~= nil and index <= most
 		ray.S = -1

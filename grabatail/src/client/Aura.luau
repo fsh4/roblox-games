@@ -10,6 +10,7 @@ local Audio = require(script.Parent.Sound)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Input = require(script.Parent.Input)
+local Low = require(script.Parent.Low)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Spray = require(script.Parent.Spray)
@@ -484,6 +485,9 @@ local function sort(dt: number)
 	end)
 	local phone = Input.Kind == "Touch"
 	local full, some = if phone then 4 else 8, if phone then 8 else 18
+	if Low.On then
+		full, some = 1, 4
+	end
 	local count = 0
 	for _, item in live do
 		local level = 0

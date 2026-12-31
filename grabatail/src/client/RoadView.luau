@@ -10,6 +10,7 @@ local Road = require(Shared.Road)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Buddy = require(script.Parent.Buddy)
+local Low = require(script.Parent.Low)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
 local Signs = require(script.Parent.Signs)
@@ -37,6 +38,9 @@ local pieces: { [string]: { [string]: MeshPart } } = {}
 local clock = 0
 RoadView.Folder = folder
 RoadView.Ahead = 4
+Low.watch(function(on)
+	RoadView.Ahead = if on then 3 else 4
+end)
 RoadView.Rise = nil :: ((Vector3) -> ())?
 RoadView.Thud = nil :: ((Vector3) -> ())?
 local EDGE, FLAG = 33, 29
@@ -95,7 +99,7 @@ local function dress(chunk: Chunk, count: number, at: CFrame?): number
 			local part = Models.clone(name, row[6])
 			local offset = base * Models.offset(name, row[6])
 			part.CFrame = if at then at * offset else far
-			part.CastShadow = part.Size.Y > 6
+			part.CastShadow = part.Size.Y > 6 and not Low.On
 			part.Parent = chunk.Folder
 			table.insert(chunk.Parts, part)
 			table.insert(chunk.Offsets, offset)

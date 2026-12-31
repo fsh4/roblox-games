@@ -57,6 +57,7 @@ local Reveal = require(script.Parent.UI.Reveal)
 local Riders = require(script.Parent.UI.Riders)
 local Shop = require(script.Parent.UI.Shop)
 local Theme = require(script.Parent.UI.Theme)
+local GymParty = require(script.Parent.GymParty)
 local Heist = require(script.Parent.Heist)
 local Invite = require(script.Parent.UI.Invite)
 local PetRace = require(script.Parent.PetRace)
@@ -170,7 +171,7 @@ local function refresh()
 		local open = index == 1 or (profile.Best >= world.From and not lock)
 		gate.Title.Text = world.Show
 		gate.Title.TextColor3 = Util.hex(world.Color):Lerp(Theme.White, 0.42)
-		local need = Grip.need(world.From)
+		local need = Grip.ready(index)
 		local able = profile.Max >= need
 		gate.Line.Text = if open and profile.Max < Grip.gate(index) then "Needs " .. Util.short(Grip.gate(index)) .. " grip" elseif open then (if able then "Ready! " else "Best at ") .. Util.short(need) .. " grip" elseif lock and profile.Best >= Worlds.List[index - 1].From then "Needs Rebirth " .. lock else "Reach " .. Util.comma(world.From) .. " m"
 		gate.Line.TextColor3 = if not open then Theme.Gold elseif able then Theme.Cash else Theme.Bad
@@ -412,6 +413,7 @@ local function step(dt: number)
 	Guard.run("Tug", TailTug.step, dt)
 	Guard.run("Race", PetRace.step, dt)
 	Guard.run("Heist", Heist.step, dt)
+	Guard.run("Party", GymParty.step)
 	Guard.run("Invite", Invite.step)
 	Guard.run("Nest", nest, dt)
 	Guard.run("Goal", Goal.step, dt)
@@ -636,6 +638,7 @@ function Hub.start()
 	TailTug.start()
 	Heist.start()
 	Heist.Go = jump
+	GymParty.Go = jump
 	PetRace.start()
 	PetRace.Changed = function(on)
 		if Run.State ~= "Hub" then

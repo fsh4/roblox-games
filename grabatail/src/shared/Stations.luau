@@ -15,12 +15,12 @@ local list: { Tier } = {
 	{ Name = "Climbing wall", Kind = "Wall", Model = "GymWall", Color = "8fd0ff", Gain = 29, Price = 450000 },
 	{ Name = "Ice bar", Kind = "Bar", Model = "Bar4", Color = "9fe4ff", Gain = 50, Price = 3000000 },
 	{ Name = "Spinning tail", Kind = "Spin", Model = "GymSpin", Arm = "GymTail", Color = "ff7ab8", Gain = 85, Price = 20000000 },
-	{ Name = "Dino bar", Kind = "Bar", Model = "Bar5", Color = "ff7a3c", Gain = 145, Price = 110000000 },
-	{ Name = "Golden rope", Kind = "Rope", Model = "GymGold", Color = "ffd23c", Gain = 245, Price = 700000000 },
-	{ Name = "Moon bar", Kind = "Bar", Model = "Bar6", Color = "b9a6ff", Gain = 415, Price = 4500000000 },
-	{ Name = "Dragon spin", Kind = "Spin", Model = "GymFire", Arm = "GymDragon", Color = "ff6a1f", Gain = 700, Price = 35000000000 },
+	{ Name = "Dino bar", Kind = "Bar", Model = "Bar5", Color = "ff7a3c", Gain = 155, Price = 110000000 },
+	{ Name = "Golden rope", Kind = "Rope", Model = "GymGold", Color = "ffd23c", Gain = 280, Price = 700000000 },
+	{ Name = "Moon bar", Kind = "Bar", Model = "Bar6", Color = "b9a6ff", Gain = 500, Price = 4500000000 },
+	{ Name = "Dragon spin", Kind = "Spin", Model = "GymFire", Arm = "GymDragon", Color = "ff6a1f", Gain = 900, Price = 35000000000 },
 }
-local LEVELS, GAIN, COST = 3, 1.22, 3.2
+local LEVELS, GAIN, COST = 3, 1.25, 3
 local late: { Tier } = {
 	{ Name = "Giraffe climb", Kind = "Wall", Model = "GymGiraffe", Color = "ffc65a", Gain = 0, Price = 0 },
 	{ Name = "Shark bar", Kind = "Bar", Model = "GymShark", Color = "49c4f0", Gain = 0, Price = 0 },

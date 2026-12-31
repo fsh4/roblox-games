@@ -13,7 +13,7 @@ export type Luck = { Boost: number, Gold: string?, First: boolean?, Shut: { [str
 local HARD = 0.1
 local CAPS = { 0, 0.3, 0.18, 0.14, 0.1, 0.075, 0.05, 0.035, 0.025, 0.025, 0.015 }
 local BEFORE, AFTER, SECRET, OWN, GUEST, SERPENT = 0.22, 0.05, 1 / 1500, 2.6, 1 / 90, 1 / 900
-local PLAIN = 5
+local PLAIN, DOZE, DREAM = 5, 3, 4
 local GUESTS = { Reindeer = "Snow" } :: { [string]: string }
 
 local kin: { [string]: { [number]: number } } = {}
@@ -110,9 +110,13 @@ local function draw(pool: { Entry }, roll: number, boost: number): string
 	return pool[#pool].Name
 end
 
+function Herd.dozes(k: number, luck: Luck): boolean
+	return k > PLAIN and k % DOZE == 0 and Stampede.slumber(luck.Wild)
+end
+
 function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string, number)
 	local rng = Random.new(seed * 5 + k * 613)
-	local name = draw(if k <= PLAIN then calm[world] else pools[world], rng:NextNumber(), luck.Boost)
+	local name = draw(if k <= PLAIN then calm[world] else pools[world], rng:NextNumber(), luck.Boost * (if Herd.dozes(k, luck) then DREAM else 1))
 	local rare = rng:NextNumber()
 	local roll = rng:NextNumber()
 	if luck.First and k >= 4 and k <= 6 then
@@ -149,9 +153,7 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 		if Stampede.lucky(luck.Wild) then
 			odds *= 3
 		end
-		if Stampede.hot(luck.Wild, index) then
-			odds *= Stampede.Times
-		end
+		odds *= Stampede.heat(luck.Wild, index)
 		if Worlds.List[world].Lucky then
 			odds *= 2
 		end

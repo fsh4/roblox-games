@@ -28,7 +28,7 @@ local Theme = require(script.Parent.UI.Theme)
 type Rack = { Index: number, Tier: number, Owner: number, Part: MeshPart?, Arm: MeshPart?, Turn: number, Folder: Folder, Name: TextLabel, Gain: TextLabel, Next: TextLabel, Sign: BillboardGui }
 type Guest = { Clock: number, Index: number }
 
-local Gym = { On = false, Hush = false, Reps = 0 }
+local Gym = { On = false, Party = 1, Hush = false, Reps = 0 }
 local me = Players.LocalPlayer
 local SCALE = Layout.Bar
 local GRIP = 7.2 * SCALE
@@ -318,10 +318,10 @@ local function mine(dt: number)
 		Net.send("Rep", quick)
 		local bubble = Bubbles.kind()
 		local big = reps % Config.Train.Every == 0
-		local times = (if bubble then bubble.Times else 1) * (if big then Config.Train.Big else 1)
+		local times = (if bubble then bubble.Times else 1) * (if big then Config.Train.Big else 1) * Gym.Party
 		local color = if bubble then bubble.Color else info.Color
 		GymBar.rep(Config.Train.Gain[tier] * Rebirth.train((me:GetAttribute("Rebirths") :: any) or 0) * times, quick, if bubble then Util.hex(bubble.Color) elseif big then Theme.Gold else nil)
-		Audio.play("Rep", (if quick then 1 + (reps % 6) * 0.035 else 0.94) + (times - 1) * 0.06)
+		Audio.play("Rep", (if quick then 1 + (reps % 6) * 0.035 else 0.94) + (times / Gym.Party - 1) * 0.06)
 		local at = Layout.gym(index)
 		if big then
 			Audio.play("Perfect", 1.1, 0.5)

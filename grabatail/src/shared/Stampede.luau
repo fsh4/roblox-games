@@ -8,7 +8,6 @@ local WEEK, SATURDAY, PARTY = 604800, 2 * 86400 + 17 * 3600, 5
 
 local Stampede = {}
 Stampede.Attribute = "EventCalls"
-Stampede.Times = 5
 Stampede.Lanes = {
 	Road = { Every = 480, Shift = 0, Seed = 11 },
 	Sky = { Every = 1200, Shift = 60, Seed = 23 },
@@ -29,14 +28,18 @@ Stampede.Kinds = {
 	{ Name = "Conga Line", Line = "8 leaps in a row = shiny pet", Color = "ff6fd0", Icon = "EvConga", Lane = "Road", Rate = 35, Long = 90 },
 	{ Name = "Pet Race", Line = "Race your own pet!", Color = "39c8ff", Icon = "EvRace", Lane = "Lobby", Rate = 32, Long = 120 },
 	{ Name = "Sleeping Giant", Line = "Sneak past it, grab an egg!", Color = "a58bff", Icon = "EvGiantNap", Lane = "Lobby", Rate = 24, Long = 120 },
+	{ Name = "Yin Yang", Line = "10x Yin Yang pets", Color = "f4f1ff", Icon = "YinYang", Lane = "Sky", Rate = 12, Long = 180 },
+	{ Name = "Gym Party", Line = "Train together: 2x Grip!", Color = "ffb02e", Icon = "EvPower", Lane = "Lobby", Rate = 26, Long = 180 },
+	{ Name = "Slumber Party", Line = "Rare pets asleep on the road", Color = "8fb4ff", Icon = "EvSlumber", Lane = "Road", Rate = 30, Long = 90 },
 } :: { Kind }
 Stampede.Escape, Stampede.Jar, Stampede.Meteor, Stampede.Tug, Stampede.Conga = 8, 9, 4, 10, 11
-Stampede.Race, Stampede.Heist = 12, 13
+Stampede.Race, Stampede.Heist, Stampede.Duo, Stampede.Power, Stampede.Slumber = 12, 13, 14, 15, 16
 
 local LUCKY = { [1] = true, [PARTY] = true }
 local COINS = { [2] = true, [PARTY] = true }
 local GIANT = { [3] = true, [PARTY] = true }
-Stampede.Look = { [6] = 9, [7] = 11 } :: { [number]: number }
+Stampede.Look = { [6] = 9, [7] = 11, [14] = 10 } :: { [number]: number }
+Stampede.Heat = { [6] = 5, [7] = 5, [14] = 10 } :: { [number]: number }
 
 local text: string?
 local calls: { Call } = {}
@@ -223,15 +226,19 @@ function Stampede.conga(mask: number?): boolean
 	return Stampede.has(mask, Stampede.Conga)
 end
 
-function Stampede.hot(mask: number?, look: number): boolean
+function Stampede.slumber(mask: number?): boolean
+	return Stampede.has(mask, Stampede.Slumber)
+end
+
+function Stampede.heat(mask: number?, look: number): number
 	if mask and mask > 0 then
 		for kind, index in Stampede.Look do
 			if index == look and Stampede.has(mask, kind) then
-				return true
+				return Stampede.Heat[kind]
 			end
 		end
 	end
-	return false
+	return 1
 end
 
 return Stampede

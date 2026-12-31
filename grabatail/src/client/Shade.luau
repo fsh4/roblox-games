@@ -2,10 +2,11 @@
 local Workspace = game:GetService("Workspace")
 
 local Assets = require(script.Parent.Assets)
+local Low = require(script.Parent.Low)
 local Mover = require(script.Parent.Mover)
 
 local Shade = {}
-local DARK = 0.42
+local DARK, CLOSE = 0.42, 70
 local away = CFrame.new(0, -4000, 0)
 
 export type Spot = { Part: Part, Look: Decal, W: number, L: number, Now: number }
@@ -28,6 +29,10 @@ function Shade.new(wide: number, long: number, parent: Instance): Spot
 end
 
 function Shade.put(spot: Spot, at: Vector3, yaw: number, high: number, ghost: number?)
+	if Low.On and (at - (Workspace.CurrentCamera :: Camera).CFrame.Position).Magnitude > CLOSE then
+		Mover.put(spot.Part, away)
+		return
+	end
 	local clear = 1 - (1 - DARK) * math.clamp(1 - high / 16, 0.25, 1) * (1 - (ghost or 0))
 	if math.abs(clear - spot.Now) > 0.02 then
 		spot.Now = clear

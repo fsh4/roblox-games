@@ -1,5 +1,6 @@
 --!strict
 local Audio = require(script.Parent.Parent.Sound)
+local Low = require(script.Parent.Parent.Low)
 local Net = require(script.Parent.Parent.Net)
 local Store = require(script.Parent.Parent.Store)
 local Kit = require(script.Parent.Kit)
@@ -10,7 +11,7 @@ local Theme = require(script.Parent.Theme)
 local Toast = require(script.Parent.Toast)
 
 local Settings = {}
-local panel = Modal.new("Settings", "Settings", "Gear", 860, 810)
+local panel = Modal.new("Settings", "Settings", "Gear", 860, 952)
 local rows: { [string]: { Button: Kit.Button, Icon: ImageLabel } } = {}
 
 local function row(key: string, name: string, line: string, look: string, y: number)
@@ -38,8 +39,9 @@ local SHOWS = {
 }
 row("Music", "Music", "Songs", "Purple", 4)
 row("Sound", "Sound", "Animals and hits", "Blue", 146)
+row("Low", "Low performance", "Smoother on weak devices", "Lime", 288)
 
-local crate = Kit.card(panel.Body, Theme.White, 20, 5, { Size = UDim2.new(1, -8, 0, 134), Position = UDim2.fromOffset(4, 288), Name = "Show" })
+local crate = Kit.card(panel.Body, Theme.White, 20, 5, { Size = UDim2.new(1, -8, 0, 134), Position = UDim2.fromOffset(4, 430), Name = "Show" })
 Kit.fade(crate, Theme.Paint.Orange.Top, Theme.Paint.Orange.Face)
 Kit.icon(crate, "Show", 114, UDim2.fromOffset(86, 67))
 Kit.text(crate, { Text = "Crate show", Size = 66, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(170, 10), Box = UDim2.new(1, -440, 0, 68) })
@@ -51,7 +53,7 @@ local showButton = Kit.button(crate, { W = 230, H = 104, Paint = "Lime", Text = 
 	Settings.apply(set)
 end)
 
-local gift = Kit.card(panel.Body, Theme.White, 20, 5, { Size = UDim2.new(1, -8, 0, 134), Position = UDim2.fromOffset(4, 430), Name = "Codes" })
+local gift = Kit.card(panel.Body, Theme.White, 20, 5, { Size = UDim2.new(1, -8, 0, 134), Position = UDim2.fromOffset(4, 572), Name = "Codes" })
 Kit.fade(gift, Theme.Paint.Lime.Top, Theme.Paint.Lime.Face)
 Kit.icon(gift, "Gifts", 114, UDim2.fromOffset(86, 67))
 local code = Kit.input(gift, "Code", "Type a code", 374, 96, UDim2.fromOffset(170, 19), 46)
@@ -74,13 +76,14 @@ Net.on("Code", function(good, text)
 	end
 end)
 
-Kit.button(panel.Body, { W = 804, H = 100, Paint = "Blue", Text = "How to play", TextSize = 58, At = UDim2.fromOffset(4, 574), Name = "Help" }, function()
+Kit.button(panel.Body, { W = 804, H = 100, Paint = "Blue", Text = "How to play", TextSize = 58, At = UDim2.fromOffset(4, 716), Name = "Help" }, function()
 	panel.Close(true)
 	Help.open()
 end)
 
 function Settings.apply(set: any)
 	Audio.set(set.Music, set.Sound)
+	Low.set(set.Low == true)
 	local look = SHOWS[set.Show or 1]
 	showButton.Say(look[1])
 	showButton.Paint(look[2])

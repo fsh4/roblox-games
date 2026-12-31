@@ -238,7 +238,7 @@ function Shop.start()
 	end)
 	Tell.on("Set", function(player, key: any, value: any)
 		local profile = Data.get(player)
-		if profile and (key == "Music" or key == "Sound") and type(value) == "boolean" then
+		if profile and (key == "Music" or key == "Sound" or key == "Low") and type(value) == "boolean" then
 			(profile.Set :: any)[key] = value
 		elseif profile and key == "Show" and (value == 1 or value == 2 or value == 3 or value == 4) then
 			profile.Set.Show = value

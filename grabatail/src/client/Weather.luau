@@ -25,6 +25,8 @@ local Sky = require(script.Parent.Sky)
 local Airs = require(script.Parent.Skies.Airs)
 local Bolts = require(script.Parent.Skies.Bolts)
 local Hole = require(script.Parent.Skies.Hole)
+local Idols = require(script.Parent.Skies.Idols)
+local Low = require(script.Parent.Low)
 local Lights = require(script.Parent.Skies.Lights)
 local Moods = require(script.Parent.Skies.Moods)
 local Shower = require(script.Parent.Skies.Shower)
@@ -33,8 +35,8 @@ local Store = require(script.Parent.Store)
 type Place = { Lobby: boolean, Road: Road.Road?, S: number, V: number, Zone: string? }
 
 local LOOPS = { "Hum", "Rainfall", "Vortex" }
-local METEOR, STORM, HOLE = 4, 6, 7
-local FIRST = { HOLE, STORM, 5, METEOR, 11, 3, 2, 1 }
+local METEOR, STORM, HOLE, POWER = 4, 6, 7, 15
+local FIRST = { 14, HOLE, STORM, 5, METEOR, 16, 11, 3, 2, 1 }
 local FLASH, SHEET, RUMBLE = 0.26, 0.1, 520
 local Weather = { Kind = 0 }
 local me = Players.LocalPlayer
@@ -94,7 +96,7 @@ local function build()
 end
 
 local function dress(emitter: ParticleEmitter, air: Moods.Air)
-	local half = if Input.Kind ~= "Touch" then 1 else 0.5
+	local half = (if Input.Kind ~= "Touch" then 1 else 0.5) * (if Low.On then 0.35 else 1)
 	half *= if center then 1 else 0.3
 	local list = {}
 	for index, tone in air.Colors do
@@ -316,7 +318,13 @@ local function step(dt: number)
 		end
 	end
 	local place = here()
-	if not Cosmos.On and not Crate.On and me:GetAttribute("Loaded") == 1 and goal ~= mask then
+	if kind == 0 and place and place.Lobby and Intro.on(Store.Profile, "Shop") and Stampede.find(now, POWER) then
+		kind = POWER
+	end
+	if not place and Weather.Kind == POWER then
+		kind = POWER
+	end
+	if not Cosmos.On and not Crate.On and me:GetAttribute("Loaded") == 1 and (goal ~= mask or kind ~= Weather.Kind) then
 		if Stampede.has(goal, METEOR) and not Stampede.has(mask, METEOR) then
 			wait, hero = 2.8, 1.6
 		end
@@ -349,8 +357,8 @@ local function step(dt: number)
 		if Stampede.has(mask, STORM) then
 			storm(place, eye, dt)
 		end
+		way = if place.Lobby then HUB else ROAD
 		if Weather.Kind == HOLE then
-			way = if place.Lobby then HUB else ROAD
 			layers[1][1].Acceleration, layers[2][1].Acceleration = way * 15, way * 15
 		end
 		if not live then
@@ -359,6 +367,7 @@ local function step(dt: number)
 	end
 	local sucking = live and Weather.Kind == HOLE
 	Hole.step(dt, sucking, eye.Position, way)
+	Idols.step(dt, if live then Weather.Kind else 0, eye.Position, way)
 	Shower.step(dt, eye.Position)
 	Bolts.step(dt)
 	for index = #late, 1, -1 do
@@ -406,6 +415,9 @@ end
 function Weather.start()
 	build()
 	task.delay(12, ready)
+	Low.watch(function()
+		worn = ""
+	end)
 	RunService.PreRender:Connect(function(dt)
 		Guard.run("Weather", step, math.min(dt, 0.1))
 	end)

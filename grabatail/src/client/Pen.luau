@@ -11,6 +11,7 @@ local Catch = require(Shared.Catch)
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
 local Avatar = require(script.Parent.Avatar)
+local Low = require(script.Parent.Low)
 local Beast = require(script.Parent.Beast)
 local Fit = require(script.Parent.Fit)
 local Fx = require(script.Parent.Fx)
@@ -540,7 +541,7 @@ function Pen.step(dt: number)
 	for index, yard in yards do
 		yard.Rest += dt
 		local far = (Layout.at(index) * Vector3.new(0, 0, 14) - eye).Magnitude
-		local every = if index == mine and far < 190 then 1 elseif far < NEAR then 1 elseif far < MIDDLE then 2 else 6
+		local every = if index == mine and far < 190 then 1 elseif far < NEAR then (if Low.On then 2 else 1) elseif far < MIDDLE then (if Low.On then 4 else 2) else (if Low.On then 12 else 6)
 		if (turn + index) % every == 0 then
 			local rest = math.min(yard.Rest, 0.4)
 			yard.Rest = 0

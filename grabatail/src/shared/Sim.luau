@@ -262,7 +262,7 @@ local function whim(self: Sim, mount: Mount)
 	end
 	local roll = Random.new(self.Seed * 7 + mount.K * 97):NextNumber()
 	local rare = mount.Info.Rarity >= 4 or mount.Variant > 1
-	if roll < (if rare then Config.Wild.Rare elseif mount.Info.Rarity == 3 then Config.Wild.Some else 0) then
+	if Herd.dozes(mount.K, self.Luck) or roll < (if rare then Config.Wild.Rare elseif mount.Info.Rarity == 3 then Config.Wild.Some else 0) then
 		mount.Wait = 0
 		mount.V = 0
 		mount.U = if mount.Lane > 0 then Config.Half + 1.5 else -Config.Half - 1.5

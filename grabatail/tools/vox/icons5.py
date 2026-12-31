@@ -129,5 +129,65 @@ def conga():
     return m
 
 
-MAKE = dict(EvEscape=escape, EvJar=jar, EvTug=tug, EvConga=conga, EvRace=race, EvGiantNap=giantnap)
+def power():
+    m, p = new("i", 17, 10)
+    x, y = p.X * .96 + (p.Y + 3.4) * .28, (p.Y + 3.4) * .96 - p.X * .28
+    r = np.sqrt(y ** 2 + p.Z ** 2)
+    far = np.abs(x)
+    p.put((r < 2.1) & (far < 15.4), "e8ecf6", True)
+    for near, end, size, tone, edge in ((4.4, 8, 9.4, "ff8a2a", "ffb35a"), (8.6, 11.6, 7.4, "ffcf3a", "ffe88a"), (12, 14, 4.8, "ff5a4d", "ff8f7c")):
+        plate = (r < size) & (far >= near) & (far < end)
+        p.put(plate, tone, True)
+        p.paint(plate & (r > size - 1.6), edge, True)
+
+    def bolt(g):
+        a, b = p.X - 8, p.Y - 7.4
+        top = (b > -1 - g) & (b < 7 + g) & (np.abs(a - b * .42) < 2.7 + g)
+        low = (b <= 1 + g) & (b > -7.4 - g) & (np.abs(a - b * .42 - .8) < 2.3 + g + b * .27)
+        return top | low
+    slab(p, bolt(1.3), "ffffff", -9.6, -6)
+    slab(p, bolt(0), "39d5ff", -10, -9)
+    return m
+
+
+def slumber():
+    m, p = new("i", 17, 10)
+    r = np.sqrt((p.X + 1) ** 2 + (p.Y + 3) ** 2 + (p.Z * 1.5) ** 2)
+    body = (r < 12.6) & (np.sqrt((p.X - 6.6) ** 2 + (p.Y + 1) ** 2) > 9)
+    p.put(body, "ffe58a", True)
+    p.paint(body & (r > 11), "ffc94a", True)
+    front = body & (p.Z < 0)
+    p.paint(front & (np.abs(p.X + 7.6) < 2.3) & (np.abs(p.Y + 1.4 - (p.X + 7.6) ** 2 * .2) < .7), "6a3d1c", True)
+    p.paint(front & disc(p, -7, -6, 1.5), "ff9f8a", True)
+    k = np.clip((p.Y - 5) / 9, 0, 1)
+    p.put((np.sqrt((p.X + 3 - k * 9) ** 2 + (p.Z * 1.2) ** 2) < 7 * (1 - k) + .8) & (p.Y > 5) & (p.Y < 14), "5f7dff", True)
+    p.put((np.sqrt((p.X + 3) ** 2 + (p.Z * 1.2) ** 2) < 8) & (np.abs(p.Y - 5) < 1.7), "ffffff", True)
+    p.put(p.ell((7.4, 13.4, 0), (2.5, 2.5, 2.5)), "ffffff", True)
+    for x, y, k in ((8.4, 5, 3.4), (12.4, -2, 2.3)):
+        q = (np.abs(p.X - x) < k) & (np.abs(p.Y - y) < k)
+        line = (np.abs(np.abs(p.Y - y) - k * .76) < k * .26) | (np.abs((p.Y - y) - (p.X - x)) < k * .36)
+        slab(p, (np.abs(p.X - x) < k * 1.3) & (np.abs(p.Y - y) < k * 1.3), "ffffff", -3, 0)
+        slab(p, q & line, "3f6bff", -4.4, -3)
+    return m
+
+
+def low(on):
+    def make():
+        """a phone with a bolt on its screen"""
+        m, p = new("i", 17, 10)
+        p.put(p.rbox((0, 0, 0), (8.6, 14.4, 2.6), 2.4), "2b2440", True)
+        face = (np.abs(p.X) < 6.8) & (np.abs(p.Y) < 11.2)
+        slab(p, face, "7be84a" if on else "b9b4c8", -3.4, -2)
+        slab(p, face & (p.Y < -3), "46c22c" if on else "9a94ae", -3.4, -2)
+        slab(p, (np.abs(p.X) < 2.2) & (np.abs(p.Y - 12.6) < .6), "6a5f8c", -3.4, -2)
+        bolt = ((p.Y > -.6) & (np.abs(p.X - p.Y * .42) < 2.8 - p.Y * .12) & (p.Y < 8.6)) | ((p.Y <= 1.4) & (np.abs(p.X - p.Y * .42 - .6) < 2.6 + p.Y * .28) & (p.Y > -8.8))
+        slab(p, bolt, "ffffff", -4.6, -3)
+        if not on:
+            slab(p, (np.abs(p.X - p.Y) < 2.6) & (np.abs(p.X) < 9.4), "ffffff", -6.4, -4.6)
+            slab(p, (np.abs(p.X - p.Y) < 1.5) & (np.abs(p.X) < 8.6), "ff4a4a", -7, -6)
+        return m
+    return make
+
+
+MAKE = dict(EvEscape=escape, EvJar=jar, EvTug=tug, EvConga=conga, EvRace=race, EvGiantNap=giantnap, EvPower=power, EvSlumber=slumber, LowOn=low(True), LowOff=low(False))
 WILD = list(MAKE)

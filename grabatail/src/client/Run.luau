@@ -465,7 +465,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Sky.set(a, 2.2)
 		Audio.song(tune(a), 0.9)
 		Audio.play("World")
-		Hud.world(a, Grip.need(Worlds.List[a].From), self.Max)
+		Hud.world(a, Grip.ready(a), self.Max)
 	elseif kind == "Swipe" then
 		Audio.play("Swipe", 0.95 + math.random() * 0.1)
 		Hud.hurt()
