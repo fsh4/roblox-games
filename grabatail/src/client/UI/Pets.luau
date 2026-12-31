@@ -14,6 +14,7 @@ local Net = require(script.Parent.Parent.Net)
 local Store = require(script.Parent.Parent.Store)
 local Cards = require(script.Parent.Cards)
 local Kit = require(script.Parent.Kit)
+local Lab = require(script.Parent.Lab)
 local Modal = require(script.Parent.Modal)
 local PetCard = require(script.Parent.PetCard)
 local PetSide = require(script.Parent.PetSide)
@@ -213,6 +214,11 @@ local function mix(pet: Catch.Pet)
 	Net.send("Fuse", pet.Id)
 end
 
+local function potion(pet: Catch.Pet)
+	panel.Close()
+	Lab.open(pet.Id)
+end
+
 local function tap(id: number)
 	chosen, sure = id, false
 	if selling then
@@ -292,7 +298,7 @@ fill = function()
 		weakButton.Paint(if #weak > 0 then "Blue" else "Grey")
 		PetSide.sell(side, find(profile, chosen), picked(profile), sure, #rows, sell)
 	else
-		PetSide.show(side, find(profile, chosen), profile, sure, { Move = move, Sell = sell, Mix = mix })
+		PetSide.show(side, find(profile, chosen), profile, sure, { Move = move, Sell = sell, Mix = mix, Potion = if Lab.can() then potion else nil })
 	end
 end
 

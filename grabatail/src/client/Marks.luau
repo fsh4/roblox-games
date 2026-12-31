@@ -13,7 +13,7 @@ local Cards = require(script.Parent.UI.Cards)
 local Icons = require(script.Parent.UI.Icons)
 local Theme = require(script.Parent.UI.Theme)
 
-local Marks = { Tags = 1 }
+local Marks = { Tags = 1, Quiet = false }
 local away = CFrame.new(0, -4000, 0)
 local LIME, CREAM, GOLD, RED = Util.hex("a6f24a"), Util.hex("ffffff"), Util.hex("ffb02e"), Util.hex("ff5a4a")
 local clock = 0
@@ -203,6 +203,7 @@ function Marks.tag(list: { { Beast: any, Name: string, Variant: number } })
 				tag.Beam = if row.Variant > 1 then Util.hex(Animals.Variants[row.Variant].Color) else Util.hex(rank.Top):Lerp(Util.hex(rank.Low), 0.4)
 				tag.Arrow.ImageColor3 = tag.Beam
 			end
+			tag.Name.Visible, tag.Rank.Visible = not Marks.Quiet, not Marks.Quiet
 			tag.Gui.Enabled = true
 			local beast = row.Beast
 			Flair.pillar(index, beast.Core.Position - Vector3.new(0, beast.Tall * 0.5, 0), tag.Beam, key)

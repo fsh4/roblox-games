@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Bubbles = require(Shared.Bubbles)
 local Catch = require(Shared.Catch)
+local Potions = require(Shared.Potions)
 local Util = require(Shared.Util)
 local Net = require(script.Parent.Parent.Net)
 local AdminEvents = require(script.Parent.AdminEvents)
@@ -165,6 +166,22 @@ push(luck, "Give to whole server", "Orange", 676, 220, 640, function()
 	act("AllLuck", times, minutes)
 end, 110)
 local luckLine = Kit.text(luck, { Text = "", Size = 44, Color = Theme.Clover, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(12, 356), Box = UDim2.new(1, 0, 0, 60) })
+
+label(luck, "Potion", 8, 436, 200)
+local brew = Potions.List[1].Key
+local drinks = {}
+for index, kind in Potions.List do
+	drinks[index] = { index, kind.Name }
+end
+choice(luck, drinks, 200, 436, 190, "Purple", function(value)
+	brew = Potions.List[value].Key
+end, 1)
+push(luck, "Give 1", "Lime", 984, 432, 165, function()
+	act("Potion", brew, 1)
+end)
+push(luck, "Give 10", "Lime", 1159, 432, 165, function()
+	act("Potion", brew, 10)
+end)
 
 local spawns = page("Spawn")
 local zoo: ScrollingFrame = Kit.scroll(spawns, { Name = "Zoo", Size = UDim2.fromOffset(900, 440) })

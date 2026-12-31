@@ -61,7 +61,7 @@ local function appear(serial: number, step: number, spot: number)
 	end
 	id, kind, born = serial, step, os.clock()
 	local at = SPOTS[(spot - 1) % #SPOTS + 1]
-	home.Position = UDim2.fromScale(at.X, at.Y)
+	home.Position = UDim2.fromScale(if GymBar.Leans and at.X > 0.5 then 1 - at.X else at.X, at.Y)
 	home.Size = UDim2.fromOffset(WIDE, WIDE)
 	Icons.set(body, "Bubble" .. step)
 	words.Text = info.Times .. "x"

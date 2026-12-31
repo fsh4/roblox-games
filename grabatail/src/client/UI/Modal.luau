@@ -49,6 +49,7 @@ local GUESTS: { [string]: { string } } = {
 	Rebirth = { "Unicorn", "TailUnicorn" },
 	Deal = { "Penguin", "TailFox" },
 	Trade = { "Penguin", "TailFox" },
+	Lab = { "Octopus", "TailFox" },
 	Admin = { "Gorilla", "TailLion" },
 	Second = { "TRex", "TailDino" },
 }

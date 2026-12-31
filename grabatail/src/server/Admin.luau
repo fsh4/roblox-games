@@ -13,6 +13,7 @@ local Config = require(Shared.Config)
 local Gloves = require(Shared.Gloves)
 local Herd = require(Shared.Herd)
 local Layout = require(Shared.Pens)
+local Bottles = require(Shared.Potions)
 local Powers = require(Shared.Powers)
 local Rebirth = require(Shared.Rebirth)
 local Stampede = require(Shared.Stampede)
@@ -24,6 +25,7 @@ local Money = require(script.Parent.Money)
 local Naps = require(script.Parent.Naps)
 local Pens = require(script.Parent.Pens)
 local Perks = require(script.Parent.Perks)
+local Potions = require(script.Parent.Potions)
 local Runs = require(script.Parent.Runs)
 local Tell = require(script.Parent.Tell)
 local Train = require(script.Parent.Train)
@@ -260,6 +262,20 @@ acts.Pet = { All = true, Do = function(_, who, name, variant, size): any
 	refresh(who, { Tails = profile.Tails })
 	Tell.to(who, "Toast", "You got a " .. Animals.title(animal, skin) .. "!")
 	return "pet " .. Animals.title(animal, skin) .. " size " .. big
+end }
+
+acts.Potion = { All = true, Do = function(_, who, key, count): any
+	local many, profile = whole(count, 1, Bottles.Most), Data.get(who)
+	if type(key) ~= "string" or not Bottles.ByKey[key] or not many or not profile or profile.Held then
+		return nil
+	end
+	local fits = math.min(many, Bottles.Most - Bottles.count(profile, key))
+	if not Potions.add(profile, key, fits) then
+		return nil
+	end
+	Potions.send(who)
+	Tell.to(who, "Toast", "You got " .. fits .. " " .. Bottles.ByKey[key].Name .. " Potion" .. (if fits == 1 then "!" else "s!"))
+	return "potion " .. key .. " x" .. fits
 end }
 
 acts.Start = { All = true, Do = function(_, who, name, variant): any

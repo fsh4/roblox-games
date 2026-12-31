@@ -383,6 +383,10 @@ function Hud.hinting(name: string): boolean
 	return hintBox.Visible and hinted == name
 end
 
+function Hud.saying(): boolean
+	return hintBox.Visible
+end
+
 function Hud.named(name: string)
 	hinted = name
 end

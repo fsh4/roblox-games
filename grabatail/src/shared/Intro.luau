@@ -27,6 +27,7 @@ Intro.Steps = {
 	{ Key = "Buck", Rides = 10, Road = "Bucking Animals", From = Worlds.List[Worlds.Index.Savanna].From },
 	{ Key = "Nest", Rides = 0, Births = 1, Lobby = "Egg Nest" },
 	{ Key = "Trade", Rides = 0, Births = 3, Strict = true, Lobby = "Trading" },
+	{ Key = "Potion", Rides = 0, Births = 10, Strict = true, Lobby = "Potion Lab" },
 } :: { Step }
 Intro.Road = { "Cube", "Nap", "Thief", "Trick", "Storm", "Dust", "Chase", "Buck" }
 

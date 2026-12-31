@@ -16,7 +16,7 @@ local Toast = require(script.Parent.Toast)
 
 local PetSide = {}
 
-export type Acts = { Move: (Catch.Pet) -> (), Sell: ({ Catch.Pet }) -> (), Mix: (Catch.Pet) -> () }
+export type Acts = { Move: (Catch.Pet) -> (), Sell: ({ Catch.Pet }) -> (), Mix: (Catch.Pet) -> (), Potion: ((Catch.Pet) -> ())? }
 
 local function empty(side: Instance, text: string): Frame
 	local card = Kit.card(side, Theme.White, 20, 5, { Size = UDim2.fromScale(1, 1) })
@@ -49,6 +49,12 @@ function PetSide.show(side: Instance, pet: Catch.Pet?, profile: any, sure: boole
 		return
 	end
 	local card = sheet(side, pet, false)
+	local pour = acts.Potion
+	if pour then
+		Kit.button(card, { W = 78, H = 78, Paint = "Purple", Icon = "PotionMutation", IconSize = 66, IconAt = UDim2.fromOffset(39, 35), At = UDim2.new(1, -90, 0, 12), Name = "Potion", Z = 7 }, function()
+			pour(pet)
+		end)
+	end
 	local next = Fuse.next(pet.Variant)
 	local mates = #Fuse.mates(profile.Pets, pet)
 	local able = mates >= Fuse.Need

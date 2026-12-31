@@ -58,6 +58,7 @@ local Unlocks = require(script.Parent.Unlocks)
 local Toast = require(script.Parent.UI.Toast)
 local Hud = require(script.Parent.UI.Hud)
 local Keep = require(script.Parent.UI.Keep)
+local Kit = require(script.Parent.UI.Kit)
 local Modal = require(script.Parent.UI.Modal)
 local Powers = require(script.Parent.UI.Powers)
 local Result = require(script.Parent.UI.Result)
@@ -688,6 +689,7 @@ local function tags(self: Sim.Sim)
 			end
 		end
 	end
+	Marks.Quiet = Kit.Phone and (Hud.saying() or Keep.On)
 	Marks.tag(list)
 end
 

@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Intro = require(Shared.Intro)
+local Potions = require(Shared.Potions)
 local Util = require(Shared.Util)
 local Net = require(script.Parent.Parent.Net)
 local Audio = require(script.Parent.Parent.Sound)
@@ -13,11 +14,13 @@ local Store = require(script.Parent.Parent.Store)
 local Cards = require(script.Parent.Cards)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
+local PetInfo = require(script.Parent.PetInfo)
 local Theme = require(script.Parent.Theme)
 local Toast = require(script.Parent.Toast)
 
 type Side = { Root: Frame, Name: TextLabel, Sum: TextLabel, Check: ImageLabel, Slots: { Frame } }
-type Deal = { With: number, Name: string, Mine: { number }, Theirs: { Catch.Pet }, Ready: boolean, Other: boolean, Count: number?, Busy: boolean? }
+type Bag = { [string]: number }
+type Deal = { Bag: Bag, Bottles: Bag, With: number, Name: string, Mine: { number }, Theirs: { Catch.Pet }, Ready: boolean, Other: boolean, Count: number?, Busy: boolean? }
 
 local Trade = {}
 local me = Players.LocalPlayer
@@ -78,10 +81,26 @@ local function chip(parent: Instance, pet: Catch.Pet, size: UDim2, press: (() ->
 		Kit.text(plate, { Text = kind.Name, Size = 24, Color = Util.hex(kind.Color), X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(6, 1), Box = UDim2.new(1, -8, 0, 26), Z = 6 })
 	end
 	Kit.text(plate, { Text = Cards.rate(Catch.income(pet)), Size = 29, Color = Theme.Cash, At = UDim2.new(0, 0, 1, -37), Box = UDim2.new(1, 0, 0, 30), Z = 5 })
+	PetInfo.hold(spot, pet, press)
+	return spot
+end
+
+local function vial(parent: Instance, kind: Potions.Kind, count: number, size: UDim2, press: (() -> ())?): TextButton
+	local spot = Kit.new("TextButton", { Name = "Potion" .. kind.Key, Text = "", AutoButtonColor = false, Size = size, ZIndex = 4, Parent = parent })
+	local plate = Kit.card(spot, Theme.White, 12, 5, { Size = UDim2.fromScale(1, 1), ZIndex = 4 })
+	local tone = Util.hex(kind.Color)
+	Kit.fade(plate, tone, tone:Lerp(Theme.Ink, 0.35))
+	Kit.icon(plate, kind.Icon, 84, UDim2.new(0.5, 0, 0, 42), nil, 5)
+	Kit.text(plate, { Text = "x" .. count, Size = 32, At = UDim2.new(0, 0, 1, -38), Box = UDim2.new(1, -8, 0, 32), X = Enum.TextXAlignment.Right, Z = 6 })
 	if press then
 		spot.Activated:Connect(press)
 	end
 	return spot
+end
+
+local function pour(key: string, count: number)
+	Net.send("TradeBottle", key, count)
+	Audio.play("Bubble")
 end
 
 local function put(id: number)
@@ -89,8 +108,15 @@ local function put(id: number)
 	Audio.play("Put")
 end
 
-local function lay(item: Side, rows: { Catch.Pet }, mine: boolean)
-	local sum = 0
+local function lay(item: Side, rows: { Catch.Pet }, bag: Bag, mine: boolean)
+	local sum, after = 0, #rows
+	local drinks: { [number]: Potions.Kind } = {}
+	for _, kind in Potions.List do
+		if bag[kind.Key] then
+			after += 1
+			drinks[after] = kind
+		end
+	end
 	for index, slot in item.Slots do
 		Kit.clear(slot)
 		local pet = rows[index]
@@ -98,6 +124,11 @@ local function lay(item: Side, rows: { Catch.Pet }, mine: boolean)
 			sum += Catch.income(pet)
 			chip(slot, pet, UDim2.fromScale(1, 1), if mine then function()
 				put(pet.Id)
+			end else nil)
+		elseif drinks[index] then
+			local kind = drinks[index]
+			vial(slot, kind, bag[kind.Key], UDim2.fromScale(1, 1), if mine then function()
+				pour(kind.Key, bag[kind.Key] - 1)
 			end else nil)
 		else
 			Kit.card(slot, Theme.Ink, 16, 0, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0.78, ZIndex = 3 })
@@ -123,18 +154,34 @@ local function fill()
 	ours.Name.Text = "You"
 	others.Name.Text = now.Name
 	others.Name.TextSize = math.min(36, 400 / math.max(#now.Name, 1))
-	lay(ours, mine, true)
-	lay(others, now.Theirs, false)
+	lay(ours, mine, now.Bag, true)
+	lay(others, now.Theirs, now.Bottles, false)
+	local used = #now.Mine
+	for _ in now.Bag do
+		used += 1
+	end
 	ours.Check.Visible, others.Check.Visible = now.Ready, now.Other
 	Kit.clear(pets)
 	local rows = table.clone(profile.Pets)
 	table.sort(rows, function(a, b)
 		return Catch.income(a) > Catch.income(b)
 	end)
+	for index, kind in Potions.List do
+		local left = Potions.count(profile, kind.Key) - (now.Bag[kind.Key] or 0)
+		if left > 0 then
+			vial(pets, kind, left, UDim2.fromOffset(124, 112), function()
+				if used >= MOST and not now.Bag[kind.Key] then
+					Audio.play("No")
+				else
+					pour(kind.Key, (now.Bag[kind.Key] or 0) + 1)
+				end
+			end).LayoutOrder = index - 10
+		end
+	end
 	for index, pet in rows do
 		if not table.find(now.Mine, pet.Id) then
 			chip(pets, pet, UDim2.fromOffset(124, 112), function()
-				if #now.Mine >= MOST then
+				if used >= MOST then
 					Audio.play("No")
 				else
 					put(pet.Id)
@@ -272,7 +319,7 @@ function Trade.start()
 		task.defer(again)
 	end)
 	Store.watch(function(_, keys)
-		if desk.Shown and deal and keys.Pets then
+		if desk.Shown and deal and (keys.Pets or keys.Potions) then
 			fill()
 		end
 	end)

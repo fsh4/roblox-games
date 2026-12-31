@@ -180,7 +180,7 @@ for seed = from, to do
 		end
 		while not plain and Goals.List[goal] do
 			local item = Goals.List[goal]
-			local view = { Runs = run, Best = p.best, Tails = p.tails, Gloves = owned, Crates = crates, Slots = p.slots, Egg = egg, Bar = p.bar, Pets = p.pets, Rebirths = p.births, Fused = fused, Luckiest = record, Rebirths = 9 }
+			local view = { Runs = run, Best = p.best, Tails = p.tails, Gloves = owned, Crates = crates, Slots = p.slots, Egg = egg, Bar = p.bar, Pets = p.pets, Rebirths = p.births, Fused = fused, Luckiest = record }
 			if Goals.have(view, item.Kind) < item.Need then
 				break
 			end

@@ -681,6 +681,10 @@ if __name__ == "__main__":
             import icons5
             MAKE.update(icons5.MAKE)
             sheet(icons5.WILD, "Wild")
+        elif what == "lab":
+            import icons6
+            MAKE.update(icons6.MAKE)
+            sheet(icons6.LAB, "Lab")
         elif what == "eggs":
             import eggs
             MAKE.update(eggs.ALL)

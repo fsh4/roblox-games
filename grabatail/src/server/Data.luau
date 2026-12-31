@@ -16,7 +16,7 @@ local Worlds = require(Shared.Worlds)
 local ProfileStore = require(script.Parent.ProfileStore) :: any
 local Track = require(script.Parent.Track)
 
-export type Held = { Id: string, With: number, Give: { Catch.Pet }, Take: { Catch.Pet } }
+export type Held = { Id: string, With: number, Give: { Catch.Pet }, Take: { Catch.Pet }, GiveP: { [string]: number }?, TakeP: { [string]: number }? }
 export type Profile = {
 	Version: number,
 	Long: boolean,
@@ -65,6 +65,8 @@ export type Profile = {
 	Calls: number,
 	Race: { Points: number, Runs: number, Wins: number },
 	Odd: { Catch.Pet },
+	Potions: { [string]: number },
+	Census: { [string]: number },
 	Held: Held?,
 }
 
@@ -87,7 +89,7 @@ local function fresh(): Profile
 		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true, Show = 1 }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Spare = Config.Spare.First, SpareAt = os.time(), Friends = 0, Joined = os.time(),
 		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0, Crates = 0, Shiny = false, Bar = 1,
 		Boost = {}, Rebirths = 0, Host = 0, Thanked = false, Guests = {}, Invites = 0, Quest = { Day = 0, Rows = {} }, Codes = {}, Rev = 0,
-		Egg = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, Goal = 0, Fused = 0, Album = {}, Learn = {}, Calls = 0, Race = { Points = 0, Runs = 0, Wins = 0 }, Odd = {},
+		Egg = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, Goal = 0, Fused = 0, Album = {}, Learn = {}, Calls = 0, Race = { Points = 0, Runs = 0, Wins = 0 }, Odd = {}, Potions = {}, Census = {},
 	}
 end
 
@@ -324,7 +326,7 @@ function Data.reset(player: Player): boolean
 		return false
 	end
 	local seed = fresh()
-	seed.Rev = slot.Profile.Rev
+	seed.Rev, seed.Census = slot.Profile.Rev, table.clone(slot.Profile.Census)
 	local box = slot.Profile :: any
 	local function clean()
 		local rev = box.Rev
@@ -338,7 +340,9 @@ function Data.reset(player: Player): boolean
 	end
 	clean()
 	local good = Data.save(player)
+	local counted = seed.Census
 	seed = fresh()
+	seed.Census = counted
 	clean()
 	return good
 end

@@ -13,7 +13,7 @@ local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
 local Toast = require(script.Parent.Toast)
 
-local GymBar = {}
+local GymBar = { Leans = false }
 local WIDE = 560
 
 local box = Kit.group("Gym", Vector2.new(0.5, 0), UDim2.new(0.5, -70, 0.19, 0), WIDE, 64)
@@ -73,6 +73,11 @@ function GymBar.fill()
 			offer.Paint(if now then "Lime" else "Grey")
 		end
 	end
+end
+
+function GymBar.lean(on: boolean)
+	GymBar.Leans = on
+	Kit.tween(box, 0.25, { Position = UDim2.new(0.5, -70 - (if on then 330 * Kit.size("Hud") else 0), 0.19, 0) })
 end
 
 function GymBar.show(on: boolean)

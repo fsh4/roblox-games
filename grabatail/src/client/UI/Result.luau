@@ -3,6 +3,7 @@ local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Grip = require(Shared.Grip)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Audio = require(script.Parent.Parent.Sound)
@@ -100,7 +101,12 @@ function Result.show(data: any, index: number, guest: boolean)
 	end)
 	local at = Worlds.at(data.Best)
 	local here, after = Worlds.List[at], Worlds.List[at + 1]
-	if after then
+	local need = if after then Grip.ready(at + 1) else 0
+	if after and not data.Safe and data.Grip < need then
+		goal.Text = "Train " .. Util.short(data.Grip) .. " / " .. Util.short(need)
+		track.Paint(Theme.Hand)
+		track.Set(math.max(data.Grip / need, 0.03))
+	elseif after then
 		goal.Text = after.Show .. " " .. Util.comma(math.max(1, after.From - data.Best)) .. " m"
 		track.Paint(Util.hex(after.Color))
 		track.Set((data.Best - here.From) / (after.From - here.From))

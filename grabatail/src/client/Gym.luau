@@ -23,6 +23,7 @@ local Store = require(script.Parent.Store)
 local Bubbles = require(script.Parent.UI.Bubbles)
 local GymBar = require(script.Parent.UI.GymBar)
 local Nudge = require(script.Parent.UI.Nudge)
+local Phone = require(script.Parent.UI.Phone)
 local Theme = require(script.Parent.UI.Theme)
 
 type Rack = { Index: number, Tier: number, Owner: number, Part: MeshPart?, Arm: MeshPart?, Turn: number, Folder: Folder, Name: TextLabel, Gain: TextLabel, Next: TextLabel, Sign: BillboardGui }
@@ -267,6 +268,7 @@ function Gym.stop()
 	end
 	Gym.On = false
 	Net.send("Train", false)
+	Phone.offer(false)
 	GymBar.show(false)
 	Bubbles.stop()
 	local index, character = me:GetAttribute("Pen"), me.Character
@@ -398,10 +400,12 @@ function Gym.step(dt: number)
 		Nudge.check(not Gym.On and not me:GetAttribute("Running"))
 		if Gym.On then
 			GymBar.fill()
+			Phone.offer(not Gym.Hush)
 		end
 	end
 	if Gym.On then
 		mine(dt)
+		Phone.step(dt)
 	end
 	theirs(dt)
 	for index, item in racks do
@@ -430,7 +434,8 @@ function Gym.start()
 		rack(index)
 	end
 	UserInputService.JumpRequest:Connect(function()
-		if Gym.On and clock > 0.6 then
+		local typed = UserInputService:GetLastInputType() ~= Enum.UserInputType.Touch
+		if Gym.On and clock > 0.6 and not (typed and Phone.busy()) then
 			Gym.stop()
 		end
 	end)

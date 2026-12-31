@@ -8,6 +8,7 @@ local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Intro = require(Shared.Intro)
 local Layout = require(Shared.Pens)
+local Bottles = require(Shared.Potions)
 local Data = require(script.Parent.Data)
 local Ledger = require(script.Parent.Ledger)
 local Money = require(script.Parent.Money)
@@ -16,7 +17,8 @@ local Runs = require(script.Parent.Runs)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
 
-type Side = { Player: Player, Ids: { number }, Ready: boolean }
+type Bag = { [string]: number }
+type Side = { Player: Player, Ids: { number }, Bag: Bag, Ready: boolean }
 type Deal = { Sides: { Side }, At: number, Turn: number, Till: number?, Busy: boolean? }
 
 local Trade = {}
@@ -68,11 +70,38 @@ local function pets(side: Side): { Catch.Pet }?
 	return rows
 end
 
+local function kinds(bag: Bag): number
+	local count = 0
+	for _ in bag do
+		count += 1
+	end
+	return count
+end
+
+local function owns(side: Side): boolean
+	local profile = Data.get(side.Player)
+	for key, count in side.Bag do
+		if not Bottles.ByKey[key] or count < 1 or Bottles.count(profile, key) < count then
+			return false
+		end
+	end
+	return profile ~= nil
+end
+
+local function pour(profile: Data.Profile, bag: Bag?, way: number)
+	for key, count in bag or {} do
+		if Bottles.ByKey[key] then
+			local after = Bottles.count(profile, key) + count * way
+			profile.Potions[key] = if after > 0 then after else nil
+		end
+	end
+end
+
 local function show(deal: Deal)
 	for _, side in deal.Sides do
 		local mine, theirs = sides(deal, side.Player)
 		Tell.to(side.Player, "Trade", {
-			With = theirs.Player.UserId, Name = theirs.Player.DisplayName, Mine = mine.Ids, Theirs = pets(theirs) or {}, Ready = mine.Ready, Other = theirs.Ready,
+			With = theirs.Player.UserId, Name = theirs.Player.DisplayName, Mine = mine.Ids, Theirs = pets(theirs) or {}, Bag = mine.Bag, Bottles = theirs.Bag, Ready = mine.Ready, Other = theirs.Ready,
 			Count = if deal.Till then Rules.Count else nil, Busy = deal.Busy,
 		})
 	end
@@ -93,8 +122,13 @@ local function stop(deal: Deal, why: string?, good: boolean?)
 	end
 end
 
-local function room(side: Side, gain: number): boolean
+local function room(side: Side, gain: number, bag: Bag): boolean
 	local profile = Data.get(side.Player)
+	for key, count in bag do
+		if Bottles.count(profile, key) - (side.Bag[key] or 0) + count > Bottles.Most then
+			return false
+		end
+	end
 	return profile ~= nil and #profile.Pets - #side.Ids + gain <= profile.Slots + Layout.hold(profile.Slots)
 end
 
@@ -129,8 +163,9 @@ local function apply(player: Player, id: string, verdict: Ledger.Verdict): boole
 	end
 	Money.settle(player)
 	push(profile, if verdict == "Commit" then held.Take else held.Give, verdict ~= "Commit")
+	pour(profile, if verdict == "Commit" then held.TakeP else held.GiveP, 1)
 	profile.Held = nil
-	Pens.changed(player)
+	Pens.changed(player, { Potions = profile.Potions })
 	task.spawn(Data.save, player)
 	return true
 end
@@ -143,28 +178,28 @@ local function recover(player: Player)
 	end
 	local verdict = Ledger.decide(held.Id, "Abort")
 	if verdict and not deals[player] and apply(player, held.Id, verdict) then
-		Tell.to(player, "Toast", if verdict == "Commit" then "Your last trade is done!" else "Your trade was undone. Your pets are back.")
+		Tell.to(player, "Toast", if verdict == "Commit" then "Your last trade is done!" else "Your trade was undone. Everything is back.")
 	end
 end
 
-local function note(player: Player, rows: { Catch.Pet }): { [string]: any }
+local function note(player: Player, rows: { Catch.Pet }, bag: Bag): { [string]: any }
 	local list = {}
 	for _, pet in rows do
 		table.insert(list, string.format("%s:%d:%d:%s", pet.Name, pet.Variant, pet.Size, pet.Tag or ""))
 	end
-	return { Id = player.UserId, Pets = list }
+	return { Id = player.UserId, Pets = list, Potions = table.clone(bag) }
 end
 
 local function swap(deal: Deal)
 	local a, b = deal.Sides[1], deal.Sides[2]
 	local first, second = Data.get(a.Player), Data.get(b.Player)
 	local gives, takes = pets(a), pets(b)
-	if not first or not second or not gives or not takes or first.Held or second.Held or not Data.live(a.Player) or not Data.live(b.Player) or not Trade.open(a.Player) or not Trade.open(b.Player) or Runs.Live[a.Player] or Runs.Live[b.Player] then
+	if not first or not second or not gives or not takes or not owns(a) or not owns(b) or first.Held or second.Held or not Data.live(a.Player) or not Data.live(b.Player) or not Trade.open(a.Player) or not Trade.open(b.Player) or Runs.Live[a.Player] or Runs.Live[b.Player] then
 		stop(deal, "Trade cancelled")
 		return
 	end
-	if not room(a, #takes) or not room(b, #gives) then
-		stop(deal, "Not enough room in the barn")
+	if not room(a, #takes, b.Bag) or not room(b, #gives, a.Bag) then
+		stop(deal, "Not enough room for this trade")
 		return
 	end
 	for _, rows in { gives, takes } do
@@ -177,10 +212,12 @@ local function swap(deal: Deal)
 	Money.settle(b.Player)
 	deal.Busy = true
 	show(deal)
-	first.Held = { Id = id, With = b.Player.UserId, Give = table.clone(gives), Take = table.clone(takes) }
-	second.Held = { Id = id, With = a.Player.UserId, Give = table.clone(takes), Take = table.clone(gives) }
+	first.Held = { Id = id, With = b.Player.UserId, Give = table.clone(gives), Take = table.clone(takes), GiveP = table.clone(a.Bag), TakeP = table.clone(b.Bag) }
+	second.Held = { Id = id, With = a.Player.UserId, Give = table.clone(takes), Take = table.clone(gives), GiveP = table.clone(b.Bag), TakeP = table.clone(a.Bag) }
 	pull(first, a.Ids)
 	pull(second, b.Ids)
+	pour(first, a.Bag, -1)
+	pour(second, b.Bag, -1)
 	local left, good = 2, 0
 	for _, side in deal.Sides do
 		task.spawn(function()
@@ -192,14 +229,14 @@ local function swap(deal: Deal)
 	while left > 0 do
 		task.wait(0.05)
 	end
-	local verdict = Ledger.decide(id, if good == 2 then "Commit" else "Abort", { A = note(a.Player, gives), B = note(b.Player, takes) })
+	local verdict = Ledger.decide(id, if good == 2 then "Commit" else "Abort", { A = note(a.Player, gives, a.Bag), B = note(b.Player, takes, b.Bag) })
 	local done = verdict == "Commit"
 	if verdict then
 		apply(a.Player, id, verdict)
 		apply(b.Player, id, verdict)
 	end
 	deal.Busy = nil
-	stop(deal, if done then "Trade done!" elseif verdict then "Trade failed. Nothing was lost." else "Trade is being checked. Your pets are safe.", done)
+	stop(deal, if done then "Trade done!" elseif verdict then "Trade failed. Nothing was lost." else "Trade is being checked. Your things are safe.", done)
 	if done then
 		for _, side in deal.Sides do
 			Track.event(side.Player, "Trade", #gives + #takes)
@@ -279,7 +316,7 @@ function Trade.start()
 			Tell.to(player, "Toast", "That trade is gone", true)
 			return
 		end
-		local deal: Deal = { Sides = { { Player = other, Ids = {}, Ready = false }, { Player = player, Ids = {}, Ready = false } }, At = os.clock(), Turn = 0 }
+		local deal: Deal = { Sides = { { Player = other, Ids = {}, Bag = {}, Ready = false }, { Player = player, Ids = {}, Bag = {}, Ready = false } }, At = os.clock(), Turn = 0 }
 		deals[player], deals[other] = deal, deal
 		show(deal)
 	end)
@@ -297,11 +334,23 @@ function Trade.start()
 			for _, pet in profile.Pets do
 				has = has or pet.Id == id
 			end
-			if not has or #mine.Ids >= Rules.Most then
+			if not has or #mine.Ids + kinds(mine.Bag) >= Rules.Most then
 				return
 			end
 			table.insert(mine.Ids, id)
 		end
+		touch(deal)
+	end)
+	Tell.on("TradeBottle", function(player, key: any, count: any)
+		local deal, profile = deals[player], Data.get(player)
+		if not deal or deal.Busy or not profile or type(key) ~= "string" or not Bottles.ByKey[key] or type(count) ~= "number" or count % 1 ~= 0 or count < 0 or count > Bottles.count(profile, key) then
+			return
+		end
+		local mine = sides(deal, player)
+		if count > 0 and not mine.Bag[key] and #mine.Ids + kinds(mine.Bag) >= Rules.Most then
+			return
+		end
+		mine.Bag[key] = if count > 0 then count else nil
 		touch(deal)
 	end)
 	Tell.on("TradeReady", function(player, on: any)
@@ -314,7 +363,7 @@ function Trade.start()
 			touch(deal)
 			return
 		end
-		if os.clock() - deal.At < Rules.Still or #mine.Ids + #theirs.Ids == 0 or mine.Ready then
+		if os.clock() - deal.At < Rules.Still or #mine.Ids + #theirs.Ids + kinds(mine.Bag) + kinds(theirs.Bag) == 0 or mine.Ready then
 			return
 		end
 		mine.Ready = true

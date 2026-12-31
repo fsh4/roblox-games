@@ -487,6 +487,16 @@ return {
 		},
 	},
 	Props = {
+		PotionFlask = {
+			size = Vector3.new(3.92, 5.6, 3.92),
+			centre = Vector3.new(0, 2.8, 0),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		PotionLab = {
+			size = Vector3.new(17, 15.5, 14),
+			centre = Vector3.new(0, 7.75, -0.5),
+			pivot = Vector3.new(0, 0, 0),
+		},
 		SkyPower = {
 			size = Vector3.new(44.8, 20.8, 20.8),
 			centre = Vector3.new(0, 0, 0),

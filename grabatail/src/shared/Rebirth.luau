@@ -4,7 +4,7 @@ local Worlds = require(script.Parent.Worlds)
 export type Step = { Coins: number, World: number }
 
 local Rebirth = { First = 0.5, More = 0.5, Old = 6, Keep = 0.5, Rest = 0.1, Most = 11 }
-local ROWS: { { any } } = { { "Savanna", 10000 }, { "Jungle", 150000 }, { "Reef", 2000000 }, { "Snow", 40000000 }, { "Toy", 1500000000 }, { "Moon", 15000000000 }, { "Myth", 250000000000 } }
+local ROWS: { { any } } = { { "Savanna", 10000 }, { "Jungle", 150000 }, { "Reef", 2000000 }, { "Snow", 40000000 }, { "Toy", 600000000 }, { "Moon", 9000000000 }, { "Myth", 120000000000 }, { "Myth", 1000000000000 } }
 local STEPS: { Step } = {}
 for index, row in ROWS do
 	STEPS[index] = { Coins = row[2], World = Worlds.Index[row[1]] }

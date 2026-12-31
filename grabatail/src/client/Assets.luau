@@ -99,6 +99,7 @@ return {
 		Heart = "rbxassetid://89469290039661",
 		Hoop = "rbxassetid://87869812311938",
 		Icons = "rbxassetid://128465875472375",
+		Lab = "rbxassetid://100641936107954",
 		LavaFloor = "rbxassetid://130077854479310",
 		Leaf = "rbxassetid://133024812713496",
 		Lines = "rbxassetid://83342841240656",

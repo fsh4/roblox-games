@@ -12,6 +12,7 @@ local Grip = require(Shared.Grip)
 local Intro = require(Shared.Intro)
 local Data = require(Shared.Data.World) :: any
 local Layout = require(Shared.Pens)
+local Potions = require(Shared.Potions)
 local Stampede = require(Shared.Stampede)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
@@ -29,6 +30,8 @@ local Lobby = require(script.Parent.Lobby)
 local Marks = require(script.Parent.Marks)
 local Models = require(script.Parent.Models)
 local Mover = require(script.Parent.Mover)
+local Lab = require(script.Parent.Lab)
+local LabPanel = require(script.Parent.UI.Lab)
 local Nest = require(script.Parent.Nest)
 local Net = require(script.Parent.Net)
 local Others = require(script.Parent.Others)
@@ -50,6 +53,7 @@ local Haul = require(script.Parent.UI.Haul)
 local Menu = require(script.Parent.UI.Menu)
 local Kit = require(script.Parent.UI.Kit)
 local Modal = require(script.Parent.UI.Modal)
+local PetInfo = require(script.Parent.UI.PetInfo)
 local Pets = require(script.Parent.UI.Pets)
 local Result = require(script.Parent.UI.Result)
 local Rebirth = require(script.Parent.UI.Rebirth)
@@ -274,6 +278,10 @@ local function choose()
 			return
 		end
 		local weak = index > 1 and Store.Profile.Max < Grip.need(Worlds.List[index].From)
+		if weak and os.clock() - told > 30 then
+			told = os.clock()
+			Toast.say("Train first! " .. Worlds.List[index].Show .. " needs a stronger grip")
+		end
 		Menu.ask(if weak then "Hard! Grab" else "Grab!", if weak then "Orange" else "Lime", "Hand", function()
 			Run.begin(index)
 		end)
@@ -298,6 +306,14 @@ local function choose()
 			Menu.ask(zone.Text, zone.Paint, zone.Icon, zone.Open)
 			return
 		end
+	end
+	local here = root()
+	if here and Lab.far(here.CFrame.Position) < Potions.Reach then
+		asking = "Lab"
+		Menu.ask(if Lab.on() then "Potions" else "Needs Rebirth " .. Potions.Births, if Lab.on() then "Purple" else "Grey", if Lab.on() then "Cauldron" else "Lock", function()
+			LabPanel.open()
+		end)
+		return
 	end
 	if within("Cannon") then
 		asking = "Cannon"
@@ -403,6 +419,7 @@ end
 local function nest(dt: number)
 	local part = root()
 	Nest.step(if part then part.CFrame.Position else nil, dt)
+	Lab.step(if part then part.CFrame.Position else nil, dt)
 end
 
 local function step(dt: number)
@@ -660,6 +677,9 @@ function Hub.start()
 		return Eggs.due() ~= nil and Intro.on(Store.Profile, "Nest")
 	end
 	Nest.start(folder)
+	Lab.start(folder)
+	LabPanel.start()
+	PetInfo.start()
 	Eggs.start()
 	Goal.start()
 	Goal.Go = lead

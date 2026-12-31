@@ -151,7 +151,7 @@ local events = {
 	BindableEvent = { "Event" },
 	UserInputService = { "InputBegan", "InputChanged", "InputEnded", "WindowFocusReleased", "LastInputTypeChanged", "JumpRequest" },
 	Sound = { "Ended" },
-	GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputEnded" },
+	GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputChanged", "InputEnded" },
 	GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" },
 	TextBox = { "FocusLost", "Focused" },
 	ScriptContext = { "Error" },
@@ -472,6 +472,9 @@ method("Sound", "Resume", function(inst)
 end)
 method("GuiService", "IsTenFootInterface", function()
 	return false
+end)
+method("UserInputService", "GetLastInputType", function(inst)
+	return if inst.TouchEnabled then roblox.Enum.UserInputType.Touch else roblox.Enum.UserInputType.Keyboard
 end)
 method("UserInputService", "GetFocusedTextBox", function()
 	return nil

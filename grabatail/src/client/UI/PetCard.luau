@@ -6,6 +6,7 @@ local Catch = require(Shared.Catch)
 local Util = require(Shared.Util)
 local Cards = require(script.Parent.Cards)
 local Kit = require(script.Parent.Kit)
+local PetInfo = require(script.Parent.PetInfo)
 local Theme = require(script.Parent.Theme)
 
 local PetCard = {}
@@ -36,7 +37,7 @@ function PetCard.new(parent: Instance, pet: Catch.Pet, tap: (number) -> ()): Car
 	local check = Kit.icon(plate, "Check", 84, UDim2.new(0.5, 0, 0, 78), nil, 8)
 	local money = Kit.text(plate, { Text = "", Size = 42, At = UDim2.new(0, 2, 1, -54), Box = UDim2.new(1, -4, 0, 44), Z = 5 })
 	local id = pet.Id
-	root.Activated:Connect(function()
+	PetInfo.hold(root, pet, function()
 		tap(id)
 	end)
 	return { Key = PetCard.key(pet), Root = root, Ring = ring, Mix = mix, Barn = barn, Pen = pen, Check = check, Money = money }

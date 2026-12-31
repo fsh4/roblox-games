@@ -52,13 +52,17 @@ local function names(list)
 	table.sort(out)
 	return table.concat(out, " ")
 end
-local ALL = "Cow11 Lion13 Pig21 Unicorn75 Zebra11"
+local ALL = "Cosmicx1 Cow11 Lion13 Luckyx2 Mutationx1 Mutationx4 Pig21 Unicorn75 Zebra11"
+local SAME = "Cosmicx1 Cow11 Lion13 Luckyx2 Mutationx5 Pig21 Unicorn75 Zebra11"
 local function both()
 	local list = {}
 	for _, player in { a, b } do
 		local profile = Data.get(player)
 		for _, pet in profile.Pets do
 			table.insert(list, pet)
+		end
+		for key, count in profile.Potions do
+			table.insert(list, { Name = key, Variant = "x", Size = count })
 		end
 		if profile.Held then
 			return "held"
@@ -70,6 +74,7 @@ end
 local function deal()
 	pa, pb = Data.get(a), Data.get(b)
 	pa.Pets, pb.Pets = deck()
+	pa.Potions, pb.Potions = { Mutation = 5 }, { Lucky = 2, Cosmic = 1 }
 	pa.NextId, pb.NextId, pa.Held, pb.Held = 4, 3, nil, nil
 	World.within(World.serverContext, function()
 		Engine.task.spawn(Data.save, a)
@@ -80,6 +85,9 @@ local function deal()
 	act(b, "TradeYes", 61)
 	act(a, "TradePut", 3)
 	act(b, "TradePut", 2)
+	act(a, "TradeBottle", "Mutation", 4)
+	act(b, "TradeBottle", "Lucky", 2)
+	act(b, "TradeBottle", "Cosmic", 1)
 	World.run(Config.Trade.Still + 0.2)
 	act(a, "TradeReady", true)
 	act(b, "TradeReady", true)
@@ -101,6 +109,7 @@ act(a, "Sell", { 3 })
 World.run(8)
 Engine.StoreFault = nil
 check("a clean trade swaps once", both() == ALL and names(pa.Pets) == "Cow11 Pig21 Unicorn75" and names(pb.Pets) == "Lion13 Zebra11", both())
+check("potions change hands once", pa.Potions.Mutation == 1 and pa.Potions.Lucky == 2 and pa.Potions.Cosmic == 1 and pb.Potions.Mutation == 4 and pb.Potions.Lucky == nil and pb.Potions.Cosmic == nil)
 check("a trade writes both saves twice and one verdict", #shots >= 5, #shots)
 local tags = {}
 for _, pet in pa.Pets do
@@ -139,7 +148,7 @@ for index, image in shots do
 		local swapped = names(Data.get(b).Pets) == "Lion13 Zebra11"
 		done += if swapped then 1 else 0
 		undone += if swapped then 0 else 1
-		if now ~= ALL then
+		if now ~= (if swapped then ALL else SAME) then
 			bad += 1
 			print("crash after write", index, "order", order, now)
 		end
@@ -154,7 +163,7 @@ local function faulty(label, fault, clear)
 	World.run(clear or 45)
 	Engine.StoreFault = nil
 	World.run(45)
-	check(label, both() == ALL, both())
+	check(label, both() == ALL or both() == SAME, both())
 end
 faulty("one save fails: everybody keeps their pets", function(name, key, when)
 	return name == store and key == "u62" and when == "before"
@@ -180,7 +189,7 @@ for index, wait in { 0.02, 0.08, 0.12, 0.2, 0.3, 0.5 } do
 		b, lb = arrive(62, "Ben")
 	end
 	World.run(4)
-	check("leaving " .. wait .. " s into a trade", both() == ALL, both())
+	check("leaving " .. wait .. " s into a trade", both() == ALL or both() == SAME, both())
 end
 
 deal()
