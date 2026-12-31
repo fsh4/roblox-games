@@ -84,7 +84,7 @@ end
 
 local own = page("Player")
 local values: { [string]: TextLabel } = {}
-local VALUES = { { "Coins", "Give coins", "Coins", "10K" }, { "SetCoins", "Set coins", "Coins", "2.5M" }, { "SetGrip", "Trained grip", "Trained", "500" }, { "SetBest", "Best metres", "Best", "9000" }, { "SetRebirths", "Rebirths", "Rebirths", "0 to 10" }, { "SetSlots", "Pen slots", "Slots", "6 to 18" }, { "SetBar", "Train tool", "Bar", "1 to 19" } }
+local VALUES = { { "Coins", "Give coins", "Coins", "10K" }, { "SetCoins", "Set coins", "Coins", "2.5M" }, { "SetGrip", "Trained grip", "Trained", "500" }, { "SetBest", "Best metres", "Best", "9000" }, { "SetRebirths", "Rebirths", "Rebirths", "0 to 11" }, { "SetSlots", "Pen slots", "Slots", "6 to 18" }, { "SetBar", "Train tool", "Bar", "1 to 19" } }
 for index, row in VALUES do
 	local y = (index - 1) * 88
 	label(own, row[2], 8, y, 280)
@@ -176,10 +176,10 @@ end
 choice(luck, drinks, 200, 436, 190, "Purple", function(value)
 	brew = Potions.List[value].Key
 end, 1)
-push(luck, "Give 1", "Lime", 984, 432, 165, function()
+push(luck, "Give 1", "Lime", 1016, 432, 145, function()
 	act("Potion", brew, 1)
 end)
-push(luck, "Give 10", "Lime", 1159, 432, 165, function()
+push(luck, "Give 10", "Lime", 1171, 432, 145, function()
 	act("Potion", brew, 10)
 end)
 

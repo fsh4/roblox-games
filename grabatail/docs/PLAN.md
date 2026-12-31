@@ -636,3 +636,15 @@ Published as place version 77 after the full suite (same known results as versio
 - Low performance (`client/Low.luau`, saved as `Set.Low`): no bloom, lobby dust, lamp lights or light beams, a third of the particles, far blob shadows and most animal auras off, one road piece less ahead, far pens at half rate, lobby wheels at a third. Road, animals and rules stay the same. Sim: 43 moving effects in the lobby become 3.
 - Settings rows are lower so six fit on a phone. The invite card no longer stays on the screen when a ride starts.
 - Tests: `party`, `lowparty`.
+
+## Version 47 (place version 82)
+- Curiosity Block: the odds follow the player's luck, the pet on the tail and the game passes, and the block shows the odds that are really rolled.
+- Road camera: distance and height come from the shape of each animal.
+- Potion Lab (`shared/Potions`, `server/Potions`, `client/Lab`, `UI/Lab`): Rebirth 10. Four ranks (Mutation, Lucky, Ultra, Cosmic), about one bottle in 20 rides, three of a rank brew one of the next, stack limit 99. The server rolls; the odds are on the panel. A weaker look never replaces a better one (`Potions.up`). Not sold for Robux.
+- Trade: potions go through the same two phase ledger as pets (GiveP / TakeP) and only where `CanTrade` allows it. The save format of a trade changed, so old servers must be restarted when this is published.
+- Admin, Luck page: give 1 or 10 potions. Logged like the other actions.
+- Pet card (`UI/PetInfo`): hold a pet for 0.32 s in Pets, Trade or the Lab. Number that exist: `server/Census`, store `Exist_v1`, 8 shards, flushed once a minute. Pets of players who did not join since this version are not counted yet.
+- Training phone (`UI/Phone`, `UI/Games/TailHop`, `UI/Games/PetStack`): from ride 3, client only, gives nothing.
+- Balance: Rebirth 5 is 600M (was 1.5B), 6 is 9B (15B), 7 is 120B (250B). 8 stays 1T.
+- After a fall with too little grip the goal bar says what to train. On phones the name over the next animal hides while a hint is on the screen.
+- Tests: `potions`, `lab`, `labfar`; potion cases in `trade`; potions and the shared counter in the cloud test (store `ExistTest`).

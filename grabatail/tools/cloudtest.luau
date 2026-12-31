@@ -8,6 +8,32 @@ local function try(name, fn)
 end
 local RS, SSS = game:GetService("ReplicatedStorage"), game:GetService("ServerScriptService")
 local Shared = RS.Shared
+try("potions", function()
+	local Potions = require(Shared.Potions)
+	local tally = {}
+	for _, kind in Potions.List do
+		local sum = 0
+		for _, row in kind.Rows do
+			sum += row.Odds
+		end
+		assert(math.abs(sum - 1) < 1e-6, kind.Key .. " odds " .. sum)
+		for _ = 1, 2000 do
+			assert(Potions.roll(kind, math.random()) > 1, kind.Key)
+		end
+		table.insert(tally, kind.Key)
+	end
+	return table.concat(tally, " ")
+end)
+try("shared counter", function()
+	local store = game:GetService("DataStoreService"):GetDataStore("ExistTest")
+	local after = store:UpdateAsync("s1", function(old)
+		local book = if type(old) == "table" then old else {}
+		book["1.1.1"] = (book["1.1.1"] or 0) + 1
+		return book
+	end)
+	assert(store:GetAsync("s1")["1.1.1"] == after["1.1.1"], "read back")
+	return after["1.1.1"]
+end)
 try("models", function()
 	local rigs, n, bad = require(Shared.Data.AnimalRigs), 0, {}
 	for name, rig in rigs do
