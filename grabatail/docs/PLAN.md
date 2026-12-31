@@ -608,3 +608,18 @@ Published as place version 77 after the full suite (same known results as versio
 - Pick screen: big preview, trick, green "Selected!", check mark and green ring on the card, the others are dimmed.
 - Bots think again every 5 steps (`Race.brain`), skill 0.15 to 0.6. `racebal`: no skill 50 s, middle 42 s, good 38 s, best 36 s.
 - Tests: `race` now prints its result (the end line was missing), late turns, `hack` with 4 more bad messages. `fair phone race` drives a whole race with the bot brain and takes pictures.
+
+## Version 45 (place version PLACEV)
+- Pet Race controls: steering answers in one go (`Race` LEAN .4, SLIDE .52, ANSWER 11), a reversal takes 0.07 s (was 0.17), drift after 0.8 s of steering 17 studs (was 30). Speed 74, top 98, slowest 64. Smaller hit boxes, softer penalties, thumb centre follows the finger. Test `raceresp`.
+- Training: gains 3 to 700 and cheaper steps cut down, five new tools (Giraffe climb, Shark bar, Waffle wall, Comet spin, Giant hands), each with 3 levels shown as stars. Indexes 12 to 26 replace "Dragon spin 2..9", so a saved index stays valid. Trained grip is never taken back.
+- Octopus Gloves (420T) after Phoenix. Luck and coins of the older gloves reduced.
+- `life.luau 0.6 24`: rebirth 1 at 9 to 11 min, rebirth 4 at 71 to 74, rebirth 7 at 405 to 442, zone 11 at 555 to 593 (version 44: 467 to 551).
+- Pen: tap or click an animal (`Pen.pat`): hop and heart, every third time a happy dance, every fifth a sneeze, a sleeping one wakes up grumpy. Client only, pays nothing.
+- New gloves spark on the hands, a new tail cries with the voice of its animal.
+- Quests pay 300 s of pen income (was 70). Leaving in the middle of a ride pays `LEFT` 14 per 200 m (was 6, measured rides pay 20 to 37).
+- Goals: "Mix 3" and "1 in 1,000" come after 16 tails, 30 crates and the Jungle. The pay of each place in the list did not move.
+- Dog is Uncommon, Raccoon is Rare: City had no Rare animal of its own, so Rare was shown below Epic.
+- Crates of the two lowest tiers skip in two taps, a short tap in a film says "Hold to skip". Rebirth lesson no longer points at the button.
+- Portal and shop titles only show near. Rare animal label on the road is bigger. Below 34 frames a second effects use half the particles. Boards end with "You".
+- Tests: `yard` (patting), 3 new cases in `hack`, `tools new`, `shopnext phone last`.
+- Five simulated testers (agents that read frames, sims and code, not real players) and a web study of five competitors gave the polish list.
