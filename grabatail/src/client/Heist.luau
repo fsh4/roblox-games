@@ -223,11 +223,12 @@ function Heist.step(dt: number)
 	end
 	item.Title.Text = if state == "Look" then "Freeze!" elseif state == "Stir" then "Careful..." else "Sleeping " .. Animals.ByName[item.Name].Show
 	item.Title.TextColor3 = Util.hex(LIGHT[state])
-	item.Line.Text = "Sneak in, grab an egg"
 	carry(item.Folder)
 	invite(item)
 	local part = body()
 	local inside = part ~= nil and not part.Anchored and won() < Rules.Most and Intro.on(Store.Profile, "Shop") and part.CFrame.Position.Z > Rules.Line - 12 and math.abs(part.CFrame.Position.X) < Rules.Half + 4 and part.CFrame.Position.Z < Rules.Giant + 12
+	item.Title.Visible, item.Line.Visible = not inside, not inside
+	item.Line.Text = "Sneak in, grab an egg"
 	HeistBar.show(if inside then state else nil, won(), me:GetAttribute("HeistEgg") == true)
 end
 

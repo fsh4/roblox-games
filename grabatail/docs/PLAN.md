@@ -583,10 +583,18 @@ Owner: first three fixes, then the events Tail Tug, Conga Line and Rainbow Rise 
 
 Published after the full suite (same known results as version 41), the cloud test (21 ok) and the approved icon sheet. `rescue` prints 34 dead on version 41 as well: its shop check is out of date. Conga Line and the thicker tail come after this version.
 
-## Version 43 (ready, not published)
+## Version 43 (place version 77)
 - Tail Tug: flowers and bush moved out of the front view, `BigTail.luau` draws a thick curved tail, camera follows it.
 - Conga Line (kind 11, Road lane, rate 35, 90 s). From animal 4 the herd walks one snake (`Conga.lane`), spacing 27, party hats, tails linked. 8 clean leaps in one ride = one shiny pet, safe in the cart, once per ride. A scramble halves the count. The server counts from its own accepted grabs and rolls the look; no new client message. The same animal twice counts once.
 - Kind helpers: use `Stampede.rides(kind)`, never `kind <= 7`.
 - Measured with bots: 1.2x to 1.4x leaps, prize 15/15 on early roads, 4 to 12 of 15 from Savanna on. Seven hours: rebirths within about 5% (one seed's seventh came 44 minutes earlier).
 - Tests: `conga`, `conga phone`, 5 new cases in `hack`, `congaride` for numbers.
-- Left: `Wild.png` upload (now 4 icons, `EvConga` is the fourth, the live one has 3), full suite, cloud test, publish, then restart old servers.
+- Pet Race (kind 12, Lobby lane, rate 32, 120 s, `shared/Race`, `server/PetRace`, `client/PetRace`, `client/RaceTrack`, `UI/RacePick`, `UI/RaceBar`). Join from anywhere in the lobby, pick a pet, 5 lanes, slime, blocks, arrows, rolling blob. Every pet has the same speed, it only has one of three tricks (Quick, Steady, Springy), so the best pet does not win by itself. Empty seats get bots. Only racers see the track, the character stays anchored in the lobby. The server runs the same step simulation from the lane changes, the client never sends a place or a time. Prizes: 1st 5 points, 8 min luck and an egg, 2nd 3 points and 5 min luck, 3rd 2 points and 3 min coins, others 1 point and 2 min coins, 10 points = race egg. No prize without 3 lane changes.
+- Sleeping Giant (kind 13, Lobby lane, rate 24, `shared/Heist`, `server/Heist`, `client/Heist`, `UI/HeistBar`). Walk while it sleeps, stand still while it looks, bring up to 3 eggs over the line: coins (45 s of the pen), 5 min luck, a real egg. The server checks the look, the walking speed and the start line.
+- Lobby lane: every 20 minutes. Escape and Tug 22 each.
+- Worn tails: `(1 + own) * (1 + worn)`. One tail gives 0.8 to 24.8% (was 0.1 to 800%), a full set 10% at the start, about 28% in zone 6 and 45 to 50% at the end. Test `worn`.
+- Coins land every 1.8 s (`Config.Beat`), each drop holds 1.8 s of income. The rate on screen and the total are unchanged.
+- Admin event page scrolls, the buttons and the message row stay. Tail Tug ring is bigger, at the top, with a Leave button (B on a gamepad).
+- Tests: `race`, `heist`, `worn`, `fair`, 5 more in `hack`. Fairness numbers: `racebal`.
+
+Published as place version 77 after the full suite (same known results as version 42), the cloud test (21 ok, 0 fail) and the approved `Wild` sheet (6 icons). Servers restarted because the event calendar changed.

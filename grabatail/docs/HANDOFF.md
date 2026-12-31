@@ -17,7 +17,7 @@ A phone first Roblox game. The player walks up to a sleeping animal, grabs its t
 | Training | `Train` | `Gym`, `UI/GymBar` | `Stations`, `Config.Grip` |
 | Rebirth, goals | `Rebirths`, `Goals` | `UI/Rebirth`, `UI/Goal` | `Rebirth`, `Goals` |
 | Crates, films | `Runs` | `Crate`, `CrateKinds`, `Scenes/*` | `Curio`, `Mutate` |
-| Events | `Calls`, `PawJar`, `PetEscape`, `TailTug`, `Admin` | `Weather`, `Skies/*`, `EventRunners`, `UI/Events`, `UI/AdminEvents` | `Stampede`, `Jar`, `Tug` |
+| Events | `Calls`, `PawJar`, `PetEscape`, `TailTug`, `PetRace`, `Heist`, `Admin` | `Weather`, `Skies/*`, `EventRunners`, `UI/Events`, `UI/AdminEvents` | `Stampede`, `Jar`, `Tug`, `Conga`, `Race`, `Heist` |
 | Trade, spares, fusing | `Trade`, `Ledger`, `Spares`, `Fuse` | `UI/Trade` | `Fuse` |
 | Saves | `Data`, `ProfileStore`, `Sane` | `Store` | |
 | Shop, passes | `Shop`, `Passes`, `Perks` | `UI/Shop` | `Products`, `Gloves`, `Perks` |
@@ -30,7 +30,7 @@ Models are written in Python (`tools/vox`, one file per zone or theme, `vox.py` 
 `Stampede.luau` is the calendar. Everything comes from the clock and a seed, so every server shows the same event in the same second without sending messages.
 - `Lanes`: Road every 8 minutes, Sky every 20, Lobby every 30, Admin never by itself. One event at a time per lane, lanes may overlap.
 - `Kinds`: name, line, colour, icon, lane, `Rate` (chance within its lane), `Long` (seconds). The list is addressed by index in calls, looks and admin buttons, so only append.
-- Now: Lucky, Golden and Giant Stampede (Road), Meteor Shower, Thunder Storm, Black Hole (Sky), Pet Escape and Tail Tug (Lobby), Coin Jar (Admin), Saturday Stampede (Saturday 17:00 UTC or admin).
+- Now: Lucky, Golden and Giant Stampede (Road), Meteor Shower, Thunder Storm, Black Hole (Sky), Conga Line (Road), Pet Escape, Tail Tug, Pet Race and Sleeping Giant (Lobby), Coin Jar (Admin), Saturday Stampede (Saturday 17:00 UTC or admin).
 - `Calls.luau` lets an admin start or stop any of them here or in all servers. The admin panel builds its tiles from `Kinds`.
 
 To add one:
