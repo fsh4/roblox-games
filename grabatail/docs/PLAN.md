@@ -599,7 +599,7 @@ Published after the full suite (same known results as version 41), the cloud tes
 
 Published as place version 77 after the full suite (same known results as version 42), the cloud test (21 ok, 0 fail) and the approved `Wild` sheet (6 icons). Servers restarted because the event calendar changed.
 
-## Version 44 (not published yet)
+## Version 44 (place version 79)
 - Pet Race rebuilt. The lanes and the flat road of version 43 are gone. The pet runs in front, the player sits in a red kart tied to its tail.
 - Track: one 3200 stud road, `Data/RaceMap` (centre line, height, gaps) and `Data/RaceLand` (parts, props) written by `tools/vox/track.py` from `tools/vox/trackline.py`. Meadow, canyon, river jump, crystal tunnel, lava spiral with a bridge over the road, big jump, stands and finish. Model `W_Race` (50 parts, 165k triangles) and `P_15` (kart, wheels, items, scenery). Look at it: `python3 track.py shots <out>`.
 - Physics `shared/Race`: 30 steps a second, only plus, minus, times and divide, so server and clients agree. Steering in 5 levels, drift with two charges (0.65 s, 1.5 s), hop, ramps, trick in the air, slime, barrels, arrows, rolling blob.
