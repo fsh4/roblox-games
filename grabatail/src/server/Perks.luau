@@ -42,7 +42,7 @@ end
 
 function Perks.luck(player: Player): number
 	local profile = Data.get(player)
-	return Album.luck(if profile then profile.Album else {}) * (if Perks.boosted(player, "Luck") then Rules.Boost else 1) * lift(all) * lift(own[player])
+	return Album.luck(if profile then profile.Album else {}) * (if Perks.boosted(player, "Mega") then Rules.Mega elseif Perks.boosted(player, "Luck") then Rules.Boost else 1) * lift(all) * lift(own[player])
 end
 
 function Perks.train(player: Player): number

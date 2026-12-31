@@ -2,6 +2,7 @@
 export type Mark = { Id: number, Best: number }
 
 local Week = {}
+Week.Prize = { Potion = "Ultra", Minutes = 60, Coins = 10000, Hours = 2 }
 
 local DAY = 86400
 local SPAN = 7 * DAY
@@ -11,8 +12,12 @@ function Week.at(now: number): number
 	return math.floor((now - MONDAY) / SPAN)
 end
 
+function Week.from(week: number): number
+	return MONDAY + week * SPAN
+end
+
 function Week.left(now: number): number
-	return MONDAY + (Week.at(now) + 1) * SPAN - now
+	return Week.from(Week.at(now) + 1) - now
 end
 
 function Week.best(mark: Mark?, now: number): number

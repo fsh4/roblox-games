@@ -6,6 +6,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Data = require(Shared.Data.World) :: any
+local Perks = require(Shared.Perks)
 local Util = require(Shared.Util)
 local Week = require(Shared.Week)
 local Net = require(script.Parent.Net)
@@ -21,7 +22,7 @@ local ROWS = 8
 local PX = 34
 type Line = { Back: Frame, Rank: TextLabel, Who: TextLabel, Value: TextLabel }
 local me = Players.LocalPlayer
-type Face = { Lines: { Line }, Left: TextLabel? }
+type Face = { Lines: { Line }, Left: TextLabel?, Last: TextLabel? }
 local faces: { [string]: { Face } } = {}
 local MEDAL = { "ffc928", "cfd8ea", "e8935a" }
 
@@ -56,7 +57,8 @@ local function face(at: CFrame, kind: any, scale: number, parent: Instance): Fac
 	label(head, kind.Title, if weekly then 46 else 54, Theme.White, UDim2.fromOffset(104, 0), UDim2.new(1, -112, if weekly then 0.62 else 1, 0), Enum.TextXAlignment.Center)
 	local left = if weekly then label(head, "", 26, Theme.Gold, UDim2.new(0, 104, 0.58, 0), UDim2.new(1, -112, 0.4, 0), Enum.TextXAlignment.Center) else nil
 	local lines = {}
-	for index = 1, ROWS do
+	local rows = if weekly then ROWS - 1 else ROWS
+	for index = 1, rows do
 		local back = Kit.new("Frame", { BackgroundColor3 = if index % 2 == 0 then Color3.fromHex("d6ecff") else Color3.fromHex("f2f8ff"), Size = UDim2.fromOffset(w - 28, 44), Position = UDim2.fromOffset(14, 92 + (index - 1) * 48), Parent = gui })
 		Kit.round(back, 12)
 		local tint = Util.hex(MEDAL[index] or "ffffff")
@@ -67,7 +69,20 @@ local function face(at: CFrame, kind: any, scale: number, parent: Instance): Fac
 			Value = label(back, "", 32, Theme.Gold, UDim2.new(1, -206, 0, 0), UDim2.new(0, 196, 1, 0), Enum.TextXAlignment.Right),
 		}
 	end
-	return { Lines = lines, Left = left }
+	local last
+	if weekly then
+		local strip = Kit.new("Frame", { Name = "Prize", BackgroundColor3 = Theme.White, Size = UDim2.fromOffset(w - 28, 48), Position = UDim2.fromOffset(14, 90 + rows * 48), Parent = gui })
+		Kit.fade(strip, Theme.Paint.Purple.Top, Theme.Paint.Purple.Face)
+		Kit.round(strip, 12)
+		label(strip, "#1 wins", 30, Theme.White, UDim2.fromOffset(12, 0), UDim2.new(0, 120, 1, 0), Enum.TextXAlignment.Left)
+		for index, name in { "PotionUltra", "Clover", "Gifts" } do
+			local art = Kit.new("ImageLabel", { Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(({ 134, 184, 284 })[index], 0), ZIndex = 4, Parent = strip })
+			Icons.set(art, name)
+		end
+		label(strip, Perks.Mega .. "x", 32, Theme.Gold, UDim2.fromOffset(234, 0), UDim2.new(0, 50, 1, 0), Enum.TextXAlignment.Left)
+		last = label(strip, "", 26, Theme.Gold, UDim2.fromOffset(342, 0), UDim2.new(1, -354, 1, 0), Enum.TextXAlignment.Right)
+	end
+	return { Lines = lines, Left = left, Last = last }
 end
 
 local function own(key: string): number
@@ -75,15 +90,19 @@ local function own(key: string): number
 	return if not profile then 0 elseif key == "Week" then Week.best(profile.Week, Workspace:GetServerTimeNow()) elseif key == "Luck" then profile.Luckiest or 0 else Catch.total(profile.Pets)
 end
 
-local function fill(kind: any, rows: { any })
+local function fill(kind: any, rows: { any }, champ: string?)
 	local value, top = math.floor(own(kind.Key)), false
-	for index = 1, ROWS do
+	local most = if kind.Key == "Week" then ROWS - 1 else ROWS
+	for index = 1, most do
 		top = top or (rows[index] ~= nil and rows[index][1] == me.DisplayName)
 	end
-	local last = rows[ROWS] ~= nil and not top and value >= 1
+	local last = rows[most] ~= nil and not top and value >= 1
 	for _, item in faces[kind.Key] do
 		if item.Left then
 			item.Left.Text = Week.show(Workspace:GetServerTimeNow())
+		end
+		if item.Last then
+			item.Last.Text = if champ then "Last: " .. champ else ""
 		end
 		for index, line in item.Lines do
 			local row = rows[index]
@@ -91,7 +110,7 @@ local function fill(kind: any, rows: { any })
 			line.Value.Text = if row then kind.Show(row[2]) else ""
 			line.Rank.TextTransparency = if row then 0 else 0.6
 			line.Rank.Text = tostring(index)
-			if index == ROWS and last then
+			if index == most and last then
 				line.Rank.Text, line.Who.Text, line.Value.Text = "", "You", kind.Show(value)
 			end
 		end
@@ -115,7 +134,7 @@ function Board.start()
 	end
 	Net.on("Boards", function(data)
 		for _, kind in kinds do
-			fill(kind, data[kind.Key] or {})
+			fill(kind, data[kind.Key] or {}, if data.Champ then data.Champ[1] else nil)
 		end
 	end)
 end

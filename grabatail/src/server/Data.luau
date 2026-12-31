@@ -50,6 +50,7 @@ export type Profile = {
 	Shiny: boolean,
 	Bar: number,
 	Boost: { [string]: number },
+	Champ: number,
 	Rebirths: number,
 	Host: number,
 	Thanked: boolean,
@@ -91,7 +92,7 @@ local function fresh(): Profile
 		Gift = { Day = 0, Streak = 0 }, Set = { Music = true, Sound = true, Show = 1 }, Bought = {}, Seed = math.random(1, 2 ^ 30), Chances = 0, Spare = Config.Spare.First, SpareAt = os.time(), Friends = 0, Joined = os.time(),
 		Pets = {}, NextId = 1, Slots = Config.Pen.First, Luckiest = 0, Seen = os.time(), Caught = 0, Crates = 0, Shiny = false, Bar = 1,
 		Boost = {}, Rebirths = 0, Host = 0, Thanked = false, Guests = {}, Invites = 0, Quest = { Day = 0, Rows = {} }, Codes = {}, Rev = 0,
-		Egg = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, Goal = 0, Fused = 0, Album = {}, Learn = {}, Calls = 0, Race = { Points = 0, Runs = 0, Wins = 0 }, Odd = {}, Potions = {}, Census = {}, Week = { Id = 0, Best = 0 },
+		Egg = { Day = 0, Play = 0, Step = 1, Dream = 0, First = false, Hatched = 0 }, Goal = 0, Fused = 0, Album = {}, Learn = {}, Calls = 0, Race = { Points = 0, Runs = 0, Wins = 0 }, Odd = {}, Potions = {}, Census = {}, Week = { Id = 0, Best = 0 }, Champ = 0,
 	}
 end
 

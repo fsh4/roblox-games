@@ -6,7 +6,7 @@ World.boot = function()
 	local item = World.game:GetService("ServerScriptService").Server.Boards
 	local count
 	item.Source, count = string.gsub(item.Source, "s:SetAsync%(", "task.wait(workspace:GetAttribute('Slow') or 0) s:SetAsync(")
-	assert(count == 1)
+	assert(count == 2)
 	boot()
 end
 Suite.boot()

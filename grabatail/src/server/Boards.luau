@@ -16,9 +16,11 @@ local latest: { [string]: { any } } = {}
 local shown = Week.at(os.time())
 local names: { [number]: string } = {}
 
-local function store(key: string): OrderedDataStore?
+local LATE = 200
+
+local function store(key: string, week: number?): OrderedDataStore?
 	local ok, result = pcall(function()
-		return DataStoreService:GetOrderedDataStore(Config.BoardKey .. "_" .. (if key == "Week" then "Week" .. Week.at(os.time()) else key))
+		return DataStoreService:GetOrderedDataStore(Config.BoardKey .. "_" .. (if key == "Week" then "Week" .. (week or Week.at(os.time())) else key))
 	end)
 	return if ok then result else nil
 end
@@ -46,6 +48,18 @@ local function push(player: Player)
 	end
 	local rows: { [string]: number } = { Best = profile.Best, Week = Week.best(profile.Week, os.time()), Luck = profile.Luckiest, Pen = Catch.total(profile.Pets) }
 	local id = tostring(player.UserId)
+	local mark, now = profile.Week, os.time()
+	local week = Week.at(now)
+	if mark.Id == week - 1 and mark.Best >= 1 and now - Week.from(week) < LATE then
+		task.spawn(function()
+			local s = store("Week", mark.Id)
+			if s then
+				pcall(function()
+					s:SetAsync(id, math.floor(mark.Best))
+				end)
+			end
+		end)
+	end
 	task.spawn(function()
 		for key, value in rows do
 			local s = store(key)
@@ -56,6 +70,29 @@ local function push(player: Player)
 			end
 		end
 	end)
+end
+
+function Boards.top(week: number): { number }?
+	local s = store("Week", week)
+	if not s then
+		return nil
+	end
+	local ok, pages = pcall(function()
+		return s:GetSortedAsync(false, 10)
+	end)
+	if not ok then
+		return nil
+	end
+	local ids = {}
+	for _, entry in pages:GetCurrentPage() do
+		table.insert(ids, tonumber(entry.key) or 0)
+	end
+	return ids
+end
+
+function Boards.crown(id: number)
+	latest.Champ = if id > 0 then { nameOf(id) } else nil
+	Tell.all("Boards", latest)
 end
 
 function Boards.forget(id: number)
@@ -72,7 +109,7 @@ end
 local function read()
 	local week = Week.at(os.time())
 	if week ~= shown then
-		shown, latest.Week = week, {}
+		shown, latest.Week, latest.Champ = week, {}, nil
 	end
 	for _, key in SHOWN do
 		local s = store(key)

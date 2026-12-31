@@ -1,6 +1,8 @@
 --!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Rules = require(ReplicatedStorage:WaitForChild("Shared").Perks)
 local Store = require(script.Parent.Parent.Store)
 local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
@@ -14,8 +16,12 @@ local chips: { Chip } = {}
 local function mine(kind: string): (any, number) -> (number, number)
 	return function(profile, now)
 		local till = if profile.Boost then profile.Boost[kind] or 0 else 0
-		local times = 2
+		local times = Rules.Boost
 		if kind == "Luck" then
+			local mega = if profile.Boost then profile.Boost.Mega or 0 else 0
+			if mega > now then
+				till, times = mega, Rules.Mega
+			end
 			local all: number = (Workspace:GetAttribute("LuckTill") :: any) or 0
 			if all > now then
 				local more: number = (Workspace:GetAttribute("LuckTimes") :: any) or 1
