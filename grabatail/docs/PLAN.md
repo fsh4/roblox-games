@@ -623,3 +623,16 @@ Published as place version 77 after the full suite (same known results as versio
 - Portal and shop titles only show near. Rare animal label on the road is bigger. Below 34 frames a second effects use half the particles. Boards end with "You".
 - Tests: `yard` (patting), 3 new cases in `hack`, `tools new`, `shopnext phone last`.
 - Five simulated testers (agents that read frames, sims and code, not real players) and a web study of five competitors gave the polish list.
+
+## Version 46 (place version N)
+- Why "Myth Temple x/x" felt wrong: the number on the training screen was the grip that opens a zone, and a ride with exactly that much ended half way through the zone before it. `Grip.ready` (`Config.Power.Ready` 2.5) is the number shown now on the training bar, the portals and the road. The gates did not move.
+- Late training: tools 8 to 11 give 155, 280, 500, 900 (were 145, 245, 415, 700), later levels 1.25x for 3x the price. Zones: Moon 30,000, Myth 270,000, Rift 3.2M. `life.luau 0.6`, six seeds: Myth 308 to 292 min, Rift 608 to 517, rebirth 7 about 442 to 406. Everything before Toy Box is the same.
+- New audits: `cross` (tools against zones), `odds` (rarity, crate income, luck of every zone), `napval` (worth of the sleeping animal).
+- Sleeping animal on the road: from the player's best zone, 28% one lower, never lower. Epic and better in 1 of 5, special look 3 to 11%.
+- Yin Yang (kind 14, Sky lane, rate 12, 180 s, about every 3 hours): Yin Yang looks 10x, sky disc with two koi. `Stampede.heat(mask, look)` replaces `hot`.
+- Gym Party (kind 15, Lobby lane, rate 26, 180 s, `server/GymParty`, `client/GymParty`): every accepted pull is 2x, 3x for all once the shared bar is full (60 pulls for each person who trained in this event). The server counts, the messages did not change.
+- Slumber Party (kind 16, Road lane, rate 30, 90 s): from animal 6 on every third one sleeps at the roadside (`Sim` Doze, wakes at 72 studs) and is drawn with 4x luck. Both sides use `Herd.pick`.
+- `Skies/Idols.luau`: one big model per event in the sky (`tools/vox/props12.py`, P_17). `tools/vox/one.py module group` builds one props module.
+- Low performance (`client/Low.luau`, saved as `Set.Low`): no bloom, lobby dust, lamp lights or light beams, a third of the particles, far blob shadows and most animal auras off, one road piece less ahead, far pens at half rate, lobby wheels at a third. Road, animals and rules stay the same. Sim: 43 moving effects in the lobby become 3.
+- Settings rows are lower so six fit on a phone. The invite card no longer stays on the screen when a ride starts.
+- Tests: `party`, `lowparty`.
