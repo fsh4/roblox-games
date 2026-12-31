@@ -609,7 +609,7 @@ Published as place version 77 after the full suite (same known results as versio
 - Bots think again every 5 steps (`Race.brain`), skill 0.15 to 0.6. `racebal`: no skill 50 s, middle 42 s, good 38 s, best 36 s.
 - Tests: `race` now prints its result (the end line was missing), late turns, `hack` with 4 more bad messages. `fair phone race` drives a whole race with the bot brain and takes pictures.
 
-## Version 45 (place version PLACEV)
+## Version 45 (place version 79)
 - Pet Race controls: steering answers in one go (`Race` LEAN .4, SLIDE .52, ANSWER 11), a reversal takes 0.07 s (was 0.17), drift after 0.8 s of steering 17 studs (was 30). Speed 74, top 98, slowest 64. Smaller hit boxes, softer penalties, thumb centre follows the finger. Test `raceresp`.
 - Training: gains 3 to 700 and cheaper steps cut down, five new tools (Giraffe climb, Shark bar, Waffle wall, Comet spin, Giant hands), each with 3 levels shown as stars. Indexes 12 to 26 replace "Dragon spin 2..9", so a saved index stays valid. Trained grip is never taken back.
 - Octopus Gloves (420T) after Phoenix. Luck and coins of the older gloves reduced.
