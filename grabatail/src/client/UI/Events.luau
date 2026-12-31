@@ -39,7 +39,7 @@ function Events.clock(left: number): string
 end
 
 function Events.key(kind: number?, name: string?): string
-	return if name == "Nap" then "Nap" elseif kind and kind >= Stampede.Escape then "Shop" else "Events"
+	return if name == "Nap" then "Nap" elseif kind and not Stampede.rides(kind) then "Shop" else "Events"
 end
 
 function Events.add(name: string, icon: string, read: (number) -> Now?, tap: ((Now) -> ())?, sign: string?)
@@ -125,7 +125,7 @@ function Events.step(all: boolean?)
 end
 
 local function next(kind: number): boolean
-	return Events.Place == "Ride" and kind < Stampede.Escape and Events.Held ~= nil and not Stampede.has(Events.Held(), kind)
+	return Events.Place == "Ride" and Stampede.rides(kind) and Events.Held ~= nil and not Stampede.has(Events.Held(), kind)
 end
 
 local told: { [number]: number } = {}
@@ -133,7 +133,7 @@ local came = os.clock()
 for index, kind in Stampede.Kinds do
 	Events.add("Wild" .. index, kind.Icon, function(now)
 		local live = Stampede.find(now, index)
-		if not live or (index >= Stampede.Escape and Events.Place == "Ride") or (index == Stampede.Jar and (not Workspace:GetAttribute("JarId") or Workspace:GetAttribute("JarLaunch"))) then
+		if not live or (not Stampede.rides(index) and Events.Place == "Ride") or (index == Stampede.Jar and (not Workspace:GetAttribute("JarId") or Workspace:GetAttribute("JarLaunch"))) then
 			return nil
 		end
 		local later = next(index)

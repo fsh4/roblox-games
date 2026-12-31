@@ -12,12 +12,12 @@ local Rules = require(Shared.Tug)
 local Util = require(Shared.Util)
 local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
+local BigTail = require(script.Parent.BigTail)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 local Net = require(script.Parent.Net)
 local Out = require(script.Parent.EventRunners)
 local Pose = require(script.Parent.Pose)
-local Rope = require(script.Parent.Rope)
 local Signs = require(script.Parent.Signs)
 local Audio = require(script.Parent.Sound)
 local Store = require(script.Parent.Store)
@@ -27,14 +27,14 @@ local TugBar = require(script.Parent.UI.TugBar)
 type Brick = { Part: Part, At: Vector3, Size: Vector3 }
 type Guest = { Beat: number, At: number, Lean: number, Seat: number, Fell: boolean }
 type Show = {
-	Id: string, Serial: number, Folder: Folder, Bricks: { Brick }, Rope: Rope.Rope, Round: number, Fill: number, Risen: number, Open: number, Win: number?, Jolt: number,
+	Id: string, Serial: number, Folder: Folder, Bricks: { Brick }, Rope: BigTail.Tail, Round: number, Fill: number, Risen: number, Open: number, Win: number?, Jolt: number,
 	Beast: Beast.Beast?, Name: string, High: number, Born: boolean, Landed: boolean, Told: boolean, Gone: boolean, Title: TextLabel, Many: TextLabel, Sign: BillboardGui, Solid: boolean,
 }
 
 local TailTug = { On = false, Shown = false }
 local me = Players.LocalPlayer
 local HOLE = Rules.Hole
-local CELL, TIP, THICK = 2, 24, { 1.3, 1.9, 2.8 }
+local CELL, THICK, LOOSE = 2, { 1.7, 2.2, 2.9 }, 2.6
 local PULL, RISE, FLAT = 3.2, 0.9, 0.22
 local POP, LAND, LEAVE = 0.12, 0.95, 4.4
 local DIRT = { "8a5a34", "7a4d2b", "9a683e" }
@@ -91,7 +91,7 @@ local function create(id: string): Show
 	folder.Parent = Workspace
 	local sign = Signs.bill(HOLE + Vector3.new(3, 12, 0), 13, 4.4, 130, folder, 22)
 	return {
-		Id = id, Serial = tonumber(id) or 0, Folder = folder, Bricks = mound(folder), Rope = Rope.new(folder), Round = 0, Fill = 0, Risen = 0, Open = 1, Win = nil, Jolt = 0,
+		Id = id, Serial = tonumber(id) or 0, Folder = folder, Bricks = mound(folder), Rope = BigTail.new(folder), Round = 0, Fill = 0, Risen = 0, Open = 1, Win = nil, Jolt = 0,
 		Beast = nil, Name = "Pig", High = 4, Born = false, Landed = false, Told = false, Gone = false, Sign = sign, Title = Signs.line(sign, 0, 0.5, Theme.White), Many = Signs.line(sign, 0.5, 0.5, Theme.Hand), Solid = false,
 	}
 end
@@ -142,6 +142,7 @@ local function solid(show: Show)
 	end
 end
 
+local girth = 2
 local function lean(guest: Guest): number
 	local age = os.clock() - guest.At
 	local goal = if age < 0.12 then age / 0.12 elseif age < 0.34 then 1 else math.max(0.12, 1 - (age - 0.34) / 0.5)
@@ -150,11 +151,12 @@ end
 
 local function stand(seat: number, back: number, pose: Pose.Pose, tilt: number): CFrame
 	local at = Rules.seat(seat)
-	local floor = CFrame.new(at.X - back, 0, at.Z) * at.Rotation * CFrame.Angles(tilt, 0, 0)
+	local side = (math.abs(at.Z - HOLE.Z) + girth * 0.42) * math.sign(at.Z - HOLE.Z)
+	local floor = CFrame.new(at.X - back, 0, HOLE.Z + side) * at.Rotation * CFrame.Angles(tilt, 0, 0)
 	return floor * CFrame.new(0, -Pose.sole(pose), 0)
 end
 
-local height = 2.5
+local height, reach = 2.5, HOLE.X - 5
 local function act(show: Show, player: Player, guest: Guest, t: number?, clock: number)
 	local character = player.Character
 	if not character then
@@ -403,8 +405,8 @@ function TailTug.step(dt: number)
 		drop(show)
 		show.Round, show.Fill, show.Win, show.Born, show.Landed, show.Told, show.Gone = round, 0, nil, false, false, false, false
 		show.Name, show.High = Rules.animal(show.Serial, round)
-		show.Rope:dress(show.Name, 1)
-		show.Rope.Thick, show.Rope.Long = THICK[round] or 2, 0
+		girth = THICK[round] or 2
+		show.Rope:dress(show.Name, girth)
 		tapped = -1
 		Fx.burst("Dust", HOLE + Vector3.new(-3, 2, 0), 10, "c79a68")
 	end
@@ -423,8 +425,13 @@ function TailTug.step(dt: number)
 	end
 	if show.Round > 0 and (not t or t < POP) and show.Risen > 0.6 then
 		local back = PULL * show.Fill
-		local wag = math.sin(os.clock() * 3.1) * (if next(guests) then 0.5 else 2)
-		show.Rope:draw(Vector3.new(HOLE.X + 3, height, HOLE.Z), Vector3.new(TIP - back, height - 0.5 + math.abs(wag) * 0.4, HOLE.Z + wag), 0.2, dt, 1.5)
+		local last, latest = HOLE.X - 5, 0
+		for _, guest in guests do
+			last = math.min(last, Rules.seat(guest.Seat).X - LOOSE)
+			latest = math.max(latest, guest.At)
+		end
+		reach = Util.approach(reach, last, 5, dt)
+		show.Rope:draw(HOLE + Vector3.new(3, 0, 0), height, reach - back, os.clock(), (os.clock() - latest) * 2.6, if next(guests) then 1 else 0.8)
 	end
 	show.Sign.Enabled = not TailTug.On
 	show.Title.Text = if t and t > LAND then "It was" else "What is on this tail?"
@@ -438,8 +445,8 @@ local function shot()
 		return
 	end
 	local far = 1 + math.max(wide - 5, 0) * 0.045
-	local aim = HOLE + Vector3.new(-5.5, 1.6 + wide * 0.3, 0)
-	local goal = CFrame.lookAt(aim + Vector3.new(-14, 5.4, 13.5) * far, aim)
+	local aim = HOLE + Vector3.new(-9, 1.2 + wide * 0.3, 0)
+	local goal = CFrame.lookAt(aim + Vector3.new(-14, 7.4, 17) * far, aim)
 	camera.CFrame = camera.CFrame:Lerp(goal, view * view * (3 - 2 * view))
 end
 

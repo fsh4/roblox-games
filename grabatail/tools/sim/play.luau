@@ -9,7 +9,7 @@ local Curio = shared("Curio")
 function Play.run(seed, skill, profile, start, first)
 	local road = Road.new(seed)
 	local pool = Herd.Pools[Worlds.at(start)]
-	local sim = Sim.new({ Road = road, Seed = seed * 17 + 3, Start = start, Name = if start == 0 then "Chicken" else pool[1].Name, Variant = 1, Max = Grip.max(profile.trained, profile.tails, false, Grip.best(profile.tails)), Glove = profile.glove, Luck = { Boost = 1, First = first, Treat = profile.treat }, Tails = profile.tails, Gate = shared("Rebirth").gate(start, profile.births or 0, profile.best or 0) })
+	local sim = Sim.new({ Road = road, Seed = seed * 17 + 3, Start = start, Name = if start == 0 then "Chicken" else pool[1].Name, Variant = 1, Max = Grip.max(profile.trained, profile.tails, false, Grip.best(profile.tails)), Glove = profile.glove, Luck = { Boost = 1, First = first, Treat = profile.treat, Wild = profile.wild }, Tails = profile.tails, Gate = shared("Rebirth").gate(start, profile.births or 0, profile.best or 0) })
 	local rng = Random.new(seed * 3)
 	local dt = if first then 1 / 30 else 1 / 20
 	local react = 0
@@ -78,6 +78,16 @@ function Play.run(seed, skill, profile, start, first)
 				profile.calls = (profile.calls or 0) + 1
 				local name, variant = shared("Rift").call(rng, rng:NextNumber() * 600, sim.S, profile.calls)
 				sim:call(900000 + profile.calls, name, variant)
+			end
+			if event[1] == "Grab" then
+				sim.Fastest = math.min(sim.Fastest or math.huge, sim.Clock - (sim.Before or -9))
+				sim.Before = sim.Clock
+			end
+			if event[1] == "Line" and event[2] >= shared("Conga").Need and not sim.Danced then
+				local held = sim.Mount
+				local value = Curio.roll(rng, "Skin", shared("Worlds").at(sim.S), 1)
+				local size, variant = Curio.apply("Skin", value, held.Size, held.Variant)
+				sim:prize(held.K, size, variant)
 			end
 			if event[1] == "Cube" then
 				local kind = if event[2].Name == "CubeSize" then "Size" else "Skin"

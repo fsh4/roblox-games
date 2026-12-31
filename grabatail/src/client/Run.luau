@@ -48,6 +48,7 @@ local Audio = require(script.Parent.Sound)
 local Spray = require(script.Parent.Spray)
 local Wilds = require(script.Parent.Wilds)
 local Bandit = require(script.Parent.Bandit)
+local Conga = require(script.Parent.Conga)
 local Curios = require(script.Parent.Curios)
 local Rebirth = require(Shared.Rebirth)
 local Rifts = require(script.Parent.Rifts)
@@ -401,6 +402,8 @@ local function handle(self: Sim.Sim, event: { any })
 	elseif kind == "Chase" then
 		Audio.voice(a.Name, 0.5, 1.05)
 		Unlocks.meet("Chase")
+	elseif kind == "Line" then
+		Conga.line(self, a, b)
 	elseif kind == "Warn" then
 		Audio.play("Warn")
 	elseif kind == "Mad" then
@@ -831,6 +834,7 @@ local function step(dt: number)
 	local far = math.max(sight.Magnitude, 1)
 	local made = 0
 	Guard.run("Curios", Curios.step, self, r, herd, dt)
+	Guard.run("Conga", Conga.step, self, herd, dt)
 	Guard.run("Unlocks", Unlocks.step, self, r)
 	for _, mount in self.Herd do
 		local beast = herd[mount]
@@ -1095,6 +1099,7 @@ function Run.begin(index: number, quick: boolean?): boolean
 		Coach.reset()
 		best, taught, broke = profile.Best, false, false
 		Keep.reset()
+		Conga.reset()
 		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Big = me:GetAttribute("Trailer") == true, Count = count(profile, offer), Gate = Rebirth.gate(offer.Start, profile.Rebirths or 0, profile.Best) } :: any)
 		sim = s
 		Rifts.reset(r, s.Gate)
@@ -1334,6 +1339,11 @@ function Run.start()
 			table.insert(self.Herd, mount)
 			Audio.play("Bell")
 			Hud.word(Animals.title(name, variant) .. "!", Animals.Variants[variant].Color, 2, 1.2)
+		end
+	end)
+	Net.on("Conga", function(k, size, variant)
+		if sim and Run.State == "Run" and sim.Conga then
+			Conga.prize(sim, k, size, variant, getRoad():point(sim.S, sim.U, sim.Y))
 		end
 	end)
 	Net.on("Call", function(k, name, variant)

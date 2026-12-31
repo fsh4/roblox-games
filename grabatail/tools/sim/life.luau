@@ -13,10 +13,13 @@ local loud = args[5] == "loud"
 local env = require("@lune/process").env
 local Stampede, Tug = shared("Stampede"), shared("Tug")
 local EPOCH = 1766534400
-local function golden(at)
+local function road(at, kind)
 	local lane = Stampede.Lanes.Road
 	local t = EPOCH + at - lane.Shift
-	return env.NOEVENTS == nil and t % lane.Every < Stampede.Kinds[2].Long and Stampede.pick("Road", t // lane.Every) == 2
+	return env.NOEVENTS == nil and t % lane.Every < Stampede.Kinds[kind].Long and Stampede.pick("Road", t // lane.Every) == kind
+end
+local function golden(at)
+	return road(at, 2)
 end
 local work = tonumber(env.TRAIN) or 25
 if env.GAIN then
@@ -44,7 +47,11 @@ for seed = from, to do
 			end
 		end
 		p.treat = if run == 4 then 6 else nil
+		p.wild = if env.NOCONGA == nil and road(total, Stampede.Conga) then 2 ^ (Stampede.Conga - 1) else nil
 		local sim = Play.run(run * 37 + seed * 1013, skill, p, start, run == 1)
+		if sim.Danced then
+			p.danced = (p.danced or 0) + 1
+		end
 		local safe = rng:NextNumber() < 0.45 and sim.Top - start > Config.Home.Metres
 		local list, plains = sim.Cart, {}
 		if #list == 0 then
@@ -52,11 +59,17 @@ for seed = from, to do
 		elseif not safe then
 			local top = Cart.best(list)
 			for index, cargo in list do
-				if index ~= top then
+				if index ~= top and not (cargo.Sure and sim.Danced) then
 					table.insert(plains, cargo)
 				end
 			end
-			list = { list[top] }
+			local kept = { list[top] }
+			for index, cargo in list do
+				if cargo.Sure and index ~= top and sim.Danced then
+					table.insert(kept, cargo)
+				end
+			end
+			list = kept
 		end
 		local train = if run > 2 then work else 0
 		for index, cargo in plains do

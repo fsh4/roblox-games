@@ -66,4 +66,8 @@ local Moods: { [number]: Mood } = {
 	},
 }
 
+Moods[11] = {
+	Mix = 0.5, Light = plain, Fog = fog("ff9ee0", "ffc06a", 0.17), Grade = grade("fff2fb", 0.2),
+}
+
 return Moods

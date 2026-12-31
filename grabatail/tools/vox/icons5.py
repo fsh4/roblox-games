@@ -69,5 +69,21 @@ def tug():
     return m
 
 
-MAKE = dict(EvEscape=escape, EvJar=jar, EvTug=tug)
+def conga():
+    m, p = new("i", 17, 10)
+    p.put(p.rbox((0, -5, 0), (9.6, 7.4, 5.6), 2.6), "ff8fc0", True)
+    for s in (-1, 1):
+        p.put(p.rbox((s * 7.4, 2.6, -1), (2.4, 2.8, 2), 1), "f06aa6", True)
+        p.paint((np.abs(p.X - s * 4.4) < 1.9) & (np.abs(p.Y + 2.6) < 2.6) & (p.Z < -3), "ffffff", True)
+        p.paint((np.abs(p.X - s * 4) < 1.2) & (np.abs(p.Y + 2.9) < 1.9) & (p.Z < -3), "241a2e", True)
+    p.put(p.rbox((0, -7.4, -5.4), (4, 2.6, 2.2), 1), "ffb8d8", True)
+    for s in (-1, 1):
+        slab(p, (np.abs(p.X - s * 1.7) < .8) & (np.abs(p.Y + 7.4) < 1.1), "a8406c", -8.4, -7.2)
+    for y, r, c in ((2.4, 6.4, "4ab8ff"), (5.2, 5, "ffd84a"), (8, 3.6, "4ab8ff"), (10.8, 2.2, "ffd84a")):
+        p.put((np.sqrt(p.X ** 2 + p.Z ** 2) < r) & (p.Y >= y) & (p.Y < y + 2.8), c, True)
+    p.put(p.ell((0, 14.6, 0), (2.6, 2.4, 2.6)), "ff4a5e", True)
+    return m
+
+
+MAKE = dict(EvEscape=escape, EvJar=jar, EvTug=tug, EvConga=conga)
 WILD = list(MAKE)

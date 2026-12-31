@@ -268,4 +268,50 @@ do
 	World.run(2)
 end
 
+do
+	local space = Suite.Game:GetService("Workspace")
+	local Rules = Suite.shared("Conga")
+	local kept = { pa.Best, pa.Trained }
+	pa.Best, pa.Trained = 9000, 90000
+	local function ride(on, how, step, wait, count)
+		local till = space:GetServerTimeNow() + 900
+		space:SetAttribute("EventCalls", string.format("0,0,9999999999,0,1%s", if on then string.format("|11,0,%.2f,%d,0", till, math.floor(till)) else ""))
+		World.run(8)
+		send(a, "Start", 1, 0)
+		World.run(1.7)
+		local live = Runs.Live[a]
+		assert(live, "no ride")
+		local first = nil
+		for index = 0, count - 1 do
+			local size = live.Held.Size
+			local fair = live.Fair
+			send(a, "Grab", if step == 0 then 1 else fair.High + step, live.S + 12, how, size, true)
+			World.run(wait)
+			if live.Danced and not first then
+				first = index + 1
+			end
+		end
+		local got = { live.Line, live.Danced, first, live.Fair.High }
+		send(a, "End", live.S, 0, "Fall")
+		World.run(1)
+		act(a, "Home")
+		World.run(2)
+		return table.unpack(got)
+	end
+	local line, danced = ride(false, "Land", 1, 1.7, 12)
+	check("no conga pet without the event", line == 0 and not danced, line)
+	line, danced = ride(true, "Land", 0, 1.7, 12)
+	check("the same animal over and over is one step", line <= 1 and not danced, line)
+	line, danced = ride(true, "Scramble", 1, 1.7, 12)
+	check("scrambles never build a line", line == 0 and not danced, line)
+	line, danced = ride(true, "Land", 1, 0.02, 60)
+	check("a leap script is held to a hand's pace", line < Rules.Need and not danced, line)
+	local seen
+	line, danced, seen = ride(true, "Land", 1, 1.7, 14)
+	check("eight real leaps give the pet", danced and seen >= Rules.Need, seen)
+	pa.Best, pa.Trained = kept[1], kept[2]
+	space:SetAttribute("EventCalls", nil)
+	World.run(2)
+end
+
 Suite.finish()
