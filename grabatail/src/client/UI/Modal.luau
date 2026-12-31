@@ -79,12 +79,20 @@ function Modal.new(name: string, title: string, icon: string, w: number, h: numb
 		end)
 	end
 	local badgeAt, labelAt = badge.Position, label.Position
-	local function clear()
+	local function edge(): number
+	local ok, x = pcall(function()
+		return GuiService.TopbarInset.Min.X
+	end)
+	return if ok then x else 0
+end
+
+local function clear()
 		local scale = Kit.size("Panel")
 		local view = (Workspace.CurrentCamera :: Camera).ViewportSize
 		local left = (view.X - w * scale) / 2
 		local high = (view.Y - h * scale) / 2 + (REST - 60 * scale)
-		local push = if Kit.Phone and not mini and high < BAR.Y then math.max(0, (BAR.X - left) / scale + 40) else 0
+		local bar = math.max(BAR.X, edge())
+		local push = if Kit.Phone and not mini and high < BAR.Y then math.max(0, (bar - left) / scale + 40) else 0
 		badge.Position, label.Position = badgeAt + UDim2.fromOffset(push, 0), labelAt + UDim2.fromOffset(push, 0)
 	end
 	local clock = 0

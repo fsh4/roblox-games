@@ -19,7 +19,7 @@ local Theme = require(script.Parent.Theme)
 
 export type Row = { At: number?, Line: string, Title: string, Icon: string, Color: string, Tag: string?, Foot: string?, Pet: Catch.Pet?, Sound: string?, Rank: number?, Key: string? }
 
-local Banner = { Under = false, Moved = nil :: (() -> ())? }
+local Banner = { Under = false, Held = {} :: { [string]: boolean }, Moved = nil :: (() -> ())? }
 local WIDE, HIGH, ART = 700, 124, 176
 local PATIENCE, MOST, OLD = 20, 3, 75
 local HIDE = UDim2.new(0.5, 0, 0, -250)
@@ -118,7 +118,23 @@ local function run()
 	busy = false
 end
 
+function Banner.hold(name: string, on: boolean)
+	if Banner.Held[name] ~= (if on then true else nil) then
+		Banner.Held[name] = if on then true else nil :: any
+		if Banner.Moved then
+			Banner.Moved()
+		end
+	end
+end
+
+function Banner.low(): boolean
+	return Banner.Under or next(Banner.Held) ~= nil
+end
+
 function Banner.show(row: Row)
+	if Banner.Held.Race then
+		return
+	end
 	if Store.Profile and not Intro.on(Store.Profile, row.Key or "Events") then
 		return
 	end

@@ -146,7 +146,7 @@ local function multiplier(player: Player, profile: Data.Profile): number
 end
 
 local function begin(player: Player, world: number, lead: Player?): Run?
-	if player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow") or player:GetAttribute("Tugging") then
+	if player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow") or player:GetAttribute("Tugging") or player:GetAttribute("Racing") then
 		return nil
 	end
 	local profile = Data.get(player)

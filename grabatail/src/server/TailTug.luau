@@ -50,7 +50,7 @@ local function free(player: Player): BasePart?
 	if not root or not humanoid or humanoid.Health <= 0 or humanoid.Sit or root.Anchored then
 		return nil
 	end
-	for _, key in { "PetThrow", "JarThrow", "Running", "Training", "Tugging" } do
+	for _, key in { "PetThrow", "JarThrow", "Running", "Training", "Tugging", "Racing" } do
 		if player:GetAttribute(key) then
 			return nil
 		end

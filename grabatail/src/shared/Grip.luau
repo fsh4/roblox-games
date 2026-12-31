@@ -45,7 +45,11 @@ function Grip.key(key: string): (string, number)
 end
 
 function Grip.power(name: string, variant: number): number
-	return Animals.bonus(name, variant) / 400 * Config.Worn
+	local info = Animals.ByName[name]
+	local rule = Config.Worn
+	local zone = (Worlds.Index[info.World] or rule.Home) - 1
+	local look = 1 + (Animals.Step[variant] - 1) * rule.Look
+	return math.floor(rule.Rank[info.Rarity] * (1 + zone * rule.Zone) * look * 10 + 0.5) / 1000
 end
 
 function Grip.worn(tails: Tails, worn: { string }?): number
@@ -83,7 +87,7 @@ function Grip.best(tails: Tails): { string }
 end
 
 function Grip.max(trained: number, tails: Tails, double: boolean, worn: { string }?): number
-	return (Config.Grip.Base + trained) * (1 + Grip.bonus(tails) + Grip.worn(tails, worn)) * (if double then 2 else 1)
+	return (Config.Grip.Base + trained) * (1 + Grip.bonus(tails)) * (1 + Grip.worn(tails, worn)) * (if double then 2 else 1)
 end
 
 function Grip.drain(s: number, species: string, glove: string, hitch: number, clock: number): number

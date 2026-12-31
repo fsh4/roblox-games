@@ -32,7 +32,7 @@ local function place(): UDim2
 	if low then
 		return UDim2.new(0.5, 0, 1, if Kit.Phone then -46 else -118)
 	end
-	return UDim2.new(0.5, 0, 0, (if Kit.Phone then 60 else 128) + (if Banner.Under then 156 * Kit.size("Hud") else 0) + (if Players.LocalPlayer:GetAttribute("Training") ~= nil then 190 * Kit.size("Hud") else 0))
+	return UDim2.new(0.5, 0, 0, (if Kit.Phone then 60 else 128) + (if Banner.low() then 156 * Kit.size("Hud") else 0) + (if Players.LocalPlayer:GetAttribute("Training") ~= nil then 190 * Kit.size("Hud") else 0))
 end
 
 function Toast.up(): boolean

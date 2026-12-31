@@ -99,7 +99,7 @@ for seed = from, to do
 		end
 		while p.world < Worlds.at(p.best) do
 			p.world += 1
-			print(string.format("W %d %d %d %d %d gym %d", p.world, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), total / 60, p.trained, p.bar, 100 * p.gym / (p.gym + p.rode)))
+			print(string.format("W %d %d %d %d %d gym %d worn %.0f all %.0f", p.world, Grip.max(p.trained, p.tails, false, Grip.best(p.tails)), total / 60, p.trained, p.bar, 100 * p.gym / (p.gym + p.rode), Grip.worn(p.tails, Grip.best(p.tails)) * 100, Grip.bonus(p.tails) * 100))
 		end
 		local bar = Config.Train.Price[p.bar + 1]
 		if bar and p.coins >= bar then

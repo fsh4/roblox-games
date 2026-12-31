@@ -268,4 +268,62 @@ do
 	World.run(2)
 end
 
+do
+	local space = Suite.Game:GetService("Workspace")
+	local Rules = Suite.shared("Race")
+	local root = a.Character.HumanoidRootPart
+	local till = space:GetServerTimeNow() + 600
+	space:SetAttribute("EventCalls", string.format("0,0,9999999999,0,1|11,0,%.2f,%d,0", till, math.floor(till)))
+	World.run(4)
+	local id = space:GetAttribute("RaceId")
+	for _, bad in { 0 / 0, math.huge, {}, true, "x", string.rep("9", 40) } do
+		act(a, "RaceIn", bad, 0)
+		act(a, "RaceIn", id, if bad == true then "0" else bad)
+		World.run(0.6)
+	end
+	check("a made up race or pet gives no place", a:GetAttribute("RaceIn") == nil and space:GetAttribute("RaceMany") == 0)
+	World.run(3)
+	act(a, "RaceIn", id, 0)
+	check("an honest player gets a place", a:GetAttribute("RaceIn") == id)
+	local limit = 0
+	while not a:GetAttribute("Racing") and limit < 40 do
+		World.run(0.2)
+		limit += 0.2
+	end
+	local start = space:GetAttribute("RaceGo")
+	local points, coins = pa.Race.Points, pa.Coins
+	while space:GetServerTimeNow() < start + 2 do
+		World.run(0.1)
+	end
+	for tick = 1, 200 do
+		local step = math.floor((space:GetServerTimeNow() - start) / Rules.Step)
+		send(a, "RaceTurn", id, 3, step + 100000)
+		send(a, "RaceTurn", id, 99, step + 1)
+		send(a, "RaceTurn", id, 1, -step)
+		send(a, "RaceTurn", id, 0 / 0, 0 / 0)
+		World.run(0.02)
+	end
+	limit = 0
+	while a:GetAttribute("Racing") and limit < 80 do
+		World.run(0.5)
+		limit += 0.5
+	end
+	check("wrong turns win nothing", pa.Race.Points == points, pa.Race.Points)
+	check("and the player is free again", not root.Anchored and a:GetAttribute("Racing") == nil, limit)
+	till = space:GetServerTimeNow() + 600
+	space:SetAttribute("EventCalls", string.format("0,0,9999999999,0,1|12,0,%.2f,%d,0", till, math.floor(till)))
+	World.run(4)
+	local heist = space:GetAttribute("HeistId")
+	coins = pa.Coins
+	root.CFrame = CFrame.new(0, 3, 172)
+	for _ = 1, 40 do
+		send(a, "HeistGrab", heist)
+		root.CFrame = CFrame.new(0, 3, if _ % 2 == 0 then 172 else 100)
+		World.run(0.1)
+	end
+	check("jumping to the nest and back brings no egg", (a:GetAttribute("HeistWon") or 0) == 0 and pa.Coins - coins < World.server("Money").rate(a) * 12 + 1, a:GetAttribute("HeistWon"))
+	space:SetAttribute("EventCalls", nil)
+	World.run(2)
+end
+
 Suite.finish()

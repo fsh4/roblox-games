@@ -57,6 +57,10 @@ local Reveal = require(script.Parent.UI.Reveal)
 local Riders = require(script.Parent.UI.Riders)
 local Shop = require(script.Parent.UI.Shop)
 local Theme = require(script.Parent.UI.Theme)
+local Heist = require(script.Parent.Heist)
+local Invite = require(script.Parent.UI.Invite)
+local PetRace = require(script.Parent.PetRace)
+local Banner = require(script.Parent.UI.Banner)
 local TailTug = require(script.Parent.TailTug)
 local Toast = require(script.Parent.UI.Toast)
 local Wipe = require(script.Parent.UI.Wipe)
@@ -209,7 +213,7 @@ end
 local asking = ""
 local stood = 0
 local function choose()
-	if not Menu.free() or Run.State ~= "Hub" then
+	if not Menu.free() or Run.State ~= "Hub" or PetRace.On then
 		asking = ""
 		return
 	end
@@ -226,6 +230,11 @@ local function choose()
 	if TailTug.On or TailTug.near() then
 		asking = "Tug"
 		Menu.ask(if TailTug.On then "Heave!" else "Grab the tail", "Orange", "Grip", if TailTug.On then TailTug.tap else TailTug.join)
+		return
+	end
+	if Heist.near() then
+		asking = "Heist"
+		Menu.ask("Grab egg", "Yellow", "EggGolden", Heist.grab)
 		return
 	end
 	local best, pick = GRAB, nil
@@ -367,7 +376,7 @@ local function scene(dt: number)
 end
 
 local function guide(dt: number)
-	if Run.State == "Hub" and Menu.free() then
+	if Run.State == "Hub" and Menu.free() and not PetRace.On then
 		local spot, target = nil, nil
 		for _, gate in gates do
 			if gate.Beast and near(gate.At.Position) < 26 then
@@ -387,7 +396,7 @@ local function guide(dt: number)
 		Marks.hide()
 	end
 	local part = root()
-	Guide.step(if Run.State == "Hub" and part and not TailTug.On then part.CFrame.Position else nil, dt)
+	Guide.step(if Run.State == "Hub" and part and not TailTug.On and not PetRace.On and not Banner.Held.Heist then part.CFrame.Position else nil, dt)
 end
 
 local function nest(dt: number)
@@ -401,6 +410,9 @@ local function step(dt: number)
 	Gym.Hush = Guide.Step ~= ""
 	Guard.run("Gym", Gym.step, dt)
 	Guard.run("Tug", TailTug.step, dt)
+	Guard.run("Race", PetRace.step, dt)
+	Guard.run("Heist", Heist.step, dt)
+	Guard.run("Invite", Invite.step)
 	Guard.run("Nest", nest, dt)
 	Guard.run("Goal", Goal.step, dt)
 	Guard.run("Scene", scene, dt)
@@ -427,14 +439,27 @@ local function door(): CFrame
 end
 
 local jumped = 0
-local function go(name: string)
+local function jump(goal: CFrame)
 	local part = root()
-	if not part or os.clock() - jumped < 0.8 or Run.State ~= "Hub" then
+	if not part or os.clock() - jumped < 0.8 or Run.State ~= "Hub" or PetRace.On then
 		return
 	end
 	jumped = os.clock()
 	Gym.stop()
 	TailTug.leave()
+	Fx.burst("Ring", part.CFrame.Position, 12)
+	Flair.wave(CFrame.new(part.CFrame.Position - Vector3.new(0, 2.7, 0)), "ffffff", 16)
+	local character = me.Character :: Model
+	character:PivotTo(goal)
+	Audio.play("Swoosh", 1.25, 0.7)
+	Audio.play("Leap", 1.2)
+	Fx.burst("Ring", goal.Position, 12)
+	Flair.wave(CFrame.new(goal.Position - Vector3.new(0, 2.7, 0)), "ffffff", 16)
+	local look = goal.LookVector;
+	(Workspace.CurrentCamera :: Camera).CFrame = CFrame.lookAt(goal.Position - look * 15 + Vector3.new(0, 7, 0), goal.Position + look * 6)
+end
+
+local function go(name: string)
 	local mine = Pen.mine()
 	local goal = door()
 	if name == "PEN" and mine then
@@ -446,16 +471,7 @@ local function go(name: string)
 			zone.Seen = false
 		end
 	end
-	Fx.burst("Ring", part.CFrame.Position, 12)
-	Flair.wave(CFrame.new(part.CFrame.Position - Vector3.new(0, 2.7, 0)), "ffffff", 16)
-	local character = me.Character :: Model
-	character:PivotTo(goal)
-	Audio.play("Swoosh", 1.25, 0.7)
-	Audio.play("Leap", 1.2)
-	Fx.burst("Ring", goal.Position, 12)
-	Flair.wave(CFrame.new(goal.Position - Vector3.new(0, 2.7, 0)), "ffffff", 16)
-	local look = goal.LookVector;
-	(Workspace.CurrentCamera :: Camera).CFrame = CFrame.lookAt(goal.Position - look * 15 + Vector3.new(0, 7, 0), goal.Position + look * 6)
+	jump(goal)
 end
 
 local function rest()
@@ -570,7 +586,7 @@ local function whole()
 		looked = os.clock()
 		Kit.check()
 	end
-	if Run.State ~= "Hub" then
+	if Run.State ~= "Hub" or PetRace.On then
 		ill, well = 0, 0
 		return
 	end
@@ -618,6 +634,23 @@ function Hub.start()
 	Pen.start()
 	Gym.start()
 	TailTug.start()
+	Heist.start()
+	Heist.Go = jump
+	PetRace.start()
+	PetRace.Changed = function(on)
+		if Run.State ~= "Hub" then
+			return
+		end
+		Gym.stop()
+		TailTug.leave()
+		Menu.show(not on and ready)
+		Goal.show(not on and ready)
+		Events.show(if on then "" else "Hub")
+		if on then
+			Guide.hide()
+			Marks.hide()
+		end
+	end
 	Board.start()
 	Menu.Go = go
 	Menu.Ripe = function()
@@ -628,7 +661,7 @@ function Hub.start()
 	Goal.start()
 	Goal.Go = lead
 	Eggs.Can = function()
-		return Run.State == "Hub" and not Gym.On and not TailTug.On
+		return Run.State == "Hub" and not Gym.On and not TailTug.On and not PetRace.On
 	end
 	Net.on("Hatched", present)
 	Riders.Join = Run.follow
@@ -638,7 +671,7 @@ function Hub.start()
 	Run.Late = late
 	Run.Tidy = tidy
 	Run.Held = function()
-		return Gym.On or TailTug.On
+		return Gym.On or TailTug.On or PetRace.On
 	end
 	Run.Leave = function()
 		Result.hide()
@@ -669,6 +702,7 @@ function Hub.start()
 		if state ~= "Hub" then
 			Gym.stop()
 			TailTug.leave()
+			PetRace.leave()
 			Guide.hide()
 		end
 		for index, gate in gates do
@@ -727,7 +761,7 @@ function Hub.start()
 			Guard.run("Zones", watch)
 			Guard.run("Choose", choose)
 			Pen.next(Store.coins())
-			if Run.State == "Hub" then
+			if Run.State == "Hub" and not PetRace.On then
 				Run.music()
 			end
 			local label = Lobby.Cannon

@@ -116,7 +116,7 @@ local function detail(profile: any)
 		end)
 	end
 	local on = table.find(profile.Worn, chosen .. ":" .. skin) ~= nil
-	Kit.text(card, { Text = percent(Grip.power(chosen, skin) * 100) .. " more while worn", Size = 30, At = UDim2.new(0, 8, 1, -134), Box = UDim2.new(1, -16, 0, 32), Z = 5 })
+	Kit.text(card, { Text = percent(Grip.power(chosen, skin) * 100) .. " total while worn", Size = 30, At = UDim2.new(0, 8, 1, -134), Box = UDim2.new(1, -16, 0, 32), Z = 5 })
 	Kit.button(card, { W = 330, H = 82, Paint = if not own then "Grey" elseif on then "Orange" else "Lime", Text = if not own then "Not found" elseif on then "Take off" else "Wear tail", TextSize = 52, At = UDim2.new(0.5, 0, 1, -16), Anchor = Vector2.new(0.5, 1), Name = "Wear" }, function()
 		if own then
 			Net.send("Wear", chosen .. ":" .. skin)
@@ -164,7 +164,7 @@ fill = function()
 	for _, row in zones do
 		tabs.Dot(row.Key, Rules.ripe(profile.Tails, profile.Album, row.Key))
 	end
-	bonus.Text = percent((Grip.bonus(profile.Tails) + Grip.worn(profile.Tails, profile.Worn)) * 100) .. " Grip"
+	bonus.Text = percent(((1 + Grip.bonus(profile.Tails)) * (1 + Grip.worn(profile.Tails, profile.Worn)) - 1) * 100) .. " Grip"
 	dressed(profile)
 	detail(profile)
 end

@@ -114,7 +114,7 @@ local function height(): UDim2
 	if Gym.On then
 		return UDim2.new(0.5, 0, 1, -50 - 222 * Kit.size("Hud"))
 	end
-	local low = if Banner.Under then 156 elseif Kit.Phone and Pointer.high() then 84 else 0
+	local low = if Banner.low() then 156 elseif Kit.Phone and Pointer.high() then 84 else 0
 	return UDim2.new(0.5, 0, 0.205, low * Kit.size("Hud"))
 end
 

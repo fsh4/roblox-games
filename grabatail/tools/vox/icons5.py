@@ -69,5 +69,49 @@ def tug():
     return m
 
 
-MAKE = dict(EvEscape=escape, EvJar=jar, EvTug=tug)
+def race():
+    m, p = new("i", 17, 10)
+    slab(p, (np.abs(p.X + 11.5) < 1.7) & (np.abs(p.Y) < 15), "8a5a34", 1, 5)
+    wave = np.sin((p.X + 10) * .32) * 1.2
+    cloth = (p.X > -10) & (p.X < 14) & (p.Y - wave > -2) & (p.Y - wave < 14)
+    slab(p, cloth, "ffffff", 1.6, 4.4)
+    dark = ((np.floor((p.X + 10) / 4) + np.floor((p.Y - wave + 2) / 4)) % 2) < 1
+    slab(p, cloth & dark, "241a2e", 1.2, 4.4)
+    p.put(p.rbox((1, -7, -3), (9.4, 6.6, 5.4), 3), "39c8ff", True)
+    for s in (-1, 1):
+        slab(p, (np.abs(p.X - 1 - s * 7) < 2.3) & (p.Y > -3) & (p.Y < 5), "39c8ff", -4.6, .6)
+        slab(p, (np.abs(p.X - 1 - s * 7) < 1.1) & (p.Y > -2) & (p.Y < 3.4), "ff9ecb", -5, 0)
+        p.paint((np.abs(p.X - 1 - s * 4) < 1.9) & (np.abs(p.Y + 6) < 2.4) & (p.Z < -5), "ffffff", True)
+        p.paint((np.abs(p.X - 1 - s * 3.6) < 1.2) & (np.abs(p.Y + 6.2) < 1.8) & (p.Z < -5), "241a2e", True)
+    p.put(p.rbox((1, -10.4, -7.6), (3.8, 2.4, 2.6), 1.6), "fff4dc", True)
+    p.put(p.ell((1, -9.2, -10.2), (1.6, 1.2, 1)), "241a2e", True)
+    return m
+
+
+def giantnap():
+    m, p = new("i", 17, 10)
+    p.put(p.rbox((-1.5, -4, 0), (12, 8.4, 6.4), 4), "a58bff", True)
+    for s in (-1, 1):
+        t = np.clip((p.Y - 2) / 10, 0, 1)
+        horn = (np.abs(p.X + 1.5 - s * (8 + t * 2)) < 2.8 * (1 - t) + .6) & (p.Y > 2) & (p.Y < 11)
+        slab(p, horn, "fff0c8", -2.4, 2.4)
+        lid = (np.abs(p.X + 1.5 - s * 5.4) < 3) & (np.abs(p.Y + 2.4 + np.abs(p.X + 1.5 - s * 5.4) * -.28) < .85)
+        slab(p, lid, "241a2e", -7, -5)
+        p.paint((np.abs(p.X + 1.5 - s * 8.6) < 1.8) & (np.abs(p.Y + 6) < 1.2) & (p.Z < -4), "ff9ecb", True)
+    p.put(p.rbox((-1.5, -8.4, -5.4), (6, 3.4, 3), 2), "d9ccff", True)
+    for s in (-1, 1):
+        p.paint((np.abs(p.X + 1.5 - s * 2.4) < .9) & (np.abs(p.Y + 7) < .9) & (p.Z < -6), "5a43b8", True)
+
+    def zed(x, y, k, color):
+        q = (np.abs(p.X - x) < k) & (np.abs(p.Y - y) < k)
+        bar = np.abs(np.abs(p.Y - y) - k * .78) < k * .24
+        line = np.abs((p.Y - y) - (p.X - x)) < k * .34
+        slab(p, (np.abs(p.X - x) < k * 1.24) & (np.abs(p.Y - y) < k * 1.28), "ffffff", -3, 0)
+        slab(p, q & (bar | line), color, -4.4, -3)
+    zed(8.6, 10.4, 4.4, "3f6bff")
+    zed(.6, 12.4, 2.6, "3f6bff")
+    return m
+
+
+MAKE = dict(EvEscape=escape, EvJar=jar, EvTug=tug, EvRace=race, EvGiantNap=giantnap)
 WILD = list(MAKE)

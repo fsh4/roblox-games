@@ -1,4 +1,7 @@
 --!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Net = require(script.Parent.Net)
 
 export type Offer = { Seed: number, World: number, Start: number, Name: string, Variant: number, Luck: any }
@@ -9,6 +12,7 @@ local Store = {
 	Running = false,
 }
 local since = os.clock()
+local BEAT, STALE = Config.Beat, 12
 local watchers: { (any, { [string]: boolean }) -> () } = {}
 
 function Store.watch(fn: (any, { [string]: boolean }) -> ())
@@ -44,7 +48,7 @@ end
 
 function Store.coins(): number
 	local profile = Store.Profile
-	return if profile then profile.Coins + (profile.Income or 0) * math.min(os.clock() - since, 12) else 0
+	return if profile then profile.Coins + (profile.Income or 0) * (math.min(os.clock() - since, STALE) // BEAT * BEAT) else 0
 end
 
 function Store.start()

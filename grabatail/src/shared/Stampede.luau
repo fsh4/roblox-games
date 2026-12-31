@@ -13,7 +13,7 @@ Stampede.Times = 5
 Stampede.Lanes = {
 	Road = { Every = 480, Shift = 0, Seed = 11 },
 	Sky = { Every = 1200, Shift = 60, Seed = 23 },
-	Lobby = { Every = 1800, Shift = 240, Seed = 37 },
+	Lobby = { Every = 1200, Shift = 360, Seed = 37 },
 } :: { [string]: Lane }
 
 Stampede.Kinds = {
@@ -24,11 +24,14 @@ Stampede.Kinds = {
 	{ Name = "Saturday Stampede", Line = "Everything at once", Color = "ff9a2e", Icon = "EvParty", Lane = "Admin", Rate = 0, Long = 1800 },
 	{ Name = "Thunder Storm", Line = "5x Shocked pets", Color = "ffd21f", Icon = "EvStorm", Lane = "Sky", Rate = 35, Long = 180 },
 	{ Name = "Black Hole", Line = "5x Void pets", Color = "c04bff", Icon = "EvHole", Lane = "Sky", Rate = 25, Long = 180 },
-	{ Name = "Pet Escape", Line = "Throw them back on the road!", Color = "ff9427", Icon = "EvEscape", Lane = "Lobby", Rate = 50, Long = 120 },
+	{ Name = "Pet Escape", Line = "Throw them back on the road!", Color = "ff9427", Icon = "EvEscape", Lane = "Lobby", Rate = 22, Long = 120 },
 	{ Name = "Coin Jar", Line = "Fill it together, everyone earns!", Color = "ffbe33", Icon = "EvJar", Lane = "Admin", Rate = 0, Long = 120 },
-	{ Name = "Tail Tug", Line = "Pull it out together!", Color = "ff7a4a", Icon = "EvTug", Lane = "Lobby", Rate = 50, Long = 120 },
+	{ Name = "Tail Tug", Line = "Pull it out together!", Color = "ff7a4a", Icon = "EvTug", Lane = "Lobby", Rate = 22, Long = 120 },
+	{ Name = "Pet Race", Line = "Race your own pet!", Color = "39c8ff", Icon = "EvRace", Lane = "Lobby", Rate = 32, Long = 120 },
+	{ Name = "Sleeping Giant", Line = "Sneak past it, grab an egg!", Color = "a58bff", Icon = "EvGiantNap", Lane = "Lobby", Rate = 24, Long = 120 },
 } :: { Kind }
 Stampede.Escape, Stampede.Jar, Stampede.Meteor, Stampede.Tug = 8, 9, 4, 10
+Stampede.Race, Stampede.Heist = 11, 12
 
 local LUCKY = { [1] = true, [PARTY] = true }
 local COINS = { [2] = true, [PARTY] = true }

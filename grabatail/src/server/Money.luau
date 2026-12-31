@@ -4,13 +4,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
+local Config = require(Shared.Config)
 local Data = require(script.Parent.Data)
 local Perks = require(script.Parent.Perks)
 local Tell = require(script.Parent.Tell)
 local Track = require(script.Parent.Track)
 
 local Money = {}
-local EVERY = 5
+local EVERY = Config.Beat * 3
 local last: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 function Money.rate(player: Player): number

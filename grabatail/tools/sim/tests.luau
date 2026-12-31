@@ -117,7 +117,7 @@ check("cannot wear unowned tail", #pa.Worn == 0)
 local Hold = Suite.shared("Grip")
 local bare = World.server("Runs").max(a)
 act(a, "Wear", "Pig:1")
-check("a worn tail adds its own power", math.abs(World.server("Runs").max(a) - bare - (Config.Grip.Base + pa.Trained) * Hold.power("Pig", 1)) < 0.01)
+check("a worn tail adds its own power", math.abs(World.server("Runs").max(a) - bare * (1 + Hold.power("Pig", 1))) < 0.01)
 check("doubles and unowned tails add nothing", Hold.worn({ Pig = 1 }, { "Pig:1", "Pig:1", "Dragon:4", "x", "Pig:99" }) == Hold.power("Pig", 1))
 check("wear a tail", pa.Worn[1] == "Pig:1" and a:GetAttribute("Worn") == "Pig:1")
 for _, info in Suite.shared("Animals").List do

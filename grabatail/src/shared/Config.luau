@@ -53,6 +53,7 @@ return {
 	Combo = { Step = 0.2, Max = 3 },
 	Fair = { Speed = 190, Slack = 260, Leash = 900, Strength = 6, Least = 1500, Back = 250, Over = 120, First = 1.6, Hands = 2, Gap = 1.3, Ahead = 15, Behind = 16, Pace = 1.2, Near = 100, Crate = 3, Hold = 1.2, Lost = 400, Blind = 120 },
 	Wear = 9,
-	Worn = 0.5,
+	Beat = 1.8,
+	Worn = { Rank = { 0.8, 1.1, 1.5, 2, 2.6, 3.3, 4.2, 5.5 }, Zone = 0.08, Look = 0.15, Home = 6 },
 	Friend = 0.8,
 }

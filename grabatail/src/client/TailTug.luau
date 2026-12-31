@@ -444,6 +444,12 @@ local function shot()
 end
 
 function TailTug.start()
+	TugBar.Leave = TailTug.leave
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.ButtonB then
+			TailTug.leave()
+		end
+	end)
 	RunService:BindToRenderStep("TailTugShot", Enum.RenderPriority.Camera.Value + 3, shot)
 	UserInputService.JumpRequest:Connect(function()
 		if TailTug.On and os.clock() - joined > 0.8 then

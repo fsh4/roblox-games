@@ -58,7 +58,7 @@ local function later(player: Player)
 	waits[player] = turn
 	if AGAIN[turn] then
 		task.delay(AGAIN[turn], function()
-			local busy = player:GetAttribute("Running") or player:GetAttribute("Training") or player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow") or player:GetAttribute("Tugging")
+			local busy = player:GetAttribute("Running") or player:GetAttribute("Training") or player:GetAttribute("PetThrow") or player:GetAttribute("JarThrow") or player:GetAttribute("Tugging") or player:GetAttribute("Racing")
 			if player.Parent ~= Players or looks[player.UserId] then
 				return
 			elseif busy then
