@@ -675,7 +675,7 @@ Published as place version 77 after the full suite (same known results as versio
 - Tests: `bath`, `lucky`, `spawn`, new part in `potions`, `riftsafe` with luck.
 - Road seams: the hill and bridge piece (D) had no side face for 8 studs at both ends in all 11 zones, so the sky was visible through the bank. `chunks.py` keeps the rise at 0 on the joint; only the W_ meshes were uploaded again.
 
-## Version 51
+## Version 51 (place version 87)
 - Worn tails open with Rebirth 1 (`Intro` step "Wear", `Intro.worn`). Before it nothing is drawn on the back, gives Grip or can be put on; the server refuses "Wear" and "WearBest". Players who had the game open before the staged start (`Open`) keep theirs. The first rebirth puts the best set on.
 - Only the strongest worn tail is drawn on the back, all of them still give Grip. The sway keeps a running phase; before, speed times clock made the tail jump on every start and stop.
 - Grip lesson: one line with the hand on the road bar on the first ride, one in the lobby after the second ride. The hand flips when its target is at the bottom of the screen.

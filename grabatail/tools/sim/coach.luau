@@ -69,6 +69,8 @@ World.run(16, 60, function()
 	end
 	if sim.Phase == "Drag" and sim.Lock and math.abs(sim.Lock.U - sim.U) < 5 and sim.T > 1 and sim.Cool == 0 then
 		sim:tap()
+	elseif sim.Phase == "Tumble" and sim.Lock then
+		sim:tap()
 	end
 	return Pointer.on() ~= "Home"
 end)
