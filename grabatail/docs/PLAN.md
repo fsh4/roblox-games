@@ -690,3 +690,10 @@ Published as place version 77 after the full suite (same known results as versio
 - Admin broadcast is a small bar at the top with the sender's avatar head, the name and one or two lines (`UI/Speech`). The server filters the text and sends the id of the sender, the client never picks it.
 - Walk speed in the lobby is 25 (was 21.5). The heist keeps 21.5 (`Config.Sneak`) and escaped pets run faster by the same share, so the events play as before.
 - Tests: `calmpets`, new cases in `extras`, `panels`, `camera`.
+
+### Parked: Storybook (zone 12), not in the game
+Design, models, code, scenes and tests are ready in `docs/ideas/storybook/` and go in only when the owner says "ekle" (`add.sh`).
+- 11 creatures (3 Rare, 3 Epic, 2 Legendary, Mythic, Secret, Eternal), five new scenes, its own rule (pages).
+- Rule from now on: every new zone ships with 9 to 12 creatures. Older zones below 9 today: City 7, Savanna, Jungle, Reef, Snow, Toy Box and Rift 8.
+- `tools/sim/zonebal.luau` is the balance check by zone: rank shares, block odds, index steps, and every zone must pay more on average than the one before.
+- Seen, not changed: in Myth a bit more than half of the road animals come from older zones, so the middle animal pays 4.0K against 7.7K on The Moon; the average is still x2.2.
