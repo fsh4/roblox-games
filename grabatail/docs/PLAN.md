@@ -716,3 +716,4 @@ Published as place version 77 after the full suite (same known results as versio
 ## Ad plan (not started, the owner decides)
 - 8 January 2027 18:00 to 11 January 18:00 Istanbul, All plays, All Players, no targeting, lifetime budget from 16 ad credits. Read the result on 13 January.
 - Four thumbnails: Galaxy tiger "1 in 8,000" (image 86160594659575, the number is the real Galaxy rate), blue dragon 99486349106537, doodle man 109915543844352, red T-Rex 72922887497258.
+- Asked the Ads API on 1 January (read only): minimum $0.95 a day, Earnings goal not available yet. Its range for 3 days: 16 credits 340 to 3,700 plays, 30 credits 630 to 6,700, 50 credits 990 to 10,000. Its own suggestion is 16 a day for 5 to 10 days.
