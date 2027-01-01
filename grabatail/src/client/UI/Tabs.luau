@@ -11,7 +11,7 @@ local W, IN = 196, -16
 function Tabs.new(root: Frame, rows: { Row }, pick: (string) -> ()): Tabs
 	local many = #rows > 8
 	local full = #rows > 11
-	local H, GAP, ART = if full then 55 elseif many then 64 else 88, if full then 7 elseif many then 9 else 15, if full then 70 elseif many then 80 else 106
+	local H, GAP, ART = if #rows > 12 then 50 elseif full then 55 elseif many then 64 else 88, if full then 7 elseif many then 9 else 15, if #rows > 12 then 64 elseif full then 70 elseif many then 80 else 106
 	local rail = Kit.new("Frame", { Name = "Tabs", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(1, 44, 0.5, 26), Size = UDim2.fromOffset(W, #rows * (H + GAP) - GAP), ZIndex = 6, Parent = root })
 	local buttons: { [string]: { Button: Kit.Button, Ring: UIStroke, Dot: Frame, Y: number } } = {}
 	local self = {} :: Tabs

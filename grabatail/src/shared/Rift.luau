@@ -36,7 +36,7 @@ function Rift.after(index: number): number
 end
 
 function Rift.inside(s: number): boolean
-	return s >= Rift.From
+	return Worlds.at(s) == Rift.Index
 end
 
 function Rift.call(rng: Random, now: number, s: number, calls: number, luck: number): (string, number)

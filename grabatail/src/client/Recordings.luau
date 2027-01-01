@@ -36,6 +36,10 @@ Recordings.Songs = {
 		{ Id = 9039811134, Loud = -8.8, From = 0, Till = 174 },
 		{ Id = 9039812474, Loud = -10.2, From = 0, Till = 151 },
 	},
+	Story = {
+		{ Id = 1846627783, Loud = -14, From = 0.2, Till = 154 },
+		{ Id = 1835966134, Loud = -16.2, From = 0, Till = 119.4 },
+	},
 	Savanna = {
 		{ Id = 1837465056, Loud = -20.6, From = 0.55, Till = 157.4 },
 		{ Id = 1845513632, Loud = -18.6, From = 0.1, Till = 167 },
@@ -112,6 +116,8 @@ Recordings.Effects = {
 	AirDino = { Id = 9112823552, From = 0.5, To = 24.5, Loud = -15.2 },
 	AirMoon = { Id = 9119413402, From = 1.1, To = 25.1, Loud = -26.4 },
 	AirMyth = { Id = 9120750051, From = 2.6, To = 18.6, Loud = -48.6 },
+	AirStory = { Id = 9120750051, From = 2.6, To = 18.6, Loud = -48.6 },
+	Page = { Id = 9118835637, From = 0, To = 1.2, Loud = -30.6 },
 	AirRift = { Id = 9126190860, From = 0.2, To = 13.6, Loud = -30 },
 	Primal = { Id = 9113985717, From = 0.1, To = 2.9, Loud = -14.6 },
 	Shriek = { Id = 9117889959, From = 0.1, To = 1.6, Loud = -18.9 },

@@ -13,6 +13,7 @@ local Rigs = require(script.Parent.Data.AnimalRigs) :: { [string]: any }
 local Rift = require(script.Parent.Rift)
 local Road = require(script.Parent.Road)
 local Stampede = require(script.Parent.Stampede)
+local Story = require(script.Parent.Story)
 local Swing = require(script.Parent.Swing)
 local Thief = require(script.Parent.Thief)
 local Tricks = require(script.Parent.Tricks)
@@ -209,6 +210,8 @@ function Sim.new(o: Options)
 		Conga = Stampede.conga(o.Luck.Wild),
 		Line = 0,
 		LineK = -1,
+		Page = Story.passed(o.Start),
+		Read = 0,
 		Danced = false,
 	}, Sim)
 	self.ThiefAt = Thief.next(self.Dice, o.Start, true)
@@ -1333,6 +1336,14 @@ function Sim.step(self: Sim, dt: number, steer: number)
 			self:shut()
 		elseif self.S > self.Gate - 4 then
 			self.S, self.VS = self.Gate - 4, 0
+		end
+	end
+	local page = Story.passed(self.S)
+	if page > self.Page then
+		self.Page = page
+		if Story.inside(self.S) then
+			self.Read += 1
+			self:emit("Page", page, Story.side(self.U))
 		end
 	end
 	local gate = self.Top // Config.Gate

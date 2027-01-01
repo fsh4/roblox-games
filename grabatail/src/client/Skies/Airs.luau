@@ -79,6 +79,13 @@ local Airs: { [string]: Zone } = {
 		},
 		Loop = "AirMyth", Calls = { "Harp", "Chimes", "Shine", "Glory" }, Every = { 7, 12 }, Loud = 0.28, Glow = { Shaft = { Color = "ffe08a", Clear = 0.8, Wide = 12, Lean = -30 }, Streak = "ffc04a" },
 	},
+	Story = {
+		Air = {
+			air("Leaf", 46, { 3, 4.6 }, 2.2, { 1.16, 1.16 }, { 1.2, -1.6, 0 }, { "fff6da", "ffe9b8" }, 0, 150, 120),
+			air("Star", 70, { 2.6, 4 }, 2, { 0.9, 0.14 }, { 0, 0.5, 0 }, { "ffe08a", "ffb0d4" }, 0.9, 60, 180, true),
+		},
+		Loop = "AirStory", Calls = { "Chimes", "Harp", "Shine", "Swish" }, Every = { 7, 12 }, Loud = 0.26, Glow = { Shaft = { Color = "ffe0b0", Clear = 0.84, Wide = 12, Lean = -24 }, Streak = "ffc9a0" },
+	},
 	Rift = {
 		Air = {
 			air("Glow", 60, { 3, 4.6 }, 1.4, { 0.62, 0.62 }, { 0, 1.1, 0 }, { "8ff7e8", "ff9be0" }, 0.9, 0, 180, true),

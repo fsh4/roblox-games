@@ -59,6 +59,16 @@ def strata(cols, band=4, wob=3):
     return f
 
 
+def covers(paper, cloth, thick=9):
+    """a cliff of stacked books: cloth, pages, cloth"""
+    ps, cs = np.array([pack(c) for c in paper], np.int64), np.array([pack(c) for c in cloth], np.int64)
+
+    def f(i, k, ys, hi):
+        q = ys % thick
+        return np.where((q < 1) | (q > thick - 2), cs[(ys // thick) % len(cs)], ps[q % 2])
+    return f
+
+
 BIOMES = dict(
     Meadow=dict(ground=("3fcb1c", "38bf18", "4fd824"), road=("f3c56b", "ecba5c", "d79a43"), dirt=("2fa616", "2a9c13", "34ae1a"), rock=("a05f43", "8a4f37"),
                 water="2aa8ff", shore="f7d98c", cap=("4fd824", "3fcb1c"), spots=("62e236", "58d92e", "eaffd8"), lip=2, wall="tiles"),
@@ -80,6 +90,8 @@ BIOMES = dict(
               water="27c7b4", shore="f7e2b8", cap=("ffb84a", "f5a838"), spots=("f0ab5e", "ffd08a", "f0ab5e"), lip=2, wall="tiles", mark="slab"),
     Rift=dict(ground=("2a7080", "266676", "327f8c"), road=("4b4882", "444179", "35e8d0"), dirt=("235f70", "1f5564", "28697a"), rock=("4a4a86", "403f78"),
               water="35e8d0", shore="7a78c4", cap=("38909c", "2f7f8f"), spots=("45a8b0", "9a6bff", "3a9aa6"), lip=2, wall="tiles", mark="vein"),
+    Story=dict(ground=("2b3a9c", "283691", "2f40a8"), road=("e9d3a0", "e3cb94", "f0b428"), dirt=("222d7e", "1f2973", "26328a"), rock=("f4e6c4", "e3d0a2"),
+               water="e0489a", shore="ffc93a", cap=("d8323c", "1f9f8c", "7a3fd0", "ff9a2a", "2f86e0"), spots=("ffc93a", "ffe08a", "ffc93a"), lip=1, strata=True, mark="page"),
     Moon=dict(ground=("a9b4e4", "9ca7da", "b7c1ec"), road=("7c88c4", "707cb8", "5b66a2"), dirt=("6a75ae", "5f6aa2", "7681ba"), rock=("7f8ac6", "727db9"),
               water="8a4cff", shore="99a4d6", cap=("b7c1ec", "a9b4e4"), spots=("8d98d0", "d2daf8", "8d98d0"), lip=2, wall="tiles"),
 )
@@ -97,6 +109,7 @@ DAY = dict(
     Toy=dict(expo=.5, ambient="#a2949c", outdoor="#ffe0cc", bright=1.8, haze="#ffb08a", density=.2),
     Myth=dict(expo=.5, ambient="#a28f8a", outdoor="#ffd2b8", bright=1.8, haze="#ff8a5a", density=.2),
     Rift=dict(expo=.5, ambient="#8f8fc4", outdoor="#a8e6f0", bright=1.6, haze="#3a4fb0", density=.2),
+    Story=dict(expo=.3, ambient="#a79cae", outdoor="#ffdcc8", bright=1.6, haze="#ff9f8a", density=.16),
     Moon=dict(expo=.45, ambient="#8c92c0", outdoor="#b0b8ff", bright=1.7, haze="#352c86", density=.12),
 )
 
@@ -118,6 +131,10 @@ def paving(mark, T, R, D, r0, r1, re):
         T = np.where(edge, np.where(np.floor(D / 8) % 2 == 0, pack("e8433a"), re), T)
     if mark == "vein":
         T = np.where(edge, np.where(np.floor(D / 4) % 4 == 0, pack("ff74cf"), re), T)
+    if mark == "page":
+        T = np.where(rd & (np.floor(D) % 12 < 1), pack("8fb0dc"), T)
+        T = np.where(rd & (np.abs(a - (WIDE + 14)) < 1), pack("ee7f86"), T)
+        T = np.where(edge, re, T)
     if mark == "slab":
         row = np.floor(D / 10)
         joint = (D % 10 < 2) | ((R + 64 + (row % 2) * 8) % 16 < 2)
@@ -226,6 +243,14 @@ def chunk(biome, kind, seed):
         rut = np.abs(R - lane * 10 - np.sin(D * .05) * 1.2) < 1
         T = np.where(rd & rut & (np.floor(D / 6) % 5 != 0), r1, T)
     T = paving(s.get("mark"), T, np.where(A < 24, X - centre(kind, D), 99.), D, r0, r1, re)
+    if s.get("mark") == "page":
+        # the ground is a book cover: gold leaf diamonds on cloth, every hill top the cover of another book
+        u, v = np.abs((f.X + 300) % 22 - 11), np.abs((-f.Z + (np.floor((f.X + 300) / 22) % 2) * 11) % 22 - 11)
+        flat = (A > 27) & (f.H < 14)
+        T = np.where(flat & (u + v < 3.4), pack("ffc93a"), T)
+        T = np.where(flat & (u + v < 1.4), pack("2b3a9c"), T)
+        which = (np.floor(f.H / 9).astype(int) + 1) % len(s["cap"])
+        T = np.where(rock_, np.array([pack(q) for q in s["cap"]])[which], T)
     shore = pack(s["shore"])
     if kind in "AD":
         T = np.where(bank & (f.H < 12) & (A > 24), shore, T)
@@ -234,7 +259,7 @@ def chunk(biome, kind, seed):
     # grass hangs over the cliff in steps
     step = np.sin(np.floor(f.X / 4) * 12.98 + np.floor(f.Z / 4) * 78.2 + seed) * 43758.5453
     f.lip = np.where(rock_, s["lip"] + 2 * np.floor((step - np.floor(step)) * 3).astype(int), 1)
-    rock = strata(s["rock"], 5, 2) if s.get("strata") else tiles(s["rock"])
+    rock = covers(s["rock"], s["cap"]) if s.get("mark") == "page" else strata(s["rock"], 5, 2) if s.get("strata") else tiles(s["rock"])
     mesh = f.mesh("Ground", [tones(s["dirt"], seed + 2, 4, 2), rock], rim=(1, 1, 1, 1))
     return f, mesh, water
 

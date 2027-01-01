@@ -186,6 +186,19 @@ local Themes: { [string]: Theme } = {
 		Tile = { Image = "Blocks", Count = 8, Color = "ffe9a8", Clear = 0.35 },
 		Weather = { Image = "Star", Rate = 70, Life = 3, Speed = 4, Size = { 1.3, 0.1 }, Fall = Vector3.new(0, -3, 0), Color = "ffe9a8", Glow = 1, Spin = 60, Spread = 180 },
 	},
+	Hush = {
+		Light = light("5a5c9c", "6a6cae", 1.5, 0), Air = air("1b2150", "101434", 0.1), Tone = tone("eef0ff", 0.1), Floor = "161b46", Shine = 0,
+		Faces = { SkyboxLf = "SkyNight", SkyboxRt = "SkyNight", SkyboxBk = "SkyNight", SkyboxFt = "SkyNight", SkyboxUp = "SkyNightUp", SkyboxDn = "SkyNight" },
+	},
+	Tale = {
+		Light = light("a89aa8", "b8aab8", 2, 0.06), Air = air("e8a0b8", "6a4a9a", 0.06), Tone = tone("fff6ec", 0.14), Floor = "25328a", Shine = 0,
+		Faces = { SkyboxLf = "SkyStory", SkyboxRt = "SkyStory", SkyboxBk = "SkyStory", SkyboxFt = "SkyStorySun", SkyboxUp = "SkyStoryUp", SkyboxDn = "SkyStoryDn" },
+		Tile = { Image = "Blocks", Count = 9, Color = "ffc93a", Clear = 0.6 },
+	},
+	Desk = {
+		Light = light("a89aa8", "b8aab8", 2, 0.06), Air = air("e8a0b8", "6a4a9a", 0.02), Tone = tone("fff6ec", 0.14), Floor = "25328a", Shine = 0, Void = true,
+		Faces = { SkyboxLf = "SkyStory", SkyboxRt = "SkyStory", SkyboxBk = "SkyStory", SkyboxFt = "SkyStorySun", SkyboxUp = "SkyStoryUp", SkyboxDn = "SkyStoryDn" },
+	},
 }
 
 return Themes

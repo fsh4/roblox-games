@@ -171,7 +171,7 @@ end
 function Herd.goldOfDay(day: number): string
 	local list = {}
 	for _, info in Animals.List do
-		if not info.Rare and info.World ~= "Rift" then
+		if not info.Rare and info.World ~= "Rift" and info.World ~= "Story" then
 			table.insert(list, info.Name)
 		end
 	end

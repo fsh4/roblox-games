@@ -46,7 +46,7 @@ check("reached moon stays open", Runs.Live[c] ~= nil and Runs.Live[c].Gate == Ri
 local b, lb, pb = ready(22, "Bo", Rift.From + 5, 6)
 act(b, "Start", Rift.Index)
 local far = Runs.Live[b]
-check("rift opens at rebirth 6", far ~= nil and far.Gate == nil)
+check("rift opens at rebirth 6", far ~= nil and far.Gate == Worlds.List[Rift.Index + 1].From)
 local before = pb.Calls
 for k = 1, 30 do
 	state(b, row(far.S + 60))

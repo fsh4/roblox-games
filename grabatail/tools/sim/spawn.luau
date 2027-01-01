@@ -1,6 +1,6 @@
 local Play = require("./play")
 local Worlds, Herd, Animals, Catch = Play.shared("Worlds"), Play.shared("Herd"), Play.shared("Animals"), Play.shared("Catch")
-local CRATE = { 2, 3, 3, 4, 5, 6, 7, 9, 11, 14, 18 }
+local CRATE = { 2, 3, 3, 4, 5, 6, 7, 9, 11, 14, 18, 22 }
 local ROWS = { { "free", 1 }, { "pass", 2 }, { "pass+2x", 4 }, { "pass+5x", 10 } }
 local N = 60000
 for index, world in Worlds.List do

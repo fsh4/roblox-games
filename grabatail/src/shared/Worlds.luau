@@ -64,6 +64,10 @@ local list: { World } = {
 		Name = "Rift", Show = "Crystal Rift", From = 75000, Drain = 3200000, Coin = 110, Rocks = 1.3, Gravity = 0.85, Obstacles = { "ObShard", "ObGeode", "ObSpire" }, Color = "35e8d0", Dust = "c9f6ff", Rebirth = 7, Long = 25000, Own = true, Grow = 2.1,
 		Sky = { Clock = 14.6, Expo = 0.08, Ambient = "7c7cae", Outdoor = "8fc8d6", Bright = 1.76, Haze = "4a5cc8", Density = 0.2, Tint = "fefaf9", Sat = 0.14 },
 	},
+	{
+		Name = "Story", Show = "Storybook", From = 100000, Drain = 20400000, Coin = 180, Rocks = 1.35, Gravity = 0.9, Obstacles = { "ObRubber", "ObPin", "ObBlot" }, Color = "ff8a7a", Dust = "f4e6c4", Rebirth = 8, Long = 30000, Own = true, Grow = 2.2,
+		Sky = { Clock = 16.2, Expo = 0.1, Ambient = "a79cae", Outdoor = "ffdcc8", Bright = 1.7, Haze = "ff9f8a", Density = 0.16, Tint = "fffaf4", Sat = 0.14 },
+	},
 }
 
 local Worlds = { List = list, ByName = {} :: { [string]: World }, Index = {} :: { [string]: number } }

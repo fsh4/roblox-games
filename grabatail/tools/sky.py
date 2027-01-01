@@ -18,6 +18,7 @@ WORLDS = dict(
     Reef=dict(sky=((-90, "0a5fae"), (0, "1f9fd0"), (12, "1b8fd0"), (36, "2fb6e4"), (62, "7fe4f7"), (90, "d2fbff")), cloud=("6fdcf2", "4cc4e6", "35add8"), n=5, sun=("ffffff", "c9fbff", 60, 24, 7)),
     Toy=dict(sky=((-90, "ffd0a8"), (0, "ffd9b4"), (10, "ffb9a0"), (32, "ff93b0"), (62, "d680d8"), (90, "a86fe6")), cloud=("ffffff", "fff0e8", "ffd6d0"), n=7, sun=("fff3b8", "ffd84a", 28, 19, 8)),
     Myth=dict(sky=((-90, "ffb27a"), (0, "ffc78a"), (9, "ff9a5c"), (26, "f56a48"), (55, "c23f56"), (90, "7a2a5e")), cloud=("ffe9c4", "ffc99a", "f59a72"), n=6, sun=("fff0b0", "ffb83c", 26, 16, 12)),
+    Story=dict(sky=((-90, "f3dfae"), (0, "ffd98c"), (7, "ff9f8a"), (18, "b45aa8"), (36, "4a3a9c"), (62, "262a78"), (90, "1a1e5c")), cloud=("ffd978", "5a4fb4", "3f3a96"), n=5, stars=70, foil="ffd978"),
     Rift=dict(sky=((-90, "35d8d0"), (0, "4fe0dc"), (9, "2fa8d8"), (28, "3f5fd0"), (58, "4a36b4"), (90, "2c1f86")), cloud=("b8fff4", "6fd8ea", "4f8fe0"), n=5, stars=60, sun=("ffd0f4", "ff8fdc", 44, 22, 10)),
     Moon=dict(sky=((-90, "4a3cae"), (0, "4f40b8"), (12, "352a92"), (40, "1f1868"), (90, "140f4a")), cloud=("6a5ad6", "5a4bc4", "4a3cae"), n=2, stars=150, sun=("7fe3ff", "3fa8ff", 58, 27, 10)),
 )
@@ -103,6 +104,40 @@ def grid(name, spec):
     return out
 
 
+def foil(img, az, el, up, special, gold):
+    """gold leaf drawings: star signs joined by thin lines, and one big sleeping moon in front"""
+    def flat(a, b):
+        return ((az - a + 180) % 360 - 180) * np.cos(np.radians(b)), el - b
+
+    def sign(a, b, pts):
+        x, y = flat(a, b)
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            dx, dy = x1 - x0, y1 - y0
+            t = np.clip(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy), 0, 1)
+            img[np.hypot(x - x0 - dx * t, y - y0 - dy * t) < .16] = gold * .8
+        for px, py in pts:
+            u, v = np.abs(x - px), np.abs(y - py)
+            img[np.sqrt(u) + np.sqrt(v) < 1.15] = gold
+    fish = [(-7, 0), (-3, 3), (2, 3), (6, 0), (2, -3), (-3, -3), (-7, 0), (-10, 3), (-10, -3), (-7, 0)]
+    cat = [(-6, -4), (-6, 3), (-4, 1), (0, 1), (2, 3), (2, -4), (-6, -4)]
+    crown = [(-6, -3), (-7, 3), (-3, 0), (0, 5), (3, 0), (7, 3), (6, -3), (-6, -3)]
+    if up:
+        sign(40, 62, crown)
+        sign(-140, 64, fish)
+        return
+    sign(14, 31, cat if not special else fish)
+    sign(76, 29, crown)
+    if special:
+        x, y = flat(47, 27)
+        d, e = np.hypot(x, y), np.hypot(x - 4.6, y - 1.6)
+        img[(d < 15) & (d >= 11.6)] = img[(d < 15) & (d >= 11.6)] * .72 + gold * .28
+        moon = (d < 11) & (e > 8.6)
+        img[moon] = gold
+        img[moon & (d < 9.8) & (e > 9.8)] = rgb("fff0b4")
+        lid = (np.abs(np.hypot(x + 6.4, y - 2.6) - 1.5) < .3) & (y < 2.6)
+        img[moon & lid] = rgb("b4761e")
+
+
 def face(name, spec, size, up, special):
     v, u = np.mgrid[0:size, 0:size]
     u, v = (u + .5) / size * 2 - 1, 1 - (v + .5) / size * 2
@@ -137,12 +172,16 @@ def face(name, spec, size, up, special):
         if name == "Moon":
             for ox, oy, rr in ((-.35, .3, .4), (.3, -.2, .34), (-.1, -.55, .22)):
                 img[(np.sqrt((qx - ox * rad) ** 2 + (qy - oy * rad) ** 2) < rr * rad) & (d < rad)] = rgb("46d66a")
+    if up and spec.get("foil"):
+        foil(img, az, el, up, special, rgb(spec["foil"]))
     if not up:
         g = grid(name, spec)
         i, j = np.floor(el / CELL).astype(int), np.floor(az / CELL).astype(int) % g.shape[1]
         k = np.where((i >= 0) & (i < g.shape[0]), g[np.clip(i, 0, g.shape[0] - 1), j], 0)
         for t in (1, 2, 3):
             img[k == t] = rgb(spec["cloud"][t - 1])
+        if spec.get("foil"):
+            foil(img, az, el, up, special, rgb(spec["foil"]))
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
 
 
@@ -182,7 +221,7 @@ if __name__ == "__main__":
         face(name, spec, 1024, False, False).quantize(128, dither=0).save(f"{OUT}/Sky{name}.png", optimize=True)
         face(name, spec, 512, True, False).save(f"{OUT}/Sky{name}Up.png", optimize=True)
         Image.new("RGB", (32, 32), tuple(int(v) for v in rgb(spec["sky"][0][1]))).save(f"{OUT}/Sky{name}Dn.png")
-        if spec.get("sun"):
+        if spec.get("sun") or spec.get("foil"):
             face(name, spec, 1024, False, True).quantize(128, dither=0).save(f"{OUT}/Sky{name}Sun.png", optimize=True)
     if not sys.argv[1:] or "Bath" in sys.argv[1:]:
         bath(False).quantize(160, dither=0).save(f"{OUT}/SkyBath.png", optimize=True)

@@ -20,6 +20,7 @@ local Rift = require(Shared.Rift)
 local Road = require(Shared.Road)
 local Season = require(Shared.Season)
 local Stampede = require(Shared.Stampede)
+local Story = require(Shared.Story)
 local Util = require(Shared.Util)
 local Week = require(Shared.Week)
 local Worlds = require(Shared.Worlds)
@@ -79,6 +80,8 @@ export type Run = {
 	LineK: number,
 	Danced: boolean,
 	Echo: number,
+	Page: number,
+	Read: number,
 }
 
 local LEFT = 14
@@ -171,7 +174,7 @@ local function begin(player: Player, world: number, lead: Player?): Run?
 		Seed = o.Seed, World = world, Start = o.Start, Luck = o.Luck, At = os.clock(), S = o.Start, Top = o.Start, Coins = 0, Grabs = 0, Hitch = 0, New = {}, Seen = {}, Fair = Fair.new(o.Start, Runs.max(player), if lead then nil else Rebirth.gate(o.Start, profile.Rebirths, profile.Best)), Glove = profile.Glove, Heard = false,
 		Lead = lead, Joined = 0, Chance = false, Over = false, Pulls = 0, PullAt = 0, Pay = multiplier(player, profile),
 		Held = held, Log = { [0] = held }, Cart = {}, Pack = {}, Bare = true, Perfects = 0, Safe = false, First = profile.Runs == 0, Big = player:GetAttribute("Trailer") == true, Crew = 0, Seat = 1, Extra = {}, Cubes = {},
-		Gate = if lead then nil else Rebirth.gate(o.Start, profile.Rebirths, profile.Best), Lit = 0, Rang = 0, Echo = 700000, Line = 0, LineK = -1, Danced = false,
+		Gate = if lead then nil else Rebirth.gate(o.Start, profile.Rebirths, profile.Best), Lit = 0, Rang = 0, Echo = 700000, Page = Story.passed(o.Start), Read = 0, Line = 0, LineK = -1, Danced = false,
 	}
 	live[player] = run
 	for _, fn in Runs.Began do
@@ -587,6 +590,27 @@ function Runs.start()
 			Tell.others(player, "Go", player.UserId, o.Name, o.Variant, o.Start)
 		end
 	end)
+	Tell.on("Page", function(player, page: any, side: any)
+		local run = live[player]
+		local profile = Data.get(player)
+		if not run or not profile or run.Lead or run.Over or type(page) ~= "number" or page % 1 ~= 0 or page <= run.Page or (side ~= Story.Gold and side ~= Story.Star) then
+			return
+		end
+		local place = Story.place(page)
+		if place < Story.From or place > limit(run) + Config.Fair.Over then
+			return
+		end
+		run.Page = page
+		run.Read += 1
+		run.Echo += 1
+		local name, variant, last = Story.call(dice, side, run.Read, profile.Ends, run.Luck.Boost)
+		if last then
+			profile.Ends = if name == Story.Pet then 0 else profile.Ends + 1
+		end
+		run.Extra[run.Echo] = { Name = name, Variant = variant }
+		Track.event(player, "Page", side)
+		Tell.to(player, "Call", run.Echo, name, variant)
+	end)
 	Tell.on("Grab", function(player, k: any, s: any, how: any, home: any, perfect: any)
 		local run = live[player]
 		local profile = Data.get(player)
@@ -619,7 +643,7 @@ function Runs.start()
 		elseif extra then
 			name, variant = extra.Name, extra.Variant
 			if k > 700000 then
-				world = Rift.Index
+				world = Worlds.Index[Animals.ByName[name].World] or world
 			end
 		else
 			name, variant = Herd.pick(run.Seed, k, world, run.Luck)

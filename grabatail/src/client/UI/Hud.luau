@@ -21,7 +21,7 @@ local Theme = require(script.Parent.Theme)
 local Hud = {}
 Hud.Home = nil :: (() -> ())?
 
-local FACES: { [string]: string } = { Meadow = "Cow", City = "Raccoon", Savanna = "Elephant", Jungle = "Gorilla", Reef = "Clownfish", Snow = "PolarBear", Dino = "TRex", Toy = "BalloonDog", Moon = "Unicorn", Myth = "Kitsune", Rift = "PrismFox" }
+local FACES: { [string]: string } = { Meadow = "Cow", City = "Raccoon", Savanna = "Elephant", Jungle = "Gorilla", Reef = "Clownfish", Snow = "PolarBear", Dino = "TRex", Toy = "BalloonDog", Moon = "Unicorn", Myth = "Kitsune", Rift = "PrismFox", Story = "Chapterjaw" }
 
 local function edge(name: string, at: UDim2, size: UDim2, turn: number): Frame
 	local frame = Kit.new("Frame", { Name = name, BackgroundColor3 = Color3.fromHex("ff2338"), Position = at, Size = size, ZIndex = 1, Parent = Kit.Wide })
@@ -235,7 +235,7 @@ local function distance(s: number)
 		nextText.Text = (if gate == after.From then "Needs Rebirth " .. (after.Rebirth :: number) else after.Show) .. " " .. Util.comma(after.From - meters) .. " m"
 	elseif here.Long and meters < here.From + here.Long then
 		track.Set((meters - here.From) / here.Long)
-		nextText.Text = "Rift heart " .. Util.comma(here.From + here.Long - meters) .. " m"
+		nextText.Text = (if here.Name == "Story" then "Last page " else "Rift heart ") .. Util.comma(here.From + here.Long - meters) .. " m"
 	else
 		track.Set(1)
 		nextText.Text = "To infinity"

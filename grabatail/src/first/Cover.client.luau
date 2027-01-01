@@ -15,6 +15,7 @@ local TILE, DRIFT = 150, 14
 local SKIP, LAST = 5, 90
 local SETTLE, FRAMES, FADE = 0.15, 6, 0.3
 local POP, SWAY = 0.35, 1.2
+local PATIENCE, TRIES = 2, 4
 
 local function make(class: string, props: { [string]: any }): any
 	local item = Instance.new(class)
@@ -29,6 +30,8 @@ local stage = make("Frame", { Name = "Stage", Size = UDim2.fromScale(1, 1), Bord
 make("UIGradient", { Rotation = 90, Color = ColorSequence.new(TOP, LOW), Parent = stage })
 local paws = make("ImageLabel", { Name = "Paws", BackgroundTransparency = 1, Image = Pictures.CoverTile, ImageTransparency = 0.9, ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(TILE, TILE), Size = UDim2.new(1, TILE, 1, TILE), Parent = stage })
 local logo = make("ImageLabel", { Name = "Logo", BackgroundTransparency = 1, Image = Pictures.Logo, ScaleType = Enum.ScaleType.Fit, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.41), Parent = stage })
+local title = make("TextLabel", { Name = "Title", Visible = false, BackgroundTransparency = 1, FontFace = FONT, TextColor3 = WHITE, Text = "GRAB A TAIL", TextScaled = true, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.41), Size = UDim2.fromScale(0.5, 0.2), Parent = stage })
+make("UIStroke", { Color = INK, Thickness = 4, Parent = title })
 local track = make("Frame", { Name = "Track", BorderSizePixel = 0, BackgroundColor3 = INK, BackgroundTransparency = 0.55, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.76), Parent = stage })
 make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = track })
 local fill = make("Frame", { Name = "Fill", BorderSizePixel = 0, BackgroundColor3 = Color3.fromHex("ffcf33"), Parent = track })
@@ -39,10 +42,28 @@ make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = skip })
 local labelCap, skipCap = make("UITextSizeConstraint", { Parent = label }), make("UITextSizeConstraint", { Parent = skip })
 gui.Parent = player:WaitForChild("PlayerGui")
 ReplicatedFirst:RemoveDefaultLoadingScreen()
+local fetched = false
 task.spawn(function()
-	pcall(function()
-		ContentProvider:PreloadAsync({ logo, paws })
-	end)
+	local number = string.match(Pictures.Logo, "%d+") :: string
+	for try = 1, TRIES do
+		local failed = false
+		pcall(function()
+			ContentProvider:PreloadAsync({ logo, paws }, function(content: string, status: Enum.AssetFetchStatus)
+				if string.find(content, number, 1, true) then
+					fetched = status == Enum.AssetFetchStatus.Success
+					failed = status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut
+				end
+			end)
+		end)
+		if fetched or logo.IsLoaded then
+			return
+		end
+		title.Visible = failed
+		task.wait(try)
+		if gui.Parent == nil then
+			return
+		end
+	end
 end)
 
 local started, shown = os.clock(), 0
@@ -85,14 +106,16 @@ local running = RunService.PreRender:Connect(function(dt)
 		asked = asked or os.clock()
 	end
 	shown += (math.max(value, math.min(t * 0.02, 0.1)) - shown) * math.min(1, dt * 7)
-	if logo.IsLoaded then
+	if fetched or logo.IsLoaded or t > PATIENCE then
 		ready = ready or t
+	end
+	if fetched or logo.IsLoaded then
+		title.Visible = false
 	end
 	local age = if ready then math.min(1, (t - ready) / POP) else 0
 	local grown = 1 - (1 - age) ^ 3 * math.cos(age * 5) * 0.35
 	local wide = math.min(w * 0.54, h * 1.2) * grown
 	logo.Size = UDim2.fromOffset(wide, wide * 0.45)
-	logo.ImageTransparency = 1 - age
 	logo.Rotation = math.sin(t * 1.5) * SWAY
 	logo.Position = UDim2.new(0.5, 0, 0.41, math.sin(t * 2.1) * h * 0.006)
 	local bar, tall = math.min(w * 0.4, h * 0.85), math.max(10, h * 0.022)
@@ -129,7 +152,8 @@ while os.clock() - go < FADE do
 	local mix = (os.clock() - go) / FADE
 	stage.BackgroundTransparency = mix
 	paws.ImageTransparency = 0.9 + mix * 0.1
-	logo.ImageTransparency = math.max(logo.ImageTransparency, mix)
+	logo.ImageTransparency = mix
+	title.TextTransparency = mix
 	track.BackgroundTransparency = 0.55 + mix * 0.45
 	fill.BackgroundTransparency = mix
 	label.TextTransparency = mix

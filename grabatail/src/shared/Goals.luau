@@ -60,8 +60,9 @@ Goals.List = {
 	g("Rebirths", 7, "Rebirth 7 times", "Crown", 3000000000, 3, 15),
 	g("Best", 75000, "Reach the Crystal Rift", "Road", 5000000000, 3, 20),
 	g("Kinds", 90, "Find 90 different tails", "Tails", 10000000000, 4, 25),
-	g("Best", 100000, "Reach the heart of the Rift", "Road", 30000000000, 4, 25),
+	g("Best", 100000, "Reach the Storybook", "Road", 30000000000, 4, 25),
 	g("Kinds", every, "Find every tail", "Tails", 60000000000, 5, 30),
+	g("Best", 113500, "Read five pages", "Road", 120000000000, 5, 30),
 } :: { Goal }
 
 function Goals.have(profile: any, kind: string): number

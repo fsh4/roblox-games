@@ -1,5 +1,6 @@
 --!strict
 local Curio = require(script.Parent.Curio)
+local Story = require(script.Parent.Story)
 local Worlds = require(script.Parent.Worlds)
 
 local LENGTH, BEND, HILL = 200, 32, 12
@@ -198,6 +199,14 @@ function Road.items(self: Road, index: number): { Item }
 			row(s, lane(rng), rng:NextInteger(-1, 1) * 10)
 		else
 			add(list, index, "Hitch", s, lane(rng), 0, 0, nil, rng:NextInteger(1, 12))
+		end
+	end
+	if world.Name == "Story" then
+		for i = #list, 1, -1 do
+			local kind = list[i].Kind
+			if (kind == "Rock" or kind == "Ramp" or kind == "Cube" or kind == "Chest") and Story.near(list[i].S, if kind == "Rock" then Story.Clear else 340) then
+				table.remove(list, i)
+			end
 		end
 	end
 	table.sort(list, function(a: Item, b: Item)

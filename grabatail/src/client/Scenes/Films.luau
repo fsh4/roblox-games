@@ -6,6 +6,7 @@ local Director = require(script.Parent.Director)
 local GiantWhale = require(script.Parent.GiantWhale)
 local Heroes = require(script.Parent.Heroes)
 local Reindeer = require(script.Parent.Reindeer)
+local Tales = require(script.Parent.Tales)
 
 export type Mode = "Long" | "Short"
 export type Set = { Name: string, Variant: number, Low: CFrame, Character: Model?, From: CFrame, Fov: number, Mode: Mode }
@@ -19,7 +20,7 @@ local BACK = 200
 local films: { [string]: Director.Film } = {}
 for _, name in Config.Scenes do
 	if name ~= "StarWhale" then
-		films[name] = if name == "Reindeer" then Reindeer else Heroes[name]
+		films[name] = if name == "Reindeer" then Reindeer else Tales[name] or Heroes[name]
 	end
 end
 

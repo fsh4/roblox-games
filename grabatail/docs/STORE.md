@@ -10,6 +10,8 @@ Grab a Tail
 
 Grab a sleeping animal by the tail, hold on while it runs, and bring it home to your pen!
 
+📖 NEW: Storybook! Ride into an open book, pick your page and meet 11 new creatures.
+
 🎮 How to Play:
 🐷 Grab a sleeping animal's tail
 💨 Dodge rocks and leap from tail to tail
@@ -20,8 +22,8 @@ Grab a sleeping animal by the tail, hold on while it runs, and bring it home to 
 👑 Rebirth to go further and unlock more
 
 ✨ Features:
-🌍 11 worlds: Meadow, City, Savanna, Jungle, Snow, Moon and more
-🐯 96 animals, from Common pigs to the Yeti and the Dragon
+🌍 12 worlds: Meadow, City, Savanna, Jungle, Snow, Moon and more
+🐯 107 animals, from Common pigs to the Yeti and the Dragon
 🌈 11 looks and 5 sizes, up to TITANIC
 🥚 Eggs, quests and trading as you Rebirth
 ⚡ World events and a Stampede every 8 minutes

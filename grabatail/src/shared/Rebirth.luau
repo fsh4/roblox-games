@@ -3,7 +3,7 @@ local Worlds = require(script.Parent.Worlds)
 
 export type Step = { Coins: number, World: number }
 
-local Rebirth = { First = 0.5, More = 0.5, Old = 6, Keep = 0.5, Rest = 0.1, Most = 11 }
+local Rebirth = { First = 0.5, More = 0.5, Keep = 0.5, Rest = 0.1, Most = 11 }
 local ROWS: { { any } } = { { "Savanna", 10000 }, { "Jungle", 150000 }, { "Reef", 2000000 }, { "Snow", 40000000 }, { "Toy", 600000000 }, { "Moon", 9000000000 }, { "Myth", 120000000000 }, { "Myth", 1000000000000 } }
 local STEPS: { Step } = {}
 for index, row in ROWS do
@@ -34,7 +34,7 @@ end
 
 function Rebirth.lock(world: number, count: number, best: number): number?
 	local need = Worlds.List[world].Rebirth
-	if not need or count >= need or (best >= Worlds.List[world].From and (not Worlds.List[world].Own or count >= Rebirth.Old)) then
+	if not need or count >= need or (best >= Worlds.List[world].From and (not Worlds.List[world].Own or count >= need - 1)) then
 		return nil
 	end
 	return need

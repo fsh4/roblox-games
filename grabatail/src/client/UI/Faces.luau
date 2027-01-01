@@ -13,6 +13,7 @@ local Faces: { [string]: Face } = {
 	Moon = { Pet = "StarWhale", Paint = "Dark" },
 	Myth = { Pet = "Phoenix", Paint = "Red" },
 	Rift = { Pet = "PrismFox", Paint = "Teal" },
+	Story = { Pet = "Oddle", Paint = "Pink" },
 }
 
 return Faces

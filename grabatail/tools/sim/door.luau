@@ -10,7 +10,7 @@ local p = World.join(1, "Farx")
 World.run(6)
 local ctx = World.client(p)
 local profile = World.server("Data").get(p)
-profile.Runs, profile.Trained = 9, 1e9
+profile.Runs, profile.Trained = 9, 1e11
 World.run(1)
 local bad = 0
 local function check(name, ok, info)

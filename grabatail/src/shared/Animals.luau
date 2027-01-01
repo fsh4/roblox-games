@@ -40,12 +40,12 @@ export type Info = {
 local ranks: { [string]: string } = {
 	Common = "Chicken Pig Horse Cat Pigeon Zebra Crocodile Lemur Clownfish Turtle Penguin Raptor WindUpMouse RockingHorse MoonBunny AstroMonkey",
 	Uncommon = "Duck Sheep Squirrel Dog Ostrich Giraffe Capybara RedPanda Seahorse Lobster ArcticFox Moose Walrus Triceratops EggThief RubberShark ToyTrain SpaceCat MoonRover",
-	Rare = "Goat Skunk Raccoon Rhino Cheetah Peacock Pufferfish PolarBear Ankylosaurus Stegosaurus YoYo RoboDog JellyAlien Basilisk LittleImp QuartzHare GemGecko",
-	Epic = "Cow Scarecrow SkaterDog Lion Hippo Gorilla Chameleon ThresherShark SnowLeopard Spinosaurus BalloonDog GameConsole Axolotl Nekomata Griffin Manticore JadeLion PrismFox GlowRam",
-	Legendary = "GoldenPoodle Elephant Tiger Mermaid Mammoth TRex Brachiosaurus ClawMachine MoonWolf Kitsune Phoenix Hydra OpalPanther",
-	Mythic = "GarbageKing Kraken Yeti Dragon StarWhale CometFox Reindeer AuroraRay",
-	Secret = "Unicorn WorldSerpent AmberRaptor",
-	Eternal = "StarStag",
+	Rare = "Goat Skunk Raccoon Rhino Cheetah Peacock Pufferfish PolarBear Ankylosaurus Stegosaurus YoYo RoboDog JellyAlien Basilisk LittleImp QuartzHare GemGecko Teapotamus Chapterjaw Blotopus",
+	Epic = "Cow Scarecrow SkaterDog Lion Hippo Gorilla Chameleon ThresherShark SnowLeopard Spinosaurus BalloonDog GameConsole Axolotl Nekomata Griffin Manticore JadeLion PrismFox GlowRam Beanstalker Snipbeak CastleSnail",
+	Legendary = "GoldenPoodle Elephant Tiger Mermaid Mammoth TRex Brachiosaurus ClawMachine MoonWolf Kitsune Phoenix Hydra OpalPanther MoonJester Clockoo",
+	Mythic = "GarbageKing Kraken Yeti Dragon StarWhale CometFox Reindeer AuroraRay LampMoth",
+	Secret = "Unicorn WorldSerpent AmberRaptor Oddle",
+	Eternal = "StarStag Unwritten",
 }
 local rankOf: { [string]: number } = {}
 for rank, names in ranks do
@@ -53,7 +53,7 @@ for rank, names in ranks do
 		rankOf[name] = Rarity.Index[rank]
 	end
 end
-local base: { [string]: number } = { Meadow = 1, City = 3, Savanna = 8, Jungle = 45, Reef = 100, Snow = 220, Dino = 1000, Toy = 2200, Moon = 4500, Myth = 20000, Rift = 60000, Any = 7 }
+local base: { [string]: number } = { Meadow = 1, City = 3, Savanna = 8, Jungle = 45, Reef = 100, Snow = 220, Dino = 1000, Toy = 2200, Moon = 4500, Myth = 20000, Rift = 60000, Story = 200000, Any = 7 }
 
 local function round(value: number): number
 	local step = 10 ^ math.max(0, math.floor(math.log10(value)) - 1)
@@ -62,9 +62,9 @@ end
 
 local kindOf: { [string]: string } = {}
 for kind, names in {
-	Short = "Pig Sheep Capybara PolarBear Rhino MoonBunny Turtle Hippo Pufferfish Duck Goat Penguin QuartzHare GlowRam",
-	Long = "Giraffe Crocodile SnowLeopard Mammoth TRex Brachiosaurus Lemur Tiger Dragon ThresherShark Basilisk WorldSerpent Hydra Axolotl Cat Cheetah GemGecko OpalPanther AuroraRay AmberRaptor",
-	Fan = "Peacock Pigeon Ostrich Chicken Lobster StarWhale EggThief Kitsune Phoenix Mermaid Spinosaurus PrismFox StarStag",
+	Short = "Pig Sheep Capybara PolarBear Rhino MoonBunny Turtle Hippo Pufferfish Duck Goat Penguin QuartzHare GlowRam Blotopus CastleSnail Teapotamus Clockoo",
+	Long = "Giraffe Crocodile SnowLeopard Mammoth TRex Brachiosaurus Lemur Tiger Dragon ThresherShark Basilisk WorldSerpent Hydra Axolotl Cat Cheetah GemGecko OpalPanther AuroraRay AmberRaptor Chapterjaw LampMoth Oddle Beanstalker",
+	Fan = "Peacock Pigeon Ostrich Chicken Lobster StarWhale EggThief Kitsune Phoenix Mermaid Spinosaurus PrismFox StarStag Snipbeak Unwritten",
 } :: { [string]: string } do
 	for _, name in string.split(names, " ") do
 		kindOf[name] = kind
@@ -177,6 +177,17 @@ local list: { Info } = {
 	a("AuroraRay", "Aurora Ray", "Rift", 104, 13, 1.45, 135, 12, "Fly", { "4a3fb0", "6ff0c8" }, "It drags the northern lights behind it.", { Fly = 9, Rare = true, Called = 1 / 200, Home = "Rift" }),
 	a("AmberRaptor", "Amber Raptor", "Rift", 110, 12, 1.5, 180, 11, "Biped", { "ffb02e", "4a2a5c" }, "It roars once. The road goes back in time.", { Smash = true, Arms = true, Rare = true, Called = 1 / 600, Home = "Rift", Trick = "Roar" }),
 	a("StarStag", "Star Stag", "Rift", 108, 18, 1.55, 320, 11, "Gallop", { "3a3c8c", "ffe9a8" }, "Older than the road. It let you hold on.", { Smash = true, Coins = true, Hop = 2.2, Rare = true, Called = 1 / 20000, Home = "Rift" }),
+	a("Chapterjaw", "Chapterjaw", "Story", 104, 10, 1.15, 110, 8, "Trot", { "7a3fd0", "f4e6c4" }, "It reads you first.", { Sway = 7 }),
+	a("Blotopus", "Blotopus", "Story", 98, 12, 1.15, 110, 8, "Bounce", { "4a2aa8", "1fb6b0" }, "Half octopus, half spilled ink.", { Hop = 2.2 }),
+	a("Snipbeak", "Snipbeak", "Story", 112, 8, 1.3, 126, 8, "Gallop", { "1f9f8c", "ffc93a" }, "Cuts corners. And everything else.", { Sway = 6, Coins = true }),
+	a("CastleSnail", "Castle Snail", "Story", 92, 16, 1.55, 132, 9, "Crawl", { "a9e07a", "ecd9b0" }, "Everyone on board is moving house.", { Smash = true }),
+	a("Teapotamus", "Teapotamus", "Story", 94, 15, 1.4, 128, 9, "Trot", { "fdf6f2", "4a86f0" }, "Half hippo, half teapot. Fully steamed.", { Sway = 5 }),
+	a("Beanstalker", "Beanstalker", "Story", 108, 9, 1.5, 120, 8, "Trot", { "46b84a", "ffd23a" }, "Its neck went up for a look and came back with a face.", { Sway = 8 }),
+	a("Clockoo", "Clockoo", "Story", 114, 9, 1.5, 160, 9, "Bounce", { "a8603a", "e2483f" }, "Right twice a day. Loud twelve times.", { Hop = 2.2, Rare = true, Called = 1 / 63, Home = "Story" }),
+	a("MoonJester", "Moon Jester", "Story", 116, 9, 1.45, 165, 9, "Bounce", { "26328a", "ffc93a" }, "It laughs at night. Only at night.", { Hop = 2.6, Rare = true, Called = 1 / 50, Home = "Story" }),
+	a("LampMoth", "Lamp Moth", "Story", 108, 14, 1.5, 200, 11, "Fly", { "1f8f86", "ffd98c" }, "The lamp learned to fly and left.", { Fly = 9, Rare = true, Called = 1 / 84, Home = "Story" }),
+	a("Oddle", "Oddle", "Story", 118, 11, 1.6, 270, 9, "Bounce", { "ff8fd0", "5ab8ff" }, "Somebody drew it on a bad day.", { Hop = 2.4, Coins = true, Rare = true, Called = 1 / 500, Home = "Story" }),
+	a("Unwritten", "The Unwritten", "Story", 112, 20, 1.65, 480, 12, "Gallop", { "ffffff", "ff9ad0" }, "The last page was never empty. It was waiting.", { Smash = true, Coins = true, Hop = 2, Rare = true, Called = 1 / 60, Home = "Story" }),
 }
 
 -- the gift that only an admin can hand out: known by name, never part of the list that rolls, shops and books read

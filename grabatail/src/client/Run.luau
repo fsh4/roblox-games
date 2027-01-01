@@ -52,6 +52,7 @@ local Conga = require(script.Parent.Conga)
 local Bottles = require(script.Parent.Bottles)
 local Curios = require(script.Parent.Curios)
 local Rebirth = require(Shared.Rebirth)
+local Pages = require(script.Parent.Pages)
 local Rifts = require(script.Parent.Rifts)
 local Spare = require(script.Parent.Spare)
 local Store = require(script.Parent.Store)
@@ -185,6 +186,7 @@ local function release()
 	Curios.clear()
 	Bottles.clear()
 	Rifts.clear()
+	Pages.clear()
 	Bandit.clear()
 	Hide.clear()
 	Others.Mine = nil
@@ -571,7 +573,7 @@ local function handle(self: Sim.Sim, event: { any })
 		Rifts.event(self, kind, a, b, here, herd, take, folder)
 		cry(a.Name, 1.2)
 		Input.enable(false)
-	elseif not Rifts.event(self, kind, a, b, here, herd, take, folder) and not Bandit.event(self, kind, a, b, getRoad()) then
+	elseif not Pages.event(self, kind, a, b, here) and not Rifts.event(self, kind, a, b, here, herd, take, folder) and not Bandit.event(self, kind, a, b, getRoad()) then
 		Wilds.event(self, kind, a, b, here)
 		if kind == "Buck" then
 			Unlocks.meet("Buck")
@@ -976,6 +978,7 @@ local function step(dt: number)
 	Hide.step(self.S, moving)
 	Guard.run("Wilds", Wilds.step, self, r, moving)
 	Guard.run("Rifts", Rifts.step, self, dt)
+	Guard.run("Pages", Pages.step, self, r, dt)
 	Guard.run("Bandit", Bandit.step, self, r, moving)
 	Marks.step(moving)
 	Fx.step(moving)
@@ -1128,6 +1131,7 @@ function Run.begin(index: number, quick: boolean?): boolean
 		local s = Sim.new({ Road = r, Seed = offer.Seed, Start = offer.Start, Name = offer.Name, Variant = offer.Variant, Max = profile.Max, Glove = profile.Glove, Luck = offer.Luck, Tails = profile.Tails, Big = me:GetAttribute("Trailer") == true, Count = count(profile, offer), Gate = Rebirth.gate(offer.Start, profile.Rebirths or 0, profile.Best) } :: any)
 		sim = s
 		Rifts.reset(r, s.Gate)
+		Pages.clear()
 		local ride = Rider.new(folder)
 		rider = ride
 		Others.Mine = ride

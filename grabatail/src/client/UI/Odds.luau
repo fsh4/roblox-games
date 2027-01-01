@@ -10,6 +10,7 @@ local Gloves = require(Shared.Gloves)
 local Herd = require(Shared.Herd)
 local Rarity = require(Shared.Rarity)
 local Rift = require(Shared.Rift)
+local Story = require(Shared.Story)
 local Util = require(Shared.Util)
 local Worlds = require(Shared.Worlds)
 local Store = require(script.Parent.Parent.Store)
@@ -106,14 +107,15 @@ local function fill()
 	end
 	if own then
 		for _, info in Animals.List do
-			if info.Called then
-				ranks[info.Rarity].Text = if info.Name == Rift.Pet then percent(Rift.Rare * math.sqrt(if mine then times() * (if Store.Profile.Passes.Luck then 2 else 1) else 1)) .. " of calls" else "Call only"
+			if info.Called and info.World == Worlds.List[world].Name then
+				local boost = math.sqrt(if mine then times() * (if Store.Profile.Passes.Luck then 2 else 1) else 1)
+				ranks[info.Rarity].Text = if info.Name == Rift.Pet then percent(Rift.Rare * boost) .. " of calls" elseif info.Name == Story.Pet then percent(Story.Rare * boost) .. " of last pages" elseif info.World == Story.World then "Star page" else "Call only"
 			end
 		end
 	end
 	toggle.Say(if mine then "My luck" else "Base luck")
 	toggle.Paint(if mine then "Lime" else "Grey")
-	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. " before a ride starts" elseif blocks then "A Curiosity Block rolls one look or one size" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
+	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. " before a ride starts" elseif blocks then "A Curiosity Block rolls one look or one size" elseif world == Story.Index then "Run through a page to call an animal" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
 	foot.Text ..= ". Numbers are rounded."
 	tip.Text = if blocks then "Blocks use the luck you see on the ride. Rarer pets add up to x2.5. The rarest looks have a top limit." else "Far zones hold rarer looks. Long rides, perfect leaps, gloves and friends add luck."
 end

@@ -25,6 +25,7 @@ local PLACES: { [string]: Place } = {
 	Toy = { Name = "ToyBlock", Scale = 1.1, Bits = { "ff5a4d", "3fa0ff", "ffd23c" } },
 	Moon = { Name = "MoonRock", Scale = 1.1, Bits = { "d5daea", "a9b0cc", "8f7dff" } },
 	Myth = { Name = "ObUrn", Scale = 1, Bits = { "ff7a2a", "d9421c", "ffd23c" } },
+	Story = { Name = "StoryBooks", Scale = 1, Bits = { "d8323c", "1f9f8c", "ffc93a" } },
 	Rift = { Name = "RiftGeode", Scale = 0.9, Bits = { "35e8d0", "ff9be0", "7a5cff" } },
 }
 local COVER, BEHIND = 0.62, 420

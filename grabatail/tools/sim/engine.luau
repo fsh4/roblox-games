@@ -299,12 +299,19 @@ method("Instance", "SoftDestroy", function(inst)
 	inst.Parent = nil
 end)
 Engine.Preloads = {}
-method("ContentProvider", "PreloadAsync", function(_, list)
+local logoFails = require("@lune/process").env.LOGO_FAIL ~= nil
+method("ContentProvider", "PreloadAsync", function(_, list, told)
 	for _, item in list do
 		assert(typeof(item) == "Instance" or (type(item) == "string" and item ~= ""), "PreloadAsync needs instances or ids")
 		table.insert(Engine.Preloads, item)
 	end
 	task.wait(Engine.Slow or 0.1)
+	if told then
+		for _, item in list do
+			local id = if type(item) == "string" then item elseif item:IsA("ImageLabel") then item.Image else ""
+			told(id, if logoFails then Enum.AssetFetchStatus.Failure else Enum.AssetFetchStatus.Success)
+		end
+	end
 end)
 method("ReplicatedFirst", "RemoveDefaultLoadingScreen", function() end)
 method("Instance", "GetPropertyChangedSignal", function(inst, name)
@@ -851,7 +858,7 @@ local function adapt(source)
 	source = string.gsub(source, "home%.DescendantRemoving", "home:GetPropertyChangedSignal('Name')")
 	source = string.gsub(source, "%.AbsolutePosition", ":SimSpot()")
 	source = string.gsub(source, "%.AbsoluteSize", ":SimSpan()")
-	source = string.gsub(source, "logo%.IsLoaded", "true")
+	source = string.gsub(source, "logo%.IsLoaded", if logoFails then "false" else "true")
 	source = string.gsub(source, "%.IsPlaying", ":GetAttribute('Playing')")
 	return source
 end
