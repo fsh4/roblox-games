@@ -34,7 +34,7 @@ local function look(player: Player)
 	local profile = Data.get(player)
 	if profile then
 		player:SetAttribute("Glove", profile.Glove)
-		player:SetAttribute("Worn", table.concat(profile.Worn, ","))
+		Runs.wear(player, profile)
 	end
 end
 
@@ -186,7 +186,7 @@ function Shop.start()
 	end)
 	Tell.on("Wear", function(player, key: any)
 		local profile = Data.get(player)
-		if not profile or type(key) ~= "string" or #key > 24 then
+		if not profile or not Intro.on(profile, "Wear") or type(key) ~= "string" or #key > 24 then
 			return
 		end
 		local parts = string.split(key, ":")
@@ -210,7 +210,7 @@ function Shop.start()
 	end)
 	Tell.on("WearBest", function(player)
 		local profile = Data.get(player)
-		if not profile then
+		if not profile or not Intro.on(profile, "Wear") then
 			return
 		end
 		profile.Worn = Grip.best(profile.Tails)

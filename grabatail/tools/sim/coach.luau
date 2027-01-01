@@ -48,6 +48,15 @@ World.run(0.3)
 check("the leap is shown", Pointer.on() == "Leap", string.format("%.1f at animal %d", waited, Run.now().Lock and Run.now().Lock.K or -1))
 World.snapshot("leap", p1)
 World.within(c1, Input.press)
+World.run(5, 60, function()
+	return Pointer.on() ~= "Grip"
+end)
+check("grip is shown", Pointer.on() == "Grip")
+local calm, held = Run.now().S, Run.now().Grip
+World.run(0.6)
+World.snapshot("grip", p1)
+World.run(0.9)
+check("long enough to read, and slow", Pointer.on() == "Grip" and Run.now().Grip > held * 0.7, string.format("%.0f m, grip %.2f", Run.now().S - calm, Run.now().Grip / held))
 local gold, card
 World.run(16, 60, function()
 	local sim = Run.now()

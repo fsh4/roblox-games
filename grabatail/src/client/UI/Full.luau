@@ -6,6 +6,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
 local Grip = require(Shared.Grip)
+local Intro = require(Shared.Intro)
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
 local Worth = require(Shared.Worth)
@@ -71,7 +72,7 @@ function Full.open()
 	if not Full.now() then
 		return
 	end
-	local power = Grip.max(profile.Trained, profile.Tails, Players.LocalPlayer:GetAttribute("Grip") == true, profile.Worn)
+	local power = Grip.max(profile.Trained, profile.Tails, Players.LocalPlayer:GetAttribute("Grip") == true, Intro.worn(profile))
 	weak = Worth.weak(profile.Pets, power)
 	table.sort(weak, function(a, b)
 		local x, y = Catch.income(a), Catch.income(b)

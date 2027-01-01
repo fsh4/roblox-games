@@ -26,6 +26,7 @@ for i, p in players do
 	profile.Trained = 400
 	if i == 2 then
 		profile.Glove = "Boxing"
+		profile.Rebirths = 1
 		profile.Worn = { "Pig:1" }
 		profile.Tails.Pig = 1
 	end

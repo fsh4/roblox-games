@@ -82,7 +82,7 @@ local function door(count: number, best: number)
 	end
 end
 local lose = Kit.text(panel.Body, { Text = "", Size = 40, Color = Theme.Bad, At = UDim2.fromOffset(0, 442), Box = UDim2.new(1, 0, 0, 44) })
-Kit.text(panel.Body, { Text = "You keep pets, gloves, bars and distance", Size = 40, Color = Theme.Cash, At = UDim2.fromOffset(0, 484), Box = UDim2.new(1, 0, 0, 44) })
+local keep = Kit.text(panel.Body, { Text = "You keep pets, gloves, bars and distance", Size = 40, Color = Theme.Cash, At = UDim2.fromOffset(0, 484), Box = UDim2.new(1, 0, 0, 44) })
 
 local sure, grown = 0, 0
 local go: Kit.Button
@@ -114,6 +114,7 @@ local function fill()
 	local count = profile.Rebirths or 0
 	local step = Rules.step(count)
 	lose.Text = "Coins start again, " .. (if count == 0 then "half" else "10%") .. " of your trained Grip stays"
+	keep.Text = if count == 0 then "New: egg nest and tails to wear!" else "You keep pets, gloves, bars and distance"
 	panel.Title("Rebirth " .. count + 1)
 	nowCoins.Text, nowTrain.Text = rates(count)
 	door(count, profile.Best)

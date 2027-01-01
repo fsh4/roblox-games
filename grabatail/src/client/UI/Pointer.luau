@@ -167,8 +167,11 @@ local function step(dt: number)
 	dim(x, y, w + PAD * k * 2, h + PAD * k * 2, boxed and now.Dim == true)
 	rail.Visible = now.Slide == true
 	local tip = if boxed then Vector2.new(x + math.min(w * 0.2, 90 * k), y + math.min(h * 0.18, 60 * k)) else Vector2.new(x, y)
+	local down = boxed and not now.Side and tip.Y + HAND * k * 0.8 > layer.AbsoluteSize.Y
 	if now.Side then
 		tip = Vector2.new(x + w / 2 + PAD * k * 2, y)
+	elseif down then
+		tip = Vector2.new(tip.X, y - h * 0.3)
 	elseif now.Slide then
 		rail.Position, rail.Size = UDim2.fromOffset(x, y), UDim2.fromOffset(TRACK * k, TRACK_H * k)
 		tip += Vector2.new(math.sin(clock * 3.2) * TRACK * DRIFT * k, 0)
@@ -177,10 +180,11 @@ local function step(dt: number)
 	local new = if now.Slide or now.World then tip else old:Lerp(tip, math.min(1, dt * FLY))
 	spot = new
 	local lift = LIFT * k * rush * (1 - press)
-	hand.Position = UDim2.fromOffset(new.X + lift * (if now.Side then 1.4 else 0.7), new.Y + (if now.Side then 0 else lift))
+	hand.Position = UDim2.fromOffset(new.X + lift * (if now.Side then 1.4 else 0.7), new.Y + (if now.Side then 0 elseif down then -lift else lift))
 	local size = HAND * k * (1.04 - press * 0.12) * rush
 	hand.Size = UDim2.fromOffset(size, size)
-	hand.Rotation = (if now.Side then -96 else -22) + press * 5
+	hand.AnchorPoint = if down then Vector2.new(0.45, 0.94) else Vector2.new(0.55, 0.06)
+	hand.Rotation = (if now.Side then -96 elseif down then 158 else -22) + press * 5
 	local u = if now.Beat ~= nil then (if now.Beat then 0.35 else 1) else math.clamp((beat - PRESS - 0.05) / 0.42, 0, 1)
 	local wide = (30 + u * 120) * k
 	frame(tap, new.X, new.Y, wide, wide, 7 * k * (1 - u * 0.7), if now.Slide or beat < PRESS and now.Beat == nil then 1 else u, wide / 2)

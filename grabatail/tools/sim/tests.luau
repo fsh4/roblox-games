@@ -112,6 +112,9 @@ check("switching is free", pa.Glove == "Garden" and pa.Coins == 50)
 
 check("new tails are worn by themselves", #pa.Worn >= 1 and #pa.Worn <= Suite.shared("Grip").slots(select(2, Suite.shared("Grip").count(pa.Tails))), #pa.Worn)
 pa.Worn = {}
+act(a, "Wear", "Pig:1")
+check("tails are not worn before the first rebirth", #pa.Worn == 0)
+pa.Rebirths = 1
 act(a, "Wear", "Dragon:1")
 check("cannot wear unowned tail", #pa.Worn == 0)
 local Hold = Suite.shared("Grip")
@@ -132,6 +135,7 @@ check("nine tails at most", #pa.Worn == Config.Wear, #pa.Worn)
 act(a, "WearBest")
 local top = Hold.worn(pa.Tails, pa.Worn)
 check("best tails are the strongest set", #pa.Worn == Config.Wear and top >= Hold.power("Dragon", 7) and top == Hold.worn(pa.Tails, Hold.best(pa.Tails)))
+pa.Rebirths = 0
 
 local before = pa.Coins
 act(a, "Gift")

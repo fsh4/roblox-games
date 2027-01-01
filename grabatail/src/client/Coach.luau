@@ -14,7 +14,7 @@ local STEERED, STEER_MOST, HOME_MOST = 0.7, 4.5, 8
 local TAP, THUMB, KEYS = UDim2.fromScale(0.61, 0.7), UDim2.fromScale(0.2, 0.76), UDim2.fromScale(0.5, 0.74)
 
 local steered, steering, homing, stuck, reading = 0, 0, 0, 0, 0
-local READ = 3.2
+local READ = 2.6
 
 function Coach.reset()
 	steered, steering, homing, stuck, reading = 0, 0, 0, 0, 0

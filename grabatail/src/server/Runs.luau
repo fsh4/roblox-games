@@ -144,7 +144,11 @@ function Runs.max(player: Player): number
 	if not profile then
 		return Config.Grip.Base
 	end
-	return Grip.max(profile.Trained, profile.Tails, player:GetAttribute("Grip") == true, profile.Worn)
+	return Grip.max(profile.Trained, profile.Tails, player:GetAttribute("Grip") == true, Intro.worn(profile))
+end
+
+function Runs.wear(player: Player, profile: Data.Profile)
+	player:SetAttribute("Worn", table.concat(Intro.worn(profile), ","))
 end
 
 local function multiplier(player: Player, profile: Data.Profile): number
@@ -189,7 +193,7 @@ function Runs.own(player: Player, name: string, variant: number): boolean
 	local _, species = Grip.count(profile.Tails)
 	if #profile.Worn < Grip.slots(species) then
 		table.insert(profile.Worn, name .. ":" .. variant)
-		player:SetAttribute("Worn", table.concat(profile.Worn, ","))
+		Runs.wear(player, profile)
 	end
 	Tell.to(player, "Patch", { Tails = profile.Tails, Worn = profile.Worn, Max = Runs.max(player) })
 	return true

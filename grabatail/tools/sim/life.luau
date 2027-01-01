@@ -31,6 +31,9 @@ end
 if env.PER then
 	Config.Grip.PerMetre = tonumber(env.PER)
 end
+local function worn(p)
+	return if p.births > 0 or env.WORNFREE then Grip.best(p.tails) else {}
+end
 local MARKS = { 5, 10, 20, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 960, 1200, 1440 }
 
 for seed = from, to do
@@ -43,10 +46,12 @@ for seed = from, to do
 		run += 1
 		local start = 0
 		for _, w in Worlds.List do
-			if p.best >= w.From and not Rebirth.lock(Worlds.Index[w.Name], p.births, p.best) and Grip.max(p.trained, p.tails, strong, Grip.best(p.tails)) > 6 * Config.Grip.Drain * w.Drain then
+			if p.best >= w.From and not Rebirth.lock(Worlds.Index[w.Name], p.births, p.best) and Grip.max(p.trained, p.tails, strong, worn(p)) > 6 * Config.Grip.Drain * w.Drain then
 				start = w.From
 			end
 		end
+		p.worn = worn(p)
+		p.ease = if p.births == 0 then (if env.EASE then ({ 0.5, 0.5, 0.55, 0.65, 0.75, 0.88 })[run] else Config.Ease[run]) else nil
 		p.treat = if run == 4 then 6 else nil
 		p.wild = if env.NOCONGA == nil and road(total, Stampede.Conga) then 2 ^ (Stampede.Conga - 1) else nil
 		local sim = Play.run(run * 37 + seed * 1013, skill, p, start, run == 1)
@@ -113,7 +118,7 @@ for seed = from, to do
 		end
 		while p.world < Worlds.at(p.best) do
 			p.world += 1
-			print(string.format("W %d %d %d %d %d gym %d worn %.0f all %.0f", p.world, Grip.max(p.trained, p.tails, strong, Grip.best(p.tails)), total / 60, p.trained, p.bar, 100 * p.gym / (p.gym + p.rode), Grip.worn(p.tails, Grip.best(p.tails)) * 100, Grip.bonus(p.tails) * 100))
+			print(string.format("W %d %d %d %d %d gym %d worn %.0f all %.0f", p.world, Grip.max(p.trained, p.tails, strong, worn(p)), total / 60, p.trained, p.bar, 100 * p.gym / (p.gym + p.rode), Grip.worn(p.tails, worn(p)) * 100, Grip.bonus(p.tails) * 100))
 		end
 		local bar = Config.Train.Price[p.bar + 1]
 		if bar and p.coins >= bar then
@@ -195,7 +200,7 @@ for seed = from, to do
 			end
 		end
 		if loud and (run <= 8 or run % 15 == 0) then
-			print(string.format("run %d %.0f min start %d to %d in %.0fs grip %d coins %d pen %d/s cart %d %s slots %d", run, total / 60, start, sim.Top, sim.Clock, Grip.max(p.trained, p.tails, strong, Grip.best(p.tails)), p.coins, Catch.total(p.pets), #list, p.glove, p.slots))
+			print(string.format("run %d %.0f min start %d to %d in %.0fs grip %d coins %d pen %d/s cart %d %s slots %d", run, total / 60, start, sim.Top, sim.Clock, Grip.max(p.trained, p.tails, strong, worn(p)), p.coins, Catch.total(p.pets), #list, p.glove, p.slots))
 		end
 		local step = if born then Rebirth.step(p.births) else nil
 		if step and p.coins >= step.Coins * 1.2 and p.best >= Worlds.List[step.World].From then
@@ -206,7 +211,7 @@ for seed = from, to do
 			print(string.format("S road %d ride %d pen %d goals %d", 100 * p.from[1] / all, 100 * p.from[2] / all, 100 * p.from[3] / all, 100 * p.from[4] / all))
 			p.from = nil
 			p.from = { 0, 0, 0, 0 }
-			print(string.format("R %d %d %d", p.births, total / 60, Grip.max(p.trained, p.tails, strong, Grip.best(p.tails))))
+			print(string.format("R %d %d %d", p.births, total / 60, Grip.max(p.trained, p.tails, strong, worn(p))))
 		end
 		if not plain then
 			for _, w in Worlds.List do
@@ -215,7 +220,7 @@ for seed = from, to do
 			p.album.All = Album.reach(p.tails, "All")
 		end
 		while MARKS[mark] and total >= MARKS[mark] * 60 do
-			print(string.format("M %d %d %d %d %d %d %d %s %d %d", MARKS[mark], Catch.total(p.pets) * lift, p.best, Grip.max(p.trained, p.tails, strong, Grip.best(p.tails)), p.slots, crates, shared("Gloves").Index[p.glove], table.concat(seen, " "), record, run), p.bar)
+			print(string.format("M %d %d %d %d %d %d %d %s %d %d", MARKS[mark], Catch.total(p.pets) * lift, p.best, Grip.max(p.trained, p.tails, strong, worn(p)), p.slots, crates, shared("Gloves").Index[p.glove], table.concat(seen, " "), record, run), p.bar)
 			mark += 1
 		end
 	end

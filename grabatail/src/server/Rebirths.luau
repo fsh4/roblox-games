@@ -2,6 +2,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Grip = require(Shared.Grip)
+local Intro = require(Shared.Intro)
 local Rules = require(Shared.Rebirth)
 local Data = require(script.Parent.Data)
 local Money = require(script.Parent.Money)
@@ -16,10 +18,15 @@ function Rebirths.raise(player: Player, profile: Data.Profile)
 	Money.settle(player)
 	profile.Coins = 0
 	profile.Trained = math.floor(profile.Trained * Rules.keep(profile.Rebirths))
+	local worn = Intro.on(profile, "Wear")
 	profile.Rebirths += 1
+	if not worn and Intro.on(profile, "Wear") then
+		profile.Worn = Grip.best(profile.Tails)
+	end
+	Runs.wear(player, profile)
 	player:SetAttribute("Rebirths", profile.Rebirths)
 	Runs.stats(player)
-	Pens.changed(player, { Rebirths = profile.Rebirths, Trained = profile.Trained, Max = Runs.max(player), Raised = profile.Rebirths })
+	Pens.changed(player, { Rebirths = profile.Rebirths, Trained = profile.Trained, Worn = profile.Worn, Max = Runs.max(player), Raised = profile.Rebirths })
 	Tell.all("Raised", player.UserId, profile.Rebirths)
 	Track.event(player, "Rebirth", profile.Rebirths)
 	Track.step(player, "FirstRebirth")

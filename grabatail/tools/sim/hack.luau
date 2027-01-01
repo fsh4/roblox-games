@@ -157,12 +157,23 @@ World.run(0.5)
 act(a, "Home")
 
 pa.Tails, pa.Worn = { Pig = 1 }, {}
+local births = pa.Rebirths
+pa.Rebirths, pa.Open = 0, nil
+act(a, "Wear", "Pig:1")
+World.run(0.5)
+act(a, "WearBest")
+World.run(0.5)
+check("no worn tails before the first rebirth", #pa.Worn == 0 and a:GetAttribute("Worn") ~= "Pig:1", table.concat(pa.Worn, ","))
+pa.Rebirths = 1
+local most = 0
 for index, key in { "Pig:1", "Pig:01", "Pig:1.0", "Pig:0x1", "Pig: 1", "Pig:1e0", "Pig:1:2" } do
 	act(a, "Wear", key)
 	World.run(0.5)
+	most = math.max(most, #pa.Worn)
 end
-check("one tail is worn once", #pa.Worn <= 1, table.concat(pa.Worn, ","))
+check("one tail is worn once", most == 1, table.concat(pa.Worn, ","))
 check("old doubles give nothing", Grip.worn({ Pig = 1 }, { "Pig:1", "Pig:1.0", "Pig:01" }) == Grip.power("Pig", 1))
+pa.Rebirths = births
 
 World.run(20)
 act(a, "Hello")

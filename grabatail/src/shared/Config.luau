@@ -8,7 +8,7 @@ return {
 	BoardKey = "tails_v1",
 	Trade = { Most = 6, Ask = 20, Each = 4, Still = 1.5, Count = 3 },
 	Walk = 21.5,
-	Ease = { 0.5, 0.5, 0.55, 0.65, 0.75, 0.88 },
+	Ease = { 0.45, 0.42, 0.42, 0.48, 0.6, 0.75, 0.88 },
 	Half = 24,
 	Piece = 200,
 	StateRate = 10,

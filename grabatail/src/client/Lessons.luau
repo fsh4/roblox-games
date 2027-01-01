@@ -157,6 +157,20 @@ local list: { Lesson } = {
 		end,
 	},
 	{
+		Key = "Grip",
+		Long = 4,
+		Due = function(profile: any): boolean
+			return profile.Runs == TWO and new(profile, "Train") and not Gym.On
+		end,
+		Aim = function(): Say
+			local point = item("Power")
+			if point then
+				point.Side = true
+			end
+			return { Text = "More <p>Grip</p> = <g>longer rides</g>", Point = point }
+		end,
+	},
+	{
 		Key = "Train",
 		Big = true,
 		Long = 30,

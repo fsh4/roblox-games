@@ -129,6 +129,7 @@ local gripText = stat("Grip", 0, 60, 56, Theme.Hand)
 local tailText = stat("Tails", 64, 60, 56, Theme.Tail)
 local coinText, coinIcon = stat("Coin", 130, 70, 74, Theme.Gold)
 local rateText = Kit.text(coinText, { Text = "", Size = 42, Color = Theme.Cash, X = Enum.TextXAlignment.Left, At = UDim2.new(1, 14, 0, 6), Box = UDim2.fromScale(1, 1) })
+local power = Kit.new("Frame", { Name = "Power", BackgroundTransparency = 1, Position = UDim2.fromOffset(2, -4), Size = UDim2.fromOffset(250, 66), Parent = stats })
 local purse = Kit.new("Frame", { Name = "Purse", BackgroundTransparency = 1, Position = UDim2.fromOffset(2, 128), Size = UDim2.fromOffset(300, 74), Parent = stats })
 coinText.Size, coinText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticSize.X
 rateText.Size, rateText.AutomaticSize = UDim2.fromOffset(0, 70), Enum.AutomaticSize.X
@@ -184,6 +185,8 @@ function Menu.find(name: string): GuiObject?
 		return if ask.Visible then askButton.Root else nil
 	elseif name == "Coins" then
 		return purse
+	elseif name == "Power" then
+		return power
 	elseif tabs[name] then
 		return tabs[name].Button.Root
 	end

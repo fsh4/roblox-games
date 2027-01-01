@@ -674,3 +674,11 @@ Published as place version 77 after the full suite (same known results as versio
 - White blocks on the start line: with Low performance on, 76 moving pieces of the waterfall were never placed and lay at the world origin. `Water.start` places them once.
 - Tests: `bath`, `lucky`, `spawn`, new part in `potions`, `riftsafe` with luck.
 - Road seams: the hill and bridge piece (D) had no side face for 8 studs at both ends in all 11 zones, so the sky was visible through the bank. `chunks.py` keeps the rise at 0 on the joint; only the W_ meshes were uploaded again.
+
+## Version 51
+- Worn tails open with Rebirth 1 (`Intro` step "Wear", `Intro.worn`). Before it nothing is drawn on the back, gives Grip or can be put on; the server refuses "Wear" and "WearBest". Players who had the game open before the staged start (`Open`) keep theirs. The first rebirth puts the best set on.
+- Only the strongest worn tail is drawn on the back, all of them still give Grip. The sway keeps a running phase; before, speed times clock made the tail jump on every start and stop.
+- Grip lesson: one line with the hand on the road bar on the first ride, one in the lobby after the second ride. The hand flips when its target is at the bottom of the screen.
+- Saves of 42 players: most stop after 1 to 4 rides at 600 to 2,500 m and never saw City. `Config.Ease` (less drain in the first zone, rides 1 to 7, before Rebirth 1) is lower. `tools/sim/city.luau` weak player: City seen by ride 4 was 33%, now 87%. `life.luau` shows no change for the later game.
+- Index: the next slot shows how many kinds of animals are missing (8/9), later ones only a lock.
+- Tests: `unlock`, `tailfan`, `city`, new cases in `hack` and `tests`.

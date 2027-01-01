@@ -7,6 +7,7 @@ local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
 local Fuse = require(Shared.Fuse)
 local Grip = require(Shared.Grip)
+local Intro = require(Shared.Intro)
 local Layout = require(Shared.Pens)
 local Util = require(Shared.Util)
 local Worth = require(Shared.Worth)
@@ -55,7 +56,7 @@ local side = Kit.new("Frame", { Name = "Side", Position = UDim2.new(1, -372, 0, 
 local fill: () -> ()
 
 local function power(profile: any): number
-	return Grip.max(profile.Trained, profile.Tails, Players.LocalPlayer:GetAttribute("Grip") == true, profile.Worn)
+	return Grip.max(profile.Trained, profile.Tails, Players.LocalPlayer:GetAttribute("Grip") == true, Intro.worn(profile))
 end
 
 local function counts(profile: any): (number, number)

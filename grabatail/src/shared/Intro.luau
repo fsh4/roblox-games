@@ -26,6 +26,7 @@ Intro.Steps = {
 	{ Key = "Chase", Rides = 9, Road = "Chasers" },
 	{ Key = "Buck", Rides = 10, Road = "Bucking Animals", From = Worlds.List[Worlds.Index.Savanna].From },
 	{ Key = "Nest", Rides = 0, Births = 1, Lobby = "Egg Nest" },
+	{ Key = "Wear", Rides = 0, Births = 1, Lobby = "Tail Slots" },
 	{ Key = "Trade", Rides = 0, Births = 3, Strict = true, Lobby = "Trading" },
 	{ Key = "Potion", Rides = 0, Births = 10, Strict = true, Lobby = "Potion Lab" },
 } :: { Step }
@@ -48,6 +49,10 @@ function Intro.on(profile: any, key: string): boolean
 		return true
 	end
 	return profile.Open == true or ready or (step.From ~= nil and profile.Best >= step.From)
+end
+
+function Intro.worn(profile: any): { string }
+	return if Intro.on(profile, "Wear") then profile.Worn else {}
 end
 
 function Intro.from(key: string): number

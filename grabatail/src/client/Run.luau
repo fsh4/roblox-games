@@ -219,11 +219,12 @@ local function walk(on: boolean)
 	end
 end
 
+local GRIP = "<p>Grip</p> = your <g>stamina</g>"
 local WORDS: { [string]: { Touch: string, Pad: string, Keys: string, Time: number } } = {
 	Aim = { Touch = "<y>Tap</y> when the glove is on <g>green</g>!", Pad = "Press <y>A</y> when the glove is on <g>green</g>!", Keys = "<y>Click</y> when the glove is on <g>green</g>!", Time = 9 },
 	Steer = { Touch = "<y>Slide your thumb</y> to steer", Pad = "Steer with the <y>left stick</y>", Keys = "Steer with <y>A</y> and <y>D</y>", Time = 3.5 },
 	Leap = { Touch = "<y>Tap</y> to leap to the next <g>tail</g>!", Pad = "Press <y>A</y> to leap to the next <g>tail</g>!", Keys = "Press <y>Space</y> to leap to the next <g>tail</g>!", Time = 9 },
-	Grip = { Touch = "This is your <p>grip</p>. Leap before it runs out!", Pad = "This is your <p>grip</p>. Leap before it runs out!", Keys = "This is your <p>grip</p>. Leap before it runs out!", Time = 3.4 },
+	Grip = { Touch = GRIP, Pad = GRIP, Keys = GRIP, Time = 2.8 },
 	Fall = { Touch = "<y>Tap</y> to grab a <g>tail</g>!", Pad = "Press <y>A</y> to grab a <g>tail</g>!", Keys = "Press <y>Space</y> to grab a <g>tail</g>!", Time = 6 },
 	Low = { Touch = "Grip is low! <y>Tap</y> to swap <g>tails</g>", Pad = "Grip is low! Press <y>A</y> to swap <g>tails</g>", Keys = "Grip is low! Press <y>Space</y> to swap <g>tails</g>", Time = 2.4 },
 	Back = { Touch = "You're back! Hold on to the <g>tail</g>", Pad = "You're back! Hold on to the <g>tail</g>", Keys = "You're back! Hold on to the <g>tail</g>", Time = 2 },
@@ -231,7 +232,7 @@ local WORDS: { [string]: { Touch: string, Pad: string, Keys: string, Time: numbe
 }
 
 local QUIET = 2
-local READ = 3.2
+local READ, SLOW = 2.6, 0.35
 local covered = false
 
 local function hint(kind: string)
@@ -786,7 +787,11 @@ local function step(dt: number)
 			Guard.run("Event", handle, self, event)
 		end
 	end
-	read += if lesson == 4 then dt else 0
+	if lesson == 4 and read < READ then
+		local still = self.Phase == "Drag"
+		read += if still then dt else 0
+		want = if still and read < READ then SLOW else 1
+	end
 	Keep.step(self, Store.Profile.Runs, dt, Hud.under(), self.Luck.First == true and lesson > 0 and (lesson < 4 or read < READ))
 	if Keep.On and not covered then
 		Hud.hint("", 0)
@@ -837,7 +842,7 @@ local function step(dt: number)
 		falls += 1
 		want = 1
 	end
-	if lesson == 4 and not Keep.On and self.Phase == "Drag" and self.Top - self.Start > Config.Home.Metres + 5 then
+	if lesson == 4 and read >= READ and not Keep.On and self.Phase == "Drag" and self.Top - self.Start > Config.Home.Metres + 5 then
 		lesson = 5
 		hint("Home")
 	end

@@ -10,6 +10,7 @@ local p = World.join(1, "Farx")
 World.run(0.6)
 local profile = World.server("Data").get(p)
 profile.Coins, profile.Runs, profile.Best, profile.Trained, profile.Slots = 480000, 9, 34000, 9000, 4
+profile.Rebirths = 1
 for index, name in { "Pig", "Cow", "Duck", "Peacock", "Lion", "Zebra", "Tiger", "Crocodile", "Penguin", "PolarBear", "TRex", "Unicorn", "RedPanda", "Reindeer", "Rhino", "ArcticFox", "Giraffe", "Goat", "Sheep", "Gorilla", "Moose", "Raptor", "Dragon", "Mammoth" } do
 	profile.Tails[name] = ({ 1, 3, 5, 9 })[index % 4 + 1]
 	if index <= 9 then
