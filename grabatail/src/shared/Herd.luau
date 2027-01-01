@@ -10,8 +10,8 @@ local Herd = {}
 export type Entry = { Name: string, Weight: number, Rank: number }
 export type Luck = { Boost: number, Gold: string?, First: boolean?, Shut: { [string]: boolean }?, Ease: number?, Stampede: boolean?, Wild: number?, Treat: number?, Guest: string?, Meteor: number? }
 
-local HARD = 0.1
-local CAPS = { 0, 0.3, 0.18, 0.14, 0.1, 0.075, 0.05, 0.035, 0.025, 0.025, 0.015 }
+local CAPS = Mutate.Caps
+local FABLE = 0.12
 local BEFORE, AFTER, SECRET, OWN, GUEST, SERPENT = 0.22, 0.05, 1 / 1500, 2.6, 1 / 90, 1 / 900
 local PLAIN, DOZE, DREAM = 5, 3, 4
 local GUESTS = { Reindeer = "Snow" } :: { [string]: string }
@@ -124,11 +124,12 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 	elseif k <= PLAIN then
 		return name, 1
 	end
+	roll = Mutate.best(roll, luck.Boost, Mutate.Rich)
 	local own = Worlds.List[world].Own
 	if not own then
-		if rare < SECRET * luck.Boost then
+		if rare < math.min(SECRET * luck.Boost, FABLE) then
 			name = "Unicorn"
-		elseif world == Worlds.Index.Myth and rare < (SECRET + SERPENT) * luck.Boost then
+		elseif world == Worlds.Index.Myth and rare < math.min((SECRET + SERPENT) * luck.Boost, FABLE * 2) then
 			name = "WorldSerpent"
 		elseif 1 - rare < GUEST * math.min(luck.Boost, 2) then
 			name = Herd.guest(luck.Guest, world) or name
@@ -138,22 +139,16 @@ function Herd.pick(seed: number, k: number, world: number, luck: Luck): (string,
 	local edge = 0
 	for step = #Animals.Ladder, 2, -1 do
 		local index = Animals.Ladder[step]
-		local odds = Animals.Variants[index].Odds * (if own then HARD else luck.Boost * Mutate.rate(world, step))
-		if own then
-			edge += odds
-			if roll < edge then
-				variant = index
-				break
+		local odds = Animals.Variants[index].Odds * luck.Boost * Mutate.road(world, step)
+		if not own then
+			if index == 2 and luck.Gold == name then
+				odds *= 5
 			end
-			continue
+			if Stampede.lucky(luck.Wild) then
+				odds *= 3
+			end
+			odds *= Stampede.heat(luck.Wild, index)
 		end
-		if index == 2 and luck.Gold == name then
-			odds *= 5
-		end
-		if Stampede.lucky(luck.Wild) then
-			odds *= 3
-		end
-		odds *= Stampede.heat(luck.Wild, index)
 		if Worlds.List[world].Lucky then
 			odds *= 2
 		end

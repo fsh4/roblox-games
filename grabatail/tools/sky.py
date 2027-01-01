@@ -23,6 +23,59 @@ WORLDS = dict(
 )
 
 
+def bath(up, size=1024, n=12):
+    """a bathroom wall: straight glossy tiles, pink low and aqua high, with a bank of foam on the floor line"""
+    v, u = np.mgrid[0:size, 0:size]
+    u, v = (u + .5) / size * 2 - 1, 1 - (v + .5) / size * 2
+    high = 2 - np.maximum(np.abs(u), np.abs(v)) if up else v
+    xs, cs = (-1, 0, .22, .55, 1, 2), [rgb(c) for c in ("ffb4dc", "ffc6e6", "ffa9da", "c9b0ff", "86d3ff", "5cc0f7")]
+    img = np.stack([np.interp(high, xs, [c[k] for c in cs]) for k in range(3)], -1)
+    a, b = (u + 1) / 2 * n, (v + 1) / 2 * n
+    i, j, fa, fb = np.floor(a).astype(int), np.floor(b).astype(int), a % 1, b % 1
+    tone = np.random.RandomState(8).uniform(-1, 1, (n + 1, n + 1))[np.clip(i, 0, n), np.clip(j, 0, n)]
+    img = img + tone[..., None] * 7
+    edge = np.minimum(np.minimum(fa, 1 - fa), np.minimum(fb, 1 - fb))
+    img[(fb < .16) | (fa > .9)] -= 14
+    shine = (fb > .62) & (fb < .84) & (fa > .14) & (fa < .3) | (fb > .7) & (fb < .84) & (fa >= .3) & (fa < .46)
+    img[shine] = img[shine] * .45 + 255 * .55
+    img[edge < .045] = img[edge < .045] * .3 + rgb("fff4fc") * .7
+    if not up:
+        r = np.random.RandomState(12)
+        q = 2 / 96
+        qu, qv = np.floor(u / q) * q + q / 2, np.floor(v / q) * q + q / 2
+        for tone, lift, k in (("e3cdf6", .09, 15), ("f3e6ff", .05, 17), ("ffffff", 0, 19)):
+            for x in range(k):
+                cx, cy, rr = -1 + (x + r.uniform(.2, .8)) * 2 / k, r.uniform(-.05, .02) + lift, r.uniform(.07, .13)
+                for w in (-2, 0, 2):
+                    img[(qu - cx - w) ** 2 + (qv - cy) ** 2 < rr ** 2] = rgb(tone)
+            img[qv < lift - .02] = rgb(tone)
+    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))
+
+
+def soap():
+    """one soap bubble: clear middle, coloured rim, two highlights"""
+    n = 512
+    y, x = np.mgrid[0:n, 0:n]
+    x, y = (x + .5) / n * 2 - 1, 1 - (y + .5) / n * 2
+    r, t = np.sqrt(x * x + y * y), np.arctan2(y, x)
+    rim = np.clip((r - .55) / .37, 0, 1) ** 2.2
+    tones = np.stack([rgb(c) for c in ("ff9ad8", "c9a4ff", "7fe0ff", "b8ffd9", "fff0a4", "ff9ad8")])
+    k = (t / (2 * math.pi) + .5 + r * .16) % 1 * 5
+    f = np.floor(k).astype(int)
+    img = tones[f] * (1 - (k - f))[..., None] + tones[np.minimum(f + 1, 5)] * (k - f)[..., None]
+    a = .1 + rim * .72
+    edge = r > .86
+    img[edge] = img[edge] * .35 + 255 * .65
+    a = np.where(edge, .95, a)
+    for (cx, cy, w, h, turn) in ((-.42, .46, .25, .11, .78), (-.62, .16, .07, .07, 0), (.44, -.5, .16, .05, .78)):
+        c, s = math.cos(turn), math.sin(turn)
+        p, q = (x - cx) * c + (y - cy) * s, -(x - cx) * s + (y - cy) * c
+        m = (p / w) ** 2 + (q / h) ** 2 < 1
+        img[m], a = 255, np.where(m, .96, a)
+    a = np.where(r > .93, 0, a)
+    return Image.fromarray(np.dstack([np.clip(img, 0, 255), a * 255]).astype(np.uint8), "RGBA").resize((256, 256), Image.LANCZOS)
+
+
 def rgb(h):
     return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
 
@@ -131,6 +184,10 @@ if __name__ == "__main__":
         Image.new("RGB", (32, 32), tuple(int(v) for v in rgb(spec["sky"][0][1]))).save(f"{OUT}/Sky{name}Dn.png")
         if spec.get("sun"):
             face(name, spec, 1024, False, True).quantize(128, dither=0).save(f"{OUT}/Sky{name}Sun.png", optimize=True)
+    if not sys.argv[1:] or "Bath" in sys.argv[1:]:
+        bath(False).quantize(160, dither=0).save(f"{OUT}/SkyBath.png", optimize=True)
+        bath(True, 512).save(f"{OUT}/SkyBathUp.png", optimize=True)
+        soap().save(f"{OUT}/Soap.png")
     if sys.argv[1:]:
         raise SystemExit
     water().save(f"{OUT}/Flow.png")

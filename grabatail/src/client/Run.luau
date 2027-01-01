@@ -49,6 +49,7 @@ local Spray = require(script.Parent.Spray)
 local Wilds = require(script.Parent.Wilds)
 local Bandit = require(script.Parent.Bandit)
 local Conga = require(script.Parent.Conga)
+local Bottles = require(script.Parent.Bottles)
 local Curios = require(script.Parent.Curios)
 local Rebirth = require(Shared.Rebirth)
 local Rifts = require(script.Parent.Rifts)
@@ -182,6 +183,7 @@ local function release()
 	table.clear(rung)
 	Wilds.clear()
 	Curios.clear()
+	Bottles.clear()
 	Rifts.clear()
 	Bandit.clear()
 	Hide.clear()
@@ -661,6 +663,7 @@ local function finish()
 	end
 	ended = true
 	Curios.clear()
+	Bottles.clear()
 	local self = sim :: Sim.Sim
 	local keys = {}
 	for _, cargo in self.Cart do
@@ -847,6 +850,7 @@ local function step(dt: number)
 	local far = math.max(sight.Magnitude, 1)
 	local made = 0
 	Guard.run("Curios", Curios.step, self, r, herd, dt)
+	Guard.run("Bottles", Bottles.step, self, r, dt)
 	Guard.run("Conga", Conga.step, self, herd, dt)
 	Guard.run("Unlocks", Unlocks.step, self, r)
 	for _, mount in self.Herd do
@@ -1413,6 +1417,7 @@ function Run.start()
 			old:free()
 		end
 	end
+	Bottles.start()
 	Curios.start(function()
 		return if Run.State == "Run" and not ended then sim else nil, getRoad(), herd
 	end)

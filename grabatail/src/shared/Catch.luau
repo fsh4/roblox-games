@@ -19,7 +19,7 @@ Catch.Sizes = {
 	{ Name = "Titanic", Pay = 50, Odds = 1 / 1500, Scale = 3.1, Color = "b06bff" },
 }
 Catch.Caps = { 0, 0.6, 0.35, 0.28, 0.2, 0.15, 0.1, 0.07, 0.05, 0.05, 0.03 }
-local HARD = 0.15
+local HARD, RICH = 0.15, 600
 local ALL = { 1, 2, 3, 4, 5 }
 
 function Catch.luck(c: Count): number
@@ -34,7 +34,7 @@ end
 
 local function roll(rng: Random, skins: boolean, luck: number, world: number, hot: number?): number
 	local order = if skins then Animals.Ladder else ALL
-	local dice, edge = rng:NextNumber(), 0
+	local dice, edge = Mutate.best(rng:NextNumber(), luck, RICH), 0
 	for step = #order, 2, -1 do
 		edge += Catch.share(skins, step, luck * (if skins then Stampede.heat(hot, order[step]) else 1), world)
 		if dice < edge then
@@ -51,11 +51,12 @@ end
 
 function Catch.chances(skins: boolean, luck: number, world: number): { number }
 	local order = if skins then Animals.Ladder else ALL
-	local out, left = {}, 1
+	local out, left, tries = {}, 1, Mutate.tries(luck, RICH)
+	local rest = 1
 	for step = #order, 2, -1 do
-		local share = math.min(Catch.share(skins, step, luck, world), left)
-		out[step] = share
-		left -= share
+		rest = math.max(rest - Catch.share(skins, step, luck, world), 0)
+		out[step] = left - rest ^ tries
+		left = rest ^ tries
 	end
 	out[1] = left
 	return out

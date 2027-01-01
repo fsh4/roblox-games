@@ -15,7 +15,7 @@ local goal: { [string]: number } = {
 	Cube = -19, Reel = -27, Grow = -17.5, Sneak = -21.5, Hoof = -23, Sleigh = -21, Gale = -22, IceCrack = -18, IceBreak = -17, Boomer = -15.5, Trumpet = -16, Avalanche = -18.5, Hunt = -16.5, TigerRoar = -15.5, Slash = -17,
 	Geyser = -18.5, Plunge = -16.5, Zap1 = -20, Zap2 = -20, Zap3 = -20, Goo = -21, Gong = -19, Suck = -20, Glory = -18, Whalesong = -16.5, Whip = -20,
 	AirMeadow = -30, AirCity = -33, AirSavanna = -32, AirJungle = -30, AirReef = -30, AirSnow = -30, AirDino = -34, AirMoon = -35, AirMyth = -30, AirRift = -33, Shard = -21, Tink = -20, Swish = -19, Primal = -16.5, Chimes = -24,
-	Rumble = -25, Comet = -20.5, Rainfall = -28, Vortex = -31, Hum = -34,
+	Rumble = -25, Comet = -20.5, Rainfall = -28, Suds = -33, Duck = -25, Vortex = -31, Hum = -34,
 	Gallop = -24, Slide = -31.5, Wind = -26,
 }
 local cache: { [string]: number } = {}

@@ -31,15 +31,17 @@ Stampede.Kinds = {
 	{ Name = "Yin Yang", Line = "10x Yin Yang pets", Color = "f4f1ff", Icon = "YinYang", Lane = "Sky", Rate = 12, Long = 180 },
 	{ Name = "Gym Party", Line = "Train together: 2x Grip!", Color = "ffb02e", Icon = "EvPower", Lane = "Lobby", Rate = 26, Long = 180 },
 	{ Name = "Slumber Party", Line = "Rare pets asleep on the road", Color = "8fb4ff", Icon = "EvSlumber", Lane = "Road", Rate = 30, Long = 90 },
+	{ Name = "Bubble Bath", Line = "5x Candy pets, 5x potions", Color = "ff9ad5", Icon = "EvBath", Lane = "Sky", Rate = 40, Long = 180 },
 } :: { Kind }
 Stampede.Escape, Stampede.Jar, Stampede.Meteor, Stampede.Tug, Stampede.Conga = 8, 9, 4, 10, 11
 Stampede.Race, Stampede.Heist, Stampede.Duo, Stampede.Power, Stampede.Slumber = 12, 13, 14, 15, 16
+Stampede.Bath = 17
 
 local LUCKY = { [1] = true, [PARTY] = true }
 local COINS = { [2] = true, [PARTY] = true }
 local GIANT = { [3] = true, [PARTY] = true }
-Stampede.Look = { [6] = 9, [7] = 11, [14] = 10 } :: { [number]: number }
-Stampede.Heat = { [6] = 5, [7] = 5, [14] = 10 } :: { [number]: number }
+Stampede.Look = { [6] = 9, [7] = 11, [14] = 10, [17] = 5 } :: { [number]: number }
+Stampede.Heat = { [6] = 5, [7] = 5, [14] = 10, [17] = 5 } :: { [number]: number }
 
 local text: string?
 local calls: { Call } = {}

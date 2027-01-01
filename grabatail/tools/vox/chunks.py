@@ -177,7 +177,7 @@ def chunk(biome, kind, seed):
     h = np.where(A < 24, 0, np.maximum(h, 0))
     water = None
     road = A < 21
-    up = rise(kind, D)
+    up = np.where(np.minimum(D, LEN - D) < 3, 0, rise(kind, D))
     ease = np.clip(1 - (A - 24) / 40, 0, 1)
     h = h + up * np.where(A < 24, 1, ease)
     pond = np.zeros(X.shape, bool)

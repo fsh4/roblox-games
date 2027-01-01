@@ -85,4 +85,10 @@ Moods[16] = {
 	Air = { Image = "Star", Rate = 16, Life = { 3, 4.4 }, Speed = 3, Size = { 0.7, 0.2 }, Fall = Vector3.new(0, -0.8, 0), Colors = { "fff4c0", "b8c8ff" }, Glow = 0.8, Spin = 60, Spread = 60 },
 }
 
+Moods[17] = {
+	Mix = 0.94, Faces = faces("SkyBath"), Light = light("8d84a0", "a8a4c6", 1.12, 0.05), Fog = fog("f7c9ec", "bfe6ff", 0.17), Grade = grade("fff4fb", 0.1),
+	Air = { Image = "Soap", Rate = 20, Life = { 3.4, 5 }, Speed = 4, Size = { 0.8, 2.2 }, Fall = Vector3.new(0, 1.4, 0), Colors = { "ffffff", "fff0fb" }, Glow = 0.2, Spin = 20, Spread = 70, Rise = true },
+	Loop = "Suds",
+}
+
 return Moods

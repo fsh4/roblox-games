@@ -26,7 +26,7 @@ sheet("Gear2", 4, { "GloveOven", "GloveDiver", "GlovePuppet", "GloveRobot", "Glo
 sheet("More", 4, { "", "", "", "", "", "", "Tag", "Crate", "Friends", "", "Flag", "", "", "", "", "Spark" })
 sheet("Extra", 4, { "PowerMagnet", "PowerPurse", "PowerHelmet", "PowerBalloon", "LuckyChest", "Trolley", "GoldCrate", "Shoe", "Dice", "Dumbbell", "Bell", "Globe", "Rush", "Show", "StarGold", "PullUp" })
 sheet("Event", 4, { "EvLucky", "EvGold", "EvGiant", "EvParty", "EvMeteor", "EvHole", "EvStorm", "Sleep", "Cursor", "Upgrade", "Toxic", "Shocked", "YinYang", "BarnIn", "BarnOut", "Medal" })
-sheet("Wild", 4, { "EvEscape", "EvJar", "EvTug", "EvConga", "EvRace", "EvGiantNap", "EvPower", "EvSlumber", "LowOn", "LowOff" })
+sheet("Wild", 4, { "EvEscape", "EvJar", "EvTug", "EvConga", "EvRace", "EvGiantNap", "EvPower", "EvSlumber", "LowOn", "LowOff", "EvBath" })
 sheet("Lab", 4, { "PotionMutation", "PotionLucky", "PotionUltra", "PotionCosmic", "Cauldron", "Games", "GameHop", "GameStack" })
 sheet("Gloss", 4, { "Shop", "Book", "Paw", "Gift", "Cog", "Trophy", "Crown", "Clover", "Cash", "Swap", "SoundOn", "MusicOn", "Bolt", "Target", "Stats", "Rocket" })
 sheet("Gloss2", 4, { "Check", "Cross", "Hand", "Leap", "Coin", "SoundOff", "MusicOff", "Barn", "Road", "Lock", "Up", "Fence", "Home", "Tails", "Grip", "Bull" })

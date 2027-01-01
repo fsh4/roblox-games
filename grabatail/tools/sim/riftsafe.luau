@@ -63,7 +63,7 @@ local rng = require("./engine").Random.new(5)
 local calls = 0
 for _ = 1, 20000 do
 	calls += 1
-	local name, variant = Rift.call(rng, rng:NextNumber() * 1e6, Rift.From + 5000, calls)
+	local name, variant = Rift.call(rng, rng:NextNumber() * 1e6, Rift.From + 5000, calls, 1)
 	seen[name] = (seen[name] or 0) + 1
 	if name == Rift.Pet then
 		calls = 0
@@ -73,7 +73,7 @@ end
 check("stag about one in forty", stag / 20000 > 0.02 and stag / 20000 < 0.045, stag / 20000)
 local shallow = 0
 for _ = 1, 4000 do
-	shallow += if Rift.call(rng, 5, Rift.From + 100, 3) == Rift.Pet then 1 else 0
+	shallow += if Rift.call(rng, 5, Rift.From + 100, 3, 1) == Rift.Pet then 1 else 0
 end
 check("no stag near the entrance", shallow == 0, shallow)
 Suite.finish()

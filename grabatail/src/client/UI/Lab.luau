@@ -75,7 +75,7 @@ go = Kit.button(body, { W = 424, H = 104, Paint = "Lime", Text = "", TextSize = 
 		return
 	elseif Rules.count(Store.Profile, picked) == 0 then
 		Audio.play("No")
-		Toast.say("Bring animals home safe to find potions", true)
+		Toast.say("Look for potion bubbles on the road", true)
 	elseif not item then
 		Audio.play("No")
 		Toast.say("Pick a pet", true)

@@ -487,6 +487,21 @@ return {
 		},
 	},
 	Props = {
+		FoamB = {
+			size = Vector3.new(8.5, 3.5, 4.5),
+			centre = Vector3.new(0.25, 1.75, 0.25),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		FoamA = {
+			size = Vector3.new(9.5, 5, 7),
+			centre = Vector3.new(-0.25, 2.5, -0.5),
+			pivot = Vector3.new(0, 0, 0),
+		},
+		SkyDuck = {
+			size = Vector3.new(58, 52, 60),
+			centre = Vector3.new(1, 14, 2),
+			pivot = Vector3.new(0, 0, 0),
+		},
 		PotionFlask = {
 			size = Vector3.new(3.92, 5.6, 3.92),
 			centre = Vector3.new(0, 2.8, 0),

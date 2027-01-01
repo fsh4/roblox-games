@@ -31,12 +31,13 @@ local Lights = require(script.Parent.Skies.Lights)
 local Moods = require(script.Parent.Skies.Moods)
 local Shower = require(script.Parent.Skies.Shower)
 local Store = require(script.Parent.Store)
+local Suds = require(script.Parent.Skies.Suds)
 
 type Place = { Lobby: boolean, Road: Road.Road?, S: number, V: number, Zone: string? }
 
-local LOOPS = { "Hum", "Rainfall", "Vortex" }
+local LOOPS = { "Hum", "Rainfall", "Vortex", "Suds" }
 local METEOR, STORM, HOLE, POWER = 4, 6, 7, 15
-local FIRST = { 14, HOLE, STORM, 5, METEOR, 16, 11, 3, 2, 1 }
+local FIRST = { 14, Stampede.Bath, HOLE, STORM, 5, METEOR, 16, 11, 3, 2, 1 }
 local FLASH, SHEET, RUMBLE = 0.26, 0.1, 520
 local Weather = { Kind = 0 }
 local me = Players.LocalPlayer
@@ -368,6 +369,7 @@ local function step(dt: number)
 	local sucking = live and Weather.Kind == HOLE
 	Hole.step(dt, sucking, eye.Position, way)
 	Idols.step(dt, if live then Weather.Kind else 0, eye.Position, way)
+	Suds.step(dt, live and Weather.Kind == Stampede.Bath, eye, if place then place.Road else nil, if place then place.S else 0)
 	Shower.step(dt, eye.Position)
 	Bolts.step(dt)
 	for index = #late, 1, -1 do

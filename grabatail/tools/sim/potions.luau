@@ -23,16 +23,14 @@ for index = 2, #Rules.List do
 		check("a higher potion is never worse", Rules.chance(Rules.List[index], variant) >= Rules.chance(Rules.List[index - 1], variant) - 1e-9, index .. " " .. variant)
 	end
 end
-local dice, found, kinds = Random and Random.new(5) or nil, 0, {}
-for index = 1, 200000 do
-	local kind = Rules.drop(90, (index * 0.61803398875) % 1, (index * 0.41421356237) % 1)
-	if kind then
-		found += 1
-		kinds[kind.Key] = (kinds[kind.Key] or 0) + 1
-	end
+local kinds, sum = {}, 0
+for index = 1, 100000 do
+	local kind = Rules.find((index * 0.61803398875) % 1)
+	kinds[kind.Key] = (kinds[kind.Key] or 0) + 1
+	sum += Rules.gap((index * 0.41421356237) % 1)
 end
-print(string.format("a 90 s ride drops one in %.1f rides; mutation %d lucky %d ultra %d cosmic %d of %d", 200000 / found, kinds.Mutation or 0, kinds.Lucky or 0, kinds.Ultra or 0, kinds.Cosmic or 0, found))
-check("nobody can stretch a ride for potions", Rules.drop(1e9, Rules.Long / Rules.Every + 1e-6, 0) == nil)
+print(string.format("one bottle every %.0f m; mutation %d lucky %d ultra %d cosmic %d of 100000", sum / 100000, kinds.Mutation or 0, kinds.Lucky or 0, kinds.Ultra or 0, kinds.Cosmic or 0))
+check("bottles come about every 24 km", math.abs(sum / 100000 - Rules.Gap) < 300, sum / 100000)
 
 local function set(rebirths, bag)
 	pa.Rebirths, pa.Potions, pa.Runs, pa.Open = rebirths, bag, 50, true
@@ -42,6 +40,82 @@ local function set(rebirths, bag)
 end
 local function same()
 	return #pa.Pets == 2 and pa.Pets[1].Variant == 1 and pa.Pets[1].Id == 1 and pa.Pets[2].Variant == 1
+end
+
+do
+	local Runs = World.server("Runs")
+	local function bag()
+		local count = 0
+		for _, amount in pa.Potions do
+			count += amount
+		end
+		return count
+	end
+	local function ride()
+		la.Flask, la.Bottle = nil, nil
+		World.run(3)
+		act(a, "Start", 1)
+		World.run(1)
+		return Runs.Live[a]
+	end
+	local function home(run, meters)
+		run.Top = run.Start + meters
+		Suite.send(a, "End", run.Top, 0, "Fall")
+		World.run(1)
+		act(a, "Home")
+		World.run(2)
+	end
+	set(9, {})
+	local run = ride()
+	check("no bottle before rebirth 10", run ~= nil and la.Flask == nil)
+	home(run, 100)
+	set(10, {})
+	act(a, "Sip", true)
+	check("no bottle without a ride", bag() == 0)
+	run = ride()
+	local first = la.Flask and la.Flask[1]
+	check("the ride knows its bottle", first ~= nil and first >= run.Start + Rules.First, first)
+	act(a, "Sip", true)
+	check("a far bottle cannot be taken", bag() == 0 and la.Bottle == nil)
+	for _, bad in { 1, "true", {}, 0 / 0 } do
+		run.S = first
+		World.run(0.6)
+		run.S = first
+		act(a, "Sip", bad)
+	end
+	check("broken sips do nothing", bag() == 0)
+	home(run, 0)
+	run = ride()
+	check("a new ride moves no bottle closer", math.abs((la.Flask[1] - run.Start) - (first - run.Start)) < 60, la.Flask[1])
+	run.S = la.Flask[1]
+	run.Top = run.S
+	for _ = 1, 12 do
+		Suite.send(a, "Sip", true)
+	end
+	World.run(0.5)
+	check("a storm of sips gives one bottle", bag() == 1 and la.Bottle ~= nil, bag())
+	check("the next one is far away", la.Flask[1] - run.S >= Rules.gap(0) - 1, la.Flask[1] - run.S)
+	run.S = la.Flask[1] + Rules.Near + 40
+	World.run(1)
+	run.S = la.Flask[1] + Rules.Near + 40
+	act(a, "Sip", true)
+	check("a bottle left behind is gone", bag() == 1, bag())
+	check("a missed one comes again soon", la.Flask[1] - run.S <= Rules.Miss, la.Flask[1] - run.S)
+	local before = la.Flask[1]
+	run.Over = true
+	run.S = before
+	act(a, "Sip", true)
+	check("nothing after the ride is over", bag() == 1)
+	run.Over = nil
+	home(run, 0)
+	local space = World.game:GetService("Workspace")
+	local now = space:GetServerTimeNow()
+	space:SetAttribute("EventCalls", string.format("0,0,9999999999,0,1|17,0,%.2f,%d,0", now + 900, math.floor(now)))
+	run = ride()
+	check("the bath brings bottles nearer", run ~= nil and la.Flask[1] - run.Start >= Rules.First and la.Flask[1] - run.Start < 1000, la.Flask[1])
+	home(run, 0)
+	space:SetAttribute("EventCalls", nil)
+	World.run(3)
 end
 
 set(9, { Cosmic = 5, Mutation = 9 })

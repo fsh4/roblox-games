@@ -100,6 +100,7 @@ function Water.start(parent: Instance)
 	local fall = Data.Hub.fall
 	falling(fall, parent)
 	stream(fall, parent)
+	Water.step(0)
 end
 
 function Water.step(dt: number)

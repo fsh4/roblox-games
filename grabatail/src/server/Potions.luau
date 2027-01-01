@@ -5,9 +5,9 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
 local Catch = require(Shared.Catch)
-local Config = require(Shared.Config)
 local Intro = require(Shared.Intro)
 local Rules = require(Shared.Potions)
+local Stampede = require(Shared.Stampede)
 local Worlds = require(Shared.Worlds)
 local Data = require(script.Parent.Data)
 local Eggs = require(script.Parent.Eggs)
@@ -21,6 +21,8 @@ local Track = require(script.Parent.Track)
 local Potions = {}
 local COOL = 0.8
 local dice = Random.new()
+type Bottle = { S: number, Mark: number, Rate: number, Left: number, Key: string, Run: Runs.Run? }
+local bottles: { [Player]: Bottle } = setmetatable({}, { __mode = "k" }) :: any
 local acted: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 function Potions.add(profile: Data.Profile, key: string, count: number): boolean
@@ -97,16 +99,55 @@ local function brew(player: Player, key: any)
 	Track.event(player, "Brew", Rules.Place[better.Key])
 end
 
-local function drop(player: Player, profile: Data.Profile, run: Runs.Run)
-	local metres = run.Top - run.Start
-	if run.Lead or not run.Safe or metres < Rules.Least or not Intro.on(profile, "Potion") or profile.Held then
+local function lay(player: Player, bottle: Bottle, from: number)
+	local rate = if Stampede.find(Workspace:GetServerTimeNow(), Stampede.Bath) then Rules.Flood else 1
+	bottle.Mark, bottle.Rate = from, rate
+	bottle.S = from + math.max(bottle.Left / rate, Rules.First)
+	Tell.to(player, "Flask", bottle.S, bottle.Key)
+end
+
+local function fill(bottle: Bottle, left: number)
+	bottle.Left, bottle.Key = left, Rules.find(dice:NextNumber()).Key
+end
+
+local function begin(player: Player)
+	local run, profile = Runs.Live[player], Data.get(player)
+	if not run or run.Lead or not profile or profile.Held or not Intro.on(profile, "Potion") then
 		return
 	end
-	local kind = Rules.drop(math.min(os.clock() - run.At, metres / Config.Ride.Pace), dice:NextNumber(), dice:NextNumber())
-	if kind and Potions.add(profile, kind.Key, 1) then
+	local bottle = bottles[player]
+	if not bottle then
+		local fresh: Bottle = { S = 0, Mark = 0, Rate = 1, Left = 0, Key = "", Run = nil }
+		fill(fresh, Rules.Gap * dice:NextNumber())
+		bottles[player] = fresh
+		bottle = fresh
+	end
+	local mine = bottle :: Bottle
+	mine.Run = run
+	lay(player, mine, run.Start)
+end
+
+local function sip(player: Player, got: any)
+	local run, bottle, profile = Runs.Live[player], bottles[player], Data.get(player)
+	if not run or not bottle or bottle.Run ~= run or run.Over or not profile or type(got) ~= "boolean" or run.S < bottle.S - (if got then Rules.Near else 0) then
+		return
+	end
+	local key = bottle.Key
+	local late = run.S > bottle.S + Rules.Near
+	fill(bottle, if got and not late then Rules.gap(dice:NextNumber()) else Rules.Miss)
+	if got and not late and not profile.Held and Potions.add(profile, key, 1) then
 		Potions.send(player)
-		Tell.to(player, "Bottle", kind.Key)
-		Track.event(player, "Bottle", Rules.Place[kind.Key])
+		Tell.to(player, "Bottle", key)
+		Track.event(player, "Bottle", Rules.Place[key])
+	end
+	lay(player, bottle, math.max(run.S, bottle.S))
+end
+
+local function done(player: Player, _: Data.Profile, run: Runs.Run)
+	local bottle = bottles[player]
+	if bottle and bottle.Run == run then
+		bottle.Run = nil
+		bottle.Left = math.max(bottle.Left - math.max(run.Top - bottle.Mark, 0) * bottle.Rate, 0)
 	end
 end
 
@@ -124,7 +165,9 @@ function Potions.start()
 	wall()
 	Tell.on("Potion", use)
 	Tell.on("Brew", brew)
-	table.insert(Runs.Ended, drop)
+	Tell.on("Sip", sip)
+	table.insert(Runs.Began, begin)
+	table.insert(Runs.Ended, done)
 end
 
 return Potions

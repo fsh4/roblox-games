@@ -171,6 +171,22 @@ def slumber():
     return m
 
 
+def bath():
+    """a rubber duck in foam"""
+    m, p = new("i", 17, 13)
+    p.put(p.ell((1, -4, 0), (11.4, 7.4, 8)), "ffd02e", True)
+    p.put(p.ell((11, 1.4, 0), (3.4, 3.6, 3)), "ffd02e", True)
+    p.put(p.ell((-4.6, 5.6, 0), (7.2, 7, 6.6)), "ffd93f", True)
+    p.put(p.ell((-12, 4, 0), (4.4, 1.9, 3.8)), "ff8a2a", True)
+    slab(p, disc(p, -7, 7.6, 1.9), "2b2440", -9, -4)
+    slab(p, disc(p, -7.6, 8.4, .8), "ffffff", -9.6, -8)
+    p.put(p.ell((4, -3, -7), (5, 3.4, 2.4)), "f0ad14", True)
+    for x, y, r in ((-12, -10, 5), (-5, -12, 5.6), (3, -11, 5.4), (11, -10, 5.2), (-1, 12.4, 3.2), (-6, 13, 3.4)):
+        p.put(p.ell((x, y, -4 if y < 0 else 0), (r, r * .85, r)), "ffffff", True)
+        p.paint((p.ell((x + r * .3, y - r * .4, -4 if y < 0 else 0), (r, r * .6, r * 1.2)) < 0) & (np.abs(p.X - x) < r) & (p.Y < y - r * .3) & (np.abs(p.Y - y) < r), "e4d6fa", True)
+    return m
+
+
 def low(on):
     def make():
         """a phone with a bolt on its screen"""
@@ -189,5 +205,5 @@ def low(on):
     return make
 
 
-MAKE = dict(EvEscape=escape, EvJar=jar, EvTug=tug, EvConga=conga, EvRace=race, EvGiantNap=giantnap, EvPower=power, EvSlumber=slumber, LowOn=low(True), LowOff=low(False))
+MAKE = dict(EvEscape=escape, EvJar=jar, EvTug=tug, EvConga=conga, EvRace=race, EvGiantNap=giantnap, EvPower=power, EvSlumber=slumber, LowOn=low(True), LowOff=low(False), EvBath=bath)
 WILD = list(MAKE)

@@ -1,5 +1,6 @@
 --!strict
 local Animals = require(script.Parent.Animals)
+local Mutate = require(script.Parent.Mutate)
 local Worlds = require(script.Parent.Worlds)
 
 export type Phase = { Name: string, Time: number, Pet: string, Color: string, Skin: number }
@@ -38,20 +39,20 @@ function Rift.inside(s: number): boolean
 	return s >= Rift.From
 end
 
-function Rift.call(rng: Random, now: number, s: number, calls: number): (string, number)
+function Rift.call(rng: Random, now: number, s: number, calls: number, luck: number): (string, number)
 	local phase = Rift.Phases[(Rift.phase(now))]
 	local name = phase.Pet
-	if s - Rift.From >= Rift.Deep and (calls >= Rift.Sure or rng:NextNumber() < Rift.Rare) then
+	if s - Rift.From >= Rift.Deep and (calls >= Rift.Sure or rng:NextNumber() < Rift.Rare * math.sqrt(luck)) then
 		name = Rift.Pet
 	end
-	return name, Rift.look(rng:NextNumber(), phase.Skin)
+	return name, Rift.look(Mutate.best(rng:NextNumber(), luck, Mutate.Rich), phase.Skin * luck)
 end
 
 function Rift.look(dice: number, times: number): number
 	local edge = 0
 	for step = #Animals.Ladder, 2, -1 do
 		local index = Animals.Ladder[step]
-		edge += Animals.Variants[index].Odds * Rift.Skin * times
+		edge += math.min(Animals.Variants[index].Odds * Rift.Skin * times, Mutate.Caps[step])
 		if dice < edge then
 			return index
 		end

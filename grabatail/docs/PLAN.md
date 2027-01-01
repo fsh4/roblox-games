@@ -664,3 +664,13 @@ Published as place version 77 after the full suite (same known results as versio
 - The weekly board shows seven rows, the prize and last week's winner.
 - Prestige and an index set: postponed by the owner until the game has more players. A zone above Crystal Rift: not now, 2 of 44 saved players ever passed 75,000 m and 29 never reached City (3,000 m).
 - Tests: `weekly`, `champ`, `weeklook`, `labspot`.
+
+## Version 50 (place version 86)
+- Luck and spawn (`tools/sim/spawn.luau`, `lucky.luau` measure every zone for free, pass, pass + 2x, pass + 5x and admin luck). Road looks: `Mutate.road`, zone factors 2.3 to 1.7, so about 4% of road animals have a look in Meadow and 14% in Myth without any boost. In Crystal Rift it was 0.7% and ignored luck and the pass; now 5% and multiplied by luck.
+- Rift calls use the luck of the ride: looks times luck, Star Stag chance times the square root of luck (1 in 40 without a boost, as before; the sure one at 60 calls stays).
+- Very high luck hit the caps and stopped doing anything. Over 20x on the road (`Mutate.Rich`) and over 600x in a crate every doubling is one more try and the best one counts (`Mutate.tries`, 7 at most). Under these numbers the odds are the same as before. Unicorn and World Serpent are capped at 12% each.
+- Potions: no hidden roll at the end of a ride any more. From Rebirth 10 a bottle floats over the road in a soap bubble (`server/Potions` lay / sip, `client/Bottles`). The server picks the metre and the kind, about one in 24,000 m, the rest is carried to the next ride; a missed one comes again after 1,500 m. `Sip` checks the live ride, the place and pays once.
+- Event 17 Bubble Bath (`Skies/Suds`, `Idols` Bob, `Moods[17]`, `tools/vox/props14.py` P_19, `sky.py` bath and soap): 5x Candy pets, five times as many potion bubbles.
+- White blocks on the start line: with Low performance on, 76 moving pieces of the waterfall were never placed and lay at the world origin. `Water.start` places them once.
+- Tests: `bath`, `lucky`, `spawn`, new part in `potions`, `riftsafe` with luck.
+- Road seams: the hill and bridge piece (D) had no side face for 8 studs at both ends in all 11 zones, so the sky was visible through the bank. `chunks.py` keeps the rise at 0 on the joint; only the W_ meshes were uploaded again.

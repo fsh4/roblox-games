@@ -558,7 +558,7 @@ function Runs.start()
 		run.Lit, run.Rang = 0, now
 		run.Echo += 1
 		profile.Calls += 1
-		local name, variant = Rift.call(dice, workspace:GetServerTimeNow(), at, profile.Calls)
+		local name, variant = Rift.call(dice, workspace:GetServerTimeNow(), at, profile.Calls, run.Luck.Boost)
 		if name == Rift.Pet then
 			profile.Calls = 0
 		end

@@ -107,7 +107,7 @@ local function fill()
 	if own then
 		for _, info in Animals.List do
 			if info.Called then
-				ranks[info.Rarity].Text = if info.Name == Rift.Pet then percent(Rift.Rare) .. " of calls" else "Call only"
+				ranks[info.Rarity].Text = if info.Name == Rift.Pet then percent(Rift.Rare * math.sqrt(if mine then times() * (if Store.Profile.Passes.Luck then 2 else 1) else 1)) .. " of calls" else "Call only"
 			end
 		end
 	end

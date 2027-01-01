@@ -7,7 +7,8 @@ export type Kind = { Key: string, Name: string, Color: string, Icon: string, Row
 local Potions = {}
 
 Potions.Most, Potions.Need, Potions.Births = 99, 3, 10
-Potions.Every, Potions.Long, Potions.Least = 1800, 180, 400
+Potions.Gap, Potions.First, Potions.Miss = 24000, 350, 1500
+Potions.Near, Potions.Flood = 260, 5
 Potions.Reach = 21
 Potions.Site = CFrame.new(205.5, 0, 64) * CFrame.Angles(0, math.rad(90), 0)
 
@@ -73,10 +74,11 @@ function Potions.roll(kind: Kind, dice: number): number
 	return kind.Rows[1].Look
 end
 
-function Potions.drop(seconds: number, first: number, second: number): Kind?
-	if first >= math.clamp(seconds, 0, Potions.Long) / Potions.Every then
-		return nil
-	end
+function Potions.gap(dice: number): number
+	return Potions.Gap * (0.4 + 1.2 * dice)
+end
+
+function Potions.find(second: number): Kind
 	for index = #Potions.List, 2, -1 do
 		second -= Potions.List[index].Drop
 		if second < 0 then

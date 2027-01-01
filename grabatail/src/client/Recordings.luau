@@ -95,6 +95,8 @@ Recordings.Effects = {
 	Snap = { Id = 9118617328, From = 0, To = 0.7, Loud = -8.3 },
 	Rumble = { Id = 9120018411, From = 4.25, To = 15.6, Loud = -36.8 },
 	Comet = { Id = 9114428742, From = 0, To = 2.95, Loud = -13.6 },
+	Suds = { Id = 9125410132, From = 0.5, To = 25.5, Loud = -20.9 },
+	Duck = { Id = 9125994570, From = 0, To = 0.5, Loud = -15.1 },
 	Rainfall = { Id = 9112853286, From = 0.8, To = 24.8, Loud = -38.7 },
 	Vortex = { Id = 9119462099, From = 0.8, To = 16.8, Loud = -24.7 },
 	Hum = { Id = 9125602882, From = 0.2, To = 24.2, Loud = -27.2 },

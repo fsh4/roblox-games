@@ -26,7 +26,7 @@ local PACE: { [string]: Pace } = {
 	Buy = { Most = 5, Every = 0.4 }, Bar = { Most = 4, Every = 0.5 }, Wear = { Most = 6, Every = 0.25 }, WearBest = { Most = 3, Every = 1 }, Gift = { Most = 3, Every = 2 }, Rebirth = { Most = 3, Every = 2 },
 	Quest = { Most = 5, Every = 0.5 }, Album = { Most = 8, Every = 0.3 }, Learn = { Most = 8, Every = 1 }, Scene = { Most = 6, Every = 2 }, Fault = { Most = 8, Every = 10 }, Cube = { Most = 5, Every = 0.4 },
 	Train = { Most = 6, Every = 0.5 }, TradeAsk = { Most = 3, Every = 2 }, TradeYes = { Most = 3, Every = 1 }, TradePut = { Most = 10, Every = 0.2 }, TradeReady = { Most = 5, Every = 0.4 }, TradeStop = { Most = 3, Every = 1 },
-	Potion = { Most = 3, Every = 0.8 }, TradeBottle = { Most = 10, Every = 0.2 }, Brew = { Most = 3, Every = 0.8 }, Exist = { Most = 8, Every = 0.4 },
+	Potion = { Most = 3, Every = 0.8 }, TradeBottle = { Most = 10, Every = 0.2 }, Brew = { Most = 3, Every = 0.8 }, Sip = { Most = 4, Every = 0.5 }, Exist = { Most = 8, Every = 0.4 },
 }
 local jars: { [Player]: { [string]: Jar } } = {}
 
