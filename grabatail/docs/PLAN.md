@@ -717,6 +717,10 @@ Published as place version 77 after the full suite (same known results as versio
 - 8 January 2027 18:00 to 11 January 18:00 Istanbul, All plays, All Players, no targeting, lifetime budget from 16 ad credits. Read the result on 13 January.
 - Four thumbnails: Galaxy tiger "1 in 8,000" (image 86160594659575, the number is the real Galaxy rate), blue dragon 99486349106537, doodle man 109915543844352, red T-Rex 72922887497258.
 - Test campaign, approved by the owner, created 1 January 17:15 Istanbul: 1 ad credit lifetime, ends 23:59 the same day, All plays, All Players, one picture: blue dragon "YOU" 99486349106537. Campaign a4fba4aa-7c55-4de4-aedc-74ace157d311. It checks delivery and whether strangers stay; 1 credit is too little to compare pictures.
+- Result of that test: 342 impressions, 2 clicks, $0.04 spent when it ended; impressions only started to climb in its last hour.
+- Second test, approved by the owner, created 2 January 00:33 Istanbul: 2 ad credits lifetime, 2 days, ends 3 January 23:59, All plays, All Players, Galaxy tiger 90350463517275 (no text) against blue dragon 99486349106537. Campaign 66aaf36a-7071-44d8-9cd4-df49fe66dcc5.
+- New ad pictures: upload as `Image` to the owner's own account (the billing account), then pass the asset id. Group assets may need Open Use.
+- Goals: Only longer plays reaches mostly 18+ and costs more per play. Kids and Select costs more and needs several days. A game that has not qualified for Kids and Select is open to 16+ only in the first phase: check Audience Reach in Creator Hub before the big campaign.
 - Minimum budget is 0.95 per day of the schedule, lifetime budgets too.
 - Real numbers of earlier ads on this account: Caravan 14,678 impressions, 246 clicks (1.68%), $3.98. By picture: "YOU" with an animal running at the viewer 1.78%, "KM 60" 1.69%, "FASTER!" 1.51% (too close to call a winner). Grand Library pictures 0.40% to 1.00%.
 - Galaxy tiger 86160594659575 is refused by ads until it is Open Use. The new triceratops picture (1 in 25, 150, 800) has true numbers; "1 in 15K" on the chest picture matches no mutation.
