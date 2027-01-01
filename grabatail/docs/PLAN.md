@@ -722,6 +722,7 @@ Published as place version 77 after the full suite (same known results as versio
 - New ad pictures: upload as `Image` to the owner's own account (the billing account), then pass the asset id. Group assets may need Open Use.
 - Goals: Only longer plays reaches mostly 18+ and costs more per play. Kids and Select costs more and needs several days. A game that has not qualified for Kids and Select is open to 16+ only in the first phase: check Audience Reach in Creator Hub before the big campaign.
 - Confirmed by the owner's Creator Hub on 2 January: the game is open to 16+ only. Every step for under 16 is done except 100 highly engaged players (3 on 1 January 22:00). Read the number again on 4 January; its rise decides the goal of the 8 January campaign.
+- 2 January: the owner raised the second test from 2 to 4 credits, one campaign with both pictures. Roblox shows thumbnails evenly and there is no budget per picture, so on 3 January the weaker ad is paused only if the difference is clear.
 - Minimum budget is 0.95 per day of the schedule, lifetime budgets too.
 - Real numbers of earlier ads on this account: Caravan 14,678 impressions, 246 clicks (1.68%), $3.98. By picture: "YOU" with an animal running at the viewer 1.78%, "KM 60" 1.69%, "FASTER!" 1.51% (too close to call a winner). Grand Library pictures 0.40% to 1.00%.
 - Galaxy tiger 86160594659575 is refused by ads until it is Open Use. The new triceratops picture (1 in 25, 150, 800) has true numbers; "1 in 15K" on the chest picture matches no mutation.
