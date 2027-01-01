@@ -722,7 +722,7 @@ Published as place version 77 after the full suite (same known results as versio
 - Galaxy tiger 86160594659575 is refused by ads until it is Open Use. The new triceratops picture (1 in 25, 150, 800) has true numbers; "1 in 15K" on the chest picture matches no mutation.
 - Asked the Ads API on 1 January (read only): minimum $0.95 a day, Earnings goal not available yet. Its range for 3 days: 16 credits 340 to 3,700 plays, 30 credits 630 to 6,700, 50 credits 990 to 10,000. Its own suggestion is 16 a day for 5 to 10 days.
 
-## Version 56 (saved as place version 92, NOT published yet, live is still 91)
+## Version 56 (place version 92)
 - Lobby camera: first person allowed (min zoom 0.5) and max zoom 70 instead of 45. Only in the lobby: `Camera.near` runs from the lobby tick, and `Camera.hold` (ride, crate, films) always puts the minimum back to 6, frees the mouse and makes the body visible again. An open window frees the mouse through the shade button (`Modal`).
 - Worn tail sparkles stop when the camera is closer than 4 studs, so they do not cover first person.
 - Roblox menu open: "PLEASE DON'T LEAVE!" and the coins your pen earns in 4 hours (12 with the Night pass), from the same numbers as `Pens.away` (lasting perks are not counted, so it can only be too low). No pets yet: "Your next pet is waiting on the road!". `src/client/UI/Stay.luau`, client only, no remote.
