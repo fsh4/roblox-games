@@ -1,7 +1,9 @@
 --!strict
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19,6 +21,9 @@ local roll = 0
 export type Shot = { Eye: Vector3, Aim: Vector3, Fov: number, Rate: number, Roll: number? }
 
 local LOW = 0.8
+local HEAD, BACK = 0.5, 6
+local me = Players.LocalPlayer
+local close = false
 
 function Camera.over()
 	local camera = Workspace.CurrentCamera :: Camera
@@ -42,9 +47,33 @@ function Camera.shift(travel: Vector3)
 	aim += travel
 end
 
+local function bare()
+	local character = me.Character
+	for _, item in if character and not close then character:GetDescendants() else {} do
+		if item:IsA("BasePart") or item:IsA("Decal") then
+			(item :: any).LocalTransparencyModifier = 0
+		end
+	end
+end
+
+function Camera.near(on: boolean)
+	if on == close then
+		return
+	end
+	close = on
+	me.CameraMinZoomDistance = if on then HEAD else BACK
+	if on then
+		return
+	end
+	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+	bare()
+	task.delay(0.1, bare)
+end
+
 function Camera.hold()
 	local camera = Workspace.CurrentCamera :: Camera
 	camera.CameraType = Enum.CameraType.Scriptable
+	Camera.near(false)
 end
 
 function Camera.release(subject: Humanoid?)

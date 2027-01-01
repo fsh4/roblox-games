@@ -280,7 +280,7 @@ local function play(name: string, speed: number)
 	end
 end
 
-local BULK = 6
+local BULK, FACE = 6, 4
 local function slim(player: Player, model: Model?)
 	local veil = if player:GetAttribute("Running") then 1 else 0
 	for _, item in if model then model:GetChildren() else {} do
@@ -353,8 +353,9 @@ function Avatar.start()
 		for character, wear in wears do
 			local root, tail = character.PrimaryPart, wear.Tail
 			local far = if root then (root.Position - eye).Magnitude else math.huge
-			if tail and tail.Sparks and tail.Sparks.Enabled ~= (far < 70 and not Low.On) then
-				tail.Sparks.Enabled = far < 70 and not Low.On
+			local lit = far > FACE and far < 70 and not Low.On
+			if tail and tail.Sparks and tail.Sparks.Enabled ~= lit then
+				tail.Sparks.Enabled = lit
 			end
 			if root and tail and far < 140 then
 				local fast = math.clamp(root.AssemblyLinearVelocity.Magnitude / 20, 0, 1)

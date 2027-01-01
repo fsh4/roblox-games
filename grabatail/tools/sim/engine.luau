@@ -143,6 +143,7 @@ end
 
 local events = {
 	Players = { "PlayerAdded", "PlayerRemoving" },
+	GuiService = { "MenuOpened", "MenuClosed" },
 	Player = { "CharacterRemoving", "CharacterAdded" },
 	Humanoid = { "Died", "HealthChanged" },
 	RunService = { "Heartbeat", "PreSimulation", "PreRender", "RenderStepped", "Stepped" },

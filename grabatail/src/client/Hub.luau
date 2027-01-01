@@ -787,6 +787,7 @@ function Hub.start()
 			Guard.run("Zones", watch)
 			Guard.run("Choose", choose)
 			Pen.next(Store.coins())
+			Camera.near(Run.State == "Hub" and not (Run.Held and Run.Held()) and not Crate.busy() and not me:GetAttribute("PetThrow") and not me:GetAttribute("JarThrow") and (Workspace.CurrentCamera :: Camera).CameraType == Enum.CameraType.Custom)
 			if Run.State == "Hub" and not PetRace.On then
 				Run.music()
 			end

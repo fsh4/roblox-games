@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
 local Config = require(Shared.Config)
+local Rarity = require(Shared.Rarity)
 local Util = require(Shared.Util)
 local Assets = require(script.Parent.Parent.Assets)
 local Cards = require(script.Parent.Cards)
@@ -66,7 +67,7 @@ Kit.row(row, 34, true, Enum.HorizontalAlignment.Center)
 local rank = Kit.text(row, { Text = "", Size = 58, Box = UDim2.new(0, 0, 1, 0) })
 rank.AutomaticSize = Enum.AutomaticSize.X
 rank.LayoutOrder = 1
-local _, rate = Cards.chip(row, "Cash", "", Theme.Cash, 58, 2)
+local _, rate = Cards.chip(row, "Coin", "", Theme.Cash, 58, 2)
 local wentChip, went = Cards.chip(row, "Barn", "", Theme.Soft, 58, 3)
 local wentIcon = wentChip:FindFirstChild("Icon") :: ImageLabel
 box.Visible = false
@@ -216,6 +217,7 @@ function Reveal.show(pet: Catch.Pet, how: string)
 	name.Text = title
 	name.TextSize = if #title > 24 then 68 else 90
 	Cards.dye(name, pet)
+	rank.Visible = pet.Variant == 1 or info ~= Rarity.List[1]
 	rank.Text = info.Name
 	rank.TextColor3 = Util.hex(info.Top)
 	rate.Text = Cards.rate(Catch.income(pet))

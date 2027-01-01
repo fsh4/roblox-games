@@ -24,7 +24,7 @@
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "$properties": {
-        "CameraMaxZoomDistance": 45,
+        "CameraMaxZoomDistance": 70,
         "CameraMinZoomDistance": 6,
         "CharacterWalkSpeed": 22,
         "CharacterJumpHeight": 8,

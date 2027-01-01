@@ -43,6 +43,7 @@ Toast.start()
 Menu.start()
 Hub.start()
 Camera.guard()
+require(folder.UI.Stay).start()
 Preload.start()
 
 Result.Again = function(world)

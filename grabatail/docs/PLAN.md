@@ -721,3 +721,12 @@ Published as place version 77 after the full suite (same known results as versio
 - Real numbers of earlier ads on this account: Caravan 14,678 impressions, 246 clicks (1.68%), $3.98. By picture: "YOU" with an animal running at the viewer 1.78%, "KM 60" 1.69%, "FASTER!" 1.51% (too close to call a winner). Grand Library pictures 0.40% to 1.00%.
 - Galaxy tiger 86160594659575 is refused by ads until it is Open Use. The new triceratops picture (1 in 25, 150, 800) has true numbers; "1 in 15K" on the chest picture matches no mutation.
 - Asked the Ads API on 1 January (read only): minimum $0.95 a day, Earnings goal not available yet. Its range for 3 days: 16 credits 340 to 3,700 plays, 30 credits 630 to 6,700, 50 credits 990 to 10,000. Its own suggestion is 16 a day for 5 to 10 days.
+
+## Version 56 (saved as place version 92, NOT published yet, live is still 91)
+- Lobby camera: first person allowed (min zoom 0.5) and max zoom 70 instead of 45. Only in the lobby: `Camera.near` runs from the lobby tick, and `Camera.hold` (ride, crate, films) always puts the minimum back to 6, frees the mouse and makes the body visible again. An open window frees the mouse through the shade button (`Modal`).
+- Worn tail sparkles stop when the camera is closer than 4 studs, so they do not cover first person.
+- Roblox menu open: "PLEASE DON'T LEAVE!" and the coins your pen earns in 4 hours (12 with the Night pass), from the same numbers as `Pens.away` (lasting perks are not counted, so it can only be too low). No pets yet: "Your next pet is waiting on the road!". `src/client/UI/Stay.luau`, client only, no remote.
+- Catch screen: a mutated Common pet no longer says "Common" under "1 in 740"; income has the coin icon.
+- Why reviewers are cold (data 18 Dec to 1 Jan, 54 joins): 47 of 52 testers are 16+, PC loses 6 of 21 in the first ride and 4 more before the second, 26 and 27 Dec were the worst days, better since 29 Dec. Small numbers, can include the team.
+- Not built from the playtest: speed lines and shake (owner rule).
+- Test: `tools/sim/stay.luau` (PC and phone). Untested: how Roblox's own menu covers the text, real first person on devices.
