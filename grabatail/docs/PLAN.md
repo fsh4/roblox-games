@@ -716,4 +716,8 @@ Published as place version 77 after the full suite (same known results as versio
 ## Ad plan (not started, the owner decides)
 - 8 January 2027 18:00 to 11 January 18:00 Istanbul, All plays, All Players, no targeting, lifetime budget from 16 ad credits. Read the result on 13 January.
 - Four thumbnails: Galaxy tiger "1 in 8,000" (image 86160594659575, the number is the real Galaxy rate), blue dragon 99486349106537, doodle man 109915543844352, red T-Rex 72922887497258.
+- Test campaign, approved by the owner, created 1 January 17:15 Istanbul: 1 ad credit lifetime, ends 23:59 the same day, All plays, All Players, one picture: blue dragon "YOU" 99486349106537. Campaign a4fba4aa-7c55-4de4-aedc-74ace157d311. It checks delivery and whether strangers stay; 1 credit is too little to compare pictures.
+- Minimum budget is 0.95 per day of the schedule, lifetime budgets too.
+- Real numbers of earlier ads on this account: Caravan 14,678 impressions, 246 clicks (1.68%), $3.98. By picture: "YOU" with an animal running at the viewer 1.78%, "KM 60" 1.69%, "FASTER!" 1.51% (too close to call a winner). Grand Library pictures 0.40% to 1.00%.
+- Galaxy tiger 86160594659575 is refused by ads until it is Open Use. The new triceratops picture (1 in 25, 150, 800) has true numbers; "1 in 15K" on the chest picture matches no mutation.
 - Asked the Ads API on 1 January (read only): minimum $0.95 a day, Earnings goal not available yet. Its range for 3 days: 16 credits 340 to 3,700 plays, 30 credits 630 to 6,700, 50 credits 990 to 10,000. Its own suggestion is 16 a day for 5 to 10 days.
