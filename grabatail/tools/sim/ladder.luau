@@ -7,7 +7,7 @@ local function check(name: string, ok: boolean)
 		print("FAIL " .. name)
 	end
 end
-for count = 0, 6 do
+for count = 0, 7 do
 	local step = Rebirth.step(count)
 	local best = Worlds.List[step.World].From
 	local world, need = Rebirth.opens(count, best)

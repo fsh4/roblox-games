@@ -1,6 +1,6 @@
-# Storybook (parked zone, not in the game)
+# Storybook (live since place version 89, 2027-01-01)
 
-Zone 12, after the Crystal Rift. Designed, modelled, coded and tested on a copy of version 52 (commit `3ec449b`). The live game holds none of it. It goes in only when the owner says so.
+Zone 12, after the Crystal Rift. Designed, modelled, coded and tested on a copy of version 52, then installed with `add.sh`. Do not run `add.sh` again: the zone is in `src`. Kept as the design record.
 
 ## The idea
 You ride out of the world and into an open picture book. The road is paper on blue cloth, the hills are stacked books, the trees are quills and paper windmills, lamps and pencils stand where other zones have rocks.

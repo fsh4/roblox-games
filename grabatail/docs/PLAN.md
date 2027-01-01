@@ -698,3 +698,6 @@ Published as place version 77 after the full suite (same known results as versio
 - Seen, not changed: in Myth a bit more than half of the road animals come from older zones, so the middle animal pays 4.0K against 7.7K on The Moon; the average is still x2.2.
 - Loading screen: the logo waited fully transparent for `IsLoaded`. A picture that is never drawn may never report it, so the logo stayed away. It is now visible from the first frame, pops when the download is confirmed (or after 2 s), is asked for up to four times, and the name of the game stands there as text if the picture does not come. `LOGO_FAIL=1 lune run tools/sim/cover.luau` shows that case.
 - A pet that an old server does not know waits in `Profile.Odd` and comes back on a new server, so old servers may run on.
+- Rebirth 8 now asks for the Crystal Rift (75 km) instead of Myth Temple; rebirths 7 to 8 follow the same rule as the others: each opens the zone right after the one it asks for. Coins unchanged (1T). `ladder.luau` checks it up to 8. In 4 simulated lives Storybook opens after 8.7 to 10.1 hours of play.
+- Voice chat support switched on for the experience (setting, not code). Only players Roblox allows can talk.
+- Published as place version 89 on 2027-01-01, store text updated. Full suite (known leftovers only), 24 of 24 cloud checks, 16 of 16 pictures approved.
