@@ -5,6 +5,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Animals = require(Shared.Animals)
+local Config = require(Shared.Config)
 local Rules = require(Shared.Heist)
 local Intro = require(Shared.Intro)
 local Util = require(Shared.Util)
@@ -140,6 +141,17 @@ local function carry(folder: Folder)
 	end
 end
 
+local function sneak(on: boolean)
+	local human = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+	if me:GetAttribute("Sneak") ~= on then
+		me:SetAttribute("Sneak", on)
+	end
+	local from, to = if on then Config.Walk else Config.Sneak, if on then Config.Sneak else Config.Walk
+	if human and human.WalkSpeed == from then
+		human.WalkSpeed = to
+	end
+end
+
 local function body(): BasePart?
 	return me.Character and me.Character.PrimaryPart
 end
@@ -206,6 +218,9 @@ function Heist.step(dt: number)
 	end
 	local item = show
 	if not item then
+		if me:GetAttribute("Sneak") then
+			sneak(false)
+		end
 		return
 	end
 	clock += dt
@@ -227,6 +242,7 @@ function Heist.step(dt: number)
 	invite(item)
 	local part = body()
 	local inside = part ~= nil and not part.Anchored and won() < Rules.Most and Intro.on(Store.Profile, "Shop") and part.CFrame.Position.Z > Rules.Line - 12 and math.abs(part.CFrame.Position.X) < Rules.Half + 4 and part.CFrame.Position.Z < Rules.Giant + 12
+	sneak(inside)
 	item.Title.Visible, item.Line.Visible = not inside, not inside
 	item.Line.Text = "Sneak in, grab an egg"
 	HeistBar.show(if inside then state else nil, won(), me:GetAttribute("HeistEgg") == true)

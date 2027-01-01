@@ -424,7 +424,7 @@ function server.Say(player, text): any
 	if not ok or type(clean) ~= "string" then
 		return nil
 	end
-	Tell.all("Say", clean)
+	Tell.all("Say", clean, player.UserId, player.DisplayName)
 	return "said " .. clean
 end
 

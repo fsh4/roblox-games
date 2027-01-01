@@ -49,6 +49,12 @@ Pen.List = yards
 local turn = 0
 local stage: Vector3?
 
+local function puff(name: string, at: Vector3, count: number, color: string?, way: Vector3?)
+	if not Low.On then
+		Fx.burst(name, at, count, color, way)
+	end
+end
+
 local function wall(yard: Yard, size: Vector3, at: Vector3, floor: boolean?)
 	local part = Instance.new("Part")
 	part.Anchored = true
@@ -473,8 +479,8 @@ local function move(yard: Yard, guest: Guest, friend: Vector3?, dt: number)
 		if k >= 1 then
 			guest.Fall = nil
 			guest.Hop = 0.42
-			Fx.burst("Dust", guest.At + Vector3.new(0, 0.6, 0), 9, "ffe7bd")
-			Fx.burst("Star", guest.At + Vector3.new(0, beast.High * 0.6, 0), 10, "ffe36b")
+			puff("Dust", guest.At + Vector3.new(0, 0.6, 0), 9, "ffe7bd")
+			puff("Star", guest.At + Vector3.new(0, beast.High * 0.6, 0), 10, "ffe36b")
 			Audio.at("Land", guest.At, 90, 1.1, 0.5)
 		end
 	end
@@ -542,22 +548,22 @@ function Pen.pat(x: number, y: number): boolean
 	if guest.Act == "Nap" then
 		guest.Act, guest.Rest, guest.Span = "Shake", LENGTH.Shake, LENGTH.Shake
 		beast:face("Mad")
-		Fx.burst("Steam", top, 7)
+		puff("Steam", top, 7)
 		pitch = 0.86
 	elseif pats % 5 == 0 then
 		guest.Act, guest.Rest, guest.Span = "Shake", LENGTH.Shake, LENGTH.Shake
-		Fx.burst("Steam", (beast.Core * CFrame.new(0, 0.5, -beast.Long * 0.5)).Position, 9, nil, CFrame.Angles(0, guest.Yaw, 0).LookVector)
+		puff("Steam", (beast.Core * CFrame.new(0, 0.5, -beast.Long * 0.5)).Position, 9, nil, CFrame.Angles(0, guest.Yaw, 0).LookVector)
 		pitch = 1.35
 	elseif pats % 3 == 0 then
 		guest.Act, guest.Rest, guest.Span = "Play", LENGTH.Play, LENGTH.Play
-		Fx.burst("Star", top, 9, "ffe36b")
+		puff("Star", top, 9, "ffe36b")
 	else
 		guest.Act, guest.Rest, guest.Hop = "Look", 1.6, 0.42
 		guest.Yaw += math.clamp(bend(guest.Yaw, math.atan2(-eye.X, -eye.Z)), -0.9, 0.9)
 	end
 	if beast.Mood ~= "Mad" then
 		beast:face("Idle")
-		Fx.burst("Heart", top, 5)
+		puff("Heart", top, 5)
 	end
 	beast:roar()
 	Audio.call(beast.Name, top, 90, loud, pitch)
@@ -597,9 +603,9 @@ function Pen.step(dt: number)
 				local guest = list[math.random(#list)]
 				local top = guest.At + Vector3.new(0, guest.Beast.Tall + 1, 0)
 				if guest.Act == "Nap" then
-					Fx.burst("Sleep", top, 1)
+					puff("Sleep", top, 1)
 				else
-					Fx.burst("Coin", top, 3)
+					puff("Coin", top, 3)
 				end
 			end
 		end

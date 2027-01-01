@@ -581,7 +581,10 @@ end
 
 local FLAT = Vector3.new(1, 0, 1)
 local size, lift = 5, 0
-local OVER, RISE, ROOM = 62, 24, 4
+local RISE = 24
+local function reach(tall: number): number
+	return math.min(62 + tall * 4, 82 + math.max(tall - 18, 0) * 2)
+end
 local function lead(dt: number): (Vector3, Vector3, number)
 	local self = sim :: Sim.Sim
 	local r = getRoad()
@@ -599,7 +602,7 @@ local function lead(dt: number): (Vector3, Vector3, number)
 	local need = 0
 	if mount then
 		local head = r:point(ahead + math.max(mount.Front, 0), u, tall + 1)
-		local seen = r:point(ahead + OVER + tall * ROOM, u, 0)
+		local seen = r:point(ahead + reach(tall), u, 0)
 		local back = (head - eye) * FLAT
 		need = head.Y + (head.Y - seen.Y) * back.Magnitude / math.max(((seen - head) * FLAT).Magnitude, 1) - eye.Y
 	end
@@ -1258,7 +1261,7 @@ local function settle()
 	if not humanoid or (Run.Held and Run.Held()) or me:GetAttribute("PetThrow") or me:GetAttribute("JarThrow") or me:GetAttribute("Tugging") or me:GetAttribute("Racing") then
 		return
 	end
-	if humanoid.WalkSpeed < Config.Walk then
+	if humanoid.WalkSpeed < Config.Walk and not me:GetAttribute("Sneak") then
 		walk(true)
 	end
 	local root = (character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?

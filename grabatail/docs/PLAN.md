@@ -682,3 +682,11 @@ Published as place version 77 after the full suite (same known results as versio
 - Saves of 42 players: most stop after 1 to 4 rides at 600 to 2,500 m and never saw City. `Config.Ease` (less drain in the first zone, rides 1 to 7, before Rebirth 1) is lower. `tools/sim/city.luau` weak player: City seen by ride 4 was 33%, now 87%. `life.luau` shows no change for the later game.
 - Index: the next slot shows how many kinds of animals are missing (8/9), later ones only a lock.
 - Tests: `unlock`, `tailfan`, `city`, new cases in `hack` and `tests`.
+
+## Version 52 (place version 88)
+- Road camera: the lift starts a little lower and reaches higher for tall animals (`Run.luau` reach, RISE 24). Angle, distance and the rider's place on the screen stay within 1 to 4% of before.
+- Low performance on: no effects on worn tails, pen pets or carried pets (`Aura`, `Avatar`, `Pen`).
+- Lobby music: six songs in turn (three new ones, checked in the cloud with `cloudears`).
+- Admin broadcast is a small bar at the top with the sender's avatar head, the name and one or two lines (`UI/Speech`). The server filters the text and sends the id of the sender, the client never picks it.
+- Walk speed in the lobby is 25 (was 21.5). The heist keeps 21.5 (`Config.Sneak`) and escaped pets run faster by the same share, so the events play as before.
+- Tests: `calmpets`, new cases in `extras`, `panels`, `camera`.

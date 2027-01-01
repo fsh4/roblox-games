@@ -4,7 +4,6 @@ local Players = game:GetService("Players")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Catch = require(Shared.Catch)
-local Audio = require(script.Parent.Parent.Sound)
 local Chat = require(script.Parent.Parent.Chat)
 local Net = require(script.Parent.Parent.Net)
 local Store = require(script.Parent.Parent.Store)
@@ -12,6 +11,7 @@ local Banner = require(script.Parent.Banner)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
 local Reveal = require(script.Parent.Reveal)
+local Speech = require(script.Parent.Speech)
 local Theme = require(script.Parent.Theme)
 
 local Toast = {}
@@ -123,32 +123,9 @@ function Toast.world(name: string, pet: Catch.Pet)
 	end
 end
 
-local speech = Kit.group("Speech", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, -300), 1100, 170, "Hud", Kit.Top)
-speech.ZIndex = 41
-local sheet = Kit.card(speech, Theme.White, 24, 6, { Size = UDim2.fromScale(1, 1) })
-Kit.fade(sheet, Theme.Paint.Yellow.Top, Theme.Paint.Yellow.Face)
-Kit.round(Kit.studs(sheet, 40, 0.76, 1), 24)
-Kit.icon(speech, "Crown", 170, UDim2.fromOffset(20, 74), nil, 6).Rotation = -12
-local said = Kit.text(speech, { Text = "", Size = 52, Wrap = true, At = UDim2.fromOffset(112, 14), Box = UDim2.new(1, -140, 1, -28), Z = 6 })
-local spoke = 0
-
-function Toast.speak(text: string)
-	spoke += 1
-	local mine = spoke
-	said.Text = text
-	said.TextSize = if #text > 90 then 38 elseif #text > 50 then 46 else 56
-	Audio.play("Bell")
-	Kit.tween(speech, 0.35, { Position = UDim2.new(0.5, 0, 0, if Kit.Phone then 60 else 128) }, Enum.EasingStyle.Back)
-	task.delay(7, function()
-		if spoke == mine then
-			Kit.tween(speech, 0.22, { Position = UDim2.new(0.5, 0, 0, -300) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		end
-	end)
-end
-
 function Toast.start()
 	Chat.start()
-	Net.on("Say", Toast.speak)
+	Speech.start()
 	Net.on("Toast", Toast.say)
 	Net.on("News", Toast.news)
 	Net.on("World", Toast.world)

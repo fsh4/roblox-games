@@ -7,7 +7,7 @@ for _, name in string.split(process.args[2] or "", ",") do
 	shots[name] = true
 end
 local size = tonumber(process.args[3]) or 1
-World.load("build/game.rbxl", if phone then { 844, 390 } else { 1280, 720 }, phone)
+World.load(process.env.RBXL or "build/game.rbxl", if phone then { 844, 390 } else { 1280, 720 }, phone)
 World.boot()
 World.run(0.3)
 local p = World.join(1, "Farx")
@@ -26,7 +26,11 @@ end)
 World.run(2)
 local sim = Run.now()
 local bad = {}
+local part, parts = tonumber(process.args[4]) or 1, tonumber(process.args[5]) or 1
 for index, info in Animals.List do
+	if index % parts ~= part % parts then
+		continue
+	end
 	if process.args[2] and next(shots) and not shots[info.Name] and process.args[2] ~= "" then
 		continue
 	end
@@ -45,6 +49,7 @@ for index, info in Animals.List do
 	World.run(1.8, 30, function()
 		sim.Grip, sim.Buck, sim.BuckWait, sim.Boost = sim.Max, 0, 5, 0
 		mount.Age, mount.Mad = 0, false
+		sim.Y, sim.VY = 0, 0
 		return true
 	end)
 	if sim.Mount ~= mount then

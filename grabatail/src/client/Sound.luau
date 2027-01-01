@@ -312,8 +312,9 @@ end
 
 type Track = { Sound: Sound, Volume: number, Next: number, From: number, Fresh: boolean }
 local decks: { [string]: { Track } } = {}
-local on: { [string]: number } = {}
+local on: { [string]: number } = { Fair = math.random(#Recordings.Songs.Fair) }
 local playing = ""
+local HEARD = 30
 
 local function spin(name: string, index: number, time: number)
 	local track = decks[name][index]
@@ -338,7 +339,7 @@ local function lift(name: string, time: number)
 	task.delay(time + 0.1, function()
 		if playing ~= name then
 			track.Sound.Playing = false
-			if name ~= "Fair" then
+			if name ~= "Fair" or track.Sound.TimePosition - track.From > HEARD then
 				track.Fresh = true
 				on[name] = track.Next
 			end
@@ -385,6 +386,10 @@ function Audio.songs(name: string): { Sound }
 		table.insert(list, track.Sound)
 	end
 	return list
+end
+
+function Audio.first(name: string): { Sound }
+	return { Audio.songs(name)[on[name] or 1] }
 end
 
 function Audio.song(name: string, time: number?)

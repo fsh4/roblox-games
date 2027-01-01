@@ -98,7 +98,7 @@ local function grab(player: Player, id: any)
 	if not serial or id ~= serial or not thief or thief.Egg or not root or (won[player] or 0) >= Rules.Most or not Rules.near(root.CFrame.Position) then
 		return
 	end
-	local need = (Rules.Nest - Rules.Reach - Rules.Line) / (Config.Walk * SLACK)
+	local need = (Rules.Nest - Rules.Reach - Rules.Line) / (Config.Sneak * SLACK)
 	if os.clock() - thief.In < need or thief.Far > Rules.Line + 6 then
 		drop(player)
 		home(player)
@@ -119,7 +119,7 @@ local function watch(player: Player, id: number)
 	local thief = thieves[player]
 	local clock = os.clock()
 	if not Rules.inside(at) then
-		local fair = thief ~= nil and (at - (thief.Last or at)).Magnitude <= (clock - thief.At) * Config.Walk * SLACK + LEAP
+		local fair = thief ~= nil and (at - (thief.Last or at)).Magnitude <= (clock - thief.At) * Config.Sneak * SLACK + LEAP
 		if thief and thief.Egg and fair and at.Z < Rules.Line and at.Z > Rules.Line - 14 and math.abs(at.X) <= Rules.Half + 8 then
 			drop(player)
 			won[player] = (won[player] or 0) + 1
@@ -136,7 +136,7 @@ local function watch(player: Player, id: number)
 	end
 	local me = thief :: Thief
 	local last = me.Last or at
-	if (at - last).Magnitude > (clock - me.At) * Config.Walk * SLACK + LEAP then
+	if (at - last).Magnitude > (clock - me.At) * Config.Sneak * SLACK + LEAP then
 		drop(player)
 		home(player)
 		return

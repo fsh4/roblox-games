@@ -12,6 +12,7 @@ local Assets = require(script.Parent.Assets)
 local Fx = require(script.Parent.Fx)
 local Rigs = require(Shared.Data.AnimalRigs) :: { [string]: any }
 local Guard = require(script.Parent.Guard)
+local Low = require(script.Parent.Low)
 local Models = require(script.Parent.Models)
 local Pose = require(script.Parent.Pose)
 local Shade = require(script.Parent.Shade)
@@ -352,8 +353,8 @@ function Avatar.start()
 		for character, wear in wears do
 			local root, tail = character.PrimaryPart, wear.Tail
 			local far = if root then (root.Position - eye).Magnitude else math.huge
-			if tail and tail.Sparks and tail.Sparks.Enabled ~= (far < 70) then
-				tail.Sparks.Enabled = far < 70
+			if tail and tail.Sparks and tail.Sparks.Enabled ~= (far < 70 and not Low.On) then
+				tail.Sparks.Enabled = far < 70 and not Low.On
 			end
 			if root and tail and far < 140 then
 				local fast = math.clamp(root.AssemblyLinearVelocity.Magnitude / 20, 0, 1)

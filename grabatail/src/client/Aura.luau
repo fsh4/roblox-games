@@ -495,7 +495,7 @@ local function sort(dt: number)
 	local phone = Input.Kind == "Touch"
 	local full, some = if phone then 4 else 8, if phone then 8 else 18
 	if Low.On then
-		full, some = 1, 4
+		full, some = 0, 0
 	end
 	local count = 0
 	for _, item in live do
@@ -537,7 +537,7 @@ local BLOCKS: { [number]: { string } } = {
 
 function Aura.burst(variant: number, at: Vector3, floor: number, scale: number?)
 	local colors = BLOCKS[variant]
-	if not colors then
+	if not colors or Low.On then
 		return
 	end
 	local big = scale or 1
