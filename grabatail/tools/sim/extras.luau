@@ -300,4 +300,11 @@ check("600K sees a dino", sifted(600000, "TRex", 1, 1, 900) == 1)
 local Might = Suite.shared("Grip")
 check("a strong player heals in full", Might.might(6000, 1000) == 1 and Might.might(1500, 1000) < 0.5 and Might.might(500, 1000) < 0.12, Might.might(1500, 1000))
 
+local List = Suite.shared("Worlds").List
+for index, world in List do
+	local need = Might.need(world.From)
+	check("enough grip drains as before in " .. world.Name, Might.strain(need, world.From + 5) == 1 and Might.strain(need * 9, world.From + 5) == 1)
+	check("too little grip drains faster in " .. world.Name, if index < 3 then Might.strain(need / 2, world.From + 5) == 1 else Might.strain(need / 2, world.From + 5) > 2.5 and Might.strain(0, world.From + 5) == 4)
+end
+
 Suite.finish()

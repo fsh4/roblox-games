@@ -281,7 +281,7 @@ local function choose()
 		local weak = index > 1 and Store.Profile.Max < Grip.need(Worlds.List[index].From)
 		if weak and os.clock() - told > 30 then
 			told = os.clock()
-			Toast.say("Train first! " .. Worlds.List[index].Show .. " needs a stronger grip")
+			Toast.say("Weak grip! It runs out fast here until you have " .. Util.short(Grip.need(Worlds.List[index].From)), true)
 		end
 		Menu.ask(if weak then "Hard! Grab" else "Grab!", if weak then "Orange" else "Lime", "Hand", function()
 			Run.begin(index)

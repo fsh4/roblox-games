@@ -707,3 +707,7 @@ Published as place version 77 after the full suite (same known results as versio
 - Grip text: `%.4g` turns into `1.305e+04` from 10000 up. `Util.brief` writes short numbers everywhere that format was used (Index, Hud, Reel, Odds, Raise), and the total reads as `x131 Grip` from x10 up. Display only: `profile.Tails` is written in `Runs` after a checked catch and in `Admin`, nowhere else. `tools/sim/richindex.luau` opens the Index with every tail in every look.
 - The five Storybook films were rebuilt from scratch, see `docs/ideas/storybook/README.md`. Flying bricks in them go away from the camera (`s.Gentle`).
 - Published as place version 90 on 2027-01-01. Full suite (known leftovers only), 24 of 24 cloud checks, 23 of 23 pictures approved.
+
+## Version 55
+- Entering a zone with too little grip: still allowed from a quarter of the zone's need, but the grip now drains faster, `(need / grip) ^ 1.5`, at most four times (`Grip.strain`, `Config.Power.Strict, Steep, Worst`). From the zone's need upward nothing changes. Meadow and City are left out, new players live there. Half the needed grip goes 300 to 500 m now instead of 390 to 600, a quarter 215 to 330 instead of 330 to 530 (`tools/sim/weakgate.luau`; the launch itself carries about 200 m). Two lives of 8 hours are the same as before.
+- "1 in N" stays the chance inside the zone where the animal was caught, so equal numbers from two zones are not equal animals: a later zone pays more.
