@@ -218,6 +218,25 @@ function Director.panel(s: any, name: string, spot: Vector3?, size: number, clea
 	Cosmos.show(panel, CFrame.lookAt(at, eye) * CFrame.Angles(0, 0, spin or 0), size, clear, if color then Util.hex(color) else nil)
 end
 
+function Director.card(s: any, key: string, image: string, at: CFrame, size: number, clear: number, color: string?)
+	local panel = panels[key]
+	if not panel then
+		panel = Cosmos.panel(image, Enum.NormalId.Front)
+		panels[key] = panel
+	end
+	Cosmos.show(panel, if size > 0.2 then s.At * at else nil, math.max(size, 0.2), clear, if color then Util.hex(color) else nil)
+end
+
+function Director.face(s: any, spot: Vector3, roll: number?): CFrame
+	return CFrame.lookAt(spot, s.At:PointToObjectSpace((Workspace.CurrentCamera :: Camera).CFrame.Position)) * CFrame.Angles(0, 0, roll or 0)
+end
+
+function Director.fold()
+	for _, panel in panels do
+		Cosmos.show(panel, nil, 1, 1)
+	end
+end
+
 function Director.rider(s: any, root: CFrame, pose: Pose.Pose, hold: boolean)
 	local character = s.Character
 	if character and character.Parent then
@@ -445,9 +464,7 @@ function Director.strike()
 	Flair.hide()
 	Glow.clear()
 	Reveal.lines(0)
-	for _, panel in panels do
-		Cosmos.show(panel, nil, 1, 1)
-	end
+	Director.fold()
 	for _, row in used do
 		Models.give(row.Name, row.Part)
 	end

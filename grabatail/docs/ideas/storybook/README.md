@@ -39,7 +39,17 @@ Rule from now on: every new zone ships with 9 to 12 creatures.
 | The Unwritten | Eternal | blank paper that colours itself |
 
 ## Scenes
-Each one uses a trick no older scene has: Moon Jester is a chain of match cuts on one circle, Clockoo is a clock face that fills the screen, strikes twelve and opens like two doors, Lamp Moth is a shadow play on a wall that falls over, Oddle is a flat drawing at eight frames a second that gets erased twice, The Unwritten is a pop-up book seen from the desk. Code: `src/client/Scenes/Tales.luau`.
+Rebuilt in version 54, the first set was too plain. Each film has its own opening of four to five seconds (`Scenes/Tales.luau` on top of `Scenes/Fable.luau`), then the shared reveal of the rare pets: line of light, dark shape with eyes, burst, landing, and an act of its own (`Scenes/TaleActs.luau`).
+
+| Pet | The picture to remember | Act |
+|---|---|---|
+| Moon Jester | its shape on a giant moon, five coloured moons thrown into fireworks | juggles moons |
+| Clockoo | falling through golden gears into a clock that strikes twelve, stops and cracks | the hours light up, cuckoo call |
+| Lamp Moth | four lamps in the dark, little moths join, two huge wings open and blow the lamps out | two wing beats, dust and light |
+| Oddle | a giant pencil draws doodles and a rainbow spiral that swallows the page | stamps out doodles under a crayon rainbow |
+| The Unwritten | a giant book opens, pages spiral, an ink shape rises and turns to colour | wings open into a fan of colour |
+
+The studded pictures (dial, gear, page, wings, ink, pencil, doodles) are painted by `tools/vox/filmart.py`.
 
 ## Adding it
 1. `SP=<work folder> RBX_KEY_FILE=<key file> bash docs/ideas/storybook/add.sh` applies `storybook.patch`, builds the models, copies the index pictures from `images/` (11 creatures in 11 looks, page 7), uploads models and pictures, packs them and builds the place.
@@ -51,6 +61,5 @@ If the game changed a lot in between, conflicts are most likely in `src/shared/D
 The index pictures expect the eleven creatures right after number 96 in `Animals.List`. If animals were added before them, run `tools/sim/cards.luau` and `tools/vox/icons.py animals` again.
 
 ## Not known before it runs in Roblox
-- The Unwritten's blank look before its colours arrive: the picture tool here cannot show it.
 - Frame rate on a weak phone.
 - How loud the new music feels next to the other zones on a real speaker.

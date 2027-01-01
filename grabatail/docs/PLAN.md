@@ -701,3 +701,8 @@ Published as place version 77 after the full suite (same known results as versio
 - Rebirth 8 now asks for the Crystal Rift (75 km) instead of Myth Temple; rebirths 7 to 8 follow the same rule as the others: each opens the zone right after the one it asks for. Coins unchanged (1T). `ladder.luau` checks it up to 8. In 4 simulated lives Storybook opens after 8.7 to 10.1 hours of play.
 - Voice chat support switched on for the experience (setting, not code). Only players Roblox allows can talk.
 - Published as place version 89 on 2027-01-01, store text updated. Full suite (known leftovers only), 24 of 24 cloud checks, 16 of 16 pictures approved.
+
+## Version 54
+- Storybook pictures in the index, pens and trade were shot darker than all older pages (average brightness 0.60 against 0.41 on the N page, washed out on tiles). All 121 were rendered again with the light of the older ones.
+- Grip text: `%.4g` turns into `1.305e+04` from 10000 up. `Util.brief` writes short numbers everywhere that format was used (Index, Hud, Reel, Odds, Raise), and the total reads as `x131 Grip` from x10 up. Display only: `profile.Tails` is written in `Runs` after a checked catch and in `Admin`, nowhere else. `tools/sim/richindex.luau` opens the Index with every tail in every look.
+- The five Storybook films were rebuilt from scratch, see `docs/ideas/storybook/README.md`. Flying bricks in them go away from the camera (`s.Gentle`).

@@ -25,6 +25,10 @@ function Util.short(value: number): string
 	return (if value >= 100 then string.format("%d", math.floor(value)) else (string.gsub(string.format("%.1f", math.floor(value * 10) / 10), "%.0$", ""))) .. marks[step]
 end
 
+function Util.brief(value: number, digits: number): string
+	return if value >= 10 ^ digits - 0.5 then Util.short(math.floor(value + 0.5)) else string.format("%." .. digits .. "g", value)
+end
+
 function Util.approach(value: number, goal: number, rate: number, dt: number): number
 	return goal + (value - goal) * math.exp(-rate * dt)
 end

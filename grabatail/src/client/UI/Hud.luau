@@ -422,7 +422,7 @@ local function showTail()
 		local name, variant = row[1], row[2]
 		Icons.set(newsIcon, Icons.animal(name, variant))
 		newsTop.Text = if variant > 1 then Animals.Variants[variant].Name .. "!" else "New tail!"
-		newsLine.Text = "+" .. string.format("%.4g", Animals.bonus(name, variant) / 4) .. "% grip"
+		newsLine.Text = "+" .. Util.brief(Animals.bonus(name, variant) / 4, 4) .. "% grip"
 		Kit.tween(news, 0.3, { Position = shelf(false) }, Enum.EasingStyle.Back)
 		task.wait(if #queue > 1 then 0.9 else 1.5)
 		Kit.tween(news, 0.2, { Position = shelf(true) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)

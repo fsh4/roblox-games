@@ -9,6 +9,7 @@ local D = require(script.Parent.Director)
 local Glow = require(script.Parent.Glow)
 local RiftActs = require(script.Parent.RiftActs)
 local Strokes = require(script.Parent.Strokes)
+local TaleActs = require(script.Parent.TaleActs)
 
 type Act = {
 	Shape: ((s: any, shape: any, t: number, w: number, k: number) -> Vector3?)?,
@@ -582,8 +583,10 @@ Acts.Elephant = {
 	end,
 }
 
-for name, act in RiftActs do
-	Acts[name] = act
+for _, set in { RiftActs, TaleActs } do
+	for name, act in set do
+		Acts[name] = act
+	end
 end
 
 return Acts

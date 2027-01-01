@@ -42,7 +42,7 @@ end)
 local bonus = Kit.text(foot, { Text = "", Size = 44, Color = Theme.Gold, X = Enum.TextXAlignment.Right, Box = UDim2.new(1, -172, 1, 0) })
 
 local function percent(value: number): string
-	return "+" .. string.format("%.4g", value) .. "%"
+	return "+" .. Util.brief(value, 4) .. "%"
 end
 
 local fill: () -> ()
@@ -59,7 +59,7 @@ local function dressed(profile: any)
 	local open = Grip.slots(species)
 	local power = Grip.worn(profile.Tails, profile.Worn) * 100
 	Kit.text(worn, { Text = "Wearing", Size = 34, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(2, 8), Box = UDim2.fromOffset(140, 36) })
-	Kit.text(worn, { Text = "+" .. string.format("%.3g", power) .. "%", Size = 38, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(2, 46), Box = UDim2.fromOffset(140, 42), Name = "Power" })
+	Kit.text(worn, { Text = "+" .. Util.brief(power, 3) .. "%", Size = 38, Color = Theme.Gold, X = Enum.TextXAlignment.Left, At = UDim2.fromOffset(2, 46), Box = UDim2.fromOffset(140, 42), Name = "Power" })
 	local best = Grip.best(profile.Tails)
 	local better = Grip.worn(profile.Tails, best) * 100 > power + 0.001
 	for index = 1, Config.Wear do
@@ -71,7 +71,7 @@ local function dressed(profile: any)
 			local name, variant = Grip.key(key)
 			spot.BackgroundColor3 = if variant == 1 then Util.hex(Cards.rank(name).Low) else Util.hex(Animals.Variants[variant].Color)
 			Cards.animal(spot, name, variant, 52, UDim2.fromOffset(25, 27), true, 5)
-			Kit.text(spot, { Text = string.format("%.2g", Grip.power(name, variant) * 100) .. "%", Size = 25, Color = Theme.Gold, At = UDim2.new(0, -3, 1, -26), Box = UDim2.new(1, 6, 0, 24), Z = 6 })
+			Kit.text(spot, { Text = Util.brief(Grip.power(name, variant) * 100, 2) .. "%", Size = 25, Color = Theme.Gold, At = UDim2.new(0, -3, 1, -26), Box = UDim2.new(1, 6, 0, 24), Z = 6 })
 			spot.Activated:Connect(function()
 				Audio.play("Click")
 				Net.send("Wear", key)
@@ -177,7 +177,8 @@ fill = function()
 	for _, row in zones do
 		tabs.Dot(row.Key, Rules.ripe(profile.Tails, profile.Album, row.Key))
 	end
-	bonus.Text = percent(((1 + Grip.bonus(profile.Tails)) * (1 + Grip.worn(profile.Tails, Intro.worn(profile))) - 1) * 100) .. " Grip"
+	local times = (1 + Grip.bonus(profile.Tails)) * (1 + Grip.worn(profile.Tails, Intro.worn(profile)))
+	bonus.Text = (if times >= 10 then "x" .. Util.short(math.floor(times)) else percent((times - 1) * 100)) .. " Grip"
 	dressed(profile)
 	detail(profile)
 end

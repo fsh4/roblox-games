@@ -1,7 +1,9 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Rules = require(ReplicatedStorage:WaitForChild("Shared").Rebirth)
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Rules = require(Shared.Rebirth)
+local Util = require(Shared.Util)
 local Audio = require(script.Parent.Parent.Sound)
 local Kit = require(script.Parent.Kit)
 local Modal = require(script.Parent.Modal)
@@ -35,7 +37,7 @@ table.insert(Modal.Watch, function(on: boolean)
 end)
 
 local function times(value: number): string
-	return string.format("%.4gx", math.floor(value * 100 + 0.5) / 100)
+	return Util.brief(math.floor(value * 100 + 0.5) / 100, 4) .. "x"
 end
 
 function Raise.up(): boolean

@@ -115,7 +115,7 @@ local function fill()
 	end
 	toggle.Say(if mine then "My luck" else "Base luck")
 	toggle.Paint(if mine then "Lime" else "Grey")
-	foot.Text = if mine then "Your luck is x" .. string.format("%.3g", value) .. " before a ride starts" elseif blocks then "A Curiosity Block rolls one look or one size" elseif world == Story.Index then "Run through a page to call an animal" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
+	foot.Text = if mine then "Your luck is x" .. Util.brief(value, 3) .. " before a ride starts" elseif blocks then "A Curiosity Block rolls one look or one size" elseif world == Story.Index then "Run through a page to call an animal" elseif own then "Five perfect leaps call a rare animal" else "Every crate rolls one look and one size"
 	foot.Text ..= ". Numbers are rounded."
 	tip.Text = if blocks then "Blocks use the luck you see on the ride. Rarer pets add up to x2.5. The rarest looks have a top limit." else "Far zones hold rarer looks. Long rides, perfect leaps, gloves and friends add luck."
 end

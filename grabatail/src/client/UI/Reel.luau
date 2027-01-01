@@ -111,7 +111,7 @@ function Reel.spin(kind: string, animal: string, variant: number, rows: { Curio.
 	mine.Text = "Luck x" .. string.format(if luck < 10 then "%.1f" else "%.0f", luck)
 	mine.Visible = luck > 1.04
 	local charm, rank = Curio.charm(animal), Cards.rank(animal)
-	pet.Text = rank.Name .. " pet x" .. string.format("%.3g", charm)
+	pet.Text = rank.Name .. " pet x" .. Util.brief(charm, 3)
 	pet.TextColor3 = Util.hex(rank.Top)
 	pet.Visible = charm > 1
 	mark.Size = UDim2.fromOffset(TILE + 6, HIGH + 12)

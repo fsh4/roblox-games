@@ -238,7 +238,7 @@ local function hero(s: any, t: number, dt: number)
 		D.impact(s)
 		Audio.play("Boomer", 0.85, 1.2)
 		Audio.play("Glory", 1, 0.8)
-		D.chunks(s, V(0, 0.45 * r, 0), 40, r * 0.045, r * 0.7, r * 1, r * 0.3, s.Colors)
+		D.chunks(s, V(0, 0.45 * r, 0), if s.Gentle then 22 else 40, r * 0.045, r * 0.7, r * (if s.Gentle then 0.6 else 1), r * 0.3, s.Colors, s.Gentle)
 	end
 	if D.at(s, BURST + 0.7) then
 		s.Giant:rim(nil)
@@ -252,7 +252,7 @@ local function hero(s: any, t: number, dt: number)
 			local spot = s.At * V(math.sin(a) * r * 0.62, 2, math.cos(a) * r * 0.62)
 			Fx.burst(kit.Puff, spot, 7, kit.Color or s.Tone, Vector3.yAxis)
 		end
-		D.chunks(s, V(0, 3, 0.3 * r), 30, r * 0.05, r * 0.9, r * 0.9, r * 0.5, s.Colors)
+		D.chunks(s, V(0, 3, 0.3 * r), if s.Gentle then 18 else 30, r * 0.05, r * 0.9, r * (if s.Gentle then 0.5 else 0.9), r * 0.5, s.Colors, s.Gentle)
 	end
 	if u > 0 and D.tick(s, "Mote", 0.07, dt) then
 		local a = math.random() * math.pi * 2

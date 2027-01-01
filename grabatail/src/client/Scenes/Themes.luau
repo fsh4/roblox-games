@@ -199,6 +199,35 @@ local Themes: { [string]: Theme } = {
 		Light = light("a89aa8", "b8aab8", 2, 0.06), Air = air("e8a0b8", "6a4a9a", 0.02), Tone = tone("fff6ec", 0.14), Floor = "25328a", Shine = 0, Void = true,
 		Faces = { SkyboxLf = "SkyStory", SkyboxRt = "SkyStory", SkyboxBk = "SkyStory", SkyboxFt = "SkyStorySun", SkyboxUp = "SkyStoryUp", SkyboxDn = "SkyStoryDn" },
 	},
+	Circus = {
+		Light = light("8c84d0", "9c94e0", 2, 0.06), Air = air("4a3ab8", "241a6c", 0.1), Tone = tone("f4f0ff", 0.16), Floor = "241c62", Shine = 0.05,
+		Faces = { SkyboxLf = "SkyStar", SkyboxRt = "SkyStar", SkyboxBk = "SkyStar", SkyboxFt = "SkyStar", SkyboxUp = "SkyStarUp", SkyboxDn = "SkyStarDn" },
+		Tile = { Image = "Blocks", Count = 8, Color = "ff8fc6", Clear = 0.5 },
+		Weather = { Image = "Star", Rate = 40, Life = 3, Speed = 4, Size = { 1.3, 0.1 }, Fall = Vector3.new(0, -3, 0), Color = "ffe9a8", Glow = 1, Spin = 60, Spread = 180 },
+	},
+	Clockwork = {
+		Light = light("b08c98", "c49ca4", 2, 0.06), Air = air("c8702a", "5a2a4c", 0.1), Tone = tone("fff4e6", 0.14), Floor = "4a2436", Shine = 0.04,
+		Faces = { SkyboxLf = "SkyStory", SkyboxRt = "SkyStory", SkyboxBk = "SkyStory", SkyboxFt = "SkyStorySun", SkyboxUp = "SkyStoryUp", SkyboxDn = "SkyStoryDn" },
+		Tile = { Image = "Blocks", Count = 8, Color = "ffb02e", Clear = 0.35 },
+		Weather = { Image = "Glow", Rate = 40, Life = 2.6, Speed = 8, Size = { 1.2, 0.2 }, Fall = Vector3.new(0, 6, 0), Color = "ffd27a", Glow = 1, Rise = true, Spread = 80 },
+	},
+	Lantern = {
+		Light = light("8474a8", "9080b4", 1.7, 0.04), Air = air("5a3a6c", "241a48", 0.12), Tone = tone("fff4e8", 0.14), Floor = "2c2048", Shine = 0.06,
+		Faces = { SkyboxLf = "SkyNight", SkyboxRt = "SkyNight", SkyboxBk = "SkyNight", SkyboxFt = "SkyNight", SkyboxUp = "SkyNightUp", SkyboxDn = "SkyNight" },
+		Tile = { Image = "Blocks", Count = 8, Color = "ffb04a", Clear = 0.55 },
+		Weather = { Image = "Glow", Rate = 50, Life = 3, Speed = 6, Size = { 1.3, 0.2 }, Fall = Vector3.new(0, 4, 0), Color = "ffcf6a", Glow = 1, Rise = true, Spread = 120 },
+	},
+	Doodle = {
+		Light = light("9c90c8", "aca0d8", 2, 0.06), Air = air("7a4ac8", "3a2a8c", 0.08), Tone = tone("fff6fc", 0.16), Floor = "32288a", Shine = 0,
+		Faces = { SkyboxLf = "SkyStory", SkyboxRt = "SkyStory", SkyboxBk = "SkyStory", SkyboxFt = "SkyStorySun", SkyboxUp = "SkyStoryUp", SkyboxDn = "SkyStoryDn" },
+		Tile = { Image = "Blocks", Count = 8, Color = "7ad8c8", Clear = 0.45 },
+	},
+	Epilogue = {
+		Light = light("a098cc", "b0a8dc", 2.1, 0.08), Air = air("4a3aa8", "1c1a5c", 0.08), Tone = tone("fffaf0", 0.16), Floor = "241c5c", Shine = 0.06,
+		Faces = { SkyboxLf = "SkyStar", SkyboxRt = "SkyStar", SkyboxBk = "SkyStar", SkyboxFt = "SkyStar", SkyboxUp = "SkyStarUp", SkyboxDn = "SkyStarDn" },
+		Tile = { Image = "Blocks", Count = 8, Color = "ffe9a8", Clear = 0.35 },
+		Weather = { Image = "Star", Rate = 60, Life = 3, Speed = 5, Size = { 1.4, 0.1 }, Fall = Vector3.new(0, 4, 0), Color = "fff3c4", Glow = 1, Spin = 60, Rise = true, Spread = 120 },
+	},
 }
 
 return Themes
