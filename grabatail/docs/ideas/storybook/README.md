@@ -42,11 +42,13 @@ Rule from now on: every new zone ships with 9 to 12 creatures.
 Each one uses a trick no older scene has: Moon Jester is a chain of match cuts on one circle, Clockoo is a clock face that fills the screen, strikes twelve and opens like two doors, Lamp Moth is a shadow play on a wall that falls over, Oddle is a flat drawing at eight frames a second that gets erased twice, The Unwritten is a pop-up book seen from the desk. Code: `src/client/Scenes/Tales.luau`.
 
 ## Adding it
-1. `SP=<work folder> RBX_KEY_FILE=<key file> bash docs/ideas/storybook/add.sh` applies `storybook.patch`, builds the models, uploads models and sky pictures, packs them and builds the place.
+1. `SP=<work folder> RBX_KEY_FILE=<key file> bash docs/ideas/storybook/add.sh` applies `storybook.patch`, builds the models, copies the index pictures from `images/` (11 creatures in 11 looks, page 7), uploads models and pictures, packs them and builds the place.
 2. Full suite, `tools/assets_check.py fix`, save, `cloudtest.luau`, look for players, publish.
 3. Update `PLAN.md`, the game description and the vault.
 
 If the game changed a lot in between, conflicts are most likely in `src/shared/Data/World.luau` and `AnimalRigs.luau`: keep the game's side and let `addzone.py` and `addgate.py` write them again.
+
+The index pictures expect the eleven creatures right after number 96 in `Animals.List`. If animals were added before them, run `tools/sim/cards.luau` and `tools/vox/icons.py animals` again.
 
 ## Not known before it runs in Roblox
 - The Unwritten's blank look before its colours arrive: the picture tool here cannot show it.

@@ -14,6 +14,7 @@ NAMES="W_Story P_20"
 for pet in $PETS; do NAMES="$NAMES A_$pet B_$pet"; done
 for name in $NAMES; do python3 tools/vox/build.py upload "$name"; done
 for name in $NAMES; do python3 tools/pack.py "$name"; done
+cp "$HERE"/images/Animals?7.png assets/images/
 python3 tools/media.py images
 bash tools/build.sh
 echo "now: bash tools/run/all.sh, tools/assets_check.py fix, cloud.py save, cloudtest, publish"
