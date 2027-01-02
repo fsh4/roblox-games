@@ -397,7 +397,7 @@ function Gym.step(dt: number)
 	if checked > 0.25 then
 		checked = 0
 		sync()
-		Nudge.check(not Gym.On and not Gym.Hush and not me:GetAttribute("Running"))
+		Nudge.check(not Gym.On and not me:GetAttribute("Running"), Gym.Hush)
 		if Gym.On then
 			GymBar.fill()
 			Phone.offer(not Gym.Hush)

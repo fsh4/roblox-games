@@ -104,10 +104,10 @@ local function gloves(profile: any, open: boolean)
 	end)
 end
 
-function Nudge.check(open: boolean)
+function Nudge.check(open: boolean, lesson: boolean)
 	local profile = Store.Profile
 	if profile and Intro.on(profile, "Shop") and profile.Runs >= Intro.from("Shop") + 2 then
-		gloves(profile, open)
+		gloves(profile, open and not lesson)
 	end
 	if offer.Visible or not profile or not Intro.on(profile, "Train") or profile.Runs < Intro.from("Train") + 2 then
 		return
