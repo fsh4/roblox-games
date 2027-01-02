@@ -58,6 +58,28 @@ def sneak():
     return y
 
 
+def thud():
+    y = np.zeros(int(.42 * SR))
+    add(y, thump(310, 125, .3), 0, 1)
+    add(y, thump(620, 300, .09), 0, .55)
+    add(y, pluck(50, .34, .985, .35), 0, .6)
+    add(y, band(noise(.05), 700, 3200) * env(.05, .002, 2), 0, .5)
+    return fade(y, .001, .05)
+
+
+def bloom():
+    y = np.zeros(int(1.5 * SR))
+    add(y, thump(210, 640, .075), 0, .7)
+    add(y, thump(330, 95, .42), .06, 1.15)
+    add(y, band(noise(.16), 500, 5200) * env(.16, .003, 2.2), .06, .55)
+    for n, k in ((50, .4), (57, .32), (62, .34), (66, .28), (69, .22)):
+        add(y, horn(n, .8, -2, .5), .075, k)
+    for i, n in enumerate((74, 78, 81, 86, 90, 93)):
+        add(y, chime(hz(n), .7), .1 + i * .05, .3 - i * .02)
+        add(y, bell(hz(n + 12), .3, .5), .11 + i * .05, .07)
+    return fade(y, .001, .2)
+
+
 if __name__ == "__main__":
-    for name, fn in dict(Cube=cube, Reel=reel, Grow=grow, Sneak=sneak).items():
+    for name, fn in dict(Thud=thud, Bloom=bloom, Cube=cube, Reel=reel, Grow=grow, Sneak=sneak).items():
         print(name, round(save(name, fn()), 2))

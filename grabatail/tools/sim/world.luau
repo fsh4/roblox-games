@@ -9,6 +9,11 @@ local game
 local meshes = {}
 
 function World.load(path, view, touch)
+	local size = require("@lune/process").env.VIEW
+	if size and not touch then
+		local wide, high = string.match(size, "(%d+)x(%d+)")
+		view = { tonumber(wide), tonumber(high) }
+	end
 	game = roblox.deserializePlace(fs.readFile(path))
 	Engine.game = game
 	local shell = game:GetService("GuiService")

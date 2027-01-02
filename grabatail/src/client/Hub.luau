@@ -68,6 +68,7 @@ local Invite = require(script.Parent.UI.Invite)
 local PetRace = require(script.Parent.PetRace)
 local Banner = require(script.Parent.UI.Banner)
 local TailTug = require(script.Parent.TailTug)
+local Spot = require(script.Parent.UI.Spot)
 local Toast = require(script.Parent.UI.Toast)
 local Wipe = require(script.Parent.UI.Wipe)
 
@@ -410,6 +411,9 @@ local function guide(dt: number)
 			Marks.ring(CFrame.new(0, -4000, 0), false, true, dt)
 		end
 		Marks.target(target, true, true, nil, nil, dt, spot == nil)
+		if target and Guide.Step == "Grab" and Store.Profile.Runs == 0 and not Reveal.shown() then
+			Spot.aim(target)
+		end
 	else
 		Marks.hide()
 	end

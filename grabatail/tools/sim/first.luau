@@ -20,12 +20,12 @@ local function say(tag)
 	print(tag, string.format("t %.1f", Engine.Time), Run.State, "problems", World.problems())
 end
 say("hub")
-World.snapshot("hub", p1)
+World.snapshot("hub", p1, { settle = true })
 local humanoid = p1.Character:FindFirstChildOfClass("Humanoid")
 Engine.data(humanoid).goal = roblox.Vector3.new(0, 3, 38)
 World.run(3)
 say("near")
-World.snapshot("near", p1)
+World.snapshot("near", p1, { settle = true })
 if phone then
 	World.button(c1, "Tails.Ask.AskButton")
 else

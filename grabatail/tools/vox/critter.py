@@ -227,6 +227,24 @@ def lift(m, name, n):
         m.face["y"] += n
 
 
+def hams(p, x, y0, y1, z0, z1, colour, gap=1, r=2.4):
+    """two round haunches with a crease between them: the side of the animal the player looks at"""
+    p.put(rb2(p, gap, x, y0, y1, z0, z1, r), colour)
+    p.cut(rb(p, -gap, gap, y0, y1 - 2, z1 - 2, z1 + 1))
+
+
+def splash(p, y, colour, every=5, deep=3):
+    """uneven lower edge, as if it walked through a puddle"""
+    k = (np.floor(p.X + 60) * 2 + np.floor(p.Z + 60) * 3) % every
+    p.paint(p.Y < y + np.where(k < 1, deep, np.where(k < 3, deep - 2, 0)), colour)
+
+
+def spots(p, rows, colour):
+    """brick spots on the back plane: (x0, x1, y0, y1), painted on everything behind z"""
+    for x0, x1, y0, y1, z in rows:
+        p.paint(rb(p, x0, x1, y0, y1, z, 60), colour)
+
+
 def side(s, a, c):
     return (a, c) if s > 0 else (-c, -a)
 

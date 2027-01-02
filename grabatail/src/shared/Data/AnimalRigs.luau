@@ -75,32 +75,32 @@ return {
 		brick = 0.27,
 		parts = {
 			Body = {
-				size = Vector3.new(2.7, 2.43, 4.59),
-				centre = Vector3.new(0, 0.945, 0.405),
+				size = Vector3.new(3.24, 2.7, 4.86),
+				centre = Vector3.new(0, 1.08, 0.54),
 				pivot = Vector3.new(0, 1.08, 0),
 				parent = nil,
-				tris = 216,
+				tris = 450,
 			},
 			Head = {
-				size = Vector3.new(3.24, 4.32, 3.78),
-				centre = Vector3.new(0.022, 1.372, -1.102),
+				size = Vector3.new(3.24, 4.59, 3.78),
+				centre = Vector3.new(0.022, 1.507, -1.102),
 				pivot = Vector3.new(0, 2.97, -1.08),
 				parent = "Body",
-				tris = 414,
+				tris = 472,
 			},
 			WingR = {
 				size = Vector3.new(0.54, 1.62, 3.78),
 				centre = Vector3.new(0.336, -0.474, 1.146),
 				pivot = Vector3.new(1.35, 2.7, -0.54),
 				parent = "Body",
-				tris = 84,
+				tris = 104,
 			},
 			WingL = {
 				size = Vector3.new(0.54, 1.62, 3.78),
 				centre = Vector3.new(-0.336, -0.474, 1.146),
 				pivot = Vector3.new(-1.35, 2.7, -0.54),
 				parent = "Body",
-				tris = 84,
+				tris = 104,
 			},
 			LegB = {
 				size = Vector3.new(1.08, 1.08, 1.08),
@@ -146,15 +146,15 @@ return {
 		brick = 0.3,
 		parts = {
 			Body = {
-				size = Vector3.new(4.8, 3.9, 5.7),
-				centre = Vector3.new(0, 1.35, 0.45),
+				size = Vector3.new(4.8, 3.9, 6.3),
+				centre = Vector3.new(0, 1.35, 0.75),
 				pivot = Vector3.new(0, 1.8, 0),
 				parent = nil,
-				tris = 488,
+				tris = 956,
 			},
 			Head = {
 				size = Vector3.new(5.4, 4.5, 4.2),
-				centre = Vector3.new(0.022, 0.772, -1.522),
+				centre = Vector3.new(0.022, 1.372, -1.522),
 				pivot = Vector3.new(0, 3.3, -2.4),
 				parent = "Body",
 				tris = 664,
@@ -169,7 +169,7 @@ return {
 			LegB = {
 				size = Vector3.new(1.2, 2.4, 1.2),
 				centre = Vector3.new(0.044, -0.556, 0.044),
-				pivot = Vector3.new(1.2, 1.8, 2.4),
+				pivot = Vector3.new(1.5, 1.8, 2.4),
 				parent = "Body",
 				tris = 52,
 			},
@@ -182,39 +182,39 @@ return {
 			},
 			EyesOpen = {
 				size = Vector3.new(3.6, 1.2, 0.3),
-				centre = Vector3.new(0.022, 0.622, -2.5984),
+				centre = Vector3.new(0.022, 1.222, -2.5984),
 				pivot = Vector3.new(0, 3.3, -2.4),
 				parent = "Head",
 				tris = 104,
 			},
 			EyesShut = {
 				size = Vector3.new(3.6, 1.2, 0.3),
-				centre = Vector3.new(0.022, 0.622, -2.5984),
+				centre = Vector3.new(0.022, 1.222, -2.5984),
 				pivot = Vector3.new(0, 3.3, -2.4),
 				parent = "Head",
 				tris = 96,
 			},
 			EyesMad = {
 				size = Vector3.new(3.6, 1.2, 0.3),
-				centre = Vector3.new(0.022, 0.622, -2.5984),
+				centre = Vector3.new(0.022, 1.222, -2.5984),
 				pivot = Vector3.new(0, 3.3, -2.4),
 				parent = "Head",
 				tris = 104,
 			},
 		},
 		marks = {
-			TailPivot = Vector3.new(0, 3.6, 3.15),
+			TailPivot = Vector3.new(0, 3.9, 3.45),
 		},
 	},
 	Sheep = {
 		brick = 0.3,
 		parts = {
 			Body = {
-				size = Vector3.new(5.4, 4.2, 6.3),
-				centre = Vector3.new(0, 1.8, 0.75),
+				size = Vector3.new(5.4, 4.5, 7.2),
+				centre = Vector3.new(0, 1.95, 0.3),
 				pivot = Vector3.new(0, 2.1, 0),
 				parent = nil,
-				tris = 1046,
+				tris = 1342,
 			},
 			Head = {
 				size = Vector3.new(5.4, 5.1, 3.9),
@@ -274,11 +274,11 @@ return {
 		brick = 0.3,
 		parts = {
 			Body = {
-				size = Vector3.new(3, 3, 5.4),
-				centre = Vector3.new(0, 1.2, 0.3),
+				size = Vector3.new(3.6, 3.9, 6),
+				centre = Vector3.new(0, 0.75, 0.6),
 				pivot = Vector3.new(0, 2.7, 0),
 				parent = nil,
-				tris = 180,
+				tris = 810,
 			},
 			Head = {
 				size = Vector3.new(6, 7.2, 5.1),
@@ -295,9 +295,9 @@ return {
 				tris = 52,
 			},
 			LegB = {
-				size = Vector3.new(0.9, 3.3, 0.9),
+				size = Vector3.new(1.2, 3.3, 0.9),
 				centre = Vector3.new(0.044, -1.006, 0.044),
-				pivot = Vector3.new(0.75, 2.7, 2.25),
+				pivot = Vector3.new(0.9, 2.7, 2.25),
 				parent = "Body",
 				tris = 52,
 			},
@@ -338,11 +338,11 @@ return {
 		brick = 0.34,
 		parts = {
 			Body = {
-				size = Vector3.new(4.76, 5.1, 7.48),
-				centre = Vector3.new(0, 1.53, 0.68),
+				size = Vector3.new(5.44, 6.8, 9.18),
+				centre = Vector3.new(0, 2.04, 0.51),
 				pivot = Vector3.new(0, 3.06, 0),
 				parent = nil,
-				tris = 506,
+				tris = 1116,
 			},
 			Head = {
 				size = Vector3.new(7.48, 6.46, 4.76),
@@ -361,7 +361,7 @@ return {
 			LegB = {
 				size = Vector3.new(1.36, 3.74, 1.36),
 				centre = Vector3.new(0.044, -1.146, 0.044),
-				pivot = Vector3.new(1.36, 3.06, 3.4),
+				pivot = Vector3.new(1.7, 3.06, 3.4),
 				parent = "Body",
 				tris = 52,
 			},
@@ -395,7 +395,7 @@ return {
 			},
 		},
 		marks = {
-			TailPivot = Vector3.new(0, 5.78, 4.25),
+			TailPivot = Vector3.new(0, 6.46, 4.59),
 		},
 	},
 	Ostrich = {
@@ -6688,63 +6688,6 @@ return {
 		},
 		marks = {
 			TailPivot = Vector3.new(0, 10.75, 5),
-		},
-	},
-	Mystery = {
-		brick = 0.5,
-		parts = {
-			Body = {
-				size = Vector3.new(18, 20, 16.5),
-				centre = Vector3.new(0, 1, 0.75),
-				pivot = Vector3.new(0, 14.5, 0),
-				parent = nil,
-				tris = 9786,
-			},
-			Head = {
-				size = Vector3.new(12, 12, 3),
-				centre = Vector3.new(0.03, 0.03, -6.44),
-				pivot = Vector3.new(0, 14.5, 0),
-				parent = "Body",
-				tris = 1344,
-			},
-			Iris = {
-				size = Vector3.new(10, 10, 16),
-				centre = Vector3.new(0, 0, 0),
-				pivot = Vector3.new(0, 14.5, 0),
-				parent = "Head",
-				tris = 2928,
-			},
-			EyesOpen = {
-				size = Vector3.new(6, 6, 2.5),
-				centre = Vector3.new(0, 0, -7.75),
-				pivot = Vector3.new(0, 14.5, 0),
-				parent = "Head",
-				tris = 168,
-			},
-			EyesMad = {
-				size = Vector3.new(6, 6, 2.5),
-				centre = Vector3.new(0, 0, -7.75),
-				pivot = Vector3.new(0, 14.5, 0),
-				parent = "Head",
-				tris = 148,
-			},
-			EyesShut = {
-				size = Vector3.new(15, 15, 4),
-				centre = Vector3.new(0, 0, -7.5),
-				pivot = Vector3.new(0, 14.5, 0),
-				parent = "Head",
-				tris = 3588,
-			},
-			Tail = {
-				size = Vector3.new(4, 7.5, 13),
-				centre = Vector3.new(0, 1.25, 5.5),
-				pivot = Vector3.new(0, 0, 0),
-				parent = nil,
-				tris = 1150,
-			},
-		},
-		marks = {
-			TailPivot = Vector3.new(0, 14.5, 8.5),
 		},
 	},
 	Chapterjaw = {

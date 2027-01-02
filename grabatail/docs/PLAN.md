@@ -736,3 +736,12 @@ Published as place version 77 after the full suite (same known results as versio
 - Why reviewers are cold (data 18 Dec to 1 Jan, 54 joins): 47 of 52 testers are 16+, PC loses 6 of 21 in the first ride and 4 more before the second, 26 and 27 Dec were the worst days, better since 29 Dec. Small numbers, can include the team.
 - Not built from the playtest: speed lines and shake (owner rule).
 - Test: `tools/sim/stay.luau` (PC and phone). Untested: how Roblox's own menu covers the text, real first person on devices.
+
+## Version 57
+From one Discord review (played on a laptop): joining feels flat, slow motion while leaping annoys, models and UI weak, crate text small, crate sound weak, top UI tiny.
+- First-leaps slow motion is gone (`Ease.luau` removed). New players get aim help instead: `Sim` moves the leap toward the tail, `Config.Leap.Aid = 30` x (1 - `Luck.Ease`). Measured (`tools/sim/ease.luau`, reaction 0.25, 0.45, 0.65 s): no help 77, 50, 39% caught; old slow motion 84, 73, 66% with about 10 s of it per ride; help of 25 gives 87, 75, 66% with none. The single pause of the first leap lesson stays. Rare animal dive 1.15 to 0.6 s and at most once a minute; fall slow motion for 2 falls, 0.5 speed.
+- `UI/Spot.luau`: everything but the target goes dark, in the lobby before the first ride and while the leap is taught. It fades by itself when nobody calls `Spot.aim`.
+- `Kit`: PC and tablet HUD about 45% bigger (1366x690: 0.42 to 0.61), panels 0.72 to 0.8 of the base, new kind "Show" for the crate text. Rarity is a coloured plate.
+- Crate: camera lower and closer, the animal stands under the text. Sounds `Thud` (each shake, rising) and `Bloom` (opening), ours, from `tools/audio/curio.py`; lobby music steps back while a crate shakes.
+- Duck, Pig, Sheep, Goat, Cow redone for the view from behind; their pictures too: `PICK=1,2,3,4,5 python3 icons.py animals` redraws only those cells.
+- Tests: `coach` checks that the light comes and goes. Untested: real devices, how the new sounds feel on a phone speaker.

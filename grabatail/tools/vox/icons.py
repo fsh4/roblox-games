@@ -567,7 +567,8 @@ def swish():
 def animals():
     scenes = json.load(open(HERE + "/../../build/cards.json"))
     first, looks = int(os.environ.get("ONLY_FROM", 0)), os.environ.get("LOOKS")
-    scenes = [s for s in scenes if int(s["name"].split("_")[3]) >= first and (not looks or s["name"].split("_")[2] in looks)]
+    only = {int(i) for i in os.environ.get("PICK", "").split(",") if i}
+    scenes = [s for s in scenes if int(s["name"].split("_")[3]) >= first and (not looks or s["name"].split("_")[2] in looks) and (not only or int(s["name"].split("_")[3]) in only)]
     for s in scenes:
         lo, hi = np.array(s.pop("lo")), np.array(s.pop("hi"))
         mid = [float(v) for v in (lo + hi) / 2]
@@ -582,7 +583,10 @@ def animals():
         i = int(i)
         im = punch(Image.open(f"{TMP}/{s['name']}.png"), 1.1, 1.05)
         im = outline(fit(im, 512, 28), 13).resize((256, 256), Image.LANCZOS)
-        S = sheets.setdefault(v + str(i // 16 + 1), Image.new("RGBA", (1024, 1024), (0, 0, 0, 0)))
+        page = v + str(i // 16 + 1)
+        if page not in sheets:
+            sheets[page] = Image.open(f"{IMAGES}/Animals{page}.png").convert("RGBA") if only else Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
+        S = sheets[page]
         S.paste(im, (i % 4 * 256, i % 16 // 4 * 256))
     for v, S in sheets.items():
         S.save(f"{IMAGES}/Animals{v}.png")

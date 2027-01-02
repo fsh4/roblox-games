@@ -26,8 +26,8 @@ cover.Activated:Connect(function()
 end)
 local white = Kit.new("Frame", { Name = "Flash", BackgroundColor3 = Theme.White, BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromScale(-0.1, -0.1), Size = UDim2.fromScale(1.2, 1.2), ZIndex = 0, Parent = Kit.Wide })
 
-local skipBox = Kit.group("SkipHint", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -34), 700, 50)
-local skipText = Kit.text(skipBox, { Text = "", Size = 42 })
+local skipBox = Kit.group("SkipHint", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -34), 700, 56, "Show")
+local skipText = Kit.text(skipBox, { Text = "", Size = 48 })
 skipBox.Visible = false
 local streaks = Kit.new("ImageLabel", { Name = "Streaks", BackgroundTransparency = 1, Image = Assets.Images.Lines, ImageTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.5, 1.5), SizeConstraint = Enum.SizeConstraint.RelativeXX, ZIndex = 0, Visible = false, Parent = Kit.Wide })
 local filmBox = Kit.group("FilmSkip", Vector2.new(1, 0), UDim2.new(1, -28, 0, if Kit.Phone then 20 else 28), 190, 74)
@@ -40,18 +40,18 @@ local filmKey = Kit.button(filmBox, { W = 190, H = 74, Paint = "Dark", Text = "S
 end)
 local filmFill = Kit.new("Frame", { Name = "Hold", BackgroundColor3 = Theme.Gold, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(0, 0, 0, 8), ZIndex = 6, Parent = filmKey.Face })
 filmBox.Visible = false
-local praiseBox = Kit.group("Praise", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -70), 1400, 130)
+local praiseBox = Kit.group("Praise", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -70), 1400, 130, "Show")
 local praise = Kit.text(praiseBox, { Text = "", Size = 104, Line = 10 })
 praise.Rotation = -3
 praiseBox.Visible = false
-local stepBox = Kit.group("Which", Vector2.new(0, 0), UDim2.new(0, 34, 0, if Kit.Phone then 58 else 66), 360, 76)
+local stepBox = Kit.group("Which", Vector2.new(0, 0), UDim2.new(0, 34, 0, if Kit.Phone then 58 else 66), 360, 76, "Show")
 Kit.row(stepBox, 10, true, nil, Enum.VerticalAlignment.Center)
 local stepIcon = Kit.icon(stepBox, "Crate", 84, UDim2.new(), nil, 4)
 stepIcon.LayoutOrder = 1
 local stepText = Kit.text(stepBox, { Text = "", Size = 52, X = Enum.TextXAlignment.Left, Box = UDim2.fromOffset(250, 60) })
 stepText.LayoutOrder = 2
 stepBox.Visible = false
-local nailBox = Kit.group("Nails", Vector2.new(0, 0), UDim2.new(0, 34, 0, if Kit.Phone then 96 else 156), 460, 76)
+local nailBox = Kit.group("Nails", Vector2.new(0, 0), UDim2.new(0, 34, 0, if Kit.Phone then 96 else 156), 460, 76, "Show")
 local nailIcon = Kit.icon(nailBox, "GoldCrate", 84, UDim2.fromOffset(42, 38), nil, 4)
 local nails: { Frame } = {}
 for index = 1, TENTH do
@@ -59,16 +59,16 @@ for index = 1, TENTH do
 end
 nailBox.Visible = false
 
-local box = Kit.group("Catch", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0.035, 0), 1200, 300)
+local box = Kit.group("Catch", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0.025, 0), 1300, 320, "Show")
 local odds = Kit.text(box, { Text = "", Size = 136, Line = 11, Box = UDim2.new(1, 0, 0, 126), Name = "Odds" })
 local name = Kit.text(box, { Text = "", Size = 90, Line = 8.5, At = UDim2.fromOffset(0, 128), Box = UDim2.new(1, 0, 0, 86), Name = "Title" })
-local row = Kit.new("Frame", { Position = UDim2.fromOffset(0, 222), Size = UDim2.new(1, 0, 0, 60), ZIndex = 4, Parent = box })
-Kit.row(row, 34, true, Enum.HorizontalAlignment.Center)
-local rank = Kit.text(row, { Text = "", Size = 58, Box = UDim2.new(0, 0, 1, 0) })
-rank.AutomaticSize = Enum.AutomaticSize.X
-rank.LayoutOrder = 1
-local _, rate = Cards.chip(row, "Coin", "", Theme.Cash, 58, 2)
-local wentChip, went = Cards.chip(row, "Barn", "", Theme.Soft, 58, 3)
+local row = Kit.new("Frame", { Position = UDim2.fromOffset(0, 232), Size = UDim2.new(1, 0, 0, 80), ZIndex = 4, Parent = box })
+Kit.row(row, 30, true, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center)
+local badge = Kit.card(row, Theme.White, 20, 6, { Name = "Rank", Size = UDim2.fromOffset(240, 74), LayoutOrder = 1, ZIndex = 4 })
+local paint = Kit.fade(badge, Theme.White, Theme.White)
+local rank = Kit.text(badge, { Text = "", Size = 56, Z = 5 })
+local _, rate = Cards.chip(row, "Coin", "", Theme.Cash, 70, 2)
+local wentChip, went = Cards.chip(row, "Barn", "", Theme.Soft, 54, 3)
 local wentIcon = wentChip:FindFirstChild("Icon") :: ImageLabel
 box.Visible = false
 local value, ticket = 1, 0
@@ -215,11 +215,12 @@ function Reveal.show(pet: Catch.Pet, how: string)
 	name.TextColor3 = Theme.White
 	local title = Catch.title(pet)
 	name.Text = title
-	name.TextSize = if #title > 24 then 68 else 90
+	name.TextSize = if #title > 24 then 74 else 98
 	Cards.dye(name, pet)
-	rank.Visible = pet.Variant == 1 or info ~= Rarity.List[1]
+	badge.Visible = pet.Variant == 1 or info ~= Rarity.List[1]
+	badge.Size = UDim2.fromOffset(70 + #info.Name * 31, 74)
 	rank.Text = info.Name
-	rank.TextColor3 = Util.hex(info.Top)
+	paint.Color = ColorSequence.new(Util.hex(info.Top), Util.hex(info.Low))
 	rate.Text = Cards.rate(Catch.income(pet))
 	wentChip.Visible = how ~= "Pen"
 	Icons.set(wentIcon, if how == "Swap" then "Swap" else "Barn")

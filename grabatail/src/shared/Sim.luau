@@ -1265,6 +1265,11 @@ function Sim.step(self: Sim, dt: number, steer: number)
 			if math.abs(side) < Config.Leap.SideReach * 1.5 then
 				self.U += math.clamp(side, -6 * dt, 6 * dt)
 			end
+			local aid = if self.Luck.Ease then (1 - self.Luck.Ease) * Config.Leap.Aid else 0
+			local wide = math.abs(side) - Config.Leap.Perfect - 1
+			if aid > 0 and wide > 0 then
+				self.U += math.sign(side) * math.min(wide, aid * dt)
+			end
 			local left = math.max((1 - t) * span, 0.05)
 			local miss = (found.S - found.Rear + found.V * left - 3) - (self.S + self.LeapV * left)
 			self.S += math.clamp(miss / left, -26, 26) * dt

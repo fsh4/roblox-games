@@ -1,11 +1,9 @@
 local Play = require("./play")
 local Random = require("./engine").Random
-local Sim, Road, Grip, Ease = Play.shared("Sim"), Play.shared("Road"), Play.shared("Grip"), Play.shared("Ease")
+local Sim, Road, Grip, Config = Play.shared("Sim"), Play.shared("Road"), Play.shared("Grip"), Play.shared("Config")
 local function ride(seed, delay, helped)
 	local rng = Random.new(seed)
-	local sim = Sim.new({ Road = Road.new(seed), Seed = seed * 17 + 3, Start = -34, Name = "Pig", Variant = 1, Max = 500, Glove = "Bare", Luck = { Boost = 1, First = false, Calm = true }, Tails = {} })
-	local ease = Ease.new()
-	ease:start(if helped then 0 else 99)
+	local sim = Sim.new({ Road = Road.new(seed), Seed = seed * 17 + 3, Start = -34, Name = "Pig", Variant = 1, Max = 500, Glove = "Bare", Luck = { Boost = 1, First = false, Calm = true, Ease = if helped then Config.Ease[1] else nil }, Tails = {} })
 	local dt, rate, want, real = 1 / 60, 1, 1, 0
 	local past, leaps, caught, slow = {}, 0, 0, 0
 	local steer, aimed = 0, 0
@@ -39,8 +37,6 @@ local function ride(seed, delay, helped)
 		sim:step(dt * rate, steer)
 		caught += sim.Leaps - was
 		table.clear(sim.Events)
-		local next = ease:step({ Phase = sim.Phase, Cool = sim.Cool, T = sim.T, Side = if sim.Lock then math.abs(sim.Lock.U - sim.U) else nil }, dt)
-		want = next or want
 	end
 	for _ = 1, 90 do
 		if sim.Phase ~= "Leap" then break end
@@ -62,7 +58,7 @@ for _, delay in { 0.25, 0.45, 0.65 } do
 			slow += c
 		end
 		line[#line + 1] = caught / leaps
-		print(string.format("delay %.2f %s  leaps %.1f  caught %.0f%%  slow time %.1fs a ride", delay, if helped then "eased" else "plain", leaps / 120, caught / leaps * 100, slow / 120))
+		print(string.format("delay %.2f %s  leaps %.1f  caught %.0f%%  slow time %.1fs a ride", delay, if helped then "aided" else "plain", leaps / 120, caught / leaps * 100, slow / 120))
 	end
 	fair = fair and line[2] > line[1]
 end

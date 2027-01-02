@@ -10,8 +10,8 @@ local Beast = require(script.Parent.Beast)
 local Flair = require(script.Parent.Flair)
 local Fx = require(script.Parent.Fx)
 
-local Dive = { On = false, Rate = 0.32 }
-local TIME, REST, LEAST = 1.15, 14, 5
+local Dive = { On = false, Rate = 0.45 }
+local TIME, REST, LEAST = 0.6, 60, 5
 local goal: Sim.Mount? = nil
 local color = "ffffff"
 local left, rest, beat = 0, 0, 0

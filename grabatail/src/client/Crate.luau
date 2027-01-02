@@ -177,6 +177,7 @@ function acts.Shake(row: Row, step: number, quiet: boolean)
 		StarCrate.leak(step)
 	end
 	local look = row.Look
+	Audio.play("Thud", 0.88 + step * 0.12)
 	Audio.play(look.Knock, look.Pitch * (0.86 + step * 0.12))
 	Fx.burst(look.Burst, Stage.At.Position + Vector3.new(0, 7, 0), 3 + step * 2, look.Tone)
 	if row.Tier >= 3 then
@@ -203,6 +204,7 @@ function acts.Open(row: Row, value: number, quiet: boolean)
 	Fx.burst("Flare", at.Position + Vector3.new(0, 4, 0), 1, look.Tone)
 	Fx.shake(0.45)
 	Audio.play("Burst")
+	Audio.play("Bloom", 0.96 + row.Tier * 0.04, if quiet then 0.6 else 1)
 	if look.Crack ~= "Burst" then
 		Audio.play(look.Crack, 1, 0.8)
 	end
@@ -323,9 +325,7 @@ local function begin(index: number)
 		Stage.dusk(0.34)
 		Stage.Spin = 1
 		Reveal.wait(prompt())
-		if row.Tier >= 3 then
-			Audio.muffle(0.75, 0.6)
-		end
+		Audio.muffle(if row.Tier >= 3 then 0.75 else 0.45, 0.4)
 	end
 end
 
@@ -542,17 +542,17 @@ local function shot(dt: number)
 	local swing = math.sin(s.Clock * 0.5) * 0.1 + s.Orbit
 	if beast then
 		local high, long = beast.High, beast.Long
-		local room = if s.Finished then 1.9 else 1.72
-		local far = math.clamp(math.max(high * room, long * 1.6) + 1.5, 11, 46) * (if short then 1.04 else 1)
+		local room = if s.Finished then 2.15 else 1.95
+		local far = math.clamp(math.max(high * room * 1.08, long * 1.6) + 1.5, 11, 46) * (if short then 1.04 else 1)
 		local near = math.min(far, math.clamp(far * 0.72, INSIDE, 26))
 		local punch = if s.Pop < 0.35 then (1 - s.Pop / 0.35) * 5 else 0
 		local fov = math.min(math.deg(math.atan(math.tan(math.rad(28)) * far / near)) * 2, 84) - punch
 		local base = Stage.At * CFrame.Angles(0, swing, 0)
-		local eye, aim = base * Vector3.new(near * 0.15, high * 0.42 + near * 0.2, -near), Stage.At * Vector3.new(0, high * (if not s.Finished then 0.66 elseif short then 0.44 else 0.52), 0)
+		local eye, aim = base * Vector3.new(near * 0.15, high * 0.42 + near * 0.2, -near), Stage.At * Vector3.new(0, high * (if not s.Finished then 0.78 elseif short then 0.44 else 0.5), 0)
 		if not s.Dark and s.Pop < FACE and row.Full then
 			local head = Vector3.new(0, beast.Head.Position.Y - Stage.At.Position.Y + high * 0.1, 0)
 			local gap = math.max(high * 1.05, 8)
-			Camera.step({ Eye = base * (head + Vector3.new(gap * 0.12, gap * 0.1, -gap - long * 0.3)), Aim = Stage.At * (head + Vector3.new(0, high * 0.12, 0)), Fov = 52 - s.Pop * 6, Rate = 16 }, dt, Vector3.zero)
+			Camera.step({ Eye = base * (head + Vector3.new(gap * 0.12, gap * 0.1, -gap - long * 0.3)), Aim = Stage.At * (head + Vector3.new(0, high * 0.2, 0)), Fov = 52 - s.Pop * 6, Rate = 16 }, dt, Vector3.zero)
 			return
 		end
 		Camera.step({ Eye = eye, Aim = aim, Fov = fov, Rate = if s.Finished then 3 elseif s.Dark then 7 else 5 }, dt, Vector3.zero)

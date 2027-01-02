@@ -24,7 +24,6 @@ local Avatar = require(script.Parent.Avatar)
 local Beast = require(script.Parent.Beast)
 local Camera = require(script.Parent.Camera)
 local Coach = require(script.Parent.Coach)
-local Ease = require(Shared.Ease)
 local Crew = require(script.Parent.Crew)
 local Cutscene = require(script.Parent.Cutscene)
 local Films = require(script.Parent.Scenes.Films)
@@ -57,6 +56,7 @@ local Rifts = require(script.Parent.Rifts)
 local Spare = require(script.Parent.Spare)
 local Store = require(script.Parent.Store)
 local Unlocks = require(script.Parent.Unlocks)
+local Spot = require(script.Parent.UI.Spot)
 local Toast = require(script.Parent.UI.Toast)
 local Hud = require(script.Parent.UI.Hud)
 local Keep = require(script.Parent.UI.Keep)
@@ -79,16 +79,14 @@ local rider: Rider.Rider?
 local herd: { [Sim.Mount]: Beast.Beast } = {}
 local rate, want = 1, 1
 local slow, falls = false, 0
-local ease = Ease.new()
-local dived = false
-local FALLS, NEW, LOW = 4, 6, 0.4
+local FALLS, NEW, LOW = 2, 6, 0.4
 local warned = 0
 local full: Sim.Sim? = nil
 local stop = 0
 local sent = 0
 local clock = 0
 local lesson, read = 0, 0
-local WAIT = 7
+local WAIT = 4
 local paused, rested = 0, 0
 local ended = false
 local turn, seed = 0, 0
@@ -192,6 +190,7 @@ local function release()
 	Others.Mine = nil
 	Marks.hide()
 	Dial.hide()
+	Spot.clear()
 end
 
 local function aboard(self: Sim.Sim, k: number): boolean
@@ -234,7 +233,7 @@ local WORDS: { [string]: { Touch: string, Pad: string, Keys: string, Time: numbe
 }
 
 local QUIET = 2
-local READ, SLOW = 2.6, 0.35
+local READ = 2.6
 local covered = false
 
 local function hint(kind: string)
@@ -793,9 +792,7 @@ local function step(dt: number)
 		end
 	end
 	if lesson == 4 and read < READ then
-		local still = self.Phase == "Drag"
-		read += if still then dt else 0
-		want = if still and read < READ then SLOW else 1
+		read += if self.Phase == "Drag" then dt else 0
 	end
 	Keep.step(self, Store.Profile.Runs, dt, Hud.under(), self.Luck.First == true and lesson > 0 and (lesson < 4 or read < READ))
 	if Keep.On and not covered then
@@ -835,13 +832,9 @@ local function step(dt: number)
 	if Dive.On and Dive.step(self, herd, dt) then
 		want = 1
 	end
-	dived = Dive.On or (dived and self.Phase == "Leap")
-	if not dived and lesson ~= 1 and not (lesson == 2 and self.Phase == "Drag") then
-		want = ease:step({ Phase = self.Phase, Cool = self.Cool, T = self.T, Side = if self.Lock then math.abs(self.Lock.U - self.U) else nil }, dt) or want
-	end
 	if self.Phase == "Tumble" then
 		slow = falls < FALLS and self.Lock ~= nil and not self.Due
-		want = if slow then 0.3 else 1
+		want = if slow then 0.5 else 1
 	elseif slow then
 		slow = false
 		falls += 1
@@ -941,6 +934,9 @@ local function step(dt: number)
 		end
 	else
 		Marks.hide()
+	end
+	if lesson == 2 and self.Phase == "Drag" and self.Lock and herd[self.Lock] then
+		Spot.aim(herd[self.Lock])
 	end
 	if self.Phase == "Aim" and m then
 		Dial.show(ride.Catch, self.Swing, self.Level, dt)
@@ -1122,7 +1118,6 @@ function Run.begin(index: number, quick: boolean?): boolean
 		ended, asked, paid = false, false, 0
 		rate, want, stop, lesson, read, slow = 1, 1, 0, 0, 0, false
 		falls = if profile.Runs > 12 then FALLS else 0
-		ease:start(profile.Runs)
 		Dive.stop()
 		Coach.reset()
 		best, taught, broke = profile.Best, false, false
