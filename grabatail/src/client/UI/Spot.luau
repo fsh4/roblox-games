@@ -7,7 +7,7 @@ local Kit = require(script.Parent.Kit)
 local Theme = require(script.Parent.Theme)
 
 local Spot = { Shade = 0 }
-local DARK, FADE, FOLLOW, STALE = 0.58, 3.2, 12, 0.15
+local DARK, FADE, FOLLOW, STALE = 0.46, 3.2, 12, 0.15
 local ROOM, LEAST, HOLE = 1.3, 150, 0.74
 
 local layer = Kit.new("Frame", { Name = "Spot", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 0, Visible = false, Parent = Kit.Wide })
@@ -19,6 +19,7 @@ end
 local at: Vector2? = nil
 local wide = 0
 local goal: any = nil
+local dark = DARK
 local told = 0
 
 local function lay(centre: Vector2, size: number, clear: number)
@@ -69,11 +70,11 @@ local function step(dt: number)
 		wide += (span * 2 / HOLE - wide) * k
 	end
 	local soft = Spot.Shade * Spot.Shade * (3 - 2 * Spot.Shade)
-	lay(at :: Vector2, wide * (1 + (1 - soft) * 0.8), 1 - soft * DARK)
+	lay(at :: Vector2, wide * (1 + (1 - soft) * 0.8), 1 - soft * dark)
 end
 
-function Spot.aim(beast: any)
-	goal, told = beast, os.clock()
+function Spot.aim(beast: any, shade: number?)
+	goal, told, dark = beast, os.clock(), shade or DARK
 end
 
 function Spot.clear()

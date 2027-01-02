@@ -87,6 +87,7 @@ local sent = 0
 local clock = 0
 local lesson, read = 0, 0
 local WAIT = 4
+local RIDE = 0.42
 local paused, rested = 0, 0
 local ended = false
 local turn, seed = 0, 0
@@ -935,8 +936,8 @@ local function step(dt: number)
 	else
 		Marks.hide()
 	end
-	if lesson == 2 and self.Phase == "Drag" and self.Lock and herd[self.Lock] then
-		Spot.aim(herd[self.Lock])
+	if lesson == 2 and want < 0.7 and self.Phase == "Drag" and self.Lock and herd[self.Lock] then
+		Spot.aim(herd[self.Lock], RIDE)
 	end
 	if self.Phase == "Aim" and m then
 		Dial.show(ride.Catch, self.Swing, self.Level, dt)
