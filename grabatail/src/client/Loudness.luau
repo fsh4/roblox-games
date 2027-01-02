@@ -88,6 +88,7 @@ return {
 	Whale = -17.1,
 	Wind = -18.0,
 	World = -13.7,
+	Yahoo = -17.6,
 	Yak = -16.8,
 	Yank = -15.5,
 	Yip = -18.5,

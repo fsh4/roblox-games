@@ -54,6 +54,7 @@ local Haul = require(script.Parent.UI.Haul)
 local Menu = require(script.Parent.UI.Menu)
 local Kit = require(script.Parent.UI.Kit)
 local Modal = require(script.Parent.UI.Modal)
+local Nudge = require(script.Parent.UI.Nudge)
 local PetInfo = require(script.Parent.UI.PetInfo)
 local Pets = require(script.Parent.UI.Pets)
 local Result = require(script.Parent.UI.Result)
@@ -678,6 +679,7 @@ function Hub.start()
 	end
 	Board.start()
 	Menu.Go = go
+	Nudge.Go = go
 	Menu.Ripe = function()
 		return Eggs.due() ~= nil and Intro.on(Store.Profile, "Nest")
 	end

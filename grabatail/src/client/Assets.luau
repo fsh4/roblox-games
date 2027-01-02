@@ -306,6 +306,7 @@ return {
 		Whale = "rbxassetid://140250598780983",
 		Wind = "rbxassetid://100421682367023",
 		World = "rbxassetid://99570213263828",
+		Yahoo = "rbxassetid://93968865213291",
 		Yak = "rbxassetid://83303007717905",
 		Yank = "rbxassetid://115832100047492",
 		Yip = "rbxassetid://134658104509864",

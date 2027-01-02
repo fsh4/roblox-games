@@ -1,4 +1,6 @@
 """python voices.py: the four moon voices, sung by harmonics under moving formants (no samples)"""
+import sys
+
 import numpy as np
 
 import synth
@@ -67,8 +69,27 @@ def whale():
     return out
 
 
+def yahoo():
+    """a tiny fish voice: ya-HOO, one octave above a child"""
+    ya = sing(.24, [(0, 430), (.5, 560), (1, 600)],
+              [([(0, 380), (.3, 700), (.55, 1120), (1, 1000)], 170, 1), ([(0, 3100), (.3, 2500), (.6, 1850), (1, 1700)], 260, .75), ([(0, 4200), (1, 3800)], 420, .25)],
+              [(0, 0), (.1, .6), (.5, 1), (.85, .8), (1, 0)], .8)
+    hoo = sing(.46, [(0, 760), (.22, 960), (.6, 930), (1, 700)],
+               [([(0, 560), (.3, 480), (1, 440)], 230, 1), ([(0, 1400), (.3, 1120), (1, 1000)], 260, .6), ([(0, 3900), (1, 3700)], 420, .12)],
+               [(0, .15), (.14, .9), (.3, 1), (.7, .7), (1, 0)], .9, (.012, 7))
+    y = np.zeros(int(.82 * SR))
+    add(y, ya / np.abs(ya).max(), 0, .85)
+    breath = noise(.1)
+    add(y, (band(breath, 700, 1900) + .5 * band(breath, 3200, 5200)) * env(.1, .03, 1.2), .21, .35)
+    add(y, hoo / np.abs(hoo).max(), .28)
+    return y
+
+
 if __name__ == "__main__":
-    for name, f in dict(Meow=meow, Beep=beep, Howl=howl, Whale=whale).items():
+    only = sys.argv[1:]
+    for name, f in dict(Yahoo=yahoo, Meow=meow, Beep=beep, Howl=howl, Whale=whale).items():
+        if only and name not in only:
+            continue
         y = f()
         e = np.sqrt(np.convolve(y ** 2, np.ones(2205) / 2205, "same"))
         lift = min(.16 / np.percentile(e, 90), .8 / np.abs(y).max())

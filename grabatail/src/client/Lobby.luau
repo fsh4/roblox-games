@@ -10,6 +10,7 @@ local Worlds = require(Shared.Worlds)
 local Assets = require(script.Parent.Assets)
 local Low = require(script.Parent.Low)
 local Beast = require(script.Parent.Beast)
+local Fish = require(script.Parent.Fish)
 local Fit = require(script.Parent.Fit)
 local Fx = require(script.Parent.Fx)
 local Models = require(script.Parent.Models)
@@ -221,6 +222,7 @@ function Lobby.start()
 	moving()
 	weather()
 	Water.start(folder)
+	Fish.start(folder)
 	people()
 	if ARMED then
 		Lobby.Cannon = title("Cannon", 16, "Ride Together", "", Theme.Gold)
@@ -253,6 +255,7 @@ function Lobby.step(dt: number)
 	if not Low.On then
 		Water.step(dt)
 	end
+	Fish.step(dt)
 	local body = if me.Character then me.Character.PrimaryPart else nil
 	local who = if body then body.CFrame.Position else nil
 	for _, keeper in keepers do

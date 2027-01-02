@@ -27,7 +27,7 @@ local Pets = {}
 local panel = Modal.new("Pets", "My Pets", "PawHeart", 1240, 800)
 local body = panel.Body
 local chosen = 0
-local selling, sure = false, false
+local selling, sure, many = false, false, false
 local picks: { [number]: boolean } = {}
 local cards: { [number]: PetCard.Card } = {}
 local moving: { [number]: number } = {}
@@ -46,6 +46,10 @@ local bestButton = Kit.button(head, { W = 250, H = 84, Paint = "Blue", Text = "E
 end)
 local weakButton = Kit.button(head, { W = 372, H = 84, Paint = "Blue", Text = "", TextSize = 42, Icon = "Barn", IconSize = 84, IconAt = UDim2.fromOffset(46, 36), TextAt = UDim2.fromOffset(84, -1), TextBox = UDim2.new(1, -92, 1, 0), At = UDim2.new(1, -2, 0, 0), Anchor = Vector2.new(1, 0), Name = "Weak" }, function()
 	Pets.weak()
+end)
+
+local manyButton = Kit.button(head, { W = 250, H = 84, Paint = "Grey", Text = "", TextSize = 42, At = UDim2.new(1, -392, 0, 0), Anchor = Vector2.new(1, 0), Name = "Multi" }, function()
+	Pets.multi()
 end)
 
 local list: ScrollingFrame = Kit.scroll(body, { Name = "List", Position = UDim2.fromOffset(0, 98), Size = UDim2.new(0, 798, 1, -98) })
@@ -146,6 +150,20 @@ function Pets.weak()
 		for _, pet in weak do
 			picks[pet.Id] = true
 		end
+		many = many or #weak > 1
+	end
+	sure = false
+	fill()
+end
+
+function Pets.multi()
+	many = not many
+	if not many then
+		local keep = picks[chosen] == true
+		table.clear(picks)
+		if keep then
+			picks[chosen] = true
+		end
 	end
 	sure = false
 	fill()
@@ -221,7 +239,11 @@ end
 local function tap(id: number)
 	chosen, sure = id, false
 	if selling then
-		picks[id] = if picks[id] then nil else true
+		local on = not picks[id]
+		if not many then
+			table.clear(picks)
+		end
+		picks[id] = if on then true else nil
 	end
 	Audio.play("Click")
 	fill()
@@ -287,6 +309,9 @@ fill = function()
 	spotButton.Root.Visible = price ~= nil and not selling
 	bestButton.Root.Visible = not selling
 	weakButton.Root.Visible = selling
+	manyButton.Root.Visible = selling
+	manyButton.Say(if many then "Multi: On" else "Multi: Off")
+	manyButton.Paint(if many then "Lime" else "Grey")
 	if price then
 		spotButton.Say("+" .. Layout.grow(profile.Slots) - profile.Slots .. " pets  " .. Util.short(price))
 		spotButton.Paint(if Store.coins() >= price then "Lime" else "Grey")
@@ -307,6 +332,7 @@ local function show(sell_: boolean, id: number?)
 	end
 	local mixer = if sell_ then nil else Fuse.first(Store.Profile.Pets)
 	chosen, sure, selling = id or (if mixer then mixer.Id else 0), false, sell_
+	many = false
 	table.clear(picks)
 	panel.Title(if sell_ then "Sell Pets" else "My Pets")
 	fill()

@@ -154,6 +154,7 @@ local events = {
 	Sound = { "Ended" },
 	GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputChanged", "InputEnded" },
 	GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up" },
+	ClickDetector = { "MouseClick" },
 	TextBox = { "FocusLost", "Focused" },
 	ScriptContext = { "Error" },
 	MarketplaceService = { "PromptGamePassPurchaseFinished", "PromptProductPurchaseFinished" },

@@ -747,3 +747,11 @@ From one Discord review (played on a laptop): joining feels flat, slow motion wh
 - Tests: `coach` checks that the light comes and goes. Untested: real devices, how the new sounds feel on a phone speaker.
 - Light, second look: in the ride it is only on while the game stands still for the leap lesson (at most 4.4 s at once; before, 8.8 s at once and 20.8 s in all for a player who never presses) and lighter there (0.42), lobby 0.46. Test `tools/sim/spot.luau`.
 - Published 2 January 2027. Full suite ran before this last change; after it the tutorial, hack, monkey and light tests and the 24 cloud checks.
+
+## Version 58
+
+- Glove offer: when the next glove can be paid, a card with its icon and Buy comes at the top for 9 s (`UI/Nudge.luau`). Buy brings the player to the shop, where the normal price button buys; once per glove, again after 4 minutes at most, never over a lesson, a ride or a window.
+- Sell window: one tap picks one animal. The Multi button next to Pick weak (off each time the window opens) lets several be picked; Pick weak switches it on.
+- Lobby: all 7 benches, the trees, rocks and lamps in front of the portals and the 11 trees on the wall between them are gone. `tools/vox/hubprops.py` writes props and solids after a change in `hub.PLACES`.
+- Creek: a small fish leaps now and then near a player at the water (`Fish.luau`, every 7 to 15 s, 2 studs long). A click within 26 studs makes it roll and say "Yahoo" (own synth voice, `tools/audio/voices.py`). Client only, no reward, no message to the server.
+- Test `tools/sim/lobbyfix.luau` (pc and phone).
